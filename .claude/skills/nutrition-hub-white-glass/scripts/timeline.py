@@ -31,6 +31,8 @@ edit.json (paths are relative to the file; every track is optional):
   "look": "aura-red"                       glass cards and captions: liquid (default), aura-rose or aura-red; ask the owner
                                            with `timeline.py looks edit.json` before the final render
 }
+Commands: check (rules + timeline drawing), beats (the beat chart to show the owner before every render), looks (the
+three-look sheet), edit (drag-and-trim editor), render, export (.otio for Resolve).
 Rules checked: no b-roll in the 1.5 s hook; b-roll shots 1-4 s with 1 s of face between; effects need
 the speaker (not over b-roll), at least 1.55 s, each kind once; overlays don't overlap; everything
 inside the take; and a rhythm note when the picture doesn't change for more than 6 s (no b-roll, effect,
@@ -532,6 +534,181 @@ def export(e, render_media=True):
     return out, srt, issues
 
 
+NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars", "toggle": "Toggle List", "split": "Word Split",
+         "highlight": "Highlighter Sweep", "prompt": "Prompt Box", "morph": "Shape Morph", "scroll": "Big Scroll", "ring": "Text Ring",
+         "progress": "Progress Pill", "panels": "Spatial Panels", "strip": "Photo Strip", "echo": "Echo Stack", "tracking": "Tracking Reveal",
+         "banner": "Comment Banner", "cta": "Comment CTA", "lens": "Glass Lens", "photos": "Photo Scatter", "dots": "Dot Grid",
+         "panels3": "Three Panels", "meter": "Sunlight Meter", "steps": "Steps",
+         "headline-wall": "Headline Wall", "chat-takeover": "Chat Takeover", "phone-mockup": "Phone Mockup", "hook-slam": "Slam Hook",
+         "ui-world": "UI World", "overlay-callout": "Data Callout", "reel-9x16": "End Card", "molecule-3d": "3D Molecule",
+         "product-hero-3d": "Product Hero", "orbit": "Orbit", "escape": "Frame Escape", "behind": "Word Behind", "sticky": "Sticky Text",
+         "wipe": "Before + After", "pullback": "Pull-back Reveal", "scatter": "Depth Scatter", "bgswap": "Green Screen"}
+
+
+def page_info(template):
+    """A template's length and its own sound cues (window.__sfx), read headless in one go (for the beat chart)."""
+    page, _, query = template.partition("?")
+    path = SK / "templates" / page
+    js = ("const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--allow-file-access-from-files']});"
+          "const p=await b.newPage({viewport:{width:1080,height:1920}});"
+          f"await p.goto('file://{path}{'?' + query if query else ''}');"
+          "await p.waitForFunction(()=>window.__duration,null,{timeout:20000}).catch(()=>{});"
+          "console.log(JSON.stringify(await p.evaluate(()=>({d:window.__duration||0,s:window.__sfx||[]}))));await b.close();})();")
+    out = subprocess.run(["node", "-e", js], capture_output=True, text=True).stdout.strip().splitlines()
+    try:
+        return json.loads(out[-1])
+    except (IndexError, ValueError):
+        return {"d": 0, "s": []}
+
+
+def describe(template):
+    """A beat's name and its main words, from the template URL (e.g. 'Word Wheel: Vitamin D3, 01 / 05')."""
+    from urllib.parse import parse_qsl
+    page, _, q = template.partition("?")
+    P = dict(parse_qsl(q, keep_blank_values=True))
+    base = page.replace(".html", "")
+    name = NAMES.get(P.get("scene", ""), NAMES.get(base, base))
+    bits = []
+    for k in ("pick", "title", "text", "slam1", "line1", "message", "items", "words", "cards", "kicker"):
+        v = P.get(k)
+        if not v or (k == "words" and "pick" in P) or (k == "pick" and v.strip().isdigit()):
+            continue
+        if k == "cards":
+            v = f"{len([c for c in v.split(';') if c.strip()])} real headlines"
+        elif k in ("items", "words"):                       # "01|Bones;02|Muscles" or "Energy,Nervous system"
+            sep = ";" if ";" in v else ","
+            v = ", ".join(" ".join(x.strip() for x in it.split("|") if x.strip()) for it in v.split(sep) if it.strip())
+        v = v.replace("|", " ").replace("*", "").strip()
+        bits.append(v if len(v) <= 70 else v[:67] + "...")
+        if len(bits) == 2:
+            break
+    return name, ": ".join([name] + [", ".join(bits)]) if bits else name
+
+
+def beats(e):
+    """The beat chart (owner, 2026-11-28: "Always show beat chart of every video before rendering"): every beat in
+    time order (b-roll, effects, glass overlays, the speaker between them, the end card) with the caption that starts
+    in it, its position, and the sound cues; then the rule check. Writes edit.beats.png and edit.beats.md."""
+    from PIL import Image, ImageDraw, ImageFont
+    D, info, issues, _ = check(e)
+    rows = []                                                   # (start, end, kind, text)
+    sounds = [(s["t"], s["sfx"]) for s in e.get("sfx", [])]
+    for b in e.get("broll", []):
+        if b.get("template"):
+            pi = page_info(b["template"]); name = describe(b["template"])[1]
+            sounds += [(b["start"] + c["t"], c["sfx"]) for c in pi["s"] if c["t"] <= b["end"] - b["start"]]
+        else:
+            name = "B-roll: " + Path(b["file"]).name
+        if b.get("transition") in ("white", "flash"):
+            sounds.append((b["start"], "swish"))
+        rows.append((b["start"], b["end"], "B-roll", name))
+    fx_sound = {"sticky": ("pop", 0.12), "wipe": ("swish", 0.8), "behind": ("thud", 0.18)}
+    for f in e.get("effects", []):
+        words = (f.get("words") or f.get("word") or f.get("text") or "").replace(",", " / ")
+        rows.append((f["start"], f["end"], "Effect", NAMES.get(f["effect"], f["effect"]) + (f": {words}" if words else "")))
+        snd, dt = fx_sound.get(f["effect"], ("whoosh", 0.25))
+        sounds.append((f["start"] + dt, snd))
+        if f.get("word_at") is not None:
+            sounds.append((float(f["word_at"]), "thud"))
+    for o in e.get("overlays", []):
+        pi = page_info(o["template"])
+        rows.append((o["start"], o["start"] + (o.get("_dur") or pi["d"]), "Overlay", describe(o["template"])[1]))
+        sounds += [(o["start"] + c["t"], c["sfx"]) for c in pi["s"]]
+    if e.get("endcard"):
+        ec = e["endcard"]; rows.append((D, D + ec.get("_dur", 0), "End card", describe(ec["template"])[1]))
+    rows.sort()
+    pics = [r for r in rows if r[2] in ("B-roll", "Effect")]
+    t, gaps = 0.0, []                                          # the speaker on screen between full-picture beats
+    for r in pics + [(D, D, "", "")]:
+        if r[0] - t >= 0.3:
+            gaps.append((t, r[0], "Speaker", "Talking head" + (" (hook)" if t < 0.01 and not e.get("continues") else "")))
+        t = max(t, r[1])
+    rows = sorted(rows + gaps)
+    cues = []
+    if e.get("captions") and str(e.get("_words", "")).lower().endswith(".srt"):
+        for blk in Path(e["_words"]).read_text(encoding="utf-8").strip().split("\n\n"):
+            ln = blk.strip().splitlines()
+            if len(ln) >= 3 and "-->" in ln[1]:
+                t0, t1 = [sum(float(x) * m for x, m in zip(v.strip().replace(",", ".").split(":"), (3600, 60, 1))) for v in ln[1].split("-->")]
+                txt = " ".join(ln[2:]).strip()
+                pos = e["captions"].get("position", "auto")
+                if txt.startswith("{") and "}" in txt:
+                    pos, txt = txt[1:txt.index("}")], txt[txt.index("}") + 1:].strip()
+                cues.append((t0, t1, pos, txt))
+    ts = lambda x: f"{int(x // 60)}:{x % 60:04.1f}"
+    def owner(t):                                           # each caption and sound belongs to one beat: the innermost
+        hit = [i for i, r in enumerate(rows) if r[0] <= t < max(r[1], r[0] + 0.01)]
+        return max(hit, key=lambda i: rows[i][0]) if hit else (len(rows) - 1 if rows else None)
+    cap_of, snd_of = {}, {}
+    for c in cues:
+        cap_of.setdefault(owner(c[0]), []).append(c)
+    for x in sounds:
+        snd_of.setdefault(owner(x[0]), []).append(x)
+    table = []
+    for i, (a, b, kind, text) in enumerate(rows):
+        caps = cap_of.get(i, [])
+        snd = sorted(snd_of.get(i, []))
+        table.append((f"{ts(a)}-{ts(b)}", kind, text, "  ".join(f'"{c[3]}" ({c[2]})' for c in caps),
+                      ", ".join(f"{x[1]} {ts(x[0])}" for x in snd[:4]) + (" ..." if len(snd) > 4 else "")))
+    # Markdown for the chat
+    md = [f"# Beat chart: {e.get('out', e['_path'].stem)} ({D:.1f} s, {len(rows)} beats, look: {LOOKS.get(e.get('look', 'liquid'))})", "",
+          "| # | Time | Beat | On screen | Caption (position) | Sound |", "|---|---|---|---|---|---|"]
+    for i, r in enumerate(table, 1):
+        md.append(f"| {i} | {r[0]} | {r[1]} | {r[2].replace('|', '/')} | {r[3].replace('|', '/')} | {r[4]} |")
+    md += ["", *[f"- {lvl} {msg}" for lvl, msg in issues]]
+    out_md = e["_path"].with_suffix(".beats.md"); out_md.write_text("\n".join(md) + "\n", encoding="utf-8")
+    # the chart image
+    def font(size, bold=False):
+        for f in (("/usr/share/fonts/opentype/inter/Inter-SemiBold.otf" if bold else "/usr/share/fonts/opentype/inter/Inter-Regular.otf"),
+                  "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+            if Path(f).is_file():
+                return ImageFont.truetype(f, size)
+        return ImageFont.load_default()
+    f, fb, fh = font(22), font(22, True), font(34, True)
+    cols = [("#", 44), ("Time", 170), ("Beat", 120), ("On screen", 560), ("Caption (position)", 430), ("Sound", 300)]
+    Wd = sum(w for _, w in cols) + 40
+    probe_d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    def wrap(txt, w, fnt):
+        out, line = [], ""
+        for word in str(txt).split():
+            t2 = (line + " " + word).strip()
+            if probe_d.textlength(t2, font=fnt) <= w - 16: line = t2
+            else:
+                if line: out.append(line)
+                line = word
+        return out + ([line] if line else []) or [""]
+    cells = [[wrap(v, w, f) for v, (_, w) in zip((i + 1,) + r, cols)] for i, r in enumerate(table)]
+    heights = [max(len(c) for c in row) * 30 + 18 for row in cells]
+    notes = [f"{lvl}  {msg}" for lvl, msg in issues]
+    note_lines = [l for n in notes for l in wrap(n, Wd - 40, f)]
+    Ht = 130 + 50 + sum(heights) + 30 + 32 * len(note_lines) + 30
+    im = Image.new("RGB", (Wd, Ht), (255, 255, 255)); d = ImageDraw.Draw(im)
+    d.text((20, 24), f"Beat chart · {e.get('out', e['_path'].stem)}", font=fh, fill=(32, 43, 56))
+    d.text((20, 74), f"{D:.1f} s · {len(rows)} beats · {len(cues)} captions · look: {LOOKS.get(e.get('look', 'liquid'))}"
+                     f"{' · end card' if e.get('endcard') else ' · no end card'}", font=f, fill=(89, 104, 121))
+    y = 130; x = 20
+    d.rectangle((0, y, Wd, y + 50), fill=(234, 240, 246))
+    for name, w in cols:
+        d.text((x + 8, y + 13), name, font=fb, fill=(32, 43, 56)); x += w
+    y += 50
+    colour = {"B-roll": (211, 2, 4), "Effect": (32, 43, 56), "Overlay": (89, 104, 121), "Speaker": (130, 144, 160), "End card": (211, 2, 4)}
+    for k, (row, h) in enumerate(zip(cells, heights)):
+        if k % 2: d.rectangle((0, y, Wd, y + h), fill=(247, 249, 251))
+        x = 20
+        for j, ((name, w), lines) in enumerate(zip(cols, row)):
+            fnt = fb if j == 2 else f
+            fill = colour.get(table[k][1], (32, 43, 56)) if j == 2 else (32, 43, 56)
+            for li, l in enumerate(lines):
+                d.text((x + 8, y + 9 + li * 30), l, font=fnt, fill=fill)
+            x += w
+        y += h
+    y += 30
+    for l in note_lines:
+        d.text((20, y), l, font=f, fill=(196, 2, 5) if l.startswith("FAIL") else (89, 104, 121)); y += 32
+    out = e["_path"].with_suffix(".beats.png"); im.save(out)
+    return out, out_md, len(rows)
+
+
 def looks(e, at=None, cap_at=None):
     """The same moment in every look, side by side, to ask the owner which one before the final render (owner,
     2026-11-28). Row 1: a glass card (the first real-glass overlay, or the one on screen at --at). Row 2: a caption
@@ -751,7 +928,7 @@ def render(e):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["check", "edit", "looks", "render", "export"]); ap.add_argument("edit")
+    ap.add_argument("action", choices=["check", "beats", "edit", "looks", "render", "export"]); ap.add_argument("edit")
     ap.add_argument("--at", type=float, help="looks: a time with a glass card on screen (default: the first one)")
     ap.add_argument("--caption-at", type=float, help="looks: a time with a caption (default: the first with a key word)")
     ap.add_argument("--no-render", action="store_true", help="export: don't render missing media (they import offline)")
@@ -770,6 +947,10 @@ def main():
         out, issues = editor(e, a.motion)
         print(f"timeline editor: {out}\nOpen it in a browser: drag and trim, then Copy edit.json and save it over {e['_path'].name}"
               f" (or paste it back to Claude). {len(issues)} rule note(s) now.")
+        return
+    if a.action == "beats":
+        out, md, n = beats(e)
+        print(f"beat chart: {out} ({n} beats)\ntable: {md}\nShow the owner before rendering (standing decision 9).")
         return
     if a.action == "looks":
         out, at, cap_at = looks(e, a.at, a.caption_at)

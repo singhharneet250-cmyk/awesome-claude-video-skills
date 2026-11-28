@@ -59,7 +59,10 @@ Collected from the owner's messages, 2026-11-25 to 2026-11-27. They win over eve
 9. **Process**: **always show the plan first (timeline drawing and preview stills) and render the final video only
    after the owner's OK** *(owner, 2026-11-27: "Always show me your plan then after my permission render the final
    video")*, for every edit, however short; never re-render or render a full film unless the owner asks for it; tell
-   the owner how long a render will take.
+   the owner how long a render will take. **Always show the beat chart of every video before rendering** *(owner,
+   2026-11-28)*: `python3 scripts/timeline.py beats edit.json` (every beat in time order: what is on screen, the caption
+   that starts in it and its position, the sounds, then the rule check), with the timeline drawing, the preview stills
+   and the look sheet (decision 13).
 10. **Sound**: original music (`score.py`) and the SFX kit by default; a licensed track, an AI voice, AI b-roll or any
    tool that spends credits only with the owner's OK.
 11. **Claims**: every number has a unit and a source; authorised-claim wording, no cure claims; supplements carry
@@ -592,6 +595,10 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
 - `python3 scripts/timeline.py check edit.json --motion` tests it against the rules below and draws
   `edit.timeline.png`, an editor-style view with the hook zone, every track and the speaker's gesture moments.
   Show the owner the drawing before rendering.
+- `python3 scripts/timeline.py beats edit.json` writes the **beat chart** (`edit.beats.png` and `edit.beats.md`): one row
+  per beat (b-roll, effect, glass overlay, the speaker between them, the end card) with its time, what is on screen and
+  its main words, the caption that starts in it and its position, and its sound cues (template ticks and whooshes
+  included), then the rule check. Show it before every render (decision 9).
 - `python3 scripts/timeline.py edit edit.json --motion` writes `edit.editor.html`, a drag-and-trim timeline the
   owner edits **before the final render**:
   - Clips move and trim, and each clip's content (which b-roll, orbit words, which sound) can change, but only
