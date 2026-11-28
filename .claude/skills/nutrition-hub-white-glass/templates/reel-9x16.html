@@ -171,6 +171,28 @@ if (params.get("transparent") === "1") document.getElementById("stage").classLis
 ["cta", "contact"].forEach((k) => { if (params.has(k)) SCENE[k] = params.get(k); });
 
 document.querySelectorAll("[data-text]").forEach((el) => { el.textContent = NH.get(el.dataset.text) ?? ""; });
+// a long call to action (wider than ~640 px on one line) splits into two even lines, and the pill hugs them
+// (owner's creatine post, 2026-11-28: "For buying health supplements, contact Nutrition Hub")
+function fitCta() {
+  const c = document.querySelector(".nh-chip--cta > span:last-child");
+  if (!c) return;
+  const text = NH.get("cta") ?? "", sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--s")) || 1;
+  c.style.whiteSpace = "nowrap"; c.textContent = text;
+  if (c.getBoundingClientRect().width / sc <= 640) return;               // fits on one line
+  const words = text.split(/\s+/), probe = c.cloneNode(false);
+  probe.style.position = "absolute"; probe.style.visibility = "hidden"; c.parentNode.appendChild(probe);
+  const wid = (t) => { probe.textContent = t; return probe.getBoundingClientRect().width; };
+  let best = 1, bestW = Infinity;                                           // the word break that makes the longer line shortest
+  for (let k = 1; k < words.length; k++) {
+    const m = Math.max(wid(words.slice(0, k).join(" ")), wid(words.slice(k).join(" ")));
+    if (m < bestW) { bestW = m; best = k; }
+  }
+  probe.remove();
+  c.textContent = "";
+  c.append(document.createTextNode(words.slice(0, best).join(" ")), document.createElement("br"), document.createTextNode(words.slice(best).join(" ")));
+}
+fitCta();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCta);
 document.getElementById("facts").innerHTML = SCENE.facts.map((f, k) => `
   <div class="fact nh-glass nh-glass--sm nh-reveal" style="--at:${5.6 + k * .18}s">
     <div class="nh-check"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
