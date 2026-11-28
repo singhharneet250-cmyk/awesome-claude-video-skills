@@ -68,13 +68,12 @@ ours lively; look at the 2 fps contact sheet as the test did.
 | `product-film` | github.com/Rieranthony/product-film-skill @ fe11efc | MIT | A product film on the brand's design system, cut to music on measured beats (`scripts/beats.py`), with stills and verify steps |
 | `camera-3d-captions` | github.com/heygen-com/hyperframes-community-skills @ ba7a0bb | Apache-2.0 | Captions in depth around a talking head (groups at depths, a hero word behind the head, a ring of words). Its whip-ins and push-ins are camera zooms: not on our reels. |
 | `open-generative-ai` | github.com/Anil-matcha/Open-Generative-AI @ 7746dd2 (the app, described) + github.com/SamurAIGPT/muapi-skills @ 1dd7527 (core scripts, vendored) | MIT | AI images, video and music from 600+ models through MuAPI (paid credits, owner's OK first). Face swap, dress change and product shots are blocked in the scripts; logo, celebrity and try-on recipes were left out. Owner, 2026-11-28: "Add open generative ai from github". |
-| `insta-edits` (plugin) | github.com/faisalkhanzemi/insta-edits-for-claude @ cc43d8d | MIT | Owner, 2026-11-28: "Install insta-edits-for-claude plugin". A stdio MCP bridge to Instagram Edits for Mac's own automation server (127.0.0.1:19501, 274 editing tools in a project). Read before enabling: Python standard library only, talks only to Edits on the same Mac, no telemetry, token in the macOS keychain. Mac with Apple silicon only; enabled in `.claude/settings.json` (code and skill only). |
 
 Each description says to load `nutrition-hub-white-glass` first. Python packages they need were installed in this
 session (scipy, soundfile, pyloudnorm, librosa, fonttools, brotli, uharfbuzz, imageio-ffmpeg, opentimelineio); a fresh
 cloud session reinstalls them with `pip install -r` of each skill's requirements, or from a saved setup script.
 
-Not installed: `html-demo` (MengTo/skills, app demos in a Mac window: Nutrition Hub has no app), Taste Skill
+Not installed: `html-demo` (MengTo/skills, app demos in a Mac window: Nutrition Hub has no app), `insta-edits-for-claude` (faisalkhanzemi, a plugin for Instagram's Edits for Mac; owner, 2026-11-28: "Don't install it"), Taste Skill
 (dashboards), the history-film skill, and the other HyperFrames community skills (day-in-my-life, duo, p5 paint,
 Strudel music, X posting licence).
 

@@ -15,22 +15,10 @@
         "source": "github",
         "repo": "remotion-dev/claude-code-plugin"
       }
-    },
-    "insta-edits": {
-      "source": {
-        "source": "github",
-        "repo": "faisalkhanzemi/insta-edits-for-claude",
-        "sparsePaths": [
-          ".claude-plugin",
-          "skills",
-          "src"
-        ]
-      }
     }
   },
   "enabledPlugins": {
     "hyperframes@hyperframes": true,
-    "remotion@remotion": true,
-    "insta-edits@insta-edits": true
+    "remotion@remotion": true
   }
 }
