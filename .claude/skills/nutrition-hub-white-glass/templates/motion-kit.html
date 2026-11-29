@@ -23,14 +23,14 @@
 </head>
 <body>
 <!--
-  Motion kit (R8–R16, SKILL.md §4 L): 23 short White Glass beats learned from the owner's motion-design references,
+  Motion kit (R8–R16, SKILL.md §4 L): 26 short White Glass beats learned from the owner's motion-design references,
   picked by name with ?scene=. Every frame is a pure function of time (window.__seek), springs are critically damped
   (they never overshoot), and one orange dot is the element carried through a scene.
 
   FULL-SCREEN BEATS (render as MP4 and cut them in like b-roll: broll.py, or "template" in edit.json "broll"):
     wheel  menu  count  split  highlight  morph  scroll  ring  strip  echo  photos  dots  panels3
   OVERLAYS (render with --transparent and lay over the speaker; they also work full screen):
-    toggle  prompt  progress  panels  tracking  banner  cta  lens  meter  steps
+    toggle  prompt  progress  panels  tracking  banner  cta  lens  meter  steps  dose  dial  week
 
     node ../scripts/render.cjs "motion-kit.html?scene=wheel&words=Whey,Creatine,Oats&pick=Creatine" --out wheel.mp4
     node ../scripts/render.cjs "motion-kit.html?scene=toggle&items=Seal intact,Batch code scanned" --transparent --out t.mov
@@ -97,6 +97,23 @@ function orbs() {
   el(stage, "nh-orb", { width: px(760 * S), height: px(760 * S), left: px(-460 * S), bottom: px(120 * S) });
 }
 function fit(width, max) { return width > max ? max / width : 1; }
+// full-screen only: ?kicker= and ?text= above a card (the overlay version sits over the speaker without them)
+function stageTitle(cardTop) {
+  const k = str("kicker", ""), tx = str("text", "");
+  if (TRANSPARENT || (!k && !tx)) return () => {};
+  const kick = k ? el(stage, "nh-kicker mk", { left: 0, right: 0, textAlign: "center", fontSize: px(26 * S), color: "#C40205" }, esc(k)) : null;
+  const head = tx ? words(stage, tx, { left: px(60 * S), right: px(60 * S), textAlign: "center", font: `800 ${84 * S}px/1.05 var(--nh-font)`,
+    letterSpacing: "-.035em", color: INK, textWrap: "balance", whiteSpace: "normal" }) : null;
+  const hh = head ? head.offsetHeight : 0, gap = 70 * S, top = cardTop - gap - hh;
+  if (head) { head.style.top = px(top); head.style.position = "absolute"; }
+  if (kick) { kick.style.top = px(top - 56 * S); kick.style.position = "absolute"; }
+  return (t) => { if (kick) kick.style.opacity = easeOut(prog(t, 0.02, 0.4)); if (head) rise(head, t, 0.08); };
+}
+// a source line inside the bottom of a card (it stays legible over footage too)
+function cardSource(card, text, h) {
+  return text ? el(card, "", { position: "absolute", left: px(40 * S), right: px(40 * S), top: px(h), textAlign: "center",
+    font: `500 ${22 * S}px/1.35 var(--nh-font)`, color: SLATE }, esc(text)) : null;
+}
 
 /* ---------- scenes ---------- */
 const SCENES = {
@@ -483,6 +500,114 @@ const SCENES = {
           r.txt.style.opacity = base * lerp(0.45, 1, a); r.txt.style.transform = `translateX(${(1 - base) * 18 * S}px)`; r.dot.style.opacity = base; });
         let k = 0; for (let i = 1; i < n; i++) k += easeInOut(prog(t, T[i] - 0.25, 0.25));
         lfill.style.height = px(k * RH);
+      } }; } },
+
+  /* Dose Picker (owner, 2026-11-29, from Bencho's segmented pills): a glass card with options on an ice track; the Logo Red
+     selection stretches (its leading edge first, then the trailing one settles: two critically damped springs) from one
+     option to the picked one. ?items=1 g,3 g,5 g,10 g  ?pick=3 g  ?from=1 g  ?label=Daily dose  ?at=0.9 (when it moves)
+     ?big=1 (full screen: the picked value large under the card)  ?source=  ?kicker= ?text= (full screen) */
+  dose: { overlay: true, build() {
+    const items = list("items", "1 g,3 g,5 g,10 g"), n = items.length;
+    const pick = Math.max(0, items.indexOf(str("pick", items[Math.min(1, n - 1)]))), from = Math.max(0, items.indexOf(str("from", items[0])));
+    const AT = parseFloat(str("at", "0.9")), label = str("label", "Daily dose"), src = str("source", "");
+    const big = !TRANSPARENT && str("big", "1") !== "0", CW = 900 * S, CH = (300 + (src ? 70 : 0)) * S;
+    const cy = TRANSPARENT ? SLOT_Y : CY - (big ? 160 * S : 0), top = cy - CH / 2;
+    const card = el(stage, "mk-card nh-glass", { width: px(CW), height: px(CH), left: px(CX - CW / 2), top: px(top) });
+    el(card, "nh-kicker", { position: "absolute", left: px(48 * S), top: px(42 * S), fontSize: px(24 * S), color: MIST }, esc(label));
+    const TW = CW - 80 * S, OW = TW / n, TH = 120 * S;
+    const track = el(card, "", { position: "absolute", left: px(40 * S), top: px(96 * S), width: px(TW), height: px(TH), borderRadius: px(TH / 2), background: ICE });
+    const sel = el(track, "", { position: "absolute", top: px(10 * S), height: px(TH - 20 * S), borderRadius: px((TH - 20 * S) / 2), background: "var(--nh-orange-grad)" });
+    const opts = items.map((o, i) => el(track, "", { position: "absolute", top: 0, left: px(i * OW), width: px(OW), height: px(TH), display: "grid", placeItems: "center",
+      font: `700 ${(n > 5 ? 34 : 44) * S}px/1 var(--nh-font)`, letterSpacing: "-.01em", color: SLATE }, esc(o)));
+    const bigEl = big ? el(stage, "mk", { left: 0, right: 0, top: px(top + CH + 80 * S), textAlign: "center", font: `800 ${220 * S}px/1 var(--nh-font)`,
+      letterSpacing: "-.04em", color: INK }, esc(items[pick]).replace(/^([\d.,–-]+)\s*(.*)$/, `$1<span style="font-size:${80 * S}px;color:#C40205;letter-spacing:0;margin-left:${10 * S}px">$2</span>`)) : null;
+    cardSource(card, src, 236 * S);
+    const title = stageTitle(top);
+    return { dur: AT + (big ? 2.0 : 1.3), sfx: [{ t: 0.12, sfx: "pop", what: "dose card" }, { t: AT + 0.32, sfx: "tick", what: "picks " + items[pick] }],
+      seek(t) {
+        title(t);
+        const c = easeOut(prog(t, 0.08, 0.6)); card.style.opacity = c; card.style.transform = `translateY(${(1 - c) * 24}px) scale(${0.96 + 0.04 * c})`;
+        const lead = spring(t, AT, 9), trail = spring(t, AT, 5.5), x0 = from * OW + 10 * S, x1 = pick * OW + 10 * S, w = OW - 20 * S;
+        const L = Math.min(lerp(x0, x1, trail), lerp(x0, x1, lead)), R = Math.max(lerp(x0 + w, x1 + w, lead), lerp(x0 + w, x1 + w, trail));
+        sel.style.left = px(L); sel.style.width = px(R - L); sel.style.opacity = easeOut(prog(t, 0.2, 0.4));
+        opts.forEach((o, i) => { const on = i === pick ? lead : i === from ? 1 - lead : 0; o.style.color = on > 0.5 ? "#FFFFFF" : SLATE; });
+        if (bigEl) { const g = easeOut(prog(t, AT + 0.45, 0.5)); bigEl.style.opacity = g; bigEl.style.transform = `scale(${0.94 + 0.06 * g})`; }
+      } }; } },
+
+  /* Fill Dial (owner, 2026-11-29, from Bencho's tick-dial timer): a ring of ticks fills Logo Red clockwise while the centre
+     counts up to a value with its unit; optional marks under it light in turn. ?value=28 ?unit=days ?from=0 ?ticks=60
+     ?fill=2.0 (seconds) ?at=0.4 ?marks=Week 1,Week 2,Week 3,Week 4 ?source= ?size= (default 1, 0.68 over the speaker)
+     ?kicker= ?text= (full screen). The number needs a real source. */
+  dial: { overlay: true, build() {
+    const V = parseFloat(str("value", "28")), V0 = parseFloat(str("from", "0")), unit = str("unit", "days"), NT = parseInt(str("ticks", "60"), 10);
+    const FILL = parseFloat(str("fill", "2.0")), AT = parseFloat(str("at", "0.4")), marks = list("marks", ""), src = str("source", "");
+    const k = parseFloat(str("size", TRANSPARENT ? "0.68" : "1")) * S, dec = (String(V).split(".")[1] || "").length;
+    const CW = 900 * k, R1 = 290 * k, R2 = 250 * k, CH = (660 + (marks.length ? 90 : 0) + (src ? 70 : 0)) * k;
+    const cy = TRANSPARENT ? Math.min(SLOT_Y, H * 0.78 - CH / 2) : CY + 80 * S, top = cy - CH / 2;
+    const card = el(stage, "mk-card nh-glass", { width: px(CW), height: px(CH), left: px(CX - CW / 2), top: px(top) });
+    const dx = CW / 2, dy = 330 * k;
+    card.insertAdjacentHTML("beforeend", `<svg width="${CW}" height="${CH}" style="position:absolute;left:0;top:0">${Array.from({ length: NT }, (_, i) => {
+      const a = (i / NT) * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), s2 = Math.sin(a);
+      return `<line x1="${dx + c * R2}" y1="${dy + s2 * R2}" x2="${dx + c * R1}" y2="${dy + s2 * R1}" stroke="#DCE5EE" stroke-width="${(i % 5 ? 7 : 11) * k}" stroke-linecap="round"/>`; }).join("")}</svg>`);
+    const ticks = [...card.querySelectorAll("line")];
+    const num = el(card, "", { position: "absolute", left: 0, right: 0, top: px(dy - 120 * k), textAlign: "center", font: `800 ${200 * k}px/1 var(--nh-font)`,
+      letterSpacing: "-.04em", color: INK, fontVariantNumeric: "tabular-nums" }, "0");
+    el(card, "", { position: "absolute", left: 0, right: 0, top: px(dy + 92 * k), textAlign: "center", font: `600 ${40 * k}px/1 var(--nh-font)`, color: SLATE }, esc(unit));
+    const mk = marks.map((m, i) => el(card, "nh-kicker", { position: "absolute", top: px(700 * k), fontSize: px(24 * k), color: MIST,
+      left: px(CW / 2 + (i - (marks.length - 1) / 2) * 175 * k), transform: "translateX(-50%)", whiteSpace: "nowrap" }, esc(m)));
+    cardSource(card, src, CH - 64 * k);
+    const title = stageTitle(top);
+    return { dur: AT + FILL + 0.9, sfx: [{ t: 0.1, sfx: "pop", what: "dial" }, { t: AT + FILL, sfx: "thud", gain: -4, what: `${V} ${unit}` }],
+      seek(t) {
+        title(t);
+        const c = easeOut(prog(t, 0.05, 0.6)); card.style.opacity = c; card.style.transform = `translateY(${(1 - c) * 24}px) scale(${0.96 + 0.04 * c})`;
+        const p = prog(t, AT, FILL), e = 1 - Math.pow(1 - p, 2), n = Math.round(NT * e);
+        ticks.forEach((l, i) => l.setAttribute("stroke", i < n ? ORANGE : "#DCE5EE"));
+        num.textContent = (V0 + (V - V0) * e).toFixed(dec);
+        mk.forEach((m, i) => { m.style.color = e * mk.length > i + 0.98 ? "#C40205" : MIST; });
+      } }; } },
+
+  /* Week Strip (owner, 2026-11-29, from Transitions.dev's calendar): a glass card with the days of the week; each lights
+     (a Logo Red dot) in turn, then an optional routine row slides in with a Logo Red side bar and a check.
+     ?items=Mon,Tue,Wed,Thu,Fri,Sat,Sun ?times= ?title=This week ?row=Creatine · 3 g|Any time of day ?row_at= ?source=
+     ?kicker= ?text= (full screen) */
+  week: { overlay: true, build() {
+    const days = list("items", "Mon,Tue,Wed,Thu,Fri,Sat,Sun"), n = days.length, TT = list("times", "").map(parseFloat);
+    const T = days.map((_, i) => (Number.isFinite(TT[i]) ? TT[i] : 0.7 + i * 0.22));
+    const [r1, r2] = str("row", "").split("|").map((x) => (x || "").trim()), RA = parseFloat(str("row_at", String(T[n - 1] + 0.5)));
+    const title = str("title", "This week"), src = str("source", "");
+    const CW = 900 * S, CH = (290 + (r1 ? 180 : 0) + (src ? 70 : 0)) * S, cy = TRANSPARENT ? SLOT_Y : CY, top = cy - CH / 2;
+    const card = el(stage, "mk-card nh-glass", { width: px(CW), height: px(CH), left: px(CX - CW / 2), top: px(top) });
+    if (title) el(card, "nh-kicker", { position: "absolute", left: px(48 * S), top: px(42 * S), fontSize: px(24 * S), color: MIST }, esc(title));
+    const gap = 12 * S, DW = (CW - 72 * S - gap * (n - 1)) / n;
+    const pills = days.map((d, i) => {
+      const x = el(card, "", { position: "absolute", left: px(36 * S + i * (DW + gap)), top: px(96 * S), width: px(DW), height: px(150 * S), borderRadius: px(30 * S),
+        background: ICE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: px(14 * S) });
+      el(x, "", { font: `600 ${(n > 7 ? 22 : 28) * S}px/1 var(--nh-font)`, color: SLATE }, esc(d));
+      const dot = el(x, "", { width: px(22 * S), height: px(22 * S), borderRadius: "50%", background: "var(--nh-orange-grad)", opacity: 0 });
+      return { x, dot }; });
+    let row = null, ck = null;
+    if (r1) {
+      row = el(card, "", { position: "absolute", left: px(36 * S), right: px(36 * S), top: px(290 * S), height: px(130 * S), borderRadius: px(28 * S),
+        background: "rgba(255,255,255,.9)", overflow: "hidden" });
+      el(row, "", { position: "absolute", left: 0, top: 0, bottom: 0, width: px(12 * S), background: "var(--nh-orange-grad)" });
+      el(row, "", { position: "absolute", left: px(44 * S), top: px((r2 ? 28 : 46) * S), font: `800 ${40 * S}px/1 var(--nh-font)`, letterSpacing: "-.01em", color: INK }, esc(r1));
+      if (r2) el(row, "", { position: "absolute", left: px(44 * S), top: px(80 * S), font: `500 ${28 * S}px/1 var(--nh-font)`, color: SLATE }, esc(r2));
+      ck = el(row, "", { position: "absolute", right: px(32 * S), top: px(37 * S), width: px(56 * S), height: px(56 * S), borderRadius: "50%",
+        background: "var(--nh-orange-grad)", display: "grid", placeItems: "center" }, `<span style="width:${30 * S}px;height:${30 * S}px;display:inline-block">${checkSvg("#FFFFFF", 3.4)}</span>`);
+    }
+    cardSource(card, src, CH - 64 * S);
+    const ttl = stageTitle(top);
+    return { dur: (r1 ? RA + 0.9 : T[n - 1] + 0.8), sfx: [{ t: 0.12, sfx: "pop", what: "week" }].concat(days.map((d, i) => ({ t: T[i] + 0.02, sfx: "tick", what: d })))
+        .concat(r1 ? [{ t: RA + 0.1, sfx: "pop", what: "routine row" }] : []),
+      seek(t) {
+        ttl(t);
+        const c = easeOut(prog(t, 0.08, 0.6)); card.style.opacity = c; card.style.transform = `translateY(${(1 - c) * 24}px) scale(${0.96 + 0.04 * c})`;
+        pills.forEach((d, i) => { const a = spring(t, T[i], 14); d.dot.style.opacity = a; d.dot.style.transform = `scale(${a})`;
+          d.x.style.background = a > 0.5 ? "#FFFFFF" : ICE; d.x.style.boxShadow = a > 0.5 ? `inset 0 0 0 ${2 * S}px rgba(211,2,4,.25)` : "none"; });
+        if (row) { const r = easeOut(prog(t, RA, 0.5)); row.style.opacity = r; row.style.transform = `translateX(${(1 - r) * -30 * S}px)`;
+          const q = spring(t, RA + 0.45, 12); ck.style.transform = `scale(${q})`;
+          const path = ck.querySelector("path"); path.setAttribute("stroke-dasharray", "1"); path.setAttribute("stroke-dashoffset", String(1 - easeOut(prog(t, RA + 0.55, 0.3)))); }
       } }; } },
 
   /* Spatial Panels (R8): glass cards float at the sides in 3D, turned toward the speaker. Overlay or full screen. */

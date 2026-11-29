@@ -538,7 +538,7 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "highlight": "Highlighter Sweep", "prompt": "Prompt Box", "morph": "Shape Morph", "scroll": "Big Scroll", "ring": "Text Ring",
          "progress": "Progress Pill", "panels": "Spatial Panels", "strip": "Photo Strip", "echo": "Echo Stack", "tracking": "Tracking Reveal",
          "banner": "Comment Banner", "cta": "Comment CTA", "lens": "Glass Lens", "photos": "Photo Scatter", "dots": "Dot Grid",
-         "panels3": "Three Panels", "meter": "Sunlight Meter", "steps": "Steps",
+         "panels3": "Three Panels", "meter": "Sunlight Meter", "steps": "Steps", "dose": "Dose Picker", "dial": "Fill Dial", "week": "Week Strip",
          "headline-wall": "Headline Wall", "chat-takeover": "Chat Takeover", "phone-mockup": "Phone Mockup", "hook-slam": "Slam Hook",
          "ui-world": "UI World", "overlay-callout": "Data Callout", "reel-9x16": "End Card", "molecule-3d": "3D Molecule",
          "product-hero-3d": "Product Hero", "orbit": "Orbit", "escape": "Frame Escape", "behind": "Word Behind", "sticky": "Sticky Text",
@@ -569,7 +569,7 @@ def describe(template):
     base = page.replace(".html", "")
     name = NAMES.get(P.get("scene", ""), NAMES.get(base, base))
     bits = []
-    for k in ("pick", "title", "text", "slam1", "line1", "message", "items", "words", "cards", "kicker"):
+    for k in ("pick", "value", "title", "text", "slam1", "line1", "message", "items", "words", "cards", "kicker"):
         v = P.get(k)
         if not v or (k == "words" and "pick" in P) or (k == "pick" and v.strip().isdigit()):
             continue
