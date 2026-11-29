@@ -73,7 +73,7 @@ Each description says to load `nutrition-hub-white-glass` first. Python packages
 session (scipy, soundfile, pyloudnorm, librosa, fonttools, brotli, uharfbuzz, imageio-ffmpeg, opentimelineio); a fresh
 cloud session reinstalls them with `pip install -r` of each skill's requirements, or from a saved setup script.
 
-Not installed: `html-demo` (MengTo/skills, app demos in a Mac window: Nutrition Hub has no app), Taste Skill
+Not installed: `html-demo` (MengTo/skills, app demos in a Mac window: Nutrition Hub has no app), `insta-edits-for-claude` (faisalkhanzemi, a plugin for Instagram's Edits for Mac; owner, 2026-11-28: "Don't install it"), Taste Skill
 (dashboards), the history-film skill, and the other HyperFrames community skills (day-in-my-life, duo, p5 paint,
 Strudel music, X posting licence).
 

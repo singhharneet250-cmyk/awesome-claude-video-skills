@@ -199,6 +199,10 @@
   white-space: nowrap;
 }
 .nh-chip--cta { color: var(--nh-ink); font-size: calc(28px * var(--s)); }
+/* a long call to action wraps into balanced lines inside the frame instead of running off it (owner's creatine post,
+   2026-11-28: "For buying health supplements, contact Nutrition Hub"); a short one stays on one line */
+.nh-chip--cta > span:last-child { text-wrap: balance; text-align: left; line-height: 1.45; }   /* reel-9x16 fitCta() sets the width */
+.nh-chip--cta { max-width: calc(860px * var(--s)); border-radius: calc(44px * var(--s)); }
 .nh-dot { width: .55em; height: .55em; border-radius: 50%; background: var(--nh-orange); flex: none; }
 
 /* ---------- C / Data callout ---------- */
