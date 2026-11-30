@@ -570,3 +570,40 @@ about 11 dB under the voice (rough: the pauses are short) at about 117 BPM. Ther
 **Brand version of the captions.**
 - *Default:* a lead-in in Inter Medium and the punch word in Inter ExtraBold capitals, in the ink gradient, with the ghost-then-ink fill on the word, in the top band.
 - *Needs the owner's OK:* a condensed italic punch word (Bebas-style) on every line. Today Bebas is one slam word about every 5 s and never in captions.
+
+## R2 and R3 revisited: transitions, captions, movement (2026-11-30)
+
+The owner sent R2 and R3 again. They are the same files: 26.4 s and 26.7 s, 720×1280, 30 fps. This pass looked frame by
+frame at the three things the owner asked about for R24.
+- **R2:** one continuous virtual camera, with no cuts (−14.2 LUFS).
+- **R3:** about 6 cuts, two of them flash frames (−16.2 LUFS).
+- **Both:** faceless type on white, music and SFX, no voice-over captions.
+
+**Transitions and movement.**
+
+| Move (ref) | What it does | Liquid Glass |
+|---|---|---|
+| Slam, then pull back (R2) | The word lands from about 1.6× with blur in 0.3 s; the type layer then scales down as the line types on | Use: Slam (§5 04); the scale-down is on the type layer only, never the footage |
+| Brackets open (R2) | Viewfinder corners spread outward (0.4 s) while the line builds inside them | Use: Logo Red corner brackets that open on the first word |
+| Circle → chip morph (R3) | A big cream circle shrinks and slides into a small UI chip; its text blurs away | Use: Shape Morph (a circle → chip state) |
+| Blur-out to blank (R2) | The whole scene defocuses away in about 0.4 s, then the closing line starts | Adapt: Soft Dissolve with a light defocus (0.3–0.4 s) |
+| Line push + pill draw (R2) | The sentence slides left so the payoff takes the centre, and an outline is drawn round it | Adapt: a 0.5 s eased slide with no blur, a Logo Red outline, no glow |
+| Ring pulse (R3) | Rings expand outward from the payoff pill, alternating grey and accent | Adapt: one slow ink and ice hairline ring set, as in Ring Words |
+| Type-on + highlighter (R3) | Letters type on with a fade; bars sweep behind each line | Adapt: Highlighter Sweep. Letter type-on needs the owner's OK (as R20) |
+| Vertical pan (R3) | The layout travels up with motion blur to the next card (0.3 s) | Needs the owner's OK. A calm version would take 0.5 s with no blur |
+| Clock swing-out (R2), whip pan left (R2) | The scene turns or slides out with heavy motion blur (0.3–0.4 s) | Skip (whip). Use a straight cut or Frost Wipe |
+| Ring dive (R3) | The camera flies through concentric rings into the first line | Skip (camera zoom-through) |
+| Flash frames (R3) | Two black frames before "PEOPLE", then a colour-inverted frame | Skip (flash). Use White Dip |
+
+**Captions and type.**
+- *R2:* one small neo-grotesk line at the vertical centre; letters type on through a soft blur; one accent word in colour or
+  italic serif; filled and outline pills.
+- *R3:* the lead-in + punch lockup again: a small italic serif lead-in ("then the", "But the") over one big bold
+  accent word ("Hype", "Moment"), plus condensed slams ("PEOPLE", "OWN MINDS") and highlighter bars.
+
+R3's lead-in + punch is the same pattern as R24, and the Lockup on the skills sheet is the same idea. Three references now use it.
+
+**Brand version of the lockup.**
+- The lead-in is in Inter Medium.
+- The big word is in Inter ExtraBold, in the ink gradient, with the key word in the Logo Red gradient.
+- Serif stays a ≥60 px headline accent only (§3).
