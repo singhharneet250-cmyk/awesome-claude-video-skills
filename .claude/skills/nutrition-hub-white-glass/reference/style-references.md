@@ -514,3 +514,59 @@ Lower priority, adapted:
   - *Moderate:* captions near the speaker help (eye tracking).
   - *Platform self-report or creator folklore:* the 3-second hook, cut-rate rules, trending audio and word-by-word captions.
   - *Music:* one preregistered study (CHI 2026, n = 477) found no engagement or recall gain from background music.
+
+## R24: creatine explainer from a supplement brand (added 2026-11-30)
+
+This is the closest reference yet to a Nutrition Hub reel. A seated talking head with a desk mic explains creatine on a light
+ice-blue studio wall, with ink type and a red-and-black shirt, then shows the product facts. It is another brand's ad, so it
+is not stored here.
+
+**Format.** 60.8 s, 720×1280 at 24 fps, −14.1 LUFS (LRA 1.7). Speech runs at 167 wpm, with no pause longer than 0.4 s. A music bed sits
+about 11 dB under the voice at about 117 BPM. There are 15 cuts and the end card is 3 s.
+
+**Story.**
+1. Myth hook: "More creatine doesn't mean better results".
+2. "Let's clear that up".
+3. What creatine does.
+4. The common mistake: "loading is not compulsory", because a daily dose reaches the same saturation.
+5. The product's facts: dose per scoop, purity, a third-party certificate and batch testing.
+6. Recap: "choose the right dose, stay consistent".
+7. Logo on white.
+
+**Captions: the "lead-in + punch" lockup.**
+- *Placement:* the top band above the head (y about 6–11%), ink on the light wall, centred.
+- *Two lines:* a small italic sans lead-in (about 40 px at 1080) and a condensed italic caps punch word (about 78 px).
+- *Timing:* the lead-in appears grey about 0.25–0.4 s early and darkens. The punch shows as a grey ghost, then fills to ink on the spoken word (−0.125 to +0.125 s). The whole lockup swaps hard on each new phrase.
+- *Hook titles:* these sit in frosted boxes with red corner handles, like a design tool's selection.
+
+**Transitions.**
+
+| Transition | What it does | Liquid Glass |
+|---|---|---|
+| Whip slide (hook) | The layout pushes sideways with motion blur, 4–6 frames | Skip (whip). Use a straight cut or Frost Wipe |
+| Light-leak flash | A warm flash of about 5 frames, on the colour return and on the angle change | Skip (flash). Use White Dip |
+| Selection box morph | A box with red corner handles shrinks onto the product, a scan line passes, then the box lifts and becomes the title card | Adapt: new **Selection Frame** (glass card, Logo Red handles, red scan line) |
+| Colour sweep | The speaker goes from B&W back to colour, spreading out from the face with a white edge, about 0.6 s | Needs the owner's OK (goes with the B&W hook) |
+| Hard cut to product | The tub tumbles from tilted to front-on in about 0.8 s on a red block, and the floor lightens | Adapt: Product Hero with a 25° settle, ice panel, real photo |
+| Hard cut to macro b-roll | A scoop pours into a glass of water | Use as is (needs the shot filmed) |
+
+**Movement.**
+
+| Move | What it does | Liquid Glass |
+|---|---|---|
+| Slide aside and back | The speaker slides out sideways to give the wall to one big word ("WEIGHT TRAINING"), then slides back, 0.3 s each way | Needs the owner's OK (close to a whip). Calm version: 0.5 s ease-in-out, little blur |
+| Colour spotlight hook | B&W footage with the face in a colour box behind a selection frame; the box moves each beat | Needs the owner's OK (grade change; the real background is kept) |
+| Badge spin behind the head | A certificate flips in on its Y axis in 0.35 s, partly behind the head | Adapt: **Badge Flip** (matte), only the product's real certificate, no overshoot |
+| Numbers inside the glass | "3000 MG", then "99.9% PURE CREATINE", sit inside the water behind the glass front | Adapt: new **Text in Glass**. Numbers only from the label; the owner films a macro pour |
+| Icon chips | White round chips with grey 3D icons pop in one per benefit word and stay about 10 s at chest height | Use: **Icon Row** (glass chips, ink icons) |
+| Two camera angles | Hard cuts between the front view and a closer 3/4 view on a new sentence | Use as is if the owner films a second angle |
+
+**Sound.**
+- The bed runs throughout.
+- A whoosh plays on the slides and whips, a pop on each icon chip, and a hit on the badge.
+- The end card is quiet (−34 dB).
+- All of this fits the kit at kit levels.
+
+**Brand version of the captions.**
+- *Default:* a lead-in in Inter Medium and the punch word in Inter ExtraBold capitals, in the ink gradient, with the ghost-then-ink fill on the word, in the top band.
+- *Needs the owner's OK:* a condensed italic punch word (Bebas-style) on every line. Today Bebas is one slam word about every 5 s and never in captions.
