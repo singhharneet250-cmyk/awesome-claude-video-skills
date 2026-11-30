@@ -19,7 +19,7 @@ Input (any of):
 Rules applied (SKILL.md section 6):
   - at most 2 lines, about 28 characters per line
   - each caption on screen 1-3 s; a new caption starts at a pause or a sentence end
-  - one key word per caption goes signal orange: a number with its unit first, then a word from
+  - one key word per caption goes Logo Red: a number with its unit first, then a word from
     --keywords; if neither is present the caption stays one colour (never a random word)
   - bare words, no box or pill: white with a soft shadow over footage (default), or ink with a
     soft white glow on light walls (--style ink); styles copied from reference/captions.ass

@@ -22,7 +22,7 @@
   const SLATE = "linear-gradient(180deg, #7C90A6 0%, #596879 100%)";
   const MAP = {
     "rgb(32, 43, 56)": INK, "rgb(17, 17, 19)": INK,          // brand ink, charcoal-scheme ink
-    "rgb(196, 2, 5)": ORANGE, "rgb(211, 2, 4)": ORANGE, // orange text, signal orange
+    "rgb(196, 2, 5)": ORANGE, "rgb(211, 2, 4)": ORANGE, // red text, Logo Red
     "rgb(89, 104, 121)": SLATE,
   };
   const ownText = (el) => {

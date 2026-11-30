@@ -473,8 +473,10 @@ const SCENES = {
   steps: { overlay: true, build() {
     const items = list("items", "Exercise|First;Diet|Then;Supplements|Only if you need them", ";").map((x) => x.split("|").map((y) => y.trim()));
     const n = items.length, TT = list("times", "").map(parseFloat), T = items.map((_, i) => (Number.isFinite(TT[i]) ? TT[i] : 0.5 + i * 0.6));
-    const title = str("title", "In this order"), RH = 118 * S, CW = 860 * S, pad = 44 * S;
-    const CH = pad * 2 + (title ? 56 * S : 0) + n * RH, cy = TRANSPARENT ? SLOT_Y : CY;
+    const title = str("title", "In this order"), RH = 118 * S, CW = 860 * S, pad = 44 * S, src = str("source", "");
+    // ?source= adds a source line under the steps (every number on screen carries its source, SKILL.md §8); over the
+    // speaker the card is kept inside the Reels safe area (its bottom at or above 78% of the height)
+    const CH = pad * 2 + (title ? 56 * S : 0) + n * RH + (src ? 76 * S : 0), cy = TRANSPARENT ? Math.min(SLOT_Y, H * 0.78 - CH / 2) : CY;
     const card = el(stage, "mk-card nh-glass", { width: px(CW), height: px(CH), left: px(CX - CW / 2), top: px(cy - CH / 2) });
     if (title) el(card, "nh-kicker", { position: "absolute", left: px(pad), top: px(pad), fontSize: px(24 * S) }, esc(title));
     const D0 = 64 * S, x0 = pad + D0 / 2, top0 = pad + (title ? 56 * S : 0) + RH / 2;
@@ -490,6 +492,7 @@ const SCENES = {
         `<div style="font:800 ${58 * S}px/1 var(--nh-font);letter-spacing:-.025em;color:${INK}">${esc(w)}</div>` +
         (sub ? `<div style="margin-top:${8 * S}px;font:600 ${26 * S}px/1.1 var(--nh-font);color:${SLATE}">${esc(sub)}</div>` : ""));
       return { dot, on, txt }; });
+    cardSource(card, src, CH - pad - 40 * S);
     return { dur: T[n - 1] + 1.1, sfx: T.map((x, i) => ({ t: x + 0.03, sfx: "tick", what: "step " + (i + 1) })),
       seek(t) {
         const c = easeOut(prog(t, 0.08, 0.6)); card.style.opacity = c; card.style.transform = `translateY(${(1 - c) * 24}px) scale(${0.96 + 0.04 * c})`;
