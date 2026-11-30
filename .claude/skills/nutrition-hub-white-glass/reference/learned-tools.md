@@ -22,7 +22,7 @@ What the best prompts share, now in SKILL.md §5 and the motion kit:
 - **One shape, never cut**: every state is the same element morphing size, radius and colour while its content
   swaps with a short blur (Shape Morph). Outgoing and incoming text get separate timing so letters never overlap.
 - **One element connects every scene** (the "orange dot motion system" prompt), and "motion that isn't connected to
-  an element already on screen" is banned. Ours: the orange dot.
+  an element already on screen" is banned. Ours: the red dot (Logo Red).
 - **Something happens on every beat** (120 BPM is common); scene changes land on bars; SFX placed at measured peaks.
 - **Motion blur**: render sub-frames and blend them (they use 4 sub-frames with ffmpeg `tmix`). Ours:
   `render.cjs --blur 4`.
