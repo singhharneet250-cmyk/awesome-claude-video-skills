@@ -392,3 +392,125 @@ the edge); the `lens` scene with `"glass_lens": 0.35` is a round magnifier for a
 | UI tunnel fly-through (R11), dock zoom (R14) | not built: camera zooms (§5) |
 | Neon glow (R9, R13), gradient smear (R12), pixel sparkles (R10), flat illustration (R9) | not built: off-palette; their layouts were used |
 | Device radar (R13), timeline scrubber comments (R13) | not built: no Nutrition Hub use yet |
+
+## R19–R23: talking-head ads and portfolio reels (added 2026-11-30)
+
+The owner sent five more reels "for future editing" and asked which parts are useful. They are other creators'
+work, so they are not stored here. All five are Instagram copies at 720×1280, 30 fps. They were measured frame by
+frame (pixel change, word timings from a local transcription, EBU R128 loudness, pause-gated music level), with a web
+check of how each technique is made and what the evidence says. The full report was delivered to the owner and is
+not kept in the repo.
+
+| # | What it is | Length | Voice | Speech rate | Seconds per visual change | Music under voice | CTA |
+|---|---|---|---|---|---|---|---|
+| R19 | Real-estate talking head at a desk, kinetic numbers behind the head | 47.6 s | yes | 174 wpm | 1.5–1.9 | 12.4 dB, never ducked | Spoken, last 2.7 s: "Send this to a friend that needs…" |
+| R20 | "Build your future": glass tile behind a speaker, then type on a white stage | 9.0 s | none | text ≈145 wpm | 1.5 (micro 0.3) | music only, no steady beat | none; built to loop |
+| R21 | Editor's portfolio: an outdoor talking head inside a card on a white stage | 17.1 s | yes | 213 wpm | 0.8 | ≈14–17 dB | Comment bar on screen the whole reel |
+| R22 | Editor's portfolio: fixed Before/After page, serif accents, red highlighter | 31.1 s | yes | 190 wpm | 1.0–1.2 | 16.8 dB, beat 139.7 BPM | "DM 'KEYWORD'" footer the whole reel |
+| R23 | App ad on a sofa: huge words behind the head, split side captions, UI pops | 36.3 s | yes | 224 wpm | 1.0–1.4 | no music, no SFX | Spoken + on screen, last 2.8 s: "comment KEYWORD" |
+
+Loudness: R19, R21–R23 at −14.1 to −14.2 LUFS (R23 peaks at +0.4 dBTP); R20 at −15.5. None has a logo or end card.
+Every animation measured eases out with **no overshoot**, but much faster than ours: UI pops reach full size in
+4 frames (0.13 s).
+
+### What they share (the useful part)
+
+**Synchronisation.** Text lands on the spoken word or up to 4 frames before it (R19 median −0.13 s; R23 ±0.03 s).
+Each graphic lands on the noun it shows, and each sound lands on the cut. This works the same in all five, whatever the look.
+
+### Useful, ranked (verdict · how we build it)
+
+1. Hook spoken from frame 0, no intro; first visual change by 1.5 s; 3–5 graphics in the first 4–5 s · as is (beat chart, Slam).
+2. Text on the word or ≤4 frames early, never a whole phrase 0.4 s early (R21) · as is (word-timed in-points).
+3. Short captions beside the head, 2–3 words, Inter Bold 62 · as is (`captions.py --position auto`).
+4. One big emphasis word per beat behind the head, or two tiers (behind the head + on the chest), the caption handing over to it (R19, R23) · as is (Word Behind, Depth Scatter).
+5. "Show what you say": a related graphic on each concrete noun within 0.5 s, then a change every 1.5–2 s · adapted (real products, labels, store b-roll only).
+6. A specific spoken CTA in the last 2.5–3 s on a calm screen: "send this to a friend who…" (R19) · as is.
+7. Stacked-proof story: claim → twist resolved by 10 s → rule of three with a refrain → question → CTA (R19) · as is.
+8. A sourced number as the hero, plus the source itself in shot (R22's document stack) · adapted (Count-up, Fill Dial; new **Source Stack**).
+9. Sound on structure: steady unducked bed, reverse swell into each cut, music dropped before the key number and brought back with a whoosh (R19) · as is (`score.py --cuts`, `sfx.py` at kit levels).
+10. Voice levelled (word crest 13–14 dB, LRA ≈3 LU), presence lift, de-esser, high-pass; master −14 LUFS, true peak −1.5 to −2 dBTP · as is.
+11. Red highlighter bar sweeping 0.1–0.3 s before the word (R22) · as is (Highlighter Sweep).
+12. Icon rows and numbered steps popping 2–4 frames apart on the word (R21, R23) · as is (Steps; new **Icon Row**: own ink icons in glass chips).
+13. Jump cuts with a graphic landing on the cut frame; one container carried across cuts · as is.
+14. One word at a time over slowly turning rings, for a hook of ≤5 words at ≥0.35 s per word (R20) · new **Ring Words**.
+15. Card fan dealt out behind the head (R23) · new **Card Fan** (real product photos or the store's own reel covers).
+16. Chat bubble and search box with a red key word · as is (Prompt Box, Chat Takeover).
+17. A seamless loop: the last word reopens the first line (R20) · as is.
+
+Lower priority, adapted:
+- **Split side captions (R23).** Two halves of ≤3 words each, at head-to-shoulder height, never at waist height (R23 sits at y 69–76%, under the Reels overlay).
+- **Glass Halo (R20).** A glass tile rising behind the speaker, built new: clear rose-to-ice glass, no violet, no flash frames.
+- **Caption behind the head.** A caption rising from the chest and passing behind the head.
+- **B-roll Window.** A glass-rimmed picture-in-picture window above the head, also new.
+- **Before/After stack (R22).** For edits, grades and packaging only, never body or health results.
+- **Reaction Chip.** A glass chip with an ink icon, in place of emoji.
+- **Node Map.** On white, with one red node.
+
+### Skip (each breaks a written rule)
+
+**Camera moves and flashes:**
+- whip-ins, whip pans and zoom punch-ins or punch-outs (R19–R21);
+- flash cuts, strobe exits and white matte strobes (R19, R20);
+- glitch blocks, duotone flashes and red-duotone footage (R22);
+- comet streak and ribbon overlays;
+- card spins over 20°.
+
+**Captions and type:**
+- a caption that repeats the big word;
+- an italic extended-caps caption font, or serif words in captions;
+- pills and lead-ins of 20–26 px;
+- cream or cyan words with a shadow or glow, and blue numbers (R19's colour code);
+- a phrase placed over the face;
+- 12 caption words on screen at once (R23);
+- R20's 0.13–0.55 s single words (≈245 wpm, too fast to read).
+
+**Sound:**
+- SFX at or above voice level (the refs hit +1.3 to +4.6 dB over the speech median);
+- a click on every word;
+- a sub boom on every card change;
+- noise textures, dings and shutters.
+
+**Content and claims:**
+- iOS notification look-alikes, platform UI copies and third-party logos;
+- before/after for results;
+- MRI or x-ray plates and stock or AI faces;
+- unsourced superlatives ("highest ever", "save you thousands").
+
+### Open decisions for the owner (from R19–R23)
+
+1. **Music level under the voice.** §5 says 18–22 dB. Earlier edits ran at about 14 dB, and the refs measure 12–17 dB with no ducking.
+   - Recommended: 18 dB, constant, for talking reels.
+   - Keep 12–14 dB only where nobody speaks.
+   - A talking reel with no music at all is also an option (R23).
+   - Settle it by ear with a 10 s A/B on the next preview.
+2. **Comment-KEYWORD auto-DM through a third-party tool** (R21, R23).
+   - Meta allows one private reply per comment within 7 days.
+   - Replies often land in message requests.
+   - India's DPDP consent rules apply if a phone number is collected.
+   - Without a tool, the alternative is "DM us KEYWORD", answered by hand.
+3. **Licensed music.** In-app trending music, the Meta Sound Collection (Meta only) or the YouTube libraries (YouTube only). The default is `score.py`.
+4. **Layout and pinned CTA.**
+   - Footage shrunk into a card on a stage (R21, R22).
+   - An always-on CTA bar or footer for the whole reel.
+5. **Typewriter text.** Per-character typing with a "…" pill (R20).
+6. **Emoji bubbles.** Shown over footage.
+7. **Effects close to banned looks.**
+   - A particle morph.
+   - A slow stage zoom-out.
+   - A glowing bar that turns into words.
+8. **Review screenshots.** Real reviews only, shared with consent.
+9. **Fingertip effects.** Fire or similar AI or stock VFX. A "burn" image next to supplements reads as a fat-burning claim.
+10. **Faster glass pop.** About 0.25–0.35 s instead of 0.6–0.9 s.
+
+### Pacing targets for talking reels (from R19–R23)
+
+- **Timing:** first spoken word at 0.0 s, a visual change by 1.5 s, and 3–5 graphics in the first 4–5 s.
+- **Body:** one change every 1.5–2 s.
+- **CTA:** at most one graphic.
+- **Speech:** natural Roman Punjabi at about 150–200 wpm, with dead air trimmed. R21 and R23 run 213–224 wpm with every breath cut, which is too fast for our captions to be read.
+- **Evidence:**
+  - *Strong:* captions help comprehension (a review of more than 100 studies).
+  - *Moderate:* captions near the speaker help (eye tracking).
+  - *Platform self-report or creator folklore:* the 3-second hook, cut-rate rules, trending audio and word-by-word captions.
+  - *Music:* one preregistered study (CHI 2026, n = 477) found no engagement or recall gain from background music.
