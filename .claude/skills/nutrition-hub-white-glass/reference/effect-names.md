@@ -59,6 +59,7 @@ footage, is kept out of this public repo).
 |---|---|---|
 | Matched Captions | Bare words, coloured to suit the video | `captions.py --match` |
 | Serif Accent | One italic serif word per caption | `captions.py --serif-words` |
+| Lockup Captions | A small lead-in line over one big punch word or two, above the head; the punch shows as a ghost and fills on its word (R3, R21, R24; 2026-11-30) | `"lockups"` in `edit.json` → `templates/lockup-captions.html` |
 | Bottom Blur Band | The bottom of the frame softly blurs, only when needed | `bottom_blur.py --plan` |
 
 ## 3D, product and ending
@@ -70,7 +71,7 @@ footage, is kept out of this public repo).
 | End Card | The original logo, contact details and call to action | `templates/reel-9x16.html --from 8.15` |
 | Protein Film | A protein or enzyme from a real structure (GPU computer) | `molecular-film` skill |
 
-## Motion kit (from R8–R18)
+## Motion kit (from R8–R24)
 
 One template, `templates/motion-kit.html?scene=NAME`. Ask for them by name, for example: *"Word Wheel landing on
 Creatine at 8 s, then Toggle List over me: Seal intact, Batch code scanned."* Full-screen beats are cut in like
@@ -105,6 +106,10 @@ b-roll (`"template"` in `edit.json`); overlays sit over the speaker in real liqu
 | Fill Dial | `dial` | A ring of ticks fills Logo Red clockwise while the centre counts up to a value with its unit; marks under it light in turn (from Bencho's tick dial) | `value`, `unit`, `from`, `ticks`, `fill`, `at`, `marks=Week 1,Week 2,…`, `source` (required for a real figure), `size`, `kicker` + `text` |
 | Week Strip | `week` | The days of the week light up one by one (Logo Red dots), then a routine row slides in with a red side bar and a check (from Transitions.dev's calendar) | `items`, `times`, `title`, `row=Creatine · 3 g\|Any time of day`, `row_at`, `source`, `kicker` + `text` |
 | Three Panels | `panels3` | Three choices fill the screen as full bands (stacked on 9:16, side by side on 16:9); the one you pick turns Logo Red | `items` (`Word\|line;…`), `pick` (1–3, 0 = none), `times` (when each band comes in, e.g. `0,0.2,1.3`) |
+| Icon Row | `icons` | Real photos in round frames on glass tiles pop in one by one on their words, each with a name and an amount; a source pill under the row (from R21 and R24's icon chips, 2026-11-30) | `items=Tuna\|≈ 750 g;…`, `imgs` (absolute paths), `times`, `source`, `size`; add `"beats"` (the same times) to the overlay so each pop counts as a new picture |
+| Card Fan | `fan` | Real photos on glass cards deal out in a fan from behind your head (from R23, 2026-11-30) | `imgs`, `labels`, `at`, `spread` (degrees), `radius`, `pivot`; give the overlay `"behind": "matte.mp4"` |
+| Glass Halo | `halo` | A tall clear glass tile rises from behind you, with a lead-in line and a punch word that fills on its word (from R20, 2026-11-30) | `lead`, `punch`, `fill`, `at`, `w`, `h`, `y`; give the overlay `"behind": "matte.mp4"` |
+| Selection Frame | `select` | Full screen: a clear box with Logo Red corner handles closes onto the real product photo, a red scan line passes, then the box lifts into a glass title card; label facts under the product (from R24, 2026-11-30) | `img`, `kicker`, `title`, `chips` (label facts only), `at` |
 
 For a TV or laptop screen, render any scene at 16:9 with `--size 1920x1080`.
 

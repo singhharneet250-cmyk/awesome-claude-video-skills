@@ -194,6 +194,8 @@ def check(e, motion=False):
         d = page_duration(o["template"])
         o["_dur"] = d
         ov.append((o["start"], o["start"] + d, o["template"]))
+        if o.get("behind") and not (e["_base"] / o["behind"]).is_file():
+            bad("FAIL", f"overlay {o['template'][:40]}: \"behind\" needs the person matte video (person_cutout.py --matte-out): {o['behind']} not found")
         if o["start"] + d > D + 0.05:
             bad("WARN", f"overlay {o['template']} runs to {o['start'] + d:.2f} s, past the take ({D:.2f} s); it is cut there")
     ov.sort()
@@ -201,7 +203,8 @@ def check(e, motion=False):
         if b[0] < a[1]:
             bad("FAIL", f"overlays overlap: {a[2]} until {a[1]:.2f} s and {b[2]} from {b[0]:.2f} s")
     events = sorted({0.0, D} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in e.get("effects", [])}
-                    | {x for a, b, _ in ov for x in (a, min(b, D))})
+                    | {x for a, b, _ in ov for x in (a, min(b, D))}
+                    | {o["start"] + float(x) for o in e.get("overlays", []) for x in o.get("beats", [])})   # an element added = new picture
     for a, b in zip(events, events[1:]):
         if b - a > RHYTHM_GAP:
             bad("WARN", f"{b - a:.1f} s with no new picture ({a:.1f}-{b:.1f} s): add a b-roll, an effect, an overlay or a "
@@ -209,6 +212,11 @@ def check(e, motion=False):
     for s in e.get("sfx", []):
         if not 0 <= s["t"] < D:
             bad("FAIL", f"SFX {s.get('sfx')} at {s['t']} s is outside the take")
+    for c in (e.get("lockups") or {}).get("cues", []):
+        if not (0 <= c.get("start", -1) < c.get("end", -1) <= D + 0.05) or not c.get("punch"):
+            bad("FAIL", f"lockup \"{c.get('lead', '')} / {c.get('punch', '')}\": needs a punch and start < end inside the take")
+        elif not c["start"] <= c.get("fill", c["start"]) <= c["end"]:
+            bad("WARN", f"lockup \"{c['punch']}\": its fill time is outside the caption")
     if e.get("captions") and not e.get("_words"):
         bad("FAIL", "captions need \"words\": word timings (Whisper, WhisperAI, or a timed transcript)")
     if e.get("endcard"):
@@ -539,6 +547,7 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "progress": "Progress Pill", "panels": "Spatial Panels", "strip": "Photo Strip", "echo": "Echo Stack", "tracking": "Tracking Reveal",
          "banner": "Comment Banner", "cta": "Comment CTA", "lens": "Glass Lens", "photos": "Photo Scatter", "dots": "Dot Grid",
          "panels3": "Three Panels", "meter": "Sunlight Meter", "steps": "Steps", "dose": "Dose Picker", "dial": "Fill Dial", "week": "Week Strip",
+         "icons": "Icon Row", "fan": "Card Fan", "halo": "Glass Halo", "select": "Selection Frame", "lockup-captions": "Lockup Captions",
          "headline-wall": "Headline Wall", "chat-takeover": "Chat Takeover", "phone-mockup": "Phone Mockup", "hook-slam": "Slam Hook",
          "ui-world": "UI World", "overlay-callout": "Data Callout", "reel-9x16": "End Card", "molecule-3d": "3D Molecule",
          "product-hero-3d": "Product Hero", "orbit": "Orbit", "escape": "Frame Escape", "behind": "Word Behind", "sticky": "Sticky Text",
@@ -569,13 +578,13 @@ def describe(template):
     base = page.replace(".html", "")
     name = NAMES.get(P.get("scene", ""), NAMES.get(base, base))
     bits = []
-    for k in ("pick", "value", "title", "text", "slam1", "line1", "message", "items", "words", "cards", "kicker"):
+    for k in ("pick", "value", "title", "text", "slam1", "line1", "message", "items", "words", "cards", "kicker", "punch", "labels"):
         v = P.get(k)
         if not v or (k == "words" and "pick" in P) or (k == "pick" and v.strip().isdigit()):
             continue
         if k == "cards":
             v = f"{len([c for c in v.split(';') if c.strip()])} real headlines"
-        elif k in ("items", "words"):                       # "01|Bones;02|Muscles" or "Energy,Nervous system"
+        elif k in ("items", "words", "labels"):             # "01|Bones;02|Muscles" or "Energy,Nervous system"
             sep = ";" if ";" in v else ","
             v = ", ".join(" ".join(x.strip() for x in it.split("|") if x.strip()) for it in v.split(sep) if it.strip())
         v = v.replace("|", " ").replace("*", "").strip()
@@ -635,6 +644,9 @@ def beats(e):
                 if txt.startswith("{") and "}" in txt:
                     pos, txt = txt[1:txt.index("}")], txt[txt.index("}") + 1:].strip()
                 cues.append((t0, t1, pos, txt))
+    for c in (e.get("lockups") or {}).get("cues", []):
+        cues.append((c["start"], c["end"], "lockup", f"{c.get('lead', '')} / {str(c['punch']).upper()}".strip(" /")))
+    cues.sort()
     ts = lambda x: f"{int(x // 60)}:{x % 60:04.1f}"
     def owner(t):                                           # each caption and sound belongs to one beat: the innermost
         hit = [i for i, r in enumerate(rows) if r[0] <= t < max(r[1], r[0] + 0.01)]
@@ -875,6 +887,25 @@ def render(e):
                  "-c:a", "copy", nxt], "composite overlay")
         if mov.with_suffix(".sfx.json").is_file():
             cues.append((mov.with_suffix(".sfx.json"), o["start"]))
+        if o.get("behind"):                     # the person back on top (Glass Halo, Card Fan): footage before the overlay, keyed by the matte
+            fin = work / f"05_overlay{i}_behind.mp4"
+            a, z = o["start"], o["start"] + o["_dur"]
+            run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", nxt, "-i", cur, "-i", (base / o["behind"]).resolve(), "-filter_complex",
+                 "[2:v]scale=1080:1920,format=gray[m];[1:v]format=yuva420p[p0];[p0][m]alphamerge[p];"
+                 f"[0:v][p]overlay=0:0:enable='between(t,{a:.3f},{z:.3f})'[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
+                 "-c:a", "copy", fin], "the speaker in front of the overlay")
+            nxt = fin
+        cur = nxt
+    if (e.get("lockups") or {}).get("cues"):     # lead-in + punch captions (R3, R21, R24), over everything but the captions
+        from urllib.parse import quote
+        lk = e["lockups"]; data = {"cues": lk["cues"], "y": lk.get("y", 0.185), "size": lk.get("size", 1)}
+        tpl = "lockup-captions.html?data=" + quote(json.dumps(data, ensure_ascii=False)) + \
+              "".join(f"&{k}={lk[k]}" for k in ("tone", "accent") if lk.get(k))
+        mov = media(work, "lockups", tpl, ".mov", blur)
+        run(["node", HERE / "render.cjs", SK / "templates" / tpl, "--transparent", "--out", mov, *blur], "render the lockup captions")
+        nxt = work / "05_lockups.mp4"
+        run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-i", mov, "-filter_complex",
+             "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK, "-c:a", "copy", nxt], "lay in the lockup captions")
         cur = nxt
     if ass:
         nxt = work / "06_captions.mp4"

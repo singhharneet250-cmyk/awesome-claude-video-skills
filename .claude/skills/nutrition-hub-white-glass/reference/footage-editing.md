@@ -58,6 +58,15 @@ python3 $SK/scripts/timeline.py render edit.json           # the finished reel, 
   - Overlays get real liquid glass (§3b); `"glass": "flat"` on an overlay keeps the near-opaque panel.
   - `"motion_blur": 4` renders every graphic with motion blur.
   - `"continues": true` marks a middle part of a longer reel (no hook of its own), so a beat may start at 0 s.
+  - `"behind": "matte.mp4"` on an overlay puts the speaker back in front of it (Glass Halo, Card Fan): the footage from
+    before the overlay is laid on top through the person matte from `person_cutout.py --matte-out`, only while it shows.
+  - `"beats": [0.25, 2.31]` on an overlay lists the moments it adds an element (seconds from its start), so the rhythm
+    check counts each one as a new picture (Icon Row, Steps).
+  - `"lockups": {"cues": [{"lead": "Par ki", "punch": "tuhanu pata?", "start": 3.4, "end": 4.95, "fill": 4.22}], "y": 0.185}`
+    lays in lead-in + punch captions (R3, R21, R24) after the overlays: the lead-in rises word by word, the punch is a
+    ghost until it fills on its word (`fill`). Inter only, white to ice with the caption shadow over footage (`"tone":
+    "ink"` on light walls, `"accent": "red"` for a Logo Red punch where the wall is not red). Keep them off full-screen
+    white beats and off frames where a card shows the same words. The beat chart lists them as captions.
   - `"look"`: `liquid` (default), `aura-rose` or `aura-red` for the glass cards and captions. Run
     `timeline.py looks edit.json` and ask the owner which one before the final render (SKILL.md decision 13).
 - **`export`:** `edit.otio` + `edit.srt` for DaVinci Resolve (File > Import > Timeline), Premiere or Kdenlive:
