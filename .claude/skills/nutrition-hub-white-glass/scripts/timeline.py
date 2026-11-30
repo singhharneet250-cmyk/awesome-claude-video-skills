@@ -577,6 +577,8 @@ def describe(template):
     P = dict(parse_qsl(q, keep_blank_values=True))
     base = page.replace(".html", "")
     name = NAMES.get(P.get("scene", ""), NAMES.get(base, base))
+    if P.get("scene") == "cta" and P.get("pill", "").lower().startswith("follow"):
+        name = "Follow Tap"
     bits = []
     for k in ("pick", "value", "title", "text", "slam1", "line1", "message", "items", "words", "cards", "kicker", "punch", "labels"):
         v = P.get(k)
@@ -758,6 +760,13 @@ def looks(e, at=None, cap_at=None):
         run([PY, HERE / "glass.py", base, vid, "--content", content, "--mask", mask, "--at", "0", *glass_args(o, look)],
             f"{LOOKS[look]}: real glass")
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", vid, "-frames:v", "1", frame], "frame")
+        if o.get("behind"):                                 # the speaker in front of the card, as in the render
+            mf = work / "looks_matte.png"
+            run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-ss", f"{at:.3f}", "-i", (e["_base"] / o["behind"]).resolve(),
+                 "-vf", "scale=1080:1920,format=gray", "-frames:v", "1", mf], "matte frame")
+            card = Image.open(frame).convert("RGBA"); person = Image.open(base).convert("RGBA").resize(card.size)
+            person.putalpha(Image.open(mf).convert("L").resize(card.size)); card.alpha_composite(person)
+            card.convert("RGB").save(frame)
         cards[look] = frame
     caps = {}
     if e.get("captions"):
