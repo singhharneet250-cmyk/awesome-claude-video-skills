@@ -17,6 +17,7 @@ and a mixer that places them on a video, under the voice (SKILL.md §5 Sound).
     python3 sfx.py --preview kit.wav       # every sound once, to listen to
 
 The kit (each sound lands its "hit" exactly on the cue time):
+  boom    a dramatic opening hit on the first frame        5 dB under the voice
   thud    a slam word lands (low, soft impact)             6 dB under the voice
   riser   leads into a slam (ends on the cue)              14 dB under
   whoosh  a dissolve or a scene change (soft air)          10 dB under
@@ -171,7 +172,27 @@ def s_glass(v=0):
     return fades(np.stack([chans[0] + sheen, chans[1] + sheen], axis=1), fout=0.05)
 
 
+def s_boom(v=0):
+    """A cinematic opening hit (owner, 2026-11-30: "dramatic sound in the beginning"): a sub drop with a soft click, a
+    dark detuned low chord that swells out of the hit, and a long filtered rumble tail, wide in stereo."""
+    dur = 3.2
+    t = tvec(dur)
+    f = 34 + 58 * np.exp(-t / 0.09)                                       # sub drop
+    sub = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.9) * np.minimum(1, t / 0.003)
+    rng = np.random.default_rng(71)
+    click = np.convolve(rng.standard_normal(len(t)), np.ones(10) / 10, "same") * np.exp(-t / 0.008) * 1.6
+    chord = sum(np.sin(2 * np.pi * fr * t + 0.3 * np.sin(2 * np.pi * 0.7 * t)) * a
+                for fr, a in ((55.0, 0.6), (82.4, 0.38), (110.6, 0.30), (165.0, 0.16), (220.9, 0.08)))   # A minor-ish, slightly detuned
+    chord = chord * np.minimum(1, t / 0.02) * np.exp(-t / 1.1)
+    rumble = shaped_noise(dur, lambda s: 140 * (60 / 140) ** min(1.0, s / dur), 0.7, 73) * np.exp(-t / 1.0) * 0.9
+    m = np.tanh(1.4 * (sub * 1.1 + click + chord * 0.55)) / np.tanh(1.4)
+    left = m + rumble
+    right = m + shaped_noise(dur, lambda s: 140 * (60 / 140) ** min(1.0, s / dur), 0.7, 74) * np.exp(-t / 1.0) * 0.9
+    return fades(np.stack([left, right], axis=1), fin=0.0005, fout=0.4)
+
+
 KIT = {   # name: (synth, hit time in the sound, dB relative to the voice, use)
+    "boom": (s_boom, 0.0, -5, "a dramatic opening hit on the first frame"),
     "thud": (s_thud, 0.0, -6, "a slam word lands"),
     "riser": (s_riser, 1.0, -14, "leads into a slam (ends on the cue)"),
     "whoosh": (s_whoosh, 0.32, -10, "a dissolve or a scene change"),
@@ -291,7 +312,7 @@ def place(cues, dur):
             sys.exit(f"Unknown sound {c['sfx']!r}. The kit has: {', '.join(KIT)}.")
         if not 0 <= c["t"] < dur:
             notes.append(f"{c['t']:.2f} s {c['sfx']}: outside the video (0–{dur:.2f} s), skipped"); continue
-        if kept and c["t"] - kept[-1]["t"] < MIN_GAP:
+        if kept and c["t"] - kept[-1]["t"] < MIN_GAP and "riser" not in (c["sfx"], kept[-1]["sfx"]):   # a riser leads into its hit
             notes.append(f"{c['t']:.2f} s {c['sfx']}: {c['t'] - kept[-1]['t']:.2f} s after {kept[-1]['sfx']}, skipped"); continue
         kept.append(c)
     # a run of ticks steps up in pitch

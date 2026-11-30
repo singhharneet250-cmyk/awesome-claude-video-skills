@@ -888,7 +888,7 @@ const SCENES = {
   /* Icon Row (owner, 2026-11-30, from R21 and R24's icon chips): real photos in round frames on glass tiles pop in one by
      one on their words, at chest height, each tile with its name and amount; one source pill under the row (every number
      carries its source, SKILL.md §8). Over the speaker the row stays inside the Reels safe area.
-     ?items=Tuna|≈ 750 g;Salmon|≈ 800 g  ?imgs=/abs/a.png,/abs/b.png  ?times=0.3,2.3  ?source=  ?size=1 */
+     ?items=Tuna|≈ 750 g;Salmon|≈ 800 g  ?imgs=/abs/a.png,/abs/b.png  ?times=0.3,2.3  ?source=  ?size=1  ?top=0.535 */
   icons: { overlay: true, build() {
     const items = list("items", "Tuna|≈ 750 g;Salmon|≈ 800 g;Red meat|≈ 600 g;Chicken|≈ 1 kg", ";").map((x) => x.split("|").map((y) => y.trim()));
     const imgs = list("imgs", ""), n = items.length, TT = list("times", "").map(parseFloat), src = str("source", "");
@@ -896,7 +896,8 @@ const SCENES = {
     const k = parseFloat(str("size", "1")) * S, TW = 212 * k, TH = 300 * k;
     const gap = Math.max(12 * S, Math.min(30 * k, (W - 60 * S - n * TW) / Math.max(1, n - 1)));
     const rowW = n * TW + (n - 1) * gap, x0 = CX - rowW / 2, SPH = src ? 70 * k : 0;
-    const cy = TRANSPARENT ? Math.min(SLOT_Y, H * 0.78 - (TH + SPH) / 2) : CY, top = cy - (TH + SPH) / 2;
+    const cy = TRANSPARENT ? Math.min(SLOT_Y, H * 0.78 - (TH + SPH) / 2) : CY;
+    const top = P.has("top") ? H * parseFloat(P.get("top")) : cy - (TH + SPH) / 2;    // ?top=0.535: the row's top edge (share of the height)
     const tiles = items.map(([name, amt], i) => {
       const tile = el(stage, "mk-card nh-glass", { left: px(x0 + i * (TW + gap)), top: px(top), width: px(TW), height: px(TH), borderRadius: px(34 * k) });
       const D = 150 * k, ph = el(tile, "", { position: "absolute", left: px((TW - D) / 2), top: px(22 * k), width: px(D), height: px(D), borderRadius: "50%",
@@ -943,10 +944,11 @@ const SCENES = {
 
   /* Glass Halo (owner, 2026-11-30, from R20): a tall clear glass tile rises from behind the speaker, with an optional
      lead-in + punch line on its top band (the punch shows as a ghost, then fills on its word). Give the overlay
-     "behind": "matte.mp4" so the person stays in front. ?lead= ?punch= ?fill=1.2 ?at=0.1 ?w=820 ?h=900 ?y=0.36 */
+     "behind": "matte.mp4" so the person stays in front. ?lead= ?punch= ?fill=1.2 ?at=0.1 ?w=820 ?h=900 ?y=0.36
+     ?fillsfx=tick (the sound on the fill; thud for a hook slam) */
   halo: { overlay: true, build() {
     const AT = parseFloat(str("at", "0.1")), TW = parseFloat(str("w", "820")) * S, TH = parseFloat(str("h", "900")) * S, YC = H * parseFloat(str("y", "0.36"));
-    const lead = str("lead", ""), punch = str("punch", ""), FILL = parseFloat(str("fill", String(AT + 0.9)));
+    const lead = str("lead", ""), punch = str("punch", ""), FILL = parseFloat(str("fill", String(AT + 0.9))), FS = str("fillsfx", "tick");
     const tile = el(stage, "mk-card nh-glass", { left: px(CX - TW / 2), top: px(YC - TH / 2), width: px(TW), height: px(TH), borderRadius: px(56 * S) });
     const lw = lead ? words(tile, lead, { left: 0, right: 0, top: px(62 * S), textAlign: "center", font: `600 ${46 * S}px/1.15 var(--nh-font)`, color: INK }) : null;
     let pw = null;
@@ -955,7 +957,7 @@ const SCENES = {
       pw = el(tile, "mk", { left: 0, right: 0, top: px(124 * S), textAlign: "center", font: `800 ${f}px/1 var(--nh-font)`, letterSpacing: "-.035em", color: INK,
         textTransform: "uppercase" }, esc(punch));
     }
-    return { dur: Math.max(AT + 1.2, FILL + 0.8), sfx: [{ t: AT + 0.05, sfx: "whoosh", gain: -8, what: "glass halo" }].concat(punch ? [{ t: FILL, sfx: "tick", what: "punch" }] : []),
+    return { dur: Math.max(AT + 1.2, FILL + 0.8), sfx: [{ t: AT + 0.05, sfx: "whoosh", gain: -8, what: "glass halo" }].concat(punch ? [{ t: FILL, sfx: FS, what: "punch" }] : []),
       seek(t) {
         const p = easeOut(prog(t, AT, 0.8)); tile.style.opacity = clamp(p * 1.6); tile.style.transform = `translateY(${(1 - p) * 420 * S}px)`;
         if (lw) rise(lw, t, AT + 0.3);

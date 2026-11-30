@@ -54,7 +54,7 @@ cues = (D.cues || []).map((c) => {
   let f = 118 * S; punch.style.font = `800 ${f}px/1 var(--nh-font)`; punch.style.letterSpacing = "-.03em"; punch.style.textTransform = "uppercase";
   punch.innerHTML = `<span class="w ${accent === "red" ? "fill red" + (tone === "ink" ? "" : " shadow") : cls}">${esc(c.punch || "")}</span>`;
   const span = punch.firstChild;
-  const maxW = W - 110 * S;
+  const maxW = W - 150 * Math.min(W, H) / 1080;           // 75 px a side at least (Reels side margin 6% = 65 px)
   if (span.offsetWidth > maxW) { f *= maxW / span.offsetWidth; punch.style.font = `800 ${f}px/1 var(--nh-font)`; }
   punch.style.top = `${Y}px`;
   lead.style.top = `${Y - 46 * S * 1.1 - 10 * S}px`;

@@ -868,6 +868,12 @@ def render(e):
         run(cmd, f"{f['effect']} {f['start']}-{f['end']} s")
         cues.append((nxt.with_suffix(".sfx.json"), 0))
         cur = nxt
+    if e.get("bottom_blur"):                    # R6 band under low cards and captions (owner, 2026-11-30); only in its windows
+        bb = e["bottom_blur"] if isinstance(e["bottom_blur"], dict) else {}
+        nxt = work / "03b_bottom_blur.mp4"
+        run([PY, HERE / "bottom_blur.py", cur, nxt, *(["--when", bb["when"]] if bb.get("when") else []),
+             *(["--tone", bb["tone"]] if bb.get("tone") else [])], "bottom blur band")
+        cur = nxt
     cap = e.get("captions")
     ass = None
     if cap:
