@@ -908,10 +908,11 @@ const SCENES = {
         letterSpacing: "-.02em", color: INK, whiteSpace: "nowrap" }, esc(amt || ""));
       return tile; });
     let pill = null;
-    if (src) {
-      const [sw] = measure(esc(src), `500 ${22 * k}px/1 var(--nh-font)`);
-      pill = el(stage, "mk-card nh-glass", { left: px(CX - (sw + 48 * k) / 2), top: px(top + TH + 20 * k), width: px(sw + 48 * k), height: px(46 * k),
-        borderRadius: px(23 * k), display: "flex", alignItems: "center", justifyContent: "center", font: `500 ${22 * k}px/1 var(--nh-font)`, color: SLATE }, esc(src));
+    if (src) {                                 // the source stays readable on a phone: 24 px whatever the row size, one line up to 940 px
+      const [sw] = measure(esc(src), `500 ${24 * S}px/1 var(--nh-font)`), pw = Math.min(sw + 48 * S, W - 140 * S);
+      pill = el(stage, "mk-card nh-glass", { left: px(CX - pw / 2), top: px(top + TH + 18 * k), width: px(pw), height: px(50 * S),
+        borderRadius: px(25 * S), display: "flex", alignItems: "center", justifyContent: "center", font: `500 ${24 * S}px/1 var(--nh-font)`, color: SLATE,
+        whiteSpace: "nowrap", overflow: "hidden" }, `<span>${esc(src)}</span>`);
     }
     return { dur: T[n - 1] + 1.0, sfx: T.map((x, i) => ({ t: x + 0.02, sfx: "pop", what: "icon " + (items[i][0] || i + 1) })),
       seek(t) {

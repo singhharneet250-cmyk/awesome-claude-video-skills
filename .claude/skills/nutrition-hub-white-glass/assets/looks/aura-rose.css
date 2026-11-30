@@ -2,7 +2,8 @@
    refraction, gloss come from glass.py, run with --grad 0 --tint 0); a rose -> mauve aura with one soft rose bloom
    tints it from inside, and every word on the glass turns white. Colours sampled from the reference's cards
    (#C07372 rose, #615364 mauve). Used by timeline.py when edit.json has "look": "aura-rose". */
-.nh-glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+.nh-glass { isolation: isolate; }      /* the aura sits under every word on the card, positioned or not (2026-11-30 fix) */
+.nh-glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
   background:
     radial-gradient(58% 75% at 86% 82%, rgba(214, 128, 124, .80), rgba(214, 128, 124, 0) 72%),
     radial-gradient(50% 60% at 12% 14%, rgba(238, 176, 166, .45), rgba(238, 176, 166, 0) 70%),
