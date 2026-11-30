@@ -601,7 +601,7 @@ frame at the three things the owner asked about for R24.
 - *R3:* the lead-in + punch lockup again: a small italic serif lead-in ("then the", "But the") over one big bold
   accent word ("Hype", "Moment"), plus condensed slams ("PEOPLE", "OWN MINDS") and highlighter bars.
 
-R3's lead-in + punch is the same pattern as R24, and the Lockup on the skills sheet is the same idea. Three references now use it.
+R3's lead-in + punch is the same pattern as R24, and the Lockup on the skills sheet is the same idea. R3, R21 (lead-in + key word) and R24 all use it.
 
 **Brand version of the lockup.**
 - The lead-in is in Inter Medium.
