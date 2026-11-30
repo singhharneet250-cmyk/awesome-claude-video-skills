@@ -948,7 +948,7 @@ const SCENES = {
     const AT = parseFloat(str("at", "0.1")), TW = parseFloat(str("w", "820")) * S, TH = parseFloat(str("h", "900")) * S, YC = H * parseFloat(str("y", "0.36"));
     const lead = str("lead", ""), punch = str("punch", ""), FILL = parseFloat(str("fill", String(AT + 0.9)));
     const tile = el(stage, "mk-card nh-glass", { left: px(CX - TW / 2), top: px(YC - TH / 2), width: px(TW), height: px(TH), borderRadius: px(56 * S) });
-    const lw = lead ? words(tile, lead, { left: 0, right: 0, top: px(66 * S), textAlign: "center", font: `500 ${42 * S}px/1.15 var(--nh-font)`, color: SLATE }) : null;
+    const lw = lead ? words(tile, lead, { left: 0, right: 0, top: px(62 * S), textAlign: "center", font: `600 ${46 * S}px/1.15 var(--nh-font)`, color: INK }) : null;
     let pw = null;
     if (punch) {
       const f = 104 * S * fit(measure(esc(punch), `800 ${104 * S}px/1 var(--nh-font)`, { letterSpacing: "-.035em", textTransform: "uppercase" })[0], TW - 70 * S);
@@ -964,10 +964,12 @@ const SCENES = {
 
   /* Selection Frame (owner, 2026-11-30, from R24): a real product photo on the white stage; a glass selection box with
      Logo Red corner handles closes onto it, a red scan line passes, then the box lifts into a title card; label facts
-     appear under the product. Full screen. ?img=/abs/pack.png ?kicker= ?title= ?chips=3 g per scoop,Micronized ?at=0.15 */
+     appear under the product, and an optional note under them (the varied-diet line, SKILL.md §8). Everything stays inside
+     the Reels safe area (13.5–78% of the height). Full screen. ?img=/abs/pack.png ?kicker= ?title= ?chips=3 g per scoop,Micronized
+     ?note= ?at=0.15 */
   select: { overlay: false, build() {
-    const IMG = str("img", ""), kicker = str("kicker", ""), title = str("title", "Creatine monohydrate."), chips = list("chips", "");
-    const AT = parseFloat(str("at", "0.15")), PW = 520 * S, PHh = 760 * S, pcx = CX, pcy = H * 0.56;
+    const IMG = str("img", ""), kicker = str("kicker", ""), title = str("title", "Creatine monohydrate."), chips = list("chips", ""), note = str("note", "");
+    const AT = parseFloat(str("at", "0.15")), PW = 480 * S, PHh = 700 * S, pcx = CX, pcy = H * 0.5;
     const prod = el(stage, "mk", { left: px(pcx - PW / 2), top: px(pcy - PHh / 2), width: px(PW), height: px(PHh) });
     if (IMG) prod.appendChild(img(IMG, { width: "100%", height: "100%", objectFit: "contain", display: "block" }));
     el(stage, "mk", { left: px(pcx - 260 * S), top: px(pcy + PHh / 2 - 18 * S), width: px(520 * S), height: px(44 * S), borderRadius: "50%",
@@ -981,7 +983,9 @@ const SCENES = {
     const scan = el(stage, "mk", { height: px(6 * S), borderRadius: px(3 * S), background: "var(--nh-orange-grad)" });
     const chipEls = chips.map((c, i) => el(stage, "mk nh-chip", { fontSize: px(26 * S) }, (i === 0 ? '<span class="nh-dot"></span>' : "") + esc(c)));
     const R0 = [CX - 470 * S, H * 0.2, CX + 470 * S, H * 0.86], R1 = [pcx - PW / 2 - 24 * S, pcy - PHh / 2 - 24 * S, pcx + PW / 2 + 24 * S, pcy + PHh / 2 + 24 * S];
-    const R2 = [CX - 450 * S, H * 0.13, CX + 450 * S, H * 0.13 + 220 * S];
+    const R2 = [CX - 450 * S, H * 0.15, CX + 450 * S, H * 0.15 + 220 * S];
+    const noteEl = note ? el(stage, "mk", { left: px(80 * S), right: px(80 * S), top: px(pcy + PHh / 2 + 118 * S), textAlign: "center", whiteSpace: "normal",
+      font: `500 ${24 * S}px/1.35 var(--nh-font)`, color: SLATE }, esc(note)) : null;
     const L1 = AT, L2 = AT + 0.6, SC0 = AT + 0.7, SC1 = AT + 1.3, LF = AT + 1.45, TX = AT + 1.95;
     return { dur: TX + 1.1, sfx: [{ t: L1 + 0.05, sfx: "whoosh", gain: -8, what: "selection box" }, { t: SC0, sfx: "tick", what: "scan" }, { t: LF, sfx: "swish", what: "box lifts" }],
       seek(t) {
@@ -996,7 +1000,8 @@ const SCENES = {
         scan.style.opacity = t >= SC0 && t <= SC1 + 0.12 ? 1 - prog(t, SC1, 0.12) : 0; scan.style.width = px(R1[2] - R1[0] - 40 * S); setXY(scan, CX, sy);
         const pp = easeOut(prog(t, 0, 0.5)); prod.style.opacity = pp; prod.style.transform = `translateY(${(1 - pp) * 20 * S + Math.sin(t * 1.4) * 4 * S * clamp(t - 1)}px)`;
         let cx = CX - (chipEls.reduce((w, c) => w + c.offsetWidth, 0) + 16 * S * (chipEls.length - 1)) / 2;
-        chipEls.forEach((c, i) => { const q = easeOut(prog(t, TX + 0.15 + i * 0.1, 0.4)); c.style.opacity = q; setXY(c, cx, pcy + PHh / 2 + 70 * S + (1 - q) * 14 * S, 0, 0.5); cx += c.offsetWidth + 16 * S; });
+        chipEls.forEach((c, i) => { const q = easeOut(prog(t, TX + 0.15 + i * 0.1, 0.4)); c.style.opacity = q; setXY(c, cx, pcy + PHh / 2 + 62 * S + (1 - q) * 14 * S, 0, 0.5); cx += c.offsetWidth + 16 * S; });
+        if (noteEl) noteEl.style.opacity = easeOut(prog(t, TX + 0.4, 0.4));
       } }; } },
 
 };
