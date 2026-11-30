@@ -16,8 +16,8 @@ How it decides:
           only a small area (a minimal white video with one green accent counts). It is
           re-coloured in two readable shades: a bright one for white words and a deeper one for
           ink words. It uses Logo Red (#FC2B16 bright, #C40205 deep) instead when the video
-          has no clear colour, or when its colour is already close to orange. Per caption, it also
-          switches to orange when the same colour sits right behind that caption at that moment
+          has no clear colour, or when its colour is already close to Logo Red. Per caption, it also
+          switches to Logo Red when the same colour sits right behind that caption at that moment
           (a blue key word on a blue shirt would vanish).
 Captions only: the logo, cards and callouts keep the brand palette.
 Needs ffmpeg, ffprobe and numpy.
@@ -143,9 +143,9 @@ def analyse(video, zone="bottom"):
             zhues.append(None)
 
     if scheme["hue"] is None or dominance < 0.45:
-        scheme.update(accent_bright=BRAND_BRIGHT, accent_deep=BRAND_DEEP, source="brand orange (no clear colour in the video)")
+        scheme.update(accent_bright=BRAND_BRIGHT, accent_deep=BRAND_DEEP, source="brand Logo Red (no clear colour in the video)")
     elif hue_dist(scheme["hue"], 24) <= 18:
-        scheme.update(accent_bright=BRAND_BRIGHT, accent_deep=BRAND_DEEP, source="brand orange (the video's own colour is orange)")
+        scheme.update(accent_bright=BRAND_BRIGHT, accent_deep=BRAND_DEEP, source="brand Logo Red (the video's own colour is close to it)")
     else:
         hue = scheme["hue"]
         scheme.update(
@@ -199,7 +199,7 @@ def main():
     print(f"accent  {sc['accent_bright']} on white words, {sc['accent_deep']} on ink words, from {sc['source']}"
           + (f" (hue {sc['hue']}°, {sc['dominance']*100:.0f}% of the colour)" if sc["hue"] is not None else ""))
     if sc.get("clash_share"):
-        print(f"note    the same colour sits behind the captions in {sc['clash_share']*100:.0f}% of samples; those captions switch to orange")
+        print(f"note    the same colour sits behind the captions in {sc['clash_share']*100:.0f}% of samples; those captions switch to Logo Red")
     print(f"use:    python3 captions.py words.json --out captions.ass --match {a.video}")
 
 

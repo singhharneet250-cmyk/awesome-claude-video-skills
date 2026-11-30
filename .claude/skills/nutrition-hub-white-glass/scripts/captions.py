@@ -261,7 +261,7 @@ def is_unit(tok: str) -> bool:
 
 
 def key_span(tokens, keywords):
-    """Indices [i, j) of the one word (or number + unit) to colour orange, or None."""
+    """Indices [i, j) of the one word (or number + unit) to colour in the accent (Logo Red), or None."""
     for i, t in enumerate(tokens):
         if is_number(t, tokens[i + 1] if i + 1 < len(tokens) else ""):
             j = i + 1

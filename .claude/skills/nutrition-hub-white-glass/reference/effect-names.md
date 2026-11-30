@@ -160,7 +160,12 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 | Raw Cut | Best take of each line from a long recording (ghost-editor, on a Mac) |
 | B-roll Shot List | What to film in the store (`reference/broll-shot-list.md`) |
 | Quality Check | Format, loudness, logo and colours (`qa.py`) |
-| WhatsApp Size | Fit under 16 MB (`halfsize` skill) |
+| WhatsApp Size · Size Cap | Fit under 16 MB, or any exact size such as 150 MB for an app upload (`halfsize` skill, two-pass) |
+| Photo Animation | A still picture brought to life in Liquid Glass: cut-outs float in, numbers count up, then the end card (Creatine on a Plate, 2026-11-29) |
+| Private Download | The full-quality master in the owner's private GitHub repo (Git LFS), because the app has no download button |
+| Post Copy | Instagram caption, YouTube title, description and tags for a finished reel (`social-media-skills`) |
+| Reference Study | A reference reel studied frame by frame (captions, transitions, movement, sound), saved as an R-number in the reference library (`reference/style-references.md`, R1–R24) |
+| Deep Research | Reference reels checked against the web and published research: what is proven, what is folklore (the `deep-research` skill) |
 
 ## Connected skills and apps
 

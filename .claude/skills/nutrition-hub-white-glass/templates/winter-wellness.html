@@ -15,7 +15,7 @@
   .layer { position: absolute; inset: 0; pointer-events: none; }
   .vignette { background: radial-gradient(130% 90% at 50% 45%, rgba(255,255,255,0) 55%, rgba(170, 190, 212, .22) 100%); }
 
-  /* 3D extruded headline (scene 01): the face in the ink gradient, the depth in orange layers */
+  /* 3D extruded headline (scene 01): the face in the ink gradient, the depth in red layers */
   .h3d { position: absolute; left: 0; right: 0; top: 250px; perspective: 1400px; text-align: center; }
   .h3d .rig { position: relative; display: inline-block; transform-style: preserve-3d; }
   .h3d .ln { transform-style: preserve-3d; }
@@ -409,7 +409,7 @@ try {
   /* ---------- DOM ---------- */
   const $ = (id) => document.getElementById(id);
   const canvasEl = $("gl"), gold = $("gold"), wipe = $("wipe"), h3d = $("h3d"), rig = $("rig");
-  // extruded headline: 16 depth layers per line, orange deepening into charcoal
+  // extruded headline: 16 depth layers per line, red deepening into charcoal
   document.querySelectorAll("[data-ln]").forEach((ln) => {
     const face = ln.querySelector(".face");
     for (let i = 16; i >= 1; i--) {

@@ -12,7 +12,7 @@ Checks before writing:
   --formula  must equal RDKit's molecular formula (catches a wrong SMILES)
   --cip      e.g. "S" or "S,R": must equal the CIP labels of the stereocentres, in the order
              the atoms appear in the SMILES (catches a wrong enantiomer, e.g. D- instead of L-leucine)
-An atom map number ":1" in the SMILES marks the one signal-orange accent atom.
+An atom map number ":1" in the SMILES marks the one Logo Red accent atom.
 """
 import argparse
 import json

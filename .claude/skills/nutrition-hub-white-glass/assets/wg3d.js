@@ -2,7 +2,7 @@
  * White Glass 3D: a physically based studio for realistic, deterministic renders.
  *
  * Every frame is a pure function of time, so scripts/render.cjs can seek any frame.
- *   - materials: white ceramic, frosted glass, one signal-orange accent (PBR, clearcoat, sheen)
+ *   - materials: white ceramic, frosted glass, one Logo Red accent (PBR, clearcoat, sheen)
  *   - light: studio environment map for real reflections, a soft key light, a shadow-catcher floor
  *     (the floor draws only the shadow, so it also works over footage in transparent mode)
  *   - camera: lens shift (verticals stay straight); with camera.samples > 1, each frame averages
@@ -185,7 +185,7 @@ const CERAMIC_ELEMENTS = new Set(["C", "H"]);
  * buildMolecule(data, { hydrogens, accent, overFootage })
  *   data: assets/molecules/<id>.json (atoms [el, x, y, z] in Å, bonds [i, j, order])
  *   Carbon and hydrogen are white ceramic, heteroatoms are frosted glass, and one atom
- *   (data.accent, or the accent option, or none with accent: false) is signal orange.
+ *   (data.accent, or the accent option, or none with accent: false) is Logo Red (#D30204).
  *   Element is told apart by material and size, never by hue (no CPK blues and reds: §2).
  * Returns { group, radius, center, bottom }.
  */

@@ -16,7 +16,7 @@ All six are 9:16 Instagram exports: 720×1280, 30 fps, mastered at about −14 L
 | R6 | `AI is replacing video editing... Or is it.mp4` | 61.6 s | 0 (one take) | Talking head at a desk mic, blue studio grade; running white word captions + script-accent lockups + app tiles and glass cards |
 
 R2, R3 and R4 are already close to Liquid Glass: a white or light stage, near-black type, **one**
-accent colour, frosted white cards. Swap their accent for signal orange #D30204 and they fit.
+accent colour, frosted white cards. Swap their accent for Logo Red #D30204 and they fit.
 
 ## What each one does
 
@@ -145,12 +145,12 @@ confirmed.
 
 | Element | Spec on 1080×1920 |
 |---|---|
-| Key word | Inter Display 800, −0.035em tracking, 110–150 px, graphite ink #202B38. When the key word is the claim or number, it goes orange (#C40205 as text), one word only. A non-number key word may use the orange Instrument Serif accent instead (SKILL.md §3). |
+| Key word | Inter Display 800, −0.035em tracking, 110–150 px, graphite ink #202B38. When the key word is the claim or number, it goes Logo Red (#C40205 as text), one word only. A non-number key word may use the red Instrument Serif accent instead (SKILL.md §3). |
 | Connector words | Inter Italic 400–500, slate #596879, at 0.3× the key word (about 34–44 px), lowercase, tucked above-left or below-right. |
 | Slot A: beside the head | Left edge x 72–120 px. Vertical centre 35–42%. Must clear the face by at least 40 px; mirror to the right side if the speaker sits left of centre. |
 | Slot B: top band | Vertical centre 15–22%, kept below the top 250 px platform zone. For sentence ends and when slot A is busy. |
 | Faceless beats | One line centred at y 50% (R2), or a top-left block at y 20–30% when an image fills the middle (R3). |
-| Slot C: behind the head (R5) | Only with a clean person cut-out. Key word Inter Display 800 at 140–200 px, vertical centre 25–35%, centred on the head, in ink or orange. Lead words Inter 500 at 0.35×, above-left. |
+| Slot C: behind the head (R5) | Only with a clean person cut-out. Key word Inter Display 800 at 140–200 px, vertical centre 25–35%, centred on the head, in ink or Logo Red. Lead words Inter 500 at 0.35×, above-left. |
 | Chest line (R5, R6) | One word at a time on the voice, Inter 700 at 40–48 px, centred, vertical centre about 50% (R5) or 56–60% for a seated desk or mic setup (R6), kept off the face, hands and mic. Bare white words with a soft shadow, no pill or glass (§6). Use it *instead of* the §6 bottom captions, never both. |
 | Rhythm | A new key word about every 1 s, on the voice. Kinetic type reveal (§5); no pops or bounces. |
 | Never | Text over the face or hands, or in the bottom 420 px platform zone. The chest line is the only text allowed on the body. |
@@ -162,19 +162,19 @@ confirmed.
 | Running one-word captions at chest height (R5) | The "chest line" caption in the R5 section below. Small, centred, one word on the voice. |
 | White flash into b-roll and back (R5) | Our dip to porcelain white (§5), 0.3–0.5 s. |
 | Fanned photo cards and app screenshots beside the speaker (R5, R4) | Real photos in glass cards, with no face covered. |
-| Numbered markers for a list (R6: "1", "2" diamonds) | Orange diamond or circle with the number in ink, plus an Inter label; glass-reveal in. |
+| Numbered markers for a list (R6: "1", "2" diamonds) | Logo Red diamond or circle with the number in ink, plus an Inter label; glass-reveal in. |
 | App or tool icon tiles in the top band (R6) | Glass tiles with the real, unaltered icons, only when the video names the tool. |
 | One continuous camera, no hard cuts (R2, R4) | The scene holds while elements build, then a slow camera move or a dip to white leads into the next idea. §5 transitions. |
-| Word-by-word build with one accent word (R2, R4) | Kinetic type (`.nh-type`). The accent word goes signal orange, in Inter. |
+| Word-by-word build with one accent word (R2, R4) | Kinetic type (`.nh-type`). The accent word goes Logo Red, in Inter. |
 | Frosted white UI cards that act out the story (R4, R1) | `.nh-glass` cards: lists, call logs, chat bubbles with a typing cursor, cost bars, step trackers. Keep them above or beside the face. |
 | Big bold word + small grey context words beside a talking head (R4) | Display weight for the key word and slate for the rest, inside the safe zone and never over the face. |
-| Pill chips building a list, filled vs outline (R2) | `.nh-chip`. Orange-filled pills for the "good" items and ink-outline pills for the rest. |
+| Pill chips building a list, filled vs outline (R2) | `.nh-chip`. Red-filled pills for the "good" items and ink-outline pills for the rest. |
 | Icon nodes with leader lines + small labels (R2) | Ink line icons in glass tiles, 1.5–2 px leader lines, `.nh-label` text. |
-| Counting ring / countdown (R2) | The protein-ring pattern from the supplement label reel: orange arc, ink number. |
-| Corner brackets framing a subject (R2, R3) | Orange brackets, as used on the reel's scale scene. |
-| Highlighter bar behind a phrase (R3) | An orange bar at about 25% opacity that wipes left to right behind the words. Ink text stays readable. |
-| Outline pill drawn around the payoff phrase (R2) | An orange 3 px stroke drawn on (`data-fx="draw"` pattern), once, on the last line. |
-| Soft blurred accent rings in the corners (R2) | `.nh-orb`, or a very faint orange ring under 10% opacity. |
+| Counting ring / countdown (R2) | The protein-ring pattern from the supplement label reel: red arc, ink number. |
+| Corner brackets framing a subject (R2, R3) | Red brackets, as used on the reel's scale scene. |
+| Highlighter bar behind a phrase (R3) | A red bar at about 25% opacity that wipes left to right behind the words. Ink text stays readable. |
+| Outline pill drawn around the payoff phrase (R2) | A red 3 px stroke drawn on (`data-fx="draw"` pattern), once, on the last line. |
+| Soft blurred accent rings in the corners (R2) | `.nh-orb`, or a very faint red ring under 10% opacity. |
 | Ending on the logo (R2, R3) | The original logo end card (§1). |
 
 ## Adapt first
@@ -186,7 +186,7 @@ confirmed.
 | Defocus blur into a full-screen graphic and back (R1) | Allowed as a soft cross-dissolve with a light blur (0.3–0.5 s). Keep the white stage. |
 | Text behind the speaker (R1, R5) | Needs a person cut-out (the IT Reelsmaker plugin can cut out the person). Keep the face and eyes clear, and keep enough of the word showing to read it. |
 | Jump cut to a tighter crop on an emphasis word (R5) | A hard cut between about 100% and 115–120% framing, never an animated zoom punch (§5). At most one every 4–6 s, and the reframe stays sharp (1080p source or better). |
-| A different colour fill per headline word (R5: teal, maroon-orange, gold metallic) | One accent only: ink headline words, with the claim or number word in orange. No gradients or metallic fills. |
+| A different colour fill per headline word (R5: teal, maroon-orange, gold metallic) | One accent only: ink headline words, with the claim or number word in Logo Red. No gradients or metallic fills. |
 
 ## Leave out (conflicts with Liquid Glass)
 
@@ -196,14 +196,14 @@ confirmed.
 - **Dark navy, red and lime full-screen scenes (R1):** no dark backgrounds or extra hues (§2).
 - **Whip pushes and camera whips (R2's clock whip):** banned by §5 (no whip pans). R2's type slam itself is adopted (decision 3).
 - **Pixel-block glitch reveals (R1)** and the **black flash frame (R3):** banned by §5.
-- **A second accent colour:** these refs each use one accent, and so do we. Ours is orange.
+- **A second accent colour:** these refs each use one accent, and so do we. Ours is Logo Red (it was orange until 2026-11-27).
 
 ## Owner decisions (all decided 2026-11-25)
 
 These refs used type, motion and colour that Liquid Glass had ruled out. The owner has decided each one:
 
 1. **Italic serif accent word** (R2, R3, R4: "expensive", "every second", "indifference"): **adopted.**
-   Instrument Serif Italic, bundled in `assets/fonts/`, class `.nh-accent`. One orange word per line at
+   Instrument Serif Italic, bundled in `assets/fonts/`, class `.nh-accent`. One red word per line at
    1.3× size, never on numbers (SKILL.md §3).
 2. **Condensed display face for one-word slams** (R3: "PEOPLE", "OWN MINDS"): **adopted.** Bebas Neue,
    bundled, class `.nh-slam-word`. One word or number in capitals, 200–320 px, at most one per beat (SKILL.md §3).
@@ -215,9 +215,9 @@ These refs used type, motion and colour that Liquid Glass had ruled out. The own
    footage, and ink words on light backgrounds.
 5. **Caption colours follow the video:** **adopted** (2026-11-25). Like the refs (R2 green, R3 mustard, R1 lime),
    the caption key word takes each video's own dominant colour, made readable. The base is white, ink or
-   strong-shadow white, chosen from what is behind each caption. Signal orange is the fallback.
-   Tested on all five refs and the label reel: R1 lime, R2 green, R3 mustard, R4 and R5 orange (warm
-   interiors), and the label reel orange with ink or white per caption.
+   strong-shadow white, chosen from what is behind each caption. Logo Red is the fallback (signal orange before 2026-11-27).
+   Tested on all five refs and the label reel: R1 lime, R2 green, R3 mustard, R4 and R5 the brand accent (warm
+   interiors), and the label reel the brand accent with ink or white per caption.
 
 6. **R6's style: adopted** (owner: "adopt his style", 2026-11-25), including:
    - **Accent by typeface in captions:** one word per caption in Instrument Serif Italic, in the caption's own
@@ -342,7 +342,7 @@ words on them.
 **Background (owner, 2026-11-26):** keep the real background; remove it only when the owner asks for that video.
 
 **Gradients (owner, 2026-11-26, every future edit):** type in brand gradients, top to bottom, repeated per line:
-ink `#46668C → #202B38 → #121922`, orange `#F23A24 → #D30204 → #9A0103`, slate `#7C90A6 → #596879`; glass
+ink `#46668C → #202B38 → #121922`, red `#F23A24 → #D30204 → #9A0103`, slate `#7C90A6 → #596879`; glass
 tinted warm peach `#FFD4CE` at the lit corner → white → cool ice `#C4D8F2`. Then "gradient colour scheme for overall
 things": every solid fill and icon as a soft diagonal gradient of itself (white → ice), the orbit ring and wipe divider
 in the glass tint ramp, and captions top to bottom on every line (white → ice `#D6E3F2` on footage, the ink ramp on
@@ -354,7 +354,7 @@ the edge); the `lens` scene with `"glass_lens": 0.35` is a round magnifier for a
 ### Editing details worth keeping
 
 - **One element carried through** (R8 "CREATE" across a match cut; R16 one shape through every UI state; R12 the
-  gradient sphere; the prompt-motion "orange dot" film). Our version: the orange dot in every motion-kit beat.
+  gradient sphere; the prompt-motion "orange dot" film). Our version: the red dot in every motion-kit beat.
 - **Words in the middle**, 1–5 words at a time; a line types or rises, never word-pops (R10, R14, R15).
 - **Real UI moments**: a prompt typing with a caret, a cursor that clicks, a toggle that flips, a progress pill in
   steps (R11 18% → 92% → 100%, R13, R14).
@@ -522,7 +522,7 @@ ice-blue studio wall, with ink type and a red-and-black shirt, then shows the pr
 is not stored here.
 
 **Format.** 60.8 s, 720×1280 at 24 fps, −14.1 LUFS (LRA 1.7). Speech runs at 167 wpm, with no pause longer than 0.4 s. A music bed sits
-about 11 dB under the voice at about 117 BPM. There are 15 cuts and the end card is 3 s.
+about 11 dB under the voice (rough: the pauses are short) at about 117 BPM. There are 12 cuts, three of them through a flash, and the end card is 3 s.
 
 **Story.**
 1. Myth hook: "More creatine doesn't mean better results".
@@ -534,8 +534,8 @@ about 11 dB under the voice at about 117 BPM. There are 15 cuts and the end card
 7. Logo on white.
 
 **Captions: the "lead-in + punch" lockup.**
-- *Placement:* the top band above the head (y about 6–11%), ink on the light wall, centred.
-- *Two lines:* a small italic sans lead-in (about 40 px at 1080) and a condensed italic caps punch word (about 78 px).
+- *Placement:* above the head, y about 10.5–20% of the height (the top starts above our 13.5% safe line), ink on the light wall, centred.
+- *Two lines:* a small italic sans lead-in (letters about 55 px from top to tail at 1080) and a condensed italic caps punch word (capitals about 120 px tall at 1080, up to about 65% of the width).
 - *Timing:* the lead-in appears grey about 0.25–0.4 s early and darkens. The punch shows as a grey ghost, then fills to ink on the spoken word (−0.125 to +0.125 s). The whole lockup swaps hard on each new phrase.
 - *Hook titles:* these sit in frosted boxes with red corner handles, like a design tool's selection.
 
@@ -554,9 +554,9 @@ about 11 dB under the voice at about 117 BPM. There are 15 cuts and the end card
 
 | Move | What it does | Liquid Glass |
 |---|---|---|
-| Slide aside and back | The speaker slides out sideways to give the wall to one big word ("WEIGHT TRAINING"), then slides back, 0.3 s each way | Needs the owner's OK (close to a whip). Calm version: 0.5 s ease-in-out, little blur |
+| Slide aside and back | The speaker slides out sideways to give the wall to one big word ("WEIGHT TRAINING"), then slides back, about 0.3–0.5 s each way | Needs the owner's OK (close to a whip). Calm version: 0.5 s ease-in-out, little blur |
 | Colour spotlight hook | B&W footage with the face in a colour box behind a selection frame; the box moves each beat | Needs the owner's OK (grade change; the real background is kept) |
-| Badge spin behind the head | A certificate flips in on its Y axis in 0.35 s, partly behind the head | Adapt: **Badge Flip** (matte), only the product's real certificate, no overshoot |
+| Badge spin behind the head | A certificate flips in on its Y axis in about 0.4 s, partly behind the head | Adapt: **Badge Flip** (matte), only the product's real certificate, no overshoot |
 | Numbers inside the glass | "3000 MG", then "99.9% PURE CREATINE", sit inside the water behind the glass front | Adapt: new **Text in Glass**. Numbers only from the label; the owner films a macro pour |
 | Icon chips | White round chips with grey 3D icons pop in one per benefit word and stay about 10 s at chest height | Use: **Icon Row** (glass chips, ink icons) |
 | Two camera angles | Hard cuts between the front view and a closer 3/4 view on a new sentence | Use as is if the owner films a second angle |

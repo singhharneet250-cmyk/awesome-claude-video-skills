@@ -68,7 +68,7 @@ These were checked in the 2.2.7 source, not just its README.
   - Sketchfab and Poly Pizza models each have their own licence. Use CC0 or CC-BY (with a credit) only;
     never NC (non-commercial), because this is a business.
 - **The look is Liquid Glass:**
-  - White and ice-mist studio, ceramic and frosted-glass materials, one orange accent.
+  - White and ice-mist studio, ceramic and frosted-glass materials, one Logo Red accent.
   - Soft high-key light, no neon or dark sci-fi.
   - The constants are in `molecular-film/SKILL.md`; the motion rules are in SKILL.md §5.
 - **Check by looking:** after each change, `look` through the camera in material or rendered mode, and read

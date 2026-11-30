@@ -5,10 +5,10 @@ face (person_track.py) and use a person matte (person_matte.py) so things pass b
 
 ORBIT (R5): ceramic spheres, or word chips, burst out from behind the speaker's head onto a ring
 and turn slowly around it; then they fold back behind the head.
-    python3 fx.py orbit in.mp4 out.mp4 --at 3.0-6.0                       # 8 spheres, 1 orange
+    python3 fx.py orbit in.mp4 out.mp4 --at 3.0-6.0                       # 8 spheres, 1 red
     python3 fx.py orbit in.mp4 out.mp4 --at 3-6 --words "Whey,Creatine,Omega-3,Multivitamin"
     python3 fx.py orbit in.mp4 out.mp4 --at 3-6 --tilt 70                 # a 3D ring: the back half passes behind
-  --spheres 8 --accent 1   count and how many are signal orange    --radius 1.8  (face heights)
+  --spheres 8 --accent 1   count and how many are Logo Red    --radius 1.8  (face heights)
   --speed 30 (degrees/s)   --tilt 0 = a flat ring around the head (R5); 50-75 = a tilted ring
   --matte head (default: a head-and-shoulders shape from the face track) | wall | FILE
 
@@ -174,7 +174,7 @@ def over(dst, rgba, x, y):
 
 
 def sphere(d, accent=False):
-    """A shaded ceramic sphere (or signal orange), soft studio light, with a contact shadow, RGBA."""
+    """A shaded ceramic sphere (or Logo Red), soft studio light, with a contact shadow, RGBA."""
     ss = 3
     D = int(d * ss)
     pad = int(D * 0.35)
@@ -238,7 +238,7 @@ def text_grad(im, xy, text, font, anchor="mm", stops=INK_GRAD):
 
 
 def fill_grad_stops(rgb):
-    """The diagonal fill gradient of a solid colour, as assets/gradients.js makes it: brand orange and ink use their
+    """The diagonal fill gradient of a solid colour, as assets/gradients.js makes it: brand red and ink use their
     ramps, white goes to ice, any other colour runs from 26% lighter to 8% deeper."""
     r, g, b = rgb
     if (r, g, b) == (211, 2, 4):
@@ -488,7 +488,7 @@ def main():
     ap.add_argument("--word", help="escape: one big word (Bebas, Logo Red) on the stage behind the head, e.g. HEALTH")
     ap.add_argument("--word-at", type=float, default=None, help="escape: when the word appears (default: 0.6 s into the effect); scatter: when the second word lands")
     ap.add_argument("--color", choices=["white", "red"], default="white", help="behind: the word's colour")
-    ap.add_argument("--text", help="sticky: the sticker's words"); ap.add_argument("--badge", help="sticky: a short number or tag in an orange badge")
+    ap.add_argument("--text", help="sticky: the sticker's words"); ap.add_argument("--badge", help="sticky: a short number or tag in a red badge")
     ap.add_argument("--items", help="pullback: the editor's side list, comma separated, numbered 01, 02... (default: an edit checklist)")
     ap.add_argument("--list-title", help="pullback: the side list's heading (default CHECKLIST; e.g. \"IN THIS REEL\")")
     ap.add_argument("--anchor", choices=["chest", "head", "hand"], default="chest", help="sticky: what it sticks to")

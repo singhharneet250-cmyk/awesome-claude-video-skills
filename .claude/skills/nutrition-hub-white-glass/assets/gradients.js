@@ -3,14 +3,14 @@
  * render.cjs adds this to every template and runs it after each __seek(t), so every template gets it without edits.
  * The brand's text colours become vertical gradients in the same family (top lighter, bottom deeper):
  *   ink    #46668C → #202B38 → #121922   headlines, labels, card copy
- *   orange #F23A24 → #D30204 → #9A0103   kickers, units, the accent word
+ *   red    #F23A24 → #D30204 → #9A0103   kickers, units, the accent word
  *   slate  #7C90A6 → #596879             body copy, sub-lines, source notes
  * Vertical, so a line animated word by word (or letter by letter) still reads as one ramp. Text on a pill, chip or
  * button (an element with its own background) keeps its solid colour, and any text in another colour (white on
- * orange, mist placeholders) is left exactly as it is. Re-checked every frame, so a colour that animates follows.
+ * red, mist placeholders) is left exactly as it is. Re-checked every frame, so a colour that animates follows.
  *
  * Fills: every solid fill becomes a soft diagonal gradient of itself, lighter at the top left (where the light is) and
- * deeper at the bottom right: orange pills, toggles, bars and dots; ink buttons; ice tracks; white knobs, chips and
+ * deeper at the bottom right: red pills, toggles, bars and dots; ink buttons; ice tracks; white knobs, chips and
  * tiles (white to ice). Brand ink and orange use their exact ramps; any other colour (a toggle mid-way between ice
  * and orange) gets the same treatment from its own colour, so nothing pops while it animates.
  * SVG: orange and ink fills and strokes (rings, ticks, icons, cursor) take the same ramps through a shared <defs>.

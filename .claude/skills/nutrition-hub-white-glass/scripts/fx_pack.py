@@ -3,7 +3,7 @@
 The R7 effect pack for fx.py (SKILL.md §4 K): five more person-aware footage effects in the White Glass
 look. Run them through fx.py, which follows the head (motion_track.py) and supplies the person matte:
 
-  sticky     a porcelain sticker (optional orange number badge) that sticks to the speaker's chest,
+  sticky     a porcelain sticker (optional red number badge) that sticks to the speaker's chest,
              head or hand and follows them      fx.py sticky in.mp4 out.mp4 --at 3-5 --text "3-5 g a day" --anchor chest
   wipe       before + after: a white light bar sweeps across; "Before" stays on the left until the bar
              passes, "After" is revealed         fx.py wipe graded.mp4 out.mp4 --at 2-4.5 --before raw.mp4
@@ -51,7 +51,7 @@ def text_sprite(text, px, color, font_path=None, shadow=0.35, pad=None):
 
 
 def sticker(text, height, badge=None):
-    """A porcelain sticker with ink text and an optional orange badge, no shadow, RGBA float."""
+    """A porcelain sticker with ink text and an optional red badge, no shadow, RGBA float."""
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
     ss = 2
     hp = int(height * ss)
@@ -309,7 +309,7 @@ class Pullback:
         x1, y1 = W + (tx1 - W) * k, H + (ty1 - H) * k
         ch = self.chrome
         out = f * (1 - k) + ch[..., :3] * k if k < 1 else ch[..., :3].copy()
-        lx0, lx1, ly0, ly1 = self.lane_x                                 # orange playhead moving along the timeline
+        lx0, lx1, ly0, ly1 = self.lane_x                                 # red playhead moving along the timeline
         ph = lx0 + (lx1 - lx0) * min(1, max(0, (t - a.s) / max(a.e - a.s, 0.1)))
         out[int(ly0):int(ly1), int(ph):int(ph + 3 * W / 1080)] = out[int(ly0):int(ly1), int(ph):int(ph + 3 * W / 1080)] * (1 - k) + fx.ORANGE * k
         w, h = int(x1 - x0), int(y1 - y0)

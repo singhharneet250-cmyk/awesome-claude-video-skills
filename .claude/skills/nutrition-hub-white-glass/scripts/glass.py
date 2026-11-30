@@ -32,7 +32,7 @@ Options (sizes are for a 1080 px wide frame and scale with it):
   --lens 0.12     the card is a glass lens (owner, 2026-11-26): what is behind it is magnified 1/(1-lens) in the middle
                   (1.14x by default), easing to 1x at the edge; 0.3-0.4 makes a magnifier for a label or a detail
   --grad 1.0      gradient tint (owner, 2026-11-26): warm peach at the lit corner, white, cool ice at the far corner
-                  (light tints of the brand orange and ice; 0 = plain porcelain white)
+                  (light tints of the brand red and ice; 0 = plain porcelain white)
   --gloss 1.0     the polished-glass highlights: a soft sheen across the face toward the light, a bloom on the key
                   highlight, a fainter line on the far rim (light caught inside the slab) and fresnel on every edge
   --variant clear  clear (strength 0.9, the house default) or regular (strength 0.4, frosted), after Apple's Liquid
@@ -106,7 +106,7 @@ class Glass:
         self.W = None
 
     # gradient glass (owner, 2026-11-26): the tint runs from a warm peach at the lit corner, through white, to a cool
-    # ice blue at the far corner, both light tints of the brand's orange and ice, so ink text still reads everywhere
+    # ice blue at the far corner, both light tints of the brand's red and ice, so ink text still reads everywhere
     WARM, COOL = np.array([255, 212, 206], np.float32), np.array([196, 216, 242], np.float32)
 
     def tint_field(self, inside, L, w, h):

@@ -25,7 +25,7 @@
 <!--
   Motion kit (R8–R16, SKILL.md §4 L): 26 short White Glass beats learned from the owner's motion-design references,
   picked by name with ?scene=. Every frame is a pure function of time (window.__seek), springs are critically damped
-  (they never overshoot), and one orange dot is the element carried through a scene.
+  (they never overshoot), and one red dot is the element carried through a scene.
 
   FULL-SCREEN BEATS (render as MP4 and cut them in like b-roll: broll.py, or "template" in edit.json "broll"):
     wheel  menu  count  split  highlight  morph  scroll  ring  strip  echo  photos  dots  panels3
@@ -118,7 +118,7 @@ function cardSource(card, text, h) {
 /* ---------- scenes ---------- */
 const SCENES = {
 
-  /* Word Wheel (R12): a list rolls like a slot reel and lands on one word, with the orange dot. */
+  /* Word Wheel (R12): a list rolls like a slot reel and lands on one word, with the red dot. */
   wheel: { overlay: false, build() {
     const W8 = list("words", "Whey protein,Creatine,Pre-workout,Multivitamin,Fish oil,Electrolytes,Peanut butter,Oats");
     const N = W8.length, pick = Math.max(0, W8.indexOf(str("pick", W8[1] || W8[0])));
@@ -153,7 +153,7 @@ const SCENES = {
         if (chip) { const c = easeOut(prog(t, LANDT + 0.25, 0.5)); chip.style.opacity = c; setXY(chip, CX, CY + 470 * S + (1 - c) * 20 * S, 0.5, 0.5); }
       } }; } },
 
-  /* Menu Switch (R12): a word list steps down; the orange dot travels to each word and a glass card swaps. */
+  /* Menu Switch (R12): a word list steps down; the red dot travels to each word and a glass card swaps. */
   menu: { overlay: false, build() {
     const items = list("items", "Whey|Check protein per serving;Creatine|Look for monohydrate;Electrolytes|Check the sodium;Multivitamin|Compare the daily value", ";")
       .map((x) => x.split("|").map((y) => y.trim()));
@@ -186,7 +186,7 @@ const SCENES = {
           f.style.opacity = p * (1 - q); f.style.transform = `translateY(${((1 - p) * 34 - q * 22) * S}px)`; });
       } }; } },
 
-  /* Count-up Bars (R12): a big number counts up while bars rise; the last bar is orange. Needs a real source. */
+  /* Count-up Bars (R12): a big number counts up while bars rise; the last bar is red. Needs a real source. */
   count: { overlay: false, build() {
     const value = parseFloat(str("value", "25")), dec = parseInt(str("decimals", "0"), 10), unit = str("unit", " g");
     const fmt = (v) => v.toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -268,7 +268,7 @@ const SCENES = {
         if (under) { rise(under, t, 1.5); setXY(under, CX, CY + 130 * S, 0.5, 0.5); }
       } }; } },
 
-  /* Highlighter Sweep (R15, R3): words rise, then an orange bar sweeps behind *the phrase* and turns it white. */
+  /* Highlighter Sweep (R15, R3): words rise, then a red bar sweeps behind *the phrase* and turns it white. */
   highlight: { overlay: false, build() {
     const lines = str("text", "Most people never read|*the back of the tub.*").split("|");
     let FS = parseFloat(str("size", "86")) * S;            // ?size=150 for a short phrase: big, bold type reads best on a phone
@@ -374,7 +374,7 @@ const SCENES = {
           content.chart.querySelector("#mkline").setAttribute("stroke-dashoffset", String(1 - d)); content.chart.querySelector("#mkend").setAttribute("r", String(18 * spring(t, T[k] + 0.45, 16))); }
       } }; } },
 
-  /* Big Scroll (R15): one huge line slides across the frame; its full stop is the orange dot. */
+  /* Big Scroll (R15): one huge line slides across the frame; its full stop is the red dot. */
   scroll: { overlay: false, build() {
     let text = str("text", "Original only."), dotEnd = text.endsWith(".");
     if (dotEnd) text = text.slice(0, -1);
@@ -392,7 +392,7 @@ const SCENES = {
         if (kick) { kick.style.opacity = easeOut(prog(t, 0.1, 0.5)); setXY(kick, CX, CY - 200 * S, 0.5, 0.5); }
       } }; } },
 
-  /* Text Ring (R9): words run round a circle that turns slowly around a product photo or the orange dot. */
+  /* Text Ring (R9): words run round a circle that turns slowly around a product photo or the red dot. */
   ring: { overlay: false, build() {
     const R = 330 * S, FS = 44 * S, phrase = str("text", "READ THE LABEL · CHECK THE SEAL · ASK US · ");
     const C = 2 * Math.PI * R;
@@ -723,7 +723,7 @@ const SCENES = {
           setXY(e, CX, y + dy + (1 - p) * -18 * S - out * 12 * S, 0.5, 0.5); });
       } }; } },
 
-  /* Comment CTA (R18's ending): a liquid glass card with the topic, an orange "Comment KEYWORD" pill and the handle. */
+  /* Comment CTA (R18's ending): a liquid glass card with the topic, a red "Comment KEYWORD" pill and the handle. */
   cta: { overlay: true, build() {
     const title = str("title", "Label check guide"), sub = str("sub", "Free, in your DMs"), key = str("keyword", "LABEL"), handle = str("handle", "@nutritionhubkhanna");
     const cy = TRANSPARENT ? SLOT_Y : CY, CW = 760 * S;
