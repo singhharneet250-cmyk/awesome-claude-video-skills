@@ -13,6 +13,7 @@
   #over { position: absolute; inset: 0; z-index: 3; }
   .line { display: inline-block; white-space: nowrap; }
   .badge { display: inline-block; width: .8em; height: .8em; margin-left: .14em; vertical-align: 0; }
+  .slam .badge { width: .74em; height: .74em; margin-left: .08em; }   /* Bebas capitals are 0.70 em: a touch taller */
   .lk { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; font-family: var(--nh-font); }
   /* the reel's lockup style (SKILL.md §6): white to ice with the caption shadow over footage */
   .fill { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%); -webkit-background-clip: text; background-clip: text;
@@ -52,6 +53,12 @@
                        The title above stays behind the head (?front), so the cover reads in two depths, top to bottom.
   ?over_y=0.6          top of the front words as a share of the height (on the upper chest; inside the 3:4 crop)
   ?over_px=110         their size before fitting
+  ?slam=aukha          slam hook in the bottom blur band (owner, 2026-12-03: "use both of the positions, behind the
+                       head and bottom blur section (slam hook)"): one Bebas Neue word in capitals (§3 slam), white
+                       to ice with the caption shadow because it sits on the dark band; the badge goes on it.
+  ?slam_lead=karna     a small Inter line above the slam (hook-slam's Inter line); ?slam_y=0.72 its top; ?slam_px=260
+  Two positions on one cover: the title behind the head (?lead, ?punch, ?front) and the slam hook low (?slam), so
+  the sentence reads top to bottom.
 
     node ../scripts/render.cjs "cover-9x16.html?bg=/abs/frame.png&lead=...&punch=...|..." --still 0 --out cover.png
     4K (from a 2160x3840 still and cut-out): add --size 2160x3840; every size here scales with the canvas.
@@ -100,12 +107,31 @@ function build() {
     });
     return yy;
   };
-  y = big(stage, lines, parseFloat(P.get("punch_px") || "168"), y, cls, P.get("badge") && !over.length);
+  const slam = String(P.get("slam") || "").trim();
+  y = big(stage, lines, parseFloat(P.get("punch_px") || "168"), y, cls, P.get("badge") && !over.length && !slam);
   window.__textBottom = y / H;
   if (over.length) {
     const ocls = P.get("over_tone") === "ink" ? "fill ink" : "fill shadow";
     window.__overBottom = big(document.getElementById("over"), over, parseFloat(P.get("over_px") || "110"),
-      H * parseFloat(P.get("over_y") || "0.6"), ocls, P.get("badge")) / H;
+      H * parseFloat(P.get("over_y") || "0.6"), ocls, P.get("badge") && !slam) / H;
+  }
+  if (slam) {                                           // the slam hook in the bottom blur band
+    const ov = document.getElementById("over");
+    let yy = H * parseFloat(P.get("slam_y") || "0.72");
+    if (P.get("slam_lead")) {
+      const sl = document.createElement("div"); sl.className = "lk"; ov.appendChild(sl);
+      sl.style.font = `500 ${lpx}px/1.1 var(--nh-font)`; sl.style.letterSpacing = "-.005em";
+      sl.innerHTML = `<span class="fill shadow" style="display:inline-block">${esc(P.get("slam_lead").trim())}</span>`;
+      sl.style.top = `${yy}px`; yy += lpx * 1.1;
+    }
+    const el = document.createElement("div"); el.className = "lk slam"; ov.appendChild(el);
+    let f = parseFloat(P.get("slam_px") || "260") * S;
+    const font = (px) => `400 ${px}px/0.86 var(--nh-condensed)`;
+    el.style.font = font(f); el.style.letterSpacing = ".01em"; el.style.textTransform = "uppercase";
+    el.innerHTML = `<span class="line"><span class="fill shadow" style="display:inline-block">${esc(slam)}</span>${P.get("badge") ? badge : ""}</span>`;
+    if (el.firstChild.offsetWidth > maxW) { f *= maxW / el.firstChild.offsetWidth; el.style.font = font(f); }
+    el.style.top = `${yy}px`;
+    window.__slamBottom = (yy + f * 0.86) / H;
   }
   if (P.get("guides")) for (const g of [0.125, 0.875]) { const d = document.createElement("div"); d.className = "guide"; d.style.top = `${H * g}px`; stage.appendChild(d); }
 }
@@ -113,7 +139,8 @@ const img = document.getElementById("bg");
 const load = (el, key) => new Promise((r) => { if (!P.get(key)) return r(); el.onload = el.onerror = r; el.src = "file://" + P.get(key); });
 const front = document.getElementById("front");
 if (!P.get("front")) front.style.display = "none";
-Promise.all([document.fonts.ready, load(img, "bg"), load(front, "front")]).then(() => { build(); window.__logoStatus = "none"; });
+const faces = ['500 58px "Inter"', '800 120px "Inter"', '400 120px "Bebas Neue"'].map((f) => document.fonts.load(f).catch(() => null));
+Promise.all([document.fonts.ready, ...faces, load(img, "bg"), load(front, "front")]).then(() => { build(); window.__logoStatus = "none"; });
 </script>
 </body>
 </html>
