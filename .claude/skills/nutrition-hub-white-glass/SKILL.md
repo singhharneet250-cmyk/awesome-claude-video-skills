@@ -26,7 +26,8 @@ marked *(derived)* below adapts the playbook to video. Unmarked values come stra
 
 ## Owner's standing decisions (read before every edit)
 
-Collected from the owner's messages, 2026-11-25 to 2026-11-27. They win over every default below.
+Collected from the owner's messages, 2026-11-25 to 2026-12-03. They win over every default below, and the newest owner
+decision wins over an older one. Decision 15 says which rules are fixed and which are defaults open to upgrades.
 
 1. **Logo**: the original file only (`assets/logo/`), never redrawn, regenerated or restyled; the name is not repeated beside it.
    **Ask before adding an end card or the logo to an edit** *(owner, 2026-11-27: "Remove end card and logo", "Ask
@@ -93,6 +94,27 @@ Collected from the owner's messages, 2026-11-25 to 2026-11-27. They win over eve
     `edit.json`. They are the only whips: whip pans inside one shot, zoom punches, flashes and glitches stay banned (§5).
     Use a whip on 2-3 joins that change topic, never under a glass card, and a slide aside on one short spoken phrase.
     Bottom cards may sit in the blur band (`&slot=blur`, owner 2026-12-03: "U CAN USE THE BLUR PORTIONS FOR CARDS").
+15. **Rules are flexible for upgrades** *(2026-12-03: "Make my rules flexible for upgrades")*. The rules are of two kinds:
+    - **Fixed** (honesty, money, privacy and the owner's control):
+      - the original logo file (1)
+      - claims, units and sources (11)
+      - nothing paid or credit-spending without the owner's OK: licensed music, AI voice, AI b-roll, and fonts or
+        tools that aren't free for business use (10)
+      - the repository and privacy (12)
+      - plan first, and no full-film render the owner didn't ask for (9)
+    - **Defaults, open to upgrades**: everything about the look and the craft. That covers the background (2), the
+      glass (3), the colours (4), the gradients (5), the captions' font, size and place (6), the voice chain (7), the
+      export settings (8), the looks (13) and the moves (14). It also covers the type (§3), motion (§5), effects,
+      layouts, sound style, and the tools and their versions.
+    - **How an upgrade happens:**
+      - When a better option exists, offer it in the plan as **Upgrade** next to **Current**, on the same preview
+        still, with one line on why. Examples: a free font pairing (`reference/typography-pairings.md`), a new
+        effect, a newer tool, a cleaner setting.
+      - Never slip an upgrade into a final render unseen.
+      - When the owner picks it, it becomes the default from that date: add it here, dated, naming the rule it
+        replaces. "Only this video" makes it a one-off.
+      - A version upgrade of a tool (ffmpeg, Playwright, a model) is fine when the output looks the same or
+        better on the same test stills; say so in the report.
 
 ## 1. Logo: always the original file
 
@@ -227,8 +249,9 @@ Headlines are short, sentence case and end in a full stop ("Creatine, explained 
 sans + script and sans + serif; ✗ script + script and serif + serif. It also holds the rules the good pairings share
 (one loud face and one quiet face, contrast in at least two ways, partner 15–35% of the hero's height, at most two
 families per frame), the fonts from the screenshots by look with their licences, and free (OFL) look-alikes. Our
-house pairings already follow the chart: Inter + Instrument Serif and Inter + Bebas Neue. A new display face is only for a
-cover, title or thumbnail when the owner asks for that look, and only if it is free for business use.
+house pairings already follow the chart: Inter + Instrument Serif and Inter + Bebas Neue. A new display face from the library
+is an upgrade option (decision 15). Offer it on a cover, title or thumbnail, next to the house version on the same
+still, and only if it is free for business use.
 
 ## 4. Graphic components
 
@@ -736,8 +759,8 @@ tooling from companions, never their look:
 
 - **Look:** palette, Inter, glass components and the original logo file come from here.
   Ignore a companion's default theme, fonts, colours and style presets. Nutrition Hub
-  type is fixed (Inter, plus the two §3 accent faces in `assets/fonts/`), so don't run a
-  font-picking step for it.
+  type defaults to Inter plus the two §3 accent faces in `assets/fonts/`. Upgrades come from
+  `reference/typography-pairings.md` (free fonts only, decision 15), not from a companion's font-picking step.
 - **Motion:** §5 overrides any motion advice. That means no camera zoom punches or snap-zooms,
   no whip pans (except the Whip Slide on a join, decision 14), no pop, spring or bounce captions, no logo crash-ins from oversize, and no
   glitch or flash frames, even when a companion recommends them for retention. The one

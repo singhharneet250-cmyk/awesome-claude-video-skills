@@ -5,11 +5,19 @@ The owner sent 10 screenshots: a font-pairing chart (three copies, one with an e
 memory". This file is that memory. The screenshots are not in the repo, because they are other people's specimen
 artwork and the repo is public.
 
-**The house faces stay** (SKILL.md §3; CLAUDE.md decision 5): Inter for everything; Instrument Serif Italic for one
-accent word; Bebas Neue for the slam word; captions in Inter Bold with no serif words. Treat what follows as a style
-library for covers, title cards, thumbnails and end-card lines. Use a new face only when the owner asks for that look
-in that video, and only one pairing per video. Use only fonts that are free for business use (owner, 2026-12-03:
-"Only add if they are free to use").
+**The house faces are the default** (SKILL.md §3; CLAUDE.md decision 5): Inter for everything; Instrument Serif Italic for one
+accent word; Bebas Neue for the slam word; captions in Inter Bold with no serif words.
+
+What follows is a library of upgrades (SKILL.md decision 15, owner 2026-12-03: "Make my rules flexible for upgrades").
+Offer a pairing from it on a cover, title card, thumbnail or end-card line as **Upgrade** next to **Current**, on the same
+preview still. Once the owner picks it, use it: one pairing per video, and only fonts that are free for business use
+(owner, 2026-12-03: "Only add if they are free to use").
+
+Examples rendered on 2026-12-03 used 14 free OFL fonts from npm `@fontsource/*` 5.3.0:
+
+- Sheets: Bodoni Moda + Outfit, Playfair Display + Pinyon Script, Anton + Montserrat, Anton + Mrs Saint Delafield, Outfit
+  + Libre Baskerville, Bodoni Moda + Great Vibes, Josefin Sans + Parisienne, Leckerli One + Didact Gothic.
+- On the protein cover: A Bodoni Moda + Outfit, B Anton + Parisienne, C Playfair Display + Great Vibes.
 
 ## 1. The pairing rules (the owner's chart)
 

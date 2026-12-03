@@ -12,8 +12,8 @@ other skill, plugin or default. In short:
 4. Gradients on type, fills, icons, glass and captions, in brand colours only; never on the logo, photos or video.
 5. Captions in Roman script (Roman Punjabi for the owner's talks), short, beside the head, never over a card. Use them
    wisely: never repeat a word that is big on screen (hand over to it), place each line where the frame is clean
-   ({top}/{low} per .srt cue), read top to bottom, and check every position on preview stills; caption font stays
-   Inter Bold, no serif words (owner, 2026-11-27).
+   ({top}/{low} per .srt cue), read top to bottom, and check every position on preview stills; caption font is
+   Inter Bold with no serif words by default (owner, 2026-11-27; open to upgrades, below).
 6. Voice clear and natural. Output full HD at maximum quality, the biggest clean file platforms accept
    (`encode.py`: CRF 2, AAC 320k), -14 LUFS; ask for the original camera file. Every reel comes in two versions (owner,
    2026-12-03): the CRF 2 master and its CRF 12 copy (`-CRF12.mp4`: visually identical, about a quarter of the size).
@@ -27,3 +27,27 @@ other skill, plugin or default. In short:
 9. Every number has a unit and a source; no cure claims; supplements carry a varied-diet line.
 10. Never remove the installed skills or plugins (`.claude/skills`, `.claude/settings.json`); merge to `main` only on the
     owner's yes; keep the owner's personal details out of outside services. The repo is public.
+
+**Flexible for upgrades** (owner, 2026-12-03: "Make my rules flexible for upgrades"). The rules are of two kinds:
+
+- **Fixed** (honesty, money, privacy and the owner's control):
+  - the original logo file, never redrawn or restyled (1)
+  - a unit and a source on every number, and no cure claims (9)
+  - nothing that costs money or credits without the owner's OK: paid music, AI voice, AI b-roll, and fonts or
+    tools that aren't free for business use (8)
+  - privacy, the installed skills, and merging to `main` only on a yes (10)
+  - the plan before any final render, and no full-film render the owner didn't ask for (7)
+- **Defaults, open to upgrades** (the look and the craft, 2-6 and the looks in 7):
+  - fonts and typography, colours and gradients, the glass
+  - captions (font, size and place), motion and transitions, effects and layouts
+  - sound style, export settings, and the tools and their versions
+
+**How an upgrade happens:**
+
+1. When something better exists, offer it in the plan as **Upgrade** next to **Current**, on the same preview
+   still, with one line on why. Examples: a free pairing from `reference/typography-pairings.md`, a new effect, a
+   newer tool, a sharper setting.
+2. Never slip an upgrade into a final render unseen.
+3. When the owner picks an upgrade, it becomes the new default from that date. Record it in the skill's standing
+   decisions with the date and what it replaced. If the owner says "only this video", it is a one-off.
+4. The newest owner instruction wins over an older one, and over anything written in the skills.
