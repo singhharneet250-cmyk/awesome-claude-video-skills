@@ -7,6 +7,7 @@ order with the tested scripts.
     python3 timeline.py check edit.json            # rules + edit.timeline.png (add --motion for gesture moments)
     python3 timeline.py edit edit.json --motion    # edit.editor.html: drag and trim the edit before the final render;
                                                    #   only timing and content change, the style is locked
+    python3 timeline.py direct edit.json           # the Director's report: attention score and timestamped fixes
     python3 timeline.py render edit.json           # build the reel: grade → b-roll → effects → blur → overlays
                                                    #   → captions → end card → SFX → qa.py
     python3 timeline.py export edit.json           # edit.otio + edit.srt: open the edit as a real timeline in
@@ -975,9 +976,82 @@ def render(e):
     print(f"\nwrote {out}\nand its CRF 12 copy {lite} ({lite.stat().st_size / 1e6:.0f} MB)\ntimeline: {png}")
 
 
+def direct(e):
+    """The Director's report (owner, 2026-12-03: "add director skill for editing improvement"; reference/direction.md):
+    attention checks on the plan, a score out of 100 and timestamped fixes. Writes edit.direct.md."""
+    D, info, issues, _ = check(e)
+    br, fx, ov = e.get("broll", []), e.get("effects", []), e.get("overlays", [])
+    lk = (e.get("lockups") or {}).get("cues", [])
+    cues = []                                                   # srt captions, if any
+    if e.get("captions") and str(e.get("_words", "")).lower().endswith(".srt"):
+        for blk in Path(e["_words"]).read_text(encoding="utf-8").strip().split("\n\n"):
+            ln = blk.strip().splitlines()
+            if len(ln) >= 3 and "-->" in ln[1]:
+                cues.append([sum(float(x) * m for x, m in zip(v.strip().replace(",", ".").split(":"), (3600, 60, 1))) for v in ln[1].split("-->")])
+    sounds = [(float(s["t"]), s["sfx"]) for s in e.get("sfx", [])]
+    for o in ov:
+        sounds += [(o["start"] + c["t"], c["sfx"]) for c in page_info(o["template"])["s"]]
+    for b in br:
+        if b.get("template"):
+            sounds += [(b["start"] + c["t"], c["sfx"]) for c in page_info(b["template"])["s"] if c["t"] <= b["end"] - b["start"]]
+        elif b.get("transition") in ("white", "flash"):
+            sounds.append((b["start"], "swish"))
+    sounds += [(f["start"] + 0.2, "fx") for f in fx]
+    sounds = sorted(s for s in sounds if 0 <= s[0] <= D + 0.01)
+    starts = {c["start"] for c in lk} | {c.get("fill", c["start"]) for c in lk} | {c[0] for c in cues}
+    pics = {0.0} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in fx} | starts \
+        | {x for o in ov for x in (o["start"], min(o["start"] + o.get("_dur", 0), D))} \
+        | {o["start"] + float(x) for o in ov for x in o.get("beats", [])} | {float(x) for x in e.get("cuts", [])}
+    pics = sorted(x for x in pics if 0 <= x <= D)
+    seq = pics + [D]
+    gaps = sorted(((b - a, a, b) for a, b in zip(seq, seq[1:])), reverse=True)
+    beats_ = sorted({b["start"] for b in br} | {f["start"] for f in fx} | {o["start"] for o in ov} | {o["start"] + float(x) for o in ov for x in o.get("beats", [])}
+                    | {c.get("fill", c["start"]) for c in lk})
+    rh = sorted(((b - a, a, b) for a, b in zip([0.0] + beats_, beats_ + [D])), reverse=True)
+    cover, last = 0.0, 0.0                                       # caption cover: union of lockup and srt windows
+    for a, b in sorted([(c["start"], c["end"]) for c in lk] + [tuple(c) for c in cues]):
+        a = max(a, last); cover += max(0.0, b - a); last = max(last, b)
+    groups = [s for i, s in enumerate(sounds) if i == 0 or s[0] - sounds[i - 1][0] > 0.6]
+    rate = len(groups) / D * 10 if D else 0
+    cta = bool(e.get("endcard")) or any(("scene=cta" in o["template"] or "chat-takeover" in o["template"]) and o["start"] + o.get("_dur", 0) >= D - 4 for o in ov)
+    rows, score = [], 100
+    def item(ok, what, detail, fix, w):
+        nonlocal score
+        score -= 0 if ok else w
+        rows.append(("PASS" if ok else "IMPROVE", what, detail, "" if ok else fix))
+    first = next((x for x in pics if x > 0.05), D)
+    item(any(s[0] <= 0.1 for s in sounds), "Hook sound on frame 0", ", ".join(f"{s[1]} {s[0]:.2f}s" for s in sounds if s[0] <= 0.5) or "none",
+         "add \"sfx\": [{\"t\": 0.0, \"sfx\": \"boom\"}] (and a riser + thud on the hook word)", 10)
+    item(any(x <= 0.5 for x in [o["start"] for o in ov] + [f["start"] for f in fx] + [c["start"] for c in lk] + [c[0] for c in cues]),
+         "Hook visual in the first 0.5 s", f"first element at {min([o['start'] for o in ov] + [f['start'] for f in fx] + [c['start'] for c in lk] + [c[0] for c in cues] + [D]):.2f} s",
+         "start a Glass Halo / Word Behind / lockup on frame 0", 10)
+    item(first <= 1.5, "First visual change by 1.5 s", f"{first:.2f} s", "land the hook word (lockup fill or Slam) by 1.5 s", 10)
+    g, a0, b0 = gaps[0] if gaps else (0, 0, 0)
+    item(g <= 3.0, "Longest stretch with no new picture (target 3 s)", f"{g:.1f} s at {a0:.1f}-{b0:.1f} s",
+         f"add a beat between {a0:.1f} and {b0:.1f} s on a spoken word (card, lockup, effect), or list the clip joins in \"cuts\"", 15)
+    mean = D / max(1, len(pics))
+    item(mean <= 2.5, "Average time between new pictures (target 2.5 s)", f"{mean:.1f} s ({len(pics)} changes in {D:.1f} s)",
+         "add lockup captions or card elements in the slow stretches", 10)
+    r, ra, rb = rh[0] if rh else (0, 0, 0)
+    item(r <= 7.0, "Re-hook at least every 7 s", f"longest {r:.1f} s at {ra:.1f}-{rb:.1f} s",
+         f"add a re-hook (a question, a number, a big word, a card) between {ra:.1f} and {rb:.1f} s", 10)
+    item(2 <= rate <= 5, "Sound beats (2-5 per 10 s)", f"{rate:.1f} per 10 s ({len(groups)} beats)",
+         "add whooshes on scene changes and pops on cards" if rate < 2 else "drop sounds that sit on every word", 10)
+    item(cover / D >= 0.55 if D else False, "Captions on screen (target 55 %)", f"{cover / D:.0%}" if D else "0%",
+         "add lockup captions on the spoken lines without a card", 10)
+    item(cta, "Call to action in the last 4 s", "yes" if cta else "none", "end on the Follow card or an end card", 10)
+    fails = [m for l, m in issues if l == "FAIL"]
+    item(not fails, "Rule check (timeline.py check)", "no FAIL" if not fails else f"{len(fails)} FAIL", "fix the FAIL lines first", 5)
+    md = [f"# Director's report: {e.get('out', e['_path'].stem)} ({D:.1f} s) · score {score}/100", "",
+          "| | Check | Now | Fix |", "|---|---|---|---|"] + [f"| {a} | {b} | {c} | {d} |" for a, b, c, d in rows]
+    md += ["", "Rules: reference/direction.md. Picture changes counted: " + ", ".join(f"{x:.1f}" for x in pics)]
+    out = e["_path"].with_suffix(".direct.md"); out.write_text("\n".join(md) + "\n", encoding="utf-8")
+    return score, rows, out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["check", "beats", "edit", "looks", "render", "export"]); ap.add_argument("edit")
+    ap.add_argument("action", choices=["check", "beats", "direct", "edit", "looks", "render", "export"]); ap.add_argument("edit")
     ap.add_argument("--at", type=float, help="looks: a time with a glass card on screen (default: the first one)")
     ap.add_argument("--caption-at", type=float, help="looks: a time with a caption (default: the first with a key word)")
     ap.add_argument("--no-render", action="store_true", help="export: don't render missing media (they import offline)")
@@ -996,6 +1070,13 @@ def main():
         out, issues = editor(e, a.motion)
         print(f"timeline editor: {out}\nOpen it in a browser: drag and trim, then Copy edit.json and save it over {e['_path'].name}"
               f" (or paste it back to Claude). {len(issues)} rule note(s) now.")
+        return
+    if a.action == "direct":
+        score, rows, out = direct(e)
+        print(f"Director's report: {score}/100")
+        for r in rows:
+            print(f"{r[0]:<8} {r[1]}: {r[2]}" + (f"  ->  {r[3]}" if r[3] else ""))
+        print(f"report: {out}")
         return
     if a.action == "beats":
         out, md, n = beats(e)

@@ -788,6 +788,8 @@ reference/blender-mcp.md       Blender MCP (the repo's .mcp.json): one-time set-
 reference/openchatcut.md       OpenChatCut MCP (the repo's .mcp.json): timeline editing with draft approval, set-up, and the Liquid Glass rules inside it
 reference/ghost-editor.md      ghost-editor on the owner's Mac: only its raw cut (retakes out) and its person matte for the frame escape
 reference/effect-names.md      every effect, style, sound and tool by the name the owner uses, mapped to its command
+reference/direction.md         the director's playbook for attention (hook, retention, sound, text, ending) and the
+                               Director's report (timeline.py direct edit.json): run it on every plan before the beat chart
 reference/style-references.md  the owner's reference reels: techniques, measured rhythm, colours and fonts, open decisions
 reference/learned-tools.md     what was learned from prompt-motion.com and the tools the owner shared, and what was installed
 ```
