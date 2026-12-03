@@ -56,6 +56,9 @@ Collected from the owner's messages, 2026-11-25 to 2026-11-27. They win over eve
 8. **Quality**: full HD at maximum quality, the biggest clean file the platforms accept (`encode.py`: CRF 4 steps,
    CRF 2 delivery, AAC 320k; owner 2026-11-27 "export size as maximum as possible"), -14 LUFS; ask for the original
    camera file, not a WhatsApp copy (§7).
+   Always make the CRF 2 version of every reel (owner, 2026-12-03). A lighter copy is an extra, only when asked: measured on
+   the 33 s creatine reel, CRF 12 = 72 MB (SSIM 0.995, PSNR 51 dB vs the master, visually identical), CRF 16 = 31 MB,
+   CRF 18 = 20 MB, CRF 20 = 14 MB (fits WhatsApp's 16 MB).
 9. **Process**: **always show the plan first (timeline drawing and preview stills) and render the final video only
    after the owner's OK** *(owner, 2026-11-27: "Always show me your plan then after my permission render the final
    video")*, for every edit, however short; never re-render or render a full film unless the owner asks for it; tell
