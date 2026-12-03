@@ -18,6 +18,8 @@ edit.json (paths are relative to the file; every track is optional):
   "source": "take.mp4",                    the speaker's take (any size; reframed to 1080x1920, 30 fps)
   "out": "final.mp4",
   "grade": true,                           the soft studio grade (footage-editing.md §2)
+  "correct": "curves=...,colorbalance=...", a colour correction for this take, after the grade (exposure, black point,
+                                           a colour cast such as a red wall's spill on the skin); shown on a still first
   "bg_grade": "medium",                    Background Drama: the room deeper and richer, the person untouched
                                            (medium | strong | max, bg_drama.py); "bg_matte": "matte.mp4" to reuse a
                                            person matte, otherwise it is made once in timeline_work/ (about 20 min)
@@ -264,7 +266,7 @@ def check(e, motion=False):
         if any(f["start"] < b and a < f["end"] for f in e.get("effects", [])):
             bad("FAIL", f"{tag}: overlaps an effect; give each its own time")
         for oa, ob, tpl in ov:
-            if oa < b and a < ob:
+            if oa < b and a < ob and not whips_out(tpl, oa, a, b):
                 bad("WARN", f"{tag}: the overlay {tpl.split('?')[0]} would stay still over the moving picture")
         spans.append((a, b, tag))
     spans.sort()
@@ -432,7 +434,7 @@ def reframe(e, info, work):
     cur = work / "01_graded.mp4"
     sp = encode.probe(e["_src"])
     vf = (TONEMAP if info["hdr"] else "") + encode.scale(1080, 1920, sp["w"], sp["h"]) + ",fps=30," + \
-        (GRADE + "," if e.get("grade", True) else "") + "setsar=1"
+        (GRADE + "," if e.get("grade", True) else "") + (e["correct"] + "," if e.get("correct") else "") + "setsar=1"
     run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", e["_src"], "-vf", vf, *encode.WORK,
          *(encode.AUDIO if info["audio"] else []), cur], "reframe and grade")
     if e.get("bg_grade"):
@@ -451,6 +453,18 @@ def bg_grade(e, cur, work):
     tmp = work / "01_graded_bg.mp4"
     run([PY, HERE / "bg_drama.py", cur, matte, tmp, "--level", e["bg_grade"]], f"Background Drama ({e['bg_grade']})")
     tmp.replace(cur)
+
+
+def whips_out(tpl, start, a, b):
+    """True when a 3D Camera Captions page whips its words out with the move (its "exit" lands inside the move)."""
+    from urllib.parse import parse_qs, urlsplit
+    if not tpl.startswith("camera-captions.html"):
+        return False
+    try:
+        ex = json.loads(parse_qs(urlsplit(tpl).query)["data"][0]).get("exit") or {}
+    except (KeyError, ValueError):
+        return False
+    return "at" in ex and a - 0.15 <= start + float(ex["at"]) <= b
 
 
 def media(work, kind, key, ext, blur=()):
@@ -658,7 +672,8 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "headline-wall": "Headline Wall", "chat-takeover": "Chat Takeover", "phone-mockup": "Phone Mockup", "hook-slam": "Slam Hook",
          "ui-world": "UI World", "overlay-callout": "Data Callout", "reel-9x16": "End Card", "molecule-3d": "3D Molecule",
          "product-hero-3d": "Product Hero", "orbit": "Orbit", "escape": "Frame Escape", "behind": "Word Behind", "sticky": "Sticky Text",
-         "wipe": "Before + After", "pullback": "Pull-back Reveal", "scatter": "Depth Scatter", "bgswap": "Green Screen"}
+         "wipe": "Before + After", "pullback": "Pull-back Reveal", "scatter": "Depth Scatter", "bgswap": "Green Screen",
+         "bracket": "Bracket Open", "camera-captions": "3D Camera Captions"}
 
 
 def page_info(template):
@@ -686,6 +701,16 @@ def describe(template):
     name = NAMES.get(P.get("scene", ""), NAMES.get(base, base))
     if P.get("scene") == "cta" and P.get("pill", "").lower().startswith("follow"):
         name = "Follow Tap"
+    if base == "camera-captions" and P.get("data"):            # the words in 3D: its groups, or the ring's phrases
+        try:
+            d = json.loads(P["data"])
+            ws = [g["text"] for g in d.get("groups", [])] + [w[0] for w in (d.get("ring") or {}).get("words", [])]
+            v = " / ".join(ws)
+            return name, f"{name}: " + (v if len(v) <= 70 else v[:67] + "...")
+        except (ValueError, KeyError, TypeError):
+            pass
+    if P.get("scene") == "bracket":
+        return name, f"{name}: {P.get('num', '')} {P.get('unit', '')}".rstrip() + (f", {P['kicker']}" if P.get("kicker") else "")
     bits = []
     for k in ("pick", "value", "title", "label", "text", "slam1", "line1", "message", "items", "words", "cards", "kicker", "punch", "labels"):
         v = P.get(k)
@@ -846,7 +871,7 @@ def looks(e, at=None, cap_at=None):
     work.mkdir(exist_ok=True)
     sp = encode.probe(e["_src"])
     vf = (TONEMAP if info["hdr"] else "") + encode.scale(1080, 1920, sp["w"], sp["h"]) + \
-        ("," + GRADE if e.get("grade", True) else "") + ",setsar=1"
+        ("," + GRADE if e.get("grade", True) else "") + ("," + e["correct"] if e.get("correct") else "") + ",setsar=1"
 
     def graded(t, out):
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-ss", f"{t:.3f}", "-i", e["_src"], "-vf", vf, "-frames:v", "1", out],
@@ -1034,6 +1059,16 @@ def render(e, preview=False):
                  "[2:v]scale=1080:1920,format=gray[m];[1:v]format=yuva420p[p0];[p0][m]alphamerge[p];"
                  f"[0:v][p]overlay=0:0:enable='between(t,{a:.3f},{z:.3f})'[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
                  "-c:a", "copy", fin], "the speaker in front of the overlay")
+            nxt = fin
+        if o.get("front"):                      # 3D Camera Captions: the same page's front layer, over the speaker
+            ftpl = o["template"].replace("layer=back", "layer=front")
+            fmov = media(work, "overlay", ftpl, ".mov", blur)
+            run(["node", HERE / "render.cjs", SK / "templates" / ftpl, "--transparent", "--out", fmov, *blur],
+                f"render the front layer of {o['template'][:40]}")
+            fin = work / f"05_overlay{i}_front.mp4"
+            run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", nxt, "-itsoffset", str(o["start"]), "-i", fmov, "-filter_complex",
+                 "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
+                 "-c:a", "copy", fin], "the words in front of the speaker")
             nxt = fin
         cur = nxt
     if (e.get("lockups") or {}).get("cues"):     # lead-in + punch captions (R3, R21, R24), over everything but the captions

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>3D camera captions</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
+  #stage { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 38%; }
+  #world { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .g { position: absolute; left: 0; top: 0; white-space: nowrap; transform-style: preserve-3d; }
+  .g .w { display: inline-block; }
+  *, *::before, *::after { font-feature-settings: normal !important; }   /* plain Montserrat letters, not Inter's sets */
+  /* caption words keep their legibility shadow (SKILL.md §6); the fill is the caption gradient, white to ice */
+  .fill { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%); -webkit-background-clip: text; background-clip: text;
+          color: transparent; -webkit-text-fill-color: transparent; }
+  .fill.red { background-image: linear-gradient(180deg, #F23A24 0%, #D30204 55%, #9A0103 100%); }
+  .shadow { filter: drop-shadow(0 3px 10px rgba(11, 17, 24, .55)) drop-shadow(0 1px 2px rgba(11, 17, 24, .35)); }
+  #ring { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+  #ring .ch { position: absolute; left: 0; top: 0; transform-style: preserve-3d; white-space: pre; }
+  .note { position: absolute; white-space: nowrap; }
+  .note .shadow { filter: drop-shadow(0 2px 6px rgba(11, 17, 24, .7)) drop-shadow(0 1px 1.5px rgba(11, 17, 24, .55)); }
+</style>
+</head>
+<body>
+<!--
+  3D Camera Captions, the house build (owner, 2026-12-03: "USE 3D CAMERA CAPTIONS"). After the camera-3d-captions
+  companion skill (HyperFrames community skills, Apache-2.0), rebuilt here without its CDN runtime, in the brand:
+  - caption groups sit at different depths in one 3D space; a text camera trucks, pans and dollies through them, so
+    near words slide further than far ones (parallax). Only the text moves: the footage is never zoomed (§5).
+  - a hero word can sit BEHIND the speaker: timeline.py renders the page twice, ?layer=back under the person matte
+    ("behind": "matte.mp4") and ?layer=front over the person ("front": true), so one page holds both depths.
+  - a ring of words wraps round the speaker and turns: its far half goes to the back layer (behind the head, mirrored
+    and dimmer), its near half to the front; each ring word lights up as it is spoken.
+  - focus racks to the newest group (others soften a little); ?step=15 steps the text at 15 fps (the companion's
+    look), off by default for a smooth reel.
+  - sans + sans by default: "loud" groups in Anton capitals, "quiet" groups in Montserrat SemiBold capitals, tracked.
+    White-to-ice caption gradient with the caption shadow; one group may take the Logo Red gradient ("accent": "red").
+  - motion: critically damped springs only (no overshoot); an optional whip exit leaves with a footage whip.
+
+  ?data={
+    "dur": 2.3,                                    seconds of content (the page then holds ?hold= and exits)
+    "camera": [[0, 0, 0, 0, 0], [2.2, -60, 0, 140, -4]],   keyframes [t, x px, y px, dolly z px, pan deg], eased
+    "groups": [{"text": "tusi", "at": 0.0, "end": 2.2, "x": 0.27, "y": 0.2, "z": 160, "size": 56, "face": "quiet",
+                "layer": "front", "times": [0.0], "accent": ""}],
+    "ring": {"words": [["CREATINE", 0.6], ["MONOHYDRATE", 1.1]], "at": 0.1, "cx": 0.5, "cy": 0.26, "r": 0.33,
+             "tilt": 14, "speed": 26, "size": 64},
+    "note": {"text": "Supplements add to a varied diet", "at": 0.8, "y": 0.80},
+    "exit": {"at": 2.2, "dir": "left"}
+  }
+  ?layer=back|front|both (default both, for previews)   ?step=15   ?hold=0.4
+  x, y are the group's centre as a share of the frame at depth 0; z > 0 is nearer the lens, z < 0 further away.
+-->
+<div id="stage"><div id="world"></div></div>
+<script>
+const P = new URLSearchParams(location.search);
+const D = JSON.parse(P.get("data") || JSON.stringify({ dur: 2.4, camera: [[0, 40, 0, 0, 3], [2.4, -40, 0, 120, -3]],
+  groups: [{ text: "tusi", at: 0, x: 0.28, y: 0.2, z: 180, size: 56, face: "quiet", layer: "front" },
+           { text: "creatine", at: 0.45, x: 0.5, y: 0.3, z: -260, size: 300, face: "loud", layer: "back" },
+           { text: "use karde ho?", at: 1.4, x: 0.62, y: 0.42, z: 220, size: 92, face: "loud", layer: "front" }] }));
+const LAYER = P.get("layer") || D.layer || "both", STEP = parseFloat(P.get("step") || D.step || "0"), HOLD = parseFloat(P.get("hold") || "0.4");
+const W = innerWidth, H = innerHeight, S = Math.min(W, H) / 1080;
+const stage = document.getElementById("stage"), world = document.getElementById("world");
+const clamp = (x) => Math.max(0, Math.min(1, x)), prog = (t, a, d) => clamp((t - a) / d), lerp = (a, b, p) => a + (b - a) * p;
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 4), easeIn = (x) => Math.pow(clamp(x), 3), easeInOut = (x) => (x = clamp(x), x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const spring = (t, at, w = 14) => { const x = t - at; return x <= 0 ? 0 : 1 - (1 + w * x) * Math.exp(-w * x); };   // critically damped
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const FACE = { loud: { font: (s) => `400 ${s}px/1 "Anton"`, ls: ".012em" }, quiet: { font: (s) => `600 ${s}px/1.1 "Montserrat"`, ls: ".14em" } };
+const show = (layer) => LAYER === "both" || LAYER === layer;
+const DUR = D.dur || 2.4, END = DUR + HOLD;
+
+// the text camera: eased between keyframes (no overshoot)
+const CAM = (D.camera && D.camera.length ? D.camera : [[0, 0, 0, 0, 0]]).slice().sort((a, b) => a[0] - b[0]);
+function cam(t) {
+  if (t <= CAM[0][0]) return CAM[0].slice(1);
+  for (let i = 1; i < CAM.length; i++) if (t <= CAM[i][0]) {
+    const a = CAM[i - 1], b = CAM[i], p = easeInOut((t - a[0]) / Math.max(1e-3, b[0] - a[0])); return a.slice(1).map((v, k) => lerp(v, b[k + 1], p)); }
+  return CAM[CAM.length - 1].slice(1);
+}
+
+let groups = [], ring = null, note = null;
+function build() {
+  groups = (D.groups || []).map((g) => {
+    const f = FACE[g.face || "loud"], e = document.createElement("div"); e.className = "g"; world.appendChild(e);
+    let size = (g.size || 80) * S; e.style.font = f.font(size); e.style.letterSpacing = f.ls; e.style.textTransform = "uppercase";
+    const ws = String(g.text).split(/\s+/).filter(Boolean);
+    e.innerHTML = ws.map((w) => `<span class="w fill${g.accent === "red" ? " red" : ""} shadow">${esc(w)}</span>`).join(" ");
+    const maxW = (g.maxw || 0.86) * W;                     // keep inside the Reels side margins at depth 0
+    if (e.offsetWidth > maxW) { size *= maxW / e.offsetWidth; e.style.font = f.font(size); }
+    const times = g.times || ws.map((_, i) => (g.at || 0) + i * 0.07);
+    return { g, e, words: [...e.querySelectorAll(".w")], times, w: e.offsetWidth, h: e.offsetHeight, layer: g.layer || "front" };
+  });
+  if (D.ring) {
+    const R = D.ring, el = document.createElement("div"); el.id = "ring"; world.appendChild(el);
+    const sz = (R.size || 64) * S, txt = R.words.map((w) => w[0]).join(" · ") + " · ";
+    const font = `400 ${sz}px/1 "Anton"`, meas = document.createElement("span"); meas.style.font = font; meas.style.letterSpacing = ".06em";
+    document.body.appendChild(meas);
+    const chars = [], rad = (R.r || 0.33) * W;
+    let acc = 0, wi = 0, inWord = 0;
+    const widths = [...txt].map((c) => { meas.textContent = c === " " ? " " : c; return meas.offsetWidth; });
+    const total = widths.reduce((a, b) => a + b, 0), scale = (2 * Math.PI * rad) / total;   // the text fills the ring once
+    [...txt].forEach((c, i) => {
+      const ch = document.createElement("div"); ch.className = "ch"; ch.style.font = font; ch.style.letterSpacing = ".06em";
+      ch.innerHTML = `<span class="fill shadow">${esc(c)}</span>`; el.appendChild(ch);
+      const theta = ((acc + widths[i] / 2) / total) * 360; acc += widths[i];
+      // which spoken word this letter belongs to (the separators light with the word before them)
+      if (c === "·") inWord = 0;
+      else if (c !== " " && !inWord) { inWord = 1; wi++; }
+      chars.push({ ch, theta, w: widths[i], word: Math.max(0, wi - 1) });
+    });
+    meas.remove();
+    el.style.transform = "";
+    ring = { R, el, chars, rad, sz, scale };
+  }
+  if (D.note && show("front")) {
+    // small text has no glass (owner, 2026-12-03): bare caption words, white to ice with the caption shadow
+    const n = D.note, e = document.createElement("div"); e.className = "note"; stage.appendChild(e);
+    e.style.font = `600 ${32 * S}px/1.2 "Montserrat"`; e.style.letterSpacing = ".02em";   // 32 px: small text read on a phone (owner size check, 2026-12-03)
+    e.innerHTML = `<span class="fill shadow">${esc(n.text)}</span>`;
+    e.style.left = `${(W - e.offsetWidth) / 2}px`; e.style.top = `${(n.y || 0.8) * H}px`;
+    note = { n, e };
+  }
+}
+
+function seek(t0) {
+  const t = STEP ? Math.floor(t0 * STEP + 1e-6) / STEP : t0;
+  const [cx, cy, cz, pan] = cam(t);
+  const ex = D.exit ? easeIn(prog(t, D.exit.at, 0.14)) : 0, exDir = D.exit && D.exit.dir === "right" ? 1 : -1;
+  world.style.transform = `translate3d(${-cx * S + exDir * ex * W * 1.25}px, ${-cy * S}px, ${cz * S}px) rotateY(${pan}deg)`;
+  // focus follows the newest group that has arrived
+  const live = groups.filter((x) => t >= (x.g.at || 0) && t < (x.g.end ?? 1e9));
+  const fz = live.length ? live.reduce((a, b) => ((b.g.at || 0) >= (a.g.at || 0) ? b : a)).g.z || 0 : 0;
+  groups.forEach((x) => {
+    const g = x.g, at = g.at || 0, s = spring(t, at, 13), out = g.end != null ? 1 - easeIn(prog(t, g.end, 0.16)) : 1;
+    const z = (g.z || 0) - (1 - s) * 260;                 // each group flies in from 260 px further back, settling on its depth
+    const vis = show(x.layer) && t >= at - 0.01 ? 1 : 0;
+    x.e.style.opacity = vis * Math.min(1, s * 1.6) * out;
+    x.e.style.transform = `translate3d(${(g.x ?? 0.5) * W - x.w / 2}px, ${(g.y ?? 0.4) * H - x.h / 2}px, ${z * S}px)`;
+    x.e.style.filter = `blur(${Math.min(3, Math.abs((g.z || 0) - fz) * 0.006).toFixed(2)}px)`;
+    x.words.forEach((w, i) => { const p = easeOut(prog(t, x.times[i], 0.26)); w.style.opacity = p; w.style.transform = `translateY(${(1 - p) * 0.22}em)`; });
+  });
+  if (ring) {
+    const { R, el, chars, rad, scale } = ring, at = R.at || 0, a = easeOut(prog(t, at, 0.5)), out = R.end != null ? 1 - easeIn(prog(t, R.end, 0.2)) : 1;
+    const spin = -(t - at) * (R.speed || 26) + (R.start || 0), tilt = R.tilt ?? 14;
+    el.style.transform = `translate3d(${(R.cx ?? 0.5) * W}px, ${(R.cy ?? 0.27) * H}px, 0px) rotateX(${-tilt}deg) rotateY(${spin}deg) scale(${lerp(0.82, 1, a)})`;
+    chars.forEach((c) => {
+      const ang = ((c.theta + spin) % 360 + 360) % 360, depth = Math.cos((ang * Math.PI) / 180);   // 1 = nearest the lens
+      const layer = depth >= 0 ? "front" : "back", wt = (R.words[c.word] || [0, 0])[1], lit = easeOut(prog(t, wt, 0.25));
+      c.ch.style.transform = `rotateY(${c.theta}deg) translateZ(${rad}px) translate(-50%, -50%)`;
+      c.ch.style.opacity = show(layer) ? a * out * (0.3 + 0.7 * lit) * (depth >= 0 ? 1 : 0.38) : 0;   // the far side reads mirrored, so it stays quiet
+      c.ch.style.filter = depth >= 0 ? "" : "blur(1.2px)";
+    });
+  }
+  if (note) { const p = easeOut(prog(t, note.n.at || 0, 0.45)), o = note.n.end != null ? 1 - easeIn(prog(t, note.n.end, 0.2)) : 1;
+    note.e.style.opacity = p * o; note.e.style.transform = `translateY(${(1 - p) * 16 * S}px)`; }
+}
+
+window.__duration = D.exit ? D.exit.at + 0.2 : END + 0.4;   // a whip exit leaves the frame by itself
+window.__sfx = [];
+window.__seek = (t) => { seek(Math.min(t, END)); const x = easeIn(prog(t, END, 0.4)); stage.style.opacity = 1 - x; };
+window.__logoStatus = "loading";            // render.cjs waits for this
+Promise.race([Promise.all([document.fonts.load('400 120px "Anton"'), document.fonts.load('600 40px "Montserrat"')]).then(() => document.fonts.ready),
+              new Promise((r) => setTimeout(r, 3000))]).then(() => {
+  build();
+  const sx = [];                             // sound cues: the loud groups land, the exit whips, the ring opens
+  if (LAYER !== "front") {
+    groups.filter((x) => x.g.face === "loud" && x.g.sfx !== false).forEach((x) => sx.push({ t: (x.g.at || 0) + 0.12, sfx: x.layer === "back" ? "thud" : "pop", what: "3D caption: " + x.g.text }));
+    if (ring) sx.push({ t: ring.R.at || 0, sfx: "whoosh", gain: -6, what: "word ring opens" });
+  }
+  window.__sfx = sx;
+  window.__seek(P.has("t") ? parseFloat(P.get("t")) : 0); window.__logoStatus = "none"; });
+</script>
+</body>
+</html>

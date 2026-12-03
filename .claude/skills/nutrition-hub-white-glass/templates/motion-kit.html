@@ -30,7 +30,8 @@
   FULL-SCREEN BEATS (render as MP4 and cut them in like b-roll: broll.py, or "template" in edit.json "broll"):
     wheel  menu  count  split  highlight  morph  scroll  ring  strip  echo  photos  dots  panels3  select
   OVERLAYS (render with --transparent and lay over the speaker; they also work full screen):
-    toggle  prompt  progress  panels  tracking  banner  cta  lens  meter  steps  dose  dial  week  icons  fan  halo
+    toggle  prompt  progress  panels  tracking  banner  cta  lens  meter  steps  dose  dial  week  icons  fan  halo  bracket
+  ?pair=sans: every scene in the sans + sans pair (Anton loud, Montserrat quiet; owner, 2026-12-03)
 
     node ../scripts/render.cjs "motion-kit.html?scene=wheel&words=Whey,Creatine,Oats&pick=Creatine" --out wheel.mp4
     node ../scripts/render.cjs "motion-kit.html?scene=toggle&items=Seal intact,Batch code scanned" --transparent --out t.mov
@@ -47,6 +48,19 @@ const TRANSPARENT = P.has("transparent");
 const NAME = (P.get("scene") || "wheel").toLowerCase();
 const stage = document.getElementById("stage");
 const SLOT_Y = LAND ? H * 0.72 : (P.get("slot") === "top" ? H * 0.25 : H * 0.64);
+// ?pair=sans (owner, 2026-12-03: "USE SANS + SANS FOR FONTS"): every scene takes the sans + sans pair without a switch of
+// its own. Big heavy type (weight 700+ at 56 px or more on the 1080 canvas) is set in Anton, the loud face; everything else
+// in Montserrat (at most 700, a touch smaller, as it runs wide), the quiet face. Inter stays the default.
+const SANS = P.get("pair") === "sans";
+if (SANS) { document.documentElement.style.setProperty("--nh-font", '"Montserrat", "Inter", sans-serif');
+  // Inter's stylistic sets (brand.css) would switch on Montserrat's alternate letters (a barred Z, a hooked N): plain letters
+  const st = document.createElement("style"); st.textContent = "*, *::before, *::after { font-feature-settings: normal !important; }"; document.head.appendChild(st); }
+const SANS_F = /(\d{3}) ([\d.]+)px\/([\d.]+) var\(--nh-font\)/;
+const loud = (f) => { const m = SANS_F.exec(f || ""); return !!m && +m[1] >= 700 && +m[2] >= 56 * S; };
+const sans = (f) => (!SANS || typeof f !== "string" ? f : f.replace(new RegExp(SANS_F, "g"), (x, w, s, lh) =>
+  (+w >= 700 && +s >= 56 * S ? `400 ${s}px/${lh} "Anton"` : `${Math.min(+w, 700)} ${(+s * 0.94).toFixed(1)}px/${lh} "Montserrat"`)));
+const sansHtml = (h, ...v) => (h = Array.isArray(h) && h.raw ? String.raw({ raw: h }, ...v) : h, !SANS ? h : String(h).replace(/font:\s*(\d{3} [\d.]+px\/[\d.]+ var\(--nh-font\))(;\s*letter-spacing:\s*-[.\d]+em)?/g,
+  (x, f, ls) => `font:${sans(f).replace(/"/g, "'")}` + (ls ? `;letter-spacing:${loud(f) ? ".01em" : "0em"}` : "")));   // single quotes: it sits in a style="" attribute
 
 /* ---------- helpers ---------- */
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -68,6 +82,9 @@ const mix = (a, b, p) => { const h = (c) => [1, 3, 5].map((i) => parseInt(c.slic
   const A = h(a), B = h(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], p))).join(",")})`; };
 const INK = "#202B38", ORANGE = "#D30204", ICE = "#EAF0F6", MIST = "#8290A0", SLATE = "#596879";
 function el(parent, cls, css = {}, html = "") {
+  if (SANS) { if (css.font) { const big = loud(css.font); css = { ...css, font: sans(css.font) };
+      if (big && /^-/.test(String(css.letterSpacing || ""))) css.letterSpacing = ".01em"; else if (/^-/.test(String(css.letterSpacing || ""))) css.letterSpacing = "0em"; }
+    html = sansHtml(html); }
   const e = document.createElement("div"); if (cls) e.className = cls; Object.assign(e.style, css); e.innerHTML = html;
   parent.appendChild(e); return e; }
 const px = (v) => `${v}px`;
@@ -113,6 +130,29 @@ function stageTitle(cardTop) {
 function cardSource(card, text, h) {
   return text ? el(card, "", { position: "absolute", left: px(40 * S), right: px(40 * S), top: px(h), textAlign: "center",
     font: `500 ${22 * S}px/1.35 var(--nh-font)`, color: SLATE }, esc(text)) : null;
+}
+
+// Small text has no glass (owner, 2026-12-03: "REMOVE GLASS FOR THE SMALL TEXT"): source lines, notes and handles are bare
+// words. Over footage they take the caption look (white to ice, the caption legibility shadow); on the white stage, slate.
+const BARE = () => (TRANSPARENT ? { background: "linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%)", webkitBackgroundClip: "text",
+  backgroundClip: "text", color: "transparent", webkitTextFillColor: "transparent",
+  filter: "drop-shadow(0 2px 6px rgba(11, 17, 24, .7)) drop-shadow(0 1px 1.5px rgba(11, 17, 24, .55))" } : { color: SLATE });
+function bareLine(text, cssTop, size = 30, weight = 600, cx = CX) {
+  // small text sizes (owner, 2026-12-03 size check): 30 px asked (about 28 px drawn in Montserrat), the phone floor for a source
+  // line. A long line shrinks to fit the safe width (never under 26 px asked) instead of being clipped; only then does it wrap
+  const maxW = W - 144 * S, f = (s) => `${weight} ${s}px/1.2 var(--nh-font)`;
+  const LS = { letterSpacing: ".01em" }, room = maxW - 16 * S;   // measured with its own tracking, plus side room, so the gradient fill never cuts the last letters
+  let fs = size * S, [sw] = measure(esc(text), f(fs), LS);
+  if (sw > room) { fs = Math.max(26 * S, Math.floor(fs * room / sw)); [sw] = measure(esc(text), f(fs), LS); }
+  const w = Math.min(sw + 16 * S, maxW), lx = clamp(cx - w / 2, 72 * S, W - 72 * S - w);
+  return el(stage, "mk", { left: px(lx), top: px(cssTop), width: px(w), padding: `0 ${8 * S}px`, boxSizing: "border-box", textAlign: "center",
+    whiteSpace: sw > room ? "normal" : "nowrap", font: f(fs), ...LS, ...BARE() }, esc(text));
+}
+// the source line low in the frame (every number has a source), bare: returns its seek, which shows it from `at`
+function sourcePill(src, yFrac) {
+  if (!src) return () => {};
+  const line = bareLine(src, H * yFrac - 14 * S);
+  return (t, at, out = 0) => { const a = easeOut(prog(t, at, 0.5)); line.style.opacity = a * (1 - out); line.style.transform = `translateY(${(1 - a) * 12}px)`; };
 }
 
 /* ---------- scenes ---------- */
@@ -222,7 +262,7 @@ const SCENES = {
     const TW = 150 * S, TH = 86 * S, KN = 70 * S, M = (TH - KN) / 2;
     const rows = items.map((label, i) => {
       const top = pad + (title ? 56 * S : 0) + i * RH;
-      const r = el(card, "", { position: "absolute", left: px(pad), right: px(pad), top: px(top), height: px(RH), display: "flex", alignItems: "center", justifyContent: "space-between" });
+      const r = el(card, "mk-toggle", { position: "absolute", left: px(pad), right: px(pad), top: px(top), height: px(RH), display: "flex", alignItems: "center", justifyContent: "space-between" });
       el(r, "", { font: `700 ${46 * S}px/1 var(--nh-font)`, letterSpacing: "-.02em", color: INK }, esc(label));
       const tr = el(r, "", { position: "relative", width: px(TW), height: px(TH), borderRadius: px(TH / 2), background: "#DCE5EE", flex: "none" });
       const on = el(tr, "", { position: "absolute", inset: 0, borderRadius: px(TH / 2), background: "var(--nh-orange-grad)", opacity: 0 });
@@ -254,7 +294,7 @@ const SCENES = {
     const ins = el(stage, "mk", { width: px(wi), height: px(FS * 1.0), borderRadius: px(FS * 0.5), display: "grid", placeItems: "center", overflow: "hidden",
       background: pic ? "#FFFFFF" : "var(--nh-orange-grad)" });
     if (pic) ins.appendChild(img(pic, { width: "100%", height: "100%", objectFit: "cover" }));
-    else if (chip) ins.innerHTML = `<span style="font:800 ${FS * 0.42}px/1 var(--nh-font);color:#FFFFFF;letter-spacing:-.01em">${esc(chip)}</span>`;
+    else if (chip) ins.innerHTML = sansHtml`<span style="font:800 ${FS * 0.42}px/1 var(--nh-font);color:#FFFFFF;letter-spacing:-.01em">${esc(chip)}</span>`;
     else ins.innerHTML = `<div style="width:${FS * 0.5}px;height:${FS * 0.5}px">${checkSvg("#FFFFFF", 3.4)}</div>`;
     const kick = str("kicker", "") ? el(stage, "mk nh-kicker", {}, esc(str("kicker", ""))) : null;
     const under = str("under", "") ? words(stage, str("under", ""), { font: `500 ${40 * S}px/1.3 var(--nh-font)`, color: SLATE }) : null;
@@ -381,7 +421,7 @@ const SCENES = {
     const FS = parseFloat(str("size", "260")) * S;
     const line = el(stage, "mk", { font: `800 ${FS}px/1 var(--nh-font)`, letterSpacing: "-.045em" },
       esc(text) + (dotEnd ? `<i style="display:inline-block;width:.2em;height:.2em;border-radius:50%;background:var(--nh-orange-grad);margin-left:.06em"></i>` : ""));
-    const kick = str("kicker", "At Nutrition Hub") ? el(stage, "mk nh-kicker", {}, esc(str("kicker", "At Nutrition Hub"))) : null;
+    const kick = str("kicker", "At Nutrition Hub") ? el(stage, "mk nh-kicker", { fontSize: px(32 * S) }, esc(str("kicker", "At Nutrition Hub"))) : null;
     const TW = line.offsetWidth, D = parseFloat(str("dur", "3.4"));
     return { dur: D, sfx: [{ t: 0.05, sfx: "whoosh", gain: -4, what: "big scroll" }],
       seek(t) {
@@ -623,11 +663,16 @@ const SCENES = {
   panels: { overlay: true, build() {
     const items = list("items", "Whey|Protein per serving;Creatine|Look for monohydrate;Electrolytes|Check the sodium;Multivitamin|Compare the daily value", ";").map((x) => x.split("|"));
     const imgs = list("imgs", ""), n = Math.max(items.length, imgs.length) ? Math.min(4, Math.max(items.length, imgs.length)) : 0;
-    const PWd = 300 * S, PHt = TRANSPARENT ? 400 * S : 360 * S;
-    const slots = LAND ? [[0.16, 0.34, 1], [0.12, 0.66, 1], [0.84, 0.36, -1], [0.88, 0.68, -1]]
+    // ?layout=row&top=0.63&h=230: one row of short cards under the chest (owner, 2026-12-03: "always below chest"),
+    // each turned a little toward the middle; the source line sits under the row
+    const ROW = str("layout", "") === "row", GR = 24 * S, RX = P.has("x") ? parseFloat(P.get("x")) * W : CX;
+    const PWd = ROW ? Math.min(300 * S, (W - 144 * S - GR * (n - 1)) / Math.max(1, n)) : 300 * S;
+    const PHt = ROW ? parseFloat(str("h", "230")) * S : TRANSPARENT ? 400 * S : 360 * S, RT = ROW ? parseFloat(str("top", "0.63")) * H : 0;
+    let slots = LAND ? [[0.16, 0.34, 1], [0.12, 0.66, 1], [0.84, 0.36, -1], [0.88, 0.68, -1]]
       : TRANSPARENT ? [[0.19, 0.33, 1], [0.15, 0.58, 1], [0.81, 0.37, -1], [0.85, 0.62, -1]]      // beside the speaker
       : [[0.22, 0.29, 1], [0.2, 0.69, 1], [0.78, 0.31, -1], [0.8, 0.71, -1]];                      // full screen: above and below the line
     if (n === 2) slots.splice(0, 4, ...(TRANSPARENT ? [[0.15, 0.43, 1], [0.85, 0.47, -1]] : [[0.22, 0.29, 1], [0.78, 0.31, -1]]));   // two cards: one each side, beside the cheek, clear of the head
+    if (ROW) slots = Array.from({ length: n }, (_, i) => [(clamp(RX, 72 * S + (n * PWd + (n - 1) * GR) / 2, W - 72 * S - (n * PWd + (n - 1) * GR) / 2) + (i - (n - 1) / 2) * (PWd + GR)) / W, (RT + PHt / 2) / H, Math.sign((n - 1) / 2 - i)]);
     const PT = list("times", "").map(parseFloat);         // ?times=0.1,1.2: when each card swings in, on its spoken word
     const world = el(stage, "", { position: "absolute", inset: 0, perspective: px(1700 * S) });
     const lineSize = (l) => { if (l.length > 10) return 44 * S; let fs = 92 * S;      // one short word: as big as the card allows
@@ -636,28 +681,22 @@ const SCENES = {
       const c = el(world, "mk-card nh-glass", { width: px(PWd), height: px(PHt), left: 0, top: 0, overflow: "hidden", whiteSpace: "normal" });
       if (imgs[i]) { const b = el(c, "", { position: "absolute", inset: px(10 * S), borderRadius: px(20 * S), overflow: "hidden" }); b.appendChild(img(imgs[i], { width: "100%", height: "100%", objectFit: "cover" })); }
       else { const [w, l] = items[i] || ["", ""];
-        c.innerHTML = `<div style="position:absolute;inset:${34 * S}px;display:flex;flex-direction:column;justify-content:space-between">
+        c.innerHTML = sansHtml`<div style="position:absolute;inset:${34 * S}px;display:flex;flex-direction:column;justify-content:space-between">
           <i style="width:${30 * S}px;height:${30 * S}px;border-radius:50%;background:var(--nh-orange-grad)"></i>
-          <div><div class="nh-kicker" style="font-size:${22 * S}px">${esc(w)}</div><div style="margin-top:${12 * S}px;font:800 ${lineSize(l || "")}px/1.02 var(--nh-font);letter-spacing:-.03em;color:${INK}">${esc(l || "")}</div></div></div>`; }   // short values read big, and always fit the card
+          <div><div class="nh-kicker" style="font-size:${28 * S}px;letter-spacing:.12em">${esc(w)}</div><div style="margin-top:${12 * S}px;font:800 ${lineSize(l || "")}px/1.02 var(--nh-font);letter-spacing:-.03em;color:${INK}">${esc(l || "")}</div></div></div>`; }   // short values read big, and always fit the card
       return c; });
     const head = !TRANSPARENT && str("text", "Read before you buy") ? words(stage, str("text", "Read before you buy"), { font: `800 ${84 * S}px/1.1 var(--nh-font)`, letterSpacing: "-.035em" }) : null;
     const D = parseFloat(str("dur", "4.6"));
-    const src = str("source", ""); let pill = null;      // ?source=: a source pill low in the frame (every number has a source), as on Icon Row
-    if (src) {
-      const [sw] = measure(esc(src), `500 ${24 * S}px/1 var(--nh-font)`), pw = Math.min(sw + 48 * S, W - 140 * S);
-      pill = el(stage, "mk-card nh-glass", { left: px(CX - pw / 2), top: px(H * (LAND ? 0.86 : 0.79) - 25 * S), width: px(pw), height: px(50 * S),
-        borderRadius: px(25 * S), display: "flex", alignItems: "center", justifyContent: "center", font: `500 ${24 * S}px/1 var(--nh-font)`, color: SLATE,
-        whiteSpace: "nowrap", overflow: "hidden" }, `<span>${esc(src)}</span>`);
-    }
+    const pill = sourcePill(str("source", ""), ROW ? (RT + PHt + 30 * S) / H : LAND ? 0.86 : 0.76);      // ?source=: a bare source line low in the frame (every number has a source)
     return { dur: D, sfx: [{ t: 0.18, sfx: "whoosh", gain: -5, what: "panels swing in" }],
       seek(t) {
         const out = easeIn(prog(t, D - 0.45, 0.45));
-        if (pill) { const a = easeOut(prog(t, (Number.isFinite(PT[0]) ? PT[0] : 0.2) + 0.1, 0.5)); pill.style.opacity = a * (1 - out);
-          pill.style.transform = `translateY(${(1 - a) * 16}px)`; }
+        pill(t, (Number.isFinite(PT[0]) ? PT[0] : 0.2) + 0.1, out);
         cards.forEach((c, i) => { const [sx, sy, side] = slots[i]; const p = spring(t, Number.isFinite(PT[i]) ? PT[i] : 0.2 + i * 0.12, 11);
-          const ry = side * lerp(82, 36, p) + side * 46 * out, tx = -side * (1 - p) * 140 * S, fl = Math.sin((t / 2.6) * 2 * Math.PI + i * 1.7) * 10 * S;
+          const ry = ROW ? side * lerp(60, 10, p) + side * 40 * out : side * lerp(82, 36, p) + side * 46 * out;
+          const tx = -side * (1 - p) * (ROW ? 90 : 140) * S, ty = ROW ? (1 - p) * 60 * S : 0, fl = Math.sin((t / 2.6) * 2 * Math.PI + i * 1.7) * (ROW ? 5 : 10) * S;
           c.style.opacity = clamp(p * 1.6) * (1 - out);
-          c.style.transform = `translate(${sx * W - PWd / 2 + tx}px, ${sy * H - PHt / 2 + fl}px) rotateY(${ry}deg)`; });
+          c.style.transform = `translate(${sx * W - PWd / 2 + tx}px, ${sy * H - PHt / 2 + fl + ty}px) rotateY(${ry}deg)`; });
         if (head) { rise(head, t, 0.5); head.style.opacity = 1 - out; setXY(head, CX, CY, 0.5, 0.5); }
       } }; } },
 
@@ -683,6 +722,71 @@ const SCENES = {
       } }; } },
 
   /* Echo Stack (R10): the line lands, then faint copies spread above and below it. Optional photo behind, washed white. */
+  /* Bracket Open (owner, 2026-12-03: "USE BRACKET OPEN"): after brace-expand (video-shotcraft, Apache-2.0), in the brand.
+     Two Logo Red square brackets appear touching in the middle of a glass card, then spring apart and grow (critically
+     damped: no overshoot), and the number is revealed between them like a curtain: its visible width is tied to the
+     brackets' inner edges, and both share one scale. Once open, the number's tracking relaxes a little. A kicker above,
+     a line under it and the source pill below. ?num=3&unit=g&kicker=Creatine&sub=a day&source=...&at=0.35&y=0.64
+     ?layout=row: a short, low card (cards under the chest, owner 2026-12-03): the number in its brackets on the left, the
+     kicker and the line stacked on the right; &bare=1 puts those two small lines outside the glass, as bare words
+     (owner, 2026-12-03: "small captions without glass"); &top=0.63 sets the card's top edge (frame fraction) instead of ?y. */
+  bracket: { overlay: true, build() {
+    const num = str("num", "3"), unit = str("unit", "g"), kick = str("kicker", ""), sub = str("sub", ""), AT = parseFloat(str("at", "0.35"));
+    const ROW = str("layout", "") === "row", BL = ROW && str("bare", "") === "1", FLIP = BL && str("flip", "") === "1", GX = P.has("x") ? parseFloat(P.get("x")) * W : CX;   // ?x=0.6: the group's centre, toward the free side
+    const D = parseFloat(str("dur", "2.6")), FS = parseFloat(str("size", "230")) * S;
+    const nf = `800 ${FS}px/1 var(--nh-font)`, html = `${esc(num)}<span style="font-size:.52em;margin-left:.08em;color:#C40205">${esc(unit)}</span>`;
+    const [tw, th] = measure(html, sans(nf), { letterSpacing: SANS ? ".03em" : "-.02em" });
+    const BH = th * 1.02, ARM = BH * 0.2, ST = Math.max(6 * S, BH * 0.07), IW = tw / 2 + 26 * S, BW = ARM + ST;
+    const srcT = str("source", "");
+    const KF = `700 ${32 * S}px/1.2 var(--nh-font)`, SF = `600 ${38 * S}px/1.1 var(--nh-font)`, KCSS = { letterSpacing: ".2em", textTransform: "uppercase" };
+    let CW, CHt, cardL, BX, TX = 0, TW = 0;
+    if (ROW) {
+      const GW = 2 * (IW + BW), PX = 34 * S, GAP = 30 * S;
+      TW = Math.max(kick ? measure(esc(kick), KF, KCSS)[0] : 0, sub ? measure(esc(sub), SF)[0] : 0);
+      CW = BL ? GW + 2 * PX : PX + GW + GAP + TW + PX; CHt = BH + 60 * S;
+      const gl = clamp(GX - (BL ? CW + GAP + TW : CW) / 2, 72 * S, W - 72 * S - (BL ? CW + GAP + TW : CW));   // &flip=1: lines left, glass right (the glass on the calm side)
+      cardL = FLIP ? gl + TW + GAP : gl; BX = cardL + PX + GW / 2; TX = BL ? (FLIP ? gl : cardL + CW + GAP) : cardL + PX + GW + GAP;
+    } else {
+      CW = Math.min(W - 120 * S, 2 * (IW + BW) + 150 * S); CHt = (kick ? 70 * S : 0) + BH + (sub ? 66 * S : 0) + 110 * S; cardL = CX - CW / 2; BX = CX;
+    }
+    const Y = P.has("top") ? parseFloat(P.get("top")) * H + CHt / 2 : parseFloat(str("y", LAND ? "0.5" : "0.64")) * H;
+    const card = el(stage, "mk-card nh-glass", { left: px(cardL), top: px(Y - CHt / 2), width: px(CW), height: px(CHt) });
+    const midY = ROW ? Y : Y - CHt / 2 + 60 * S + (kick ? 70 * S : 0) + BH / 2;
+    let kickEl = null, subEl = null;
+    if (ROW) {
+      const kh = kick ? 31 * S : 0, sh = sub ? 42 * S : 0, top0 = Y - (kh + (kick && sub ? 10 * S : 0) + sh) / 2;
+      const look = BL ? BARE() : null;
+      kickEl = kick ? el(stage, BL ? "mk" : "mk nh-kicker", { left: px(TX), width: px(TW + 4 * S), textAlign: FLIP ? "right" : "left", top: px(top0), font: KF, ...KCSS, whiteSpace: "nowrap", ...(look || { color: "#C40205" }) }, esc(kick)) : null;
+      subEl = sub ? el(stage, "mk", { left: px(TX), width: px(TW + 4 * S), textAlign: FLIP ? "right" : "left", top: px(top0 + kh + (kick ? 10 * S : 0)), font: SF, whiteSpace: "nowrap", ...(look || { color: SLATE }) }, esc(sub)) : null;
+    } else {
+      kickEl = kick ? el(stage, "mk nh-kicker", { left: 0, right: 0, top: px(Y - CHt / 2 + 54 * S), textAlign: "center", fontSize: px(26 * S), color: "#C40205" }, esc(kick)) : null;
+      subEl = sub ? el(stage, "mk", { left: 0, right: 0, top: px(midY + BH / 2 + 22 * S), textAlign: "center", font: SF, color: SLATE }, esc(sub)) : null;
+    }
+    const clip = el(stage, "", { position: "absolute", left: px(BX), top: px(midY - BH / 2), width: 0, height: px(BH), overflow: "hidden" });
+    const txt = el(clip, "mk", { font: nf, color: INK, letterSpacing: SANS ? ".0em" : "-.04em", top: px((BH - th) / 2) }, html);
+    const brk = (side) => el(stage, "", { position: "absolute", left: 0, top: px(midY - BH / 2), width: px(BW), height: px(BH) },
+      `<svg viewBox="0 0 ${BW} ${BH}" style="width:100%;height:100%;overflow:visible"><path d="${side < 0
+        ? `M${BW - ST / 2} ${ST / 2} H${ST / 2} V${BH - ST / 2} H${BW - ST / 2}` : `M${ST / 2} ${ST / 2} H${BW - ST / 2} V${BH - ST / 2} H${ST / 2}`}"
+        fill="none" stroke="${ORANGE}" stroke-width="${ST}" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+    const L = brk(-1), R = brk(1);
+    const srcEl = srcT ? bareLine(srcT, Math.min(Y + CHt / 2 + (ROW ? 16 : 22) * S, (LAND ? 0.93 : 0.781) * H - 36 * S), 30, 600, ROW ? GX : CX) : null;   // bare, under the card
+    return { dur: D, sfx: [{ t: 0.0, sfx: "pop", what: "bracket card" }, { t: AT + 0.06, sfx: "thud", gain: -3, what: "brackets open" }],
+      seek(t) {
+        const c = easeOut(prog(t, 0, 0.35)); card.style.opacity = c; card.style.transform = `scale(${0.96 + 0.04 * c})`;
+        const on = t >= AT - 0.18 ? 1 : 0, ex = spring(t, AT, 12), sc = lerp(0.4, 1, ex), inner = IW * ex;
+        [L, R].forEach((b, i) => { b.style.opacity = on; const x = i ? BX + inner * sc : BX - inner * sc - BW;
+          b.style.transform = `translateX(${x}px) scale(${sc})`; b.style.transformOrigin = i ? "0% 50%" : "100% 50%"; });
+        clip.style.left = px(BX - inner * sc); clip.style.width = px(2 * inner * sc);
+        const feather = Math.min(14 * S, inner * sc * 0.3); clip.style.webkitMaskImage = clip.style.maskImage =
+          `linear-gradient(90deg, transparent 0, #000 ${feather}px, #000 calc(100% - ${feather}px), transparent 100%)`;
+        const relax = bez(.45, 0, .55, 1)(prog(t, AT + 0.9, 0.8));
+        txt.style.letterSpacing = SANS ? `${(0.0 + 0.03 * relax).toFixed(3)}em` : `${(-0.04 + 0.02 * relax).toFixed(3)}em`;
+        const w = txt.offsetWidth; txt.style.transform = `translateX(${inner * sc - w * sc / 2}px) scale(${sc})`; txt.style.transformOrigin = "0 50%";
+        if (kickEl) { const a = easeOut(prog(t, AT + 0.4, 0.4)); kickEl.style.opacity = a; if (ROW) kickEl.style.transform = `translateX(${(1 - a) * (FLIP ? 14 : -14) * S}px)`; }
+        if (subEl) { const a = easeOut(prog(t, AT + 0.55, 0.45)); subEl.style.opacity = a; subEl.style.transform = ROW ? `translateX(${(1 - a) * (FLIP ? 14 : -14) * S}px)` : `translateY(${(1 - a) * 12}px)`; }
+        if (srcEl) srcEl.style.opacity = easeOut(prog(t, AT + 0.8, 0.45));
+      } }; } },
+
   echo: { overlay: false, build() {
     const pic = str("img", "");
     if (pic) { const b = el(stage, "", { position: "absolute", inset: 0 }); b.appendChild(img(pic, { width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(.9) brightness(1.12)" }));
@@ -695,8 +799,10 @@ const SCENES = {
       b.innerHTML = lines.map((l) => `<div><span class="mk-w"><span>${esc(l)}</span></span></div>`).join(""); b._w = [...b.querySelectorAll(".mk-w > span")]; return b; };
     const copies = [-2, -1, 1, 2].map((k) => { const b = block(); b.style.color = MIST; b._k = k; return b; });
     const main = block(); const BH = main.offsetHeight;
-    return { dur: 3.0, sfx: [{ t: 0.55, sfx: "whoosh", gain: -6, what: "echo spreads" }],
+    const pill = sourcePill(str("source", ""), LAND ? 0.88 : 0.75);      // ?source=: for a number in the stack
+    return { dur: parseFloat(str("dur", "3.0")), sfx: [{ t: 0.55, sfx: "whoosh", gain: -6, what: "echo spreads" }],
       seek(t) {
+        pill(t, 0.7);
         rise(main, t, 0.1, 0.08, 0.5); setXY(main, CX, CY, 0.5, 0.5);
         const s = spring(t, 0.55, 9);
         copies.forEach((b) => { b._w.forEach((x) => { x.style.transform = "none"; });
@@ -745,13 +851,15 @@ const SCENES = {
   cta: { overlay: true, build() {
     const title = str("title", "Label check guide"), sub = str("sub", "Free, in your DMs"), key = str("keyword", "LABEL"), handle = str("handle", "@nutritionhubkhanna");
     const cy = TRANSPARENT ? SLOT_Y : CY, CW = 760 * S;
-    const card = el(stage, "mk-card nh-glass", { width: px(CW), left: px(CX - CW / 2), padding: `${46 * S}px ${40 * S}px`, textAlign: "center", whiteSpace: "normal" },
+    // ?top=0.63: the card's top edge (frame fraction), with card, pill and handle packed tight under it (cards under the chest, owner 2026-12-03)
+    const TOP = P.has("top") ? parseFloat(P.get("top")) * H : null, KX = P.has("x") ? clamp(parseFloat(P.get("x")) * W, 72 * S + 380 * S, W - 72 * S - 380 * S) : CX;   // ?x=: toward the free side
+    const card = el(stage, "mk-card nh-glass", { width: px(CW), left: px(KX - CW / 2), padding: `${(TOP !== null ? 30 : 46) * S}px ${40 * S}px`, textAlign: "center", whiteSpace: "normal" },
       `<div style="font:800 ${64 * S}px/1.05 var(--nh-font);letter-spacing:-.035em;color:${INK}">${esc(title)}</div>
-       <div style="margin-top:${12 * S}px;font:500 ${32 * S}px/1.3 var(--nh-font);color:${SLATE}">${esc(sub)}</div>`);
-    const pill = el(stage, "mk", { padding: `${26 * S}px ${54 * S}px`, borderRadius: px(60 * S), background: "var(--nh-orange-grad)", color: "#FFFFFF",
+       ${sub ? `<div style="margin-top:${12 * S}px;font:500 ${32 * S}px/1.3 var(--nh-font);color:${SLATE}">${esc(sub)}</div>` : ""}`);
+    const pill = el(stage, "mk", { padding: `${(TOP !== null ? 22 : 26) * S}px ${54 * S}px`, borderRadius: px(60 * S), background: "var(--nh-orange-grad)", color: "#FFFFFF",
       font: `700 ${40 * S}px/1 var(--nh-font)`, boxShadow: "inset 0 1.5px 0 rgba(255,255,255,.45)" },
       P.has("pill") ? esc(P.get("pill")) : `Comment <b style="font-weight:800;letter-spacing:.04em;margin-left:.25em">${esc(key)}</b>`);   // ?pill= for any other ask
-    const chip = el(stage, "mk nh-chip", { fontSize: px(24 * S) }, esc(handle));
+    const chip = el(stage, "mk", { font: `600 ${34 * S}px/1.2 var(--nh-font)`, letterSpacing: ".02em", ...BARE() }, esc(handle));   // bare: no glass for small text
     // ?tap=1.1 presses the pill at that time (a light press and a porcelain ring) and swaps it to its done state:
     // a porcelain pill with ink words and a red check (?after=, default "Following"). For a "Follow" ask: ?pill=Follow
     const TAP = P.has("tap") ? parseFloat(P.get("tap")) : null;
@@ -765,10 +873,13 @@ const SCENES = {
       const [aw] = measure(esc(str("after", "Following")), `700 ${40 * S}px/1 var(--nh-font)`), [bw] = measure(pill.innerHTML.split("<div")[0], `700 ${40 * S}px/1 var(--nh-font)`);
       pill.style.width = px(Math.max(aw + 48 * S, bw) + 2 * 54 * S);
       ring = el(pill, "", { position: "absolute", inset: 0, borderRadius: "inherit", border: `${4 * S}px solid rgba(255,255,255,.9)`, opacity: 0, pointerEvents: "none" }); }
-    const ch = card.offsetHeight;
+    const ch = card.offsetHeight, ph = pill.offsetHeight, hh = chip.offsetHeight;
+    const cardTop = TOP !== null ? TOP : cy - ch / 2 - 80 * S;
+    const pillY = TOP !== null ? TOP + ch + 16 * S + ph / 2 : cy + ch / 2 - 10 * S;
+    const chipY = TOP !== null ? pillY + ph / 2 + 12 * S + hh / 2 : cy + ch / 2 + 100 * S;
     return { dur: parseFloat(str("dur", "3.6")), sfx: [{ t: 0.12, sfx: "pop", what: "cta card" }, { t: 0.62, sfx: "tick", what: "cta pill" }].concat(TAP !== null ? [{ t: TAP, sfx: "tick", what: "pill tapped" }] : []),
       seek(t) {
-        const c = easeOut(prog(t, 0.08, 0.6)); card.style.opacity = c; card.style.top = px(cy - ch / 2 - 80 * S);
+        const c = easeOut(prog(t, 0.08, 0.6)); card.style.opacity = c; card.style.top = px(cardTop);
         const fl = Math.sin(t * 2 * Math.PI / 2.6) * 5 * S * c;          // the brand float: never a frozen hold
         card.style.transform = `translateY(${(1 - c) * 24 + fl}px) scale(${0.96 + 0.04 * c})`;
         const p = spring(t, 0.55, 15);
@@ -777,8 +888,8 @@ const SCENES = {
           const sw = spring(t, TAP + 0.04, 16); done.style.opacity = sw; pill.style.color = `rgba(255,255,255,${1 - clamp(sw * 2)})`;   // the old label never shows through done.querySelector("path").setAttribute("stroke-dasharray", "1");
           done.querySelector("path").setAttribute("stroke-dashoffset", String(1 - easeOut(prog(t, TAP + 0.12, 0.35))));
           const r = prog(t, TAP, 0.55); ring.style.opacity = r > 0 && r < 1 ? (1 - r) * 0.9 : 0; ring.style.transform = `scale(${1 + 0.35 * easeOut(r)})`; }
-        pill.style.opacity = clamp(p * 2); setXY(pill, CX, cy + ch / 2 - 10 * S, 0.5, 0.5, `scale(${(0.85 + 0.15 * p) * press})`);
-        const q = easeOut(prog(t, 0.85, 0.5)); chip.style.opacity = q; setXY(chip, CX, cy + ch / 2 + 100 * S + (1 - q) * 12 * S, 0.5, 0.5);
+        pill.style.opacity = clamp(p * 2); setXY(pill, KX, pillY, 0.5, 0.5, `scale(${(0.85 + 0.15 * p) * press})`);
+        const q = easeOut(prog(t, 0.85, 0.5)); chip.style.opacity = q; setXY(chip, KX, chipY + (1 - q) * 12 * S, 0.5, 0.5);
       } }; } },
 
   /* Glass Lens (owner, 2026-11-26: "use glass card as glass lens"): a round liquid-glass lens glides in to a spot in the
@@ -922,13 +1033,7 @@ const SCENES = {
       el(tile, "", { position: "absolute", left: 0, right: 0, top: px(232 * k), textAlign: "center", font: `800 ${40 * k}px/1 var(--nh-font)`,
         letterSpacing: "-.02em", color: INK, whiteSpace: "nowrap" }, esc(amt || ""));
       return tile; });
-    let pill = null;
-    if (src) {                                 // the source stays readable on a phone: 24 px whatever the row size, one line up to 940 px
-      const [sw] = measure(esc(src), `500 ${24 * S}px/1 var(--nh-font)`), pw = Math.min(sw + 48 * S, W - 140 * S);
-      pill = el(stage, "mk-card nh-glass", { left: px(CX - pw / 2), top: px(top + TH + 18 * k), width: px(pw), height: px(50 * S),
-        borderRadius: px(25 * S), display: "flex", alignItems: "center", justifyContent: "center", font: `500 ${24 * S}px/1 var(--nh-font)`, color: SLATE,
-        whiteSpace: "nowrap", overflow: "hidden" }, `<span>${esc(src)}</span>`);
-    }
+    const pill = src ? bareLine(src, top + TH + 26 * k) : null;   // the source stays readable on a phone: about 28 px drawn, bare (no glass for small text)
     return { dur: T[n - 1] + 1.0, sfx: T.map((x, i) => ({ t: x + 0.02, sfx: "pop", what: "icon " + (items[i][0] || i + 1) })),
       seek(t) {
         tiles.forEach((e, i) => { const a = spring(t, T[i], 14), fl = Math.sin(t * 1.6 + i * 0.9) * 3 * k * clamp((t - T[i] - 0.6) / 0.8);
@@ -1064,7 +1169,9 @@ async function boot() {
     window.__logoStatus = "none"; return; }
   if (TRANSPARENT) stage.classList.add("is-transparent");
   orbs();
-  await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]);
+  const fontsIn = SANS ? Promise.all([document.fonts.load('400 120px "Anton"'), document.fonts.load('600 40px "Montserrat"'),
+    document.fonts.load('800 40px "Montserrat"')]).then(() => document.fonts.ready) : document.fonts.ready;
+  await Promise.race([fontsIn, new Promise((r) => setTimeout(r, 3000))]);
   const s = sc.build();
   await Promise.all(images);
   // overlays hold a moment (?hold=, default 0.6 s) then leave with the brand exit (0.4 s ease-in, scale to 0.98),
