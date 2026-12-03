@@ -121,6 +121,32 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         face, white over the bottom blur band. Use `cover-9x16.html?pair=sans`. It replaces Bebas Neue + the Inter
         caption look on covers. Both fonts are SIL OFL and bundled in `assets/fonts/`. Reel captions stay Inter.
         No "!" badge on it (owner, 2026-12-03: "Remove (!) sign"); `?badge=1` stays available on request.
+16. **Publishing pack after every reel** *(2026-12-03: "After completion of reel rendering, also create content for
+    YouTube as well as Instagram post and reel cover image")*. When a reel's final render is done, deliver these to the
+    reels repo, in a `<Reel>-Publishing/` folder:
+    - **Reel cover**, 9:16 at 4K and 1080: `cover-9x16.html?pair=sans`, checked for the 3:4 grid crop, the safe line and
+      the face.
+    - **Instagram post**: a 4:5 carousel, 1080x1350, 4-6 slides.
+      - Slide 1 is the cover cropped to 4:5.
+      - The other slides each carry one point of the reel, in the reel's order, on the porcelain stage. Each has a slate
+        kicker, an Anton headline with one red line, Montserrat body, and ink-tick cards, pills or tiles.
+      - The last slide carries the follow CTA (ink chip with a red dot) and the varied-diet line if supplements are
+        named.
+      - Footer `@NUTRITIONHUBKHANNA`, page numbers, no logo unless asked.
+    - **YouTube thumbnail**, 16:9, 1280x720 and 1920x1080 JPG, under 2 MB.
+      - The speaker's crop from the cover frame sits on the right, its left edge feathered.
+      - The backdrop is the frame's own stage with no person (never a blurred copy of the speaker), darkened toward
+        the left in the bottom band's tone (11, 17, 24).
+      - On the left go a small Montserrat line, the Anton slam word in red, and a Montserrat line.
+    - **Text** (`Publishing-Text.md`):
+      - Which file to upload where: the CRF 12 copy to Instagram, the CRF 2 master to YouTube.
+      - The Instagram Reel caption, the carousel caption, alt text per slide and a pinned comment.
+      - Three YouTube Shorts titles, the description (Roman Punjabi, one English paragraph, `#Shorts` plus two
+        hashtags), tags, settings (language, category, made for kids, altered content) and a pinned comment.
+      - Copy only what the reel says. Add no new numbers. If a number is used, it needs its unit and source. No cure
+        claims. Add the varied-diet line when supplements are named, and "General jaankari, medical salah nahi".
+      - Five focused hashtags on Instagram.
+    - First example: `Protein-Muscle-Reel-Publishing/` in the reels repo (2026-12-03).
 
 ## 1. Logo: always the original file
 

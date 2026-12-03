@@ -27,6 +27,9 @@ other skill, plugin or default. In short:
 9. Every number has a unit and a source; no cure claims; supplements carry a varied-diet line.
 10. Never remove the installed skills or plugins (`.claude/skills`, `.claude/settings.json`); merge to `main` only on the
     owner's yes; keep the owner's personal details out of outside services. The repo is public.
+11. After every reel's final render, make its publishing pack (owner, 2026-12-03): the reel cover (9:16), an Instagram
+    post (4:5 carousel), a YouTube thumbnail (16:9), and the text (Instagram captions, YouTube Shorts title, description,
+    tags, pinned comment). Details: the skill's decision 16.
 
 **Flexible for upgrades** (owner, 2026-12-03: "Make my rules flexible for upgrades"). The rules are of two kinds:
 
