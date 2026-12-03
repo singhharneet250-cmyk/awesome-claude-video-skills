@@ -10,10 +10,22 @@ A calm cinematic bed at 120 BPM, so every scene change on a whole or half second
   pulse  a soft sub on beats 1 and 3 from the first scene change until the ending
   swells a short reverse swell into each scene change and a low bloom on it (--cuts)
 Everything goes through a stereo convolution hall. The ending resolves on C add9 and fades.
+
+--mood drama (owner, 2026-12-03: "make background music more dramatic and intense"): the same 120 BPM grid, so cuts
+still land on beats, in a dark cinematic style:
+  strings  Am · F · Dm · E (harmonic minor, the E pulls back to A) on low, filtered string pads, over a low A drone
+  ostinato a driving bass in sixteenth notes; its filter opens through the reel, and an octave-up line joins halfway
+  drums    taiko-style hits, light in the first half; in the second half a fuller pattern, a snare on 2 and 4 and
+           sixteenth hats; a taiko roll builds into the ending
+  braams   a low brass-like blast where the main section starts, at the first cut after halfway, and at the ending
+  hits     a reverse swell into every cut, then a sub boom and a big drum on it
+  tension  high tremolo strings through the second half
+The ending (F · E · Am) keeps a half-time drum to the last cut and fades.
 Output: 48 kHz stereo WAV at about -20 LUFS; sfx.py adds the sound effects and sets the final -14 LUFS.
 
     python3 score.py music.wav --dur 48 --cuts 5,12,19,26,33,40
     python3 score.py music.wav --dur 30 --cuts 6,12,18,24 --ending 24
+    python3 score.py music.wav --dur 51 --cuts 1.6,8.1,14.75,25.2 --intro 1.6 --ending 44.4 --mood drama
 
 Needs numpy and scipy.
 """
@@ -23,7 +35,7 @@ import sys
 import numpy as np
 
 try:
-    from scipy.signal import fftconvolve
+    from scipy.signal import butter, fftconvolve, sosfilt
 except ImportError:
     sys.exit("score.py needs scipy: pip install scipy")
 
@@ -120,6 +132,128 @@ def hall(seconds=2.8, seed=3):
     return ir / np.sqrt((ir ** 2).sum(0, keepdims=True))
 
 
+# ---- --mood drama --------------------------------------------------------------------------------------------------
+DRAMA = {"Am": [45, 52, 57, 60, 64], "F": [41, 48, 53, 57, 60], "Dm": [38, 50, 53, 57, 62], "E": [40, 52, 56, 59, 64]}
+DROOT = {"Am": 45, "F": 41, "Dm": 38, "E": 40}          # the ostinato's root (A2, F2, D2, E2)
+DLOOP = ["Am", "F", "Dm", "E"]
+
+
+def _filt(x, fc, kind="lowpass", order=2):
+    return sosfilt(butter(order, fc, btype=kind, fs=SR, output="sos"), x, axis=0)
+
+
+def saw(f, n, detune=0.0, phase=0.0):
+    t = np.arange(n) / SR
+    return 2 * ((f * 2 ** (detune / 12) * t + phase) % 1) - 1
+
+
+def bass_note(f, dur, cutoff, decay=0.11, amp=0.2):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    v = _filt(saw(f, n) + saw(f, n, 0.08, 0.3) + 0.6 * np.sin(np.pi * f * t), cutoff)
+    return v * np.minimum(1, t / 0.003) * np.exp(-t / decay) * amp
+
+
+def taiko(f0=90.0, dur=0.9, amp=0.5, seed=0):
+    rng = np.random.default_rng(seed)
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    body = np.sin(2 * np.pi * np.cumsum(f0 * (1 + 1.5 * np.exp(-t / 0.018))) / SR) * np.exp(-t / 0.3)
+    skin = _filt(rng.standard_normal(n), 900) * np.exp(-t / 0.025) * 0.6
+    return (body + skin) * np.minimum(1, t / 0.0015) * amp
+
+
+def snare(amp=0.2, seed=0):
+    rng = np.random.default_rng(100 + seed)
+    n = int(0.4 * SR)
+    t = np.arange(n) / SR
+    noise = _filt(rng.standard_normal(n), [1200, 7000], "bandpass") * np.exp(-t / 0.11)
+    return (noise * 0.8 + np.sin(2 * np.pi * 185 * t) * np.exp(-t / 0.05) * 0.6) * np.minimum(1, t / 0.001) * amp
+
+
+def hat(amp=0.03, seed=0):
+    rng = np.random.default_rng(200 + seed)
+    n = int(0.08 * SR)
+    t = np.arange(n) / SR
+    return _filt(rng.standard_normal(n), 7000, "highpass") * np.exp(-t / 0.018) * amp
+
+
+def braam(m=33, dur=2.6, amp=0.5):
+    """A low brass-like blast: root, octave and fifth on detuned saws; the filter opens at once and closes slowly."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    v = sum(saw(hz(x), n, d, (x + d) % 1) for x in (m, m + 12, m + 19) for d in (-0.1, 0.1)) / 6
+    bright = np.exp(-t / 0.5) * np.minimum(1, t / 0.08)
+    return (_filt(v, 220) * (1 - bright) + _filt(v, 1400) * bright) * np.minimum(1, t / 0.05) * np.exp(-t / 1.1) * amp
+
+
+def tremolo(m, dur, amp=0.03):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    v = _filt(saw(hz(m), n, -0.06) + saw(hz(m), n, 0.06, 0.5), 3000)
+    env = np.clip(np.minimum(t / 0.6, (dur - t) / 0.4), 0, 1)
+    return v * (0.5 + 0.5 * np.cos(2 * np.pi * 8 * t)) ** 2 * env * amp
+
+
+def drama(dur, cuts, intro, ending, N):
+    """The dark cinematic arrangement: returns the tonal layers and the drums (they get less hall)."""
+    dry, drums = np.zeros((N, 2)), np.zeros((N, 2))
+    mid = (intro + ending) / 2
+    plan, t, k = [], intro, 0
+    while t < ending - 1e-6:
+        d = min(BAR, ending - t)
+        plan.append((DLOOP[k % 4], t, d)); t += d; k += 1
+    end_plan = [p for p in [("F", ending, BAR), ("E", ending + BAR, BAR), ("Am", ending + 2 * BAR, max(BAR, dur - ending - 2 * BAR))]
+                if p[1] < dur]
+    for name, t0, d in [("Am", 0.0, intro)] + plan + end_plan:            # strings
+        for m in DRAMA[name]:
+            add(dry, pad_note(hz(m), d, a=0.8 if t0 == 0 else 0.25, r=0.8, cutoff=1100), t0, gain=0.28)
+    n = int(dur * SR)                                                     # low A drone, swelling in through the intro
+    tt = np.arange(n) / SR
+    add(dry, _filt(saw(55, n) + saw(55, n, 0.1, 0.5), 150) * np.clip(0.35 + 0.65 * tt / max(intro, 0.5), 0, 1) * 0.07, 0)
+    pat = [0, 0, 12, 0, 0, 12, 0, 7, 0, 0, 12, 0, 7, 0, 12, 0]
+    for name, t0, d in plan:                                              # ostinato
+        cutoff = 600 + 1400 * float(np.clip((t0 - intro) / max(ending - intro, 1), 0, 1))
+        for s in range(int(round(d / (BEAT / 4)))):
+            x, vel = t0 + s * BEAT / 4, 1.0 if s % 4 == 0 else 0.7
+            add(dry, bass_note(hz(DROOT[name] + pat[s % 16]), 0.22, cutoff, amp=0.11 * vel), x)
+            if t0 >= mid and s % 2 == 0:
+                add(dry, bass_note(hz(DROOT[name] + 24 + pat[s % 16]), 0.18, 2500, decay=0.07, amp=0.05 * vel), x,
+                    pan=0.4 if s % 4 == 0 else -0.4)
+    for name, t0, d in plan:                                              # drums
+        second = t0 >= mid
+        hits = {0: 1.0, 2: 0.45, 3: 0.6, 4: 0.9, 6: 0.5, 7: 0.65} if second else {0: 1.0, 3: 0.5, 4: 0.8}
+        for e, v in hits.items():
+            if e * BEAT / 2 < d:
+                add(drums, taiko(88 if e % 4 == 0 else 120, amp=0.6 * v, seed=e), t0 + e * BEAT / 2, pan=0.15 * (e % 3 - 1))
+        if second:
+            for b in (1, 3):
+                if b * BEAT < d:
+                    add(drums, snare(0.28, seed=b), t0 + b * BEAT)
+            for s in range(int(round(d / (BEAT / 4)))):
+                add(drums, hat(0.05 if s % 2 else 0.03, seed=s), t0 + s * BEAT / 4, pan=0.3)
+            for m in DRAMA[name][-2:]:
+                add(dry, tremolo(m + 12, d), t0, pan=0.5 if m % 2 else -0.5)
+    for s in range(16):                                                   # a taiko roll into the ending
+        x = ending - BAR + s * BEAT / 4
+        if x > intro:
+            add(drums, taiko(110, 0.5, 0.12 + 0.4 * s / 15, seed=30 + s), x, pan=0.3 if s % 2 else -0.3)
+    last = max(cuts) if cuts else dur
+    x = ending
+    while x < min(last, dur):                                             # half time to the last cut
+        add(drums, taiko(80, amp=0.4, seed=50), x)
+        x += BAR
+    for i, c in enumerate(cuts):                                          # every cut: swell, boom, big drum
+        add(dry, swell(0.9, seed=i, amp=0.08), c - 0.9)
+        add(drums, sub_hit(41.2, 1.4, 0.34), c)
+        add(drums, taiko(70, 1.2, 0.75, seed=10 + i), c)
+    after = [c for c in cuts if c >= mid]
+    for b in [intro, after[0] if after else None, ending]:
+        if b is not None and b < dur:
+            add(dry, braam(33, 2.6, 0.8), b)
+    return dry, drums
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
@@ -127,12 +261,20 @@ def main():
     ap.add_argument("--cuts", default="5,12,19,26,33,40", help="scene changes in seconds (swell into each, bloom on it)")
     ap.add_argument("--ending", type=float, help="when the ending starts (default: the last cut)")
     ap.add_argument("--intro", type=float, help="when the main section starts (default: the first cut)")
+    ap.add_argument("--mood", choices=["calm", "drama"], default="calm", help="calm bed (default) or dark cinematic drama")
     a = ap.parse_args()
     cuts = [float(c) for c in a.cuts.split(",") if c.strip()]
     intro = a.intro if a.intro is not None else (cuts[0] if cuts else 4.0)
     ending = a.ending if a.ending is not None else (cuts[-1] if cuts else a.dur - 8)
     N = int((a.dur + 3) * SR)
     mix = np.zeros((N, 2))
+    if a.mood == "drama":
+        dry, drums = drama(a.dur, cuts, intro, ending, N)
+        h = hall(2.4)
+        wet = np.stack([fftconvolve(dry[:, ch], h[:, ch])[:N] * 0.30 + fftconvolve(drums[:, ch], h[:, ch])[:N] * 0.16
+                        for ch in range(2)], 1)
+        out = _filt((dry + drums) * 0.85 + wet, 35, "highpass")
+        return master(a, out / (np.abs(out).max() + 1e-9), cuts, ending, drive=1.3)   # headroom first: keep the hits
 
     # pad: Am9 through the intro, then the loop, then F · G · C add9 to resolve
     plan = [("Am9", 0.0, intro)]
@@ -183,12 +325,15 @@ def main():
 
     # hall, master
     wet = np.stack([fftconvolve(mix[:, ch], hall()[:, ch])[:N] for ch in range(2)], 1)
-    out = mix * 0.82 + wet * 0.34
+    master(a, mix * 0.82 + wet * 0.34, cuts, ending)
+
+
+def master(a, out, cuts, ending, drive=1.4):
     n_end = int(a.dur * SR)
     out = out[:n_end]
     fade = int(2.5 * SR)
     out[-fade:] *= np.linspace(1, 0, fade)[:, None] ** 1.6
-    out = np.tanh(out * 1.4) / 1.4
+    out = np.tanh(out * drive) / drive
     rms = np.sqrt((out ** 2).mean())
     out *= 10 ** (-21 / 20) / max(rms, 1e-9)                   # about -20 LUFS for a soft bed
     peak = np.abs(out).max()
@@ -198,7 +343,7 @@ def main():
     pcm = (np.clip(out, -1, 1) * 32767).astype(np.int16)
     with wave.open(a.out, "wb") as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
-    print(f"wrote {a.out}: {a.dur:.1f} s, {BPM} BPM, cuts {cuts}, ending {ending:.1f} s")
+    print(f"wrote {a.out}: {a.dur:.1f} s, {BPM} BPM, {a.mood}, cuts {cuts}, ending {ending:.1f} s")
 
 
 if __name__ == "__main__":

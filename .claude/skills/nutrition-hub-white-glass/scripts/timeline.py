@@ -18,6 +18,9 @@ edit.json (paths are relative to the file; every track is optional):
   "source": "take.mp4",                    the speaker's take (any size; reframed to 1080x1920, 30 fps)
   "out": "final.mp4",
   "grade": true,                           the soft studio grade (footage-editing.md §2)
+  "bg_grade": "medium",                    Background Drama: the room deeper and richer, the person untouched
+                                           (medium | strong | max, bg_drama.py); "bg_matte": "matte.mp4" to reuse a
+                                           person matte, otherwise it is made once in timeline_work/ (about 20 min)
   "words": "words.json",                   word timings, for captions and b-roll on words
   "broll":    [{"start": 3.2, "end": 5.0, "file": "broll/shelf-pan-01.mp4", "transition": "white"},
                {"start": 8.0, "end": 11.2, "template": "motion-kit.html?scene=wheel&pick=Creatine"}],   a motion-kit beat
@@ -292,6 +295,10 @@ def check(e, motion=False):
                 if c["start"] < t < gone:
                     bad("WARN", f"lockup \"{c['punch']}\": still fading out ({c['end']:.2f}-{gone:.2f} s) when {what} starts "
                                 f"at {t:.2f} s; end it by {t - 0.12:.2f} s")
+    if e.get("bg_grade") and e["bg_grade"] not in ("medium", "strong", "max"):
+        bad("FAIL", f"bg_grade \"{e['bg_grade']}\": medium, strong or max")
+    if e.get("bg_matte") and not (e["_base"] / e["bg_matte"]).is_file():
+        bad("FAIL", f"bg_matte {e['bg_matte']} is missing (leave it out and the render makes one)")
     if e.get("captions") and not e.get("_words"):
         bad("FAIL", "captions need \"words\": word timings (Whisper, WhisperAI, or a timed transcript)")
     if e.get("endcard"):
@@ -428,7 +435,22 @@ def reframe(e, info, work):
         (GRADE + "," if e.get("grade", True) else "") + "setsar=1"
     run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", e["_src"], "-vf", vf, *encode.WORK,
          *(encode.AUDIO if info["audio"] else []), cur], "reframe and grade")
+    if e.get("bg_grade"):
+        bg_grade(e, cur, work)
     return cur
+
+
+def bg_grade(e, cur, work):
+    """Background Drama (owner, 2026-12-03, "use medium settings for background"): the room behind the speaker goes
+    deeper and richer, the person keeps the studio grade. Done on the graded take, so b-roll, effects, glass and
+    every still after it see the same room."""
+    matte = e["_base"] / e["bg_matte"] if e.get("bg_matte") else work / f"person_matte_{Path(e['source']).stem}.mp4"
+    if not matte.is_file():
+        run([PY, HERE / "person_cutout.py", cur, work / "_cutout_unused.mp4", "--no-grade", "--matte-out", matte],
+            "the person's matte for the background grade (about 20 minutes, once)")
+    tmp = work / "01_graded_bg.mp4"
+    run([PY, HERE / "bg_drama.py", cur, matte, tmp, "--level", e["bg_grade"]], f"Background Drama ({e['bg_grade']})")
+    tmp.replace(cur)
 
 
 def media(work, kind, key, ext, blur=()):

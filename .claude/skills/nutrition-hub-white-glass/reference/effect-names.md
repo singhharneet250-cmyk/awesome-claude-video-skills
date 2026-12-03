@@ -63,6 +63,8 @@ footage, is kept out of this public repo).
 | Serif Accent | One italic serif word per caption | `captions.py --serif-words` |
 | Lockup Captions | A small lead-in line over one big punch word or two, above the head; the punch shows as a ghost and fills on its word (R3, R21, R24; 2026-11-30) | `"lockups"` in `edit.json` → `templates/lockup-captions.html` |
 | Bottom Blur Band | The bottom of the frame softly blurs, only when needed | `bottom_blur.py --plan` |
+| Background Drama | The room behind the speaker goes darker, deeper red and more contrasty, falling off to the edges like a spotlight; the person keeps the studio grade (owner, 2026-12-03: Medium) | `"bg_grade": "medium"` (`bg_drama.py`, levels medium, strong, max) |
+| Dramatic Score | Original music in a dark cinematic style: taiko drums, a driving sixteenth-note bass, braams, a hit on every cut and a build in the second half (owner, 2026-12-03) | `score.py --mood drama` |
 
 ## 3D, product and ending
 

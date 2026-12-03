@@ -83,6 +83,13 @@ python3 $SK/scripts/timeline.py render edit.json           # the finished reel, 
     still over the change (`timeline.py check` warns and gives the latest end).
   - `"look"`: `liquid` (default), `aura-rose` or `aura-red` for the glass cards and captions. Run
     `timeline.py looks edit.json` and ask the owner which one before the final render (SKILL.md decision 13).
+  - `"bg_grade"`: `medium`, `strong` or `max` (Background Drama, owner 2026-12-03: "use medium settings for
+    background"): after the grade, the room behind the speaker goes darker, deeper red and more contrasty with a soft
+    falloff to the frame edges, centred on the person; the person keeps the studio grade. The real background stays.
+    It needs a person matte for the whole take: `"bg_matte": "matte.mp4"`, or the render makes one with
+    `person_cutout.py` (about 20-45 minutes on this CPU, once, kept in `timeline_work/`). Show stills of the levels
+    first (`bg_drama.py --preview`). Checked: no ring and no dark line round the turban and shoulders on 4x crops, and
+    no added flicker (frame-to-frame change 1.71 against 1.73 untouched).
 - **`export`:** `edit.otio` + `edit.srt` for DaVinci Resolve (File > Import > Timeline), Premiere or Kdenlive:
   V1 the graded take then the end card, V2 b-roll and beats, V3 overlays (ProRes 4444), A1 voice, A2 each SFX as a
   clip at its cue, effects as markers on V1. Tested on a 10 s take with a beat and an overlay: 2 s once rendered.
