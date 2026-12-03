@@ -10,6 +10,8 @@ order with the tested scripts.
     python3 timeline.py direct edit.json           # the Director's report: attention score and timestamped fixes
     python3 timeline.py render edit.json           # build the reel: grade → b-roll → effects → moves → blur → overlays
                                                    #   → captions → end card → SFX → qa.py
+    python3 timeline.py music edit.json            # only the music and the delivery again, from the rendered mix
+                                                   #   (timeline_work/08_mixed.mp4): no picture re-render; --out to try it
     python3 timeline.py export edit.json           # edit.otio + edit.srt: open the edit as a real timeline in
                                                    #   DaVinci Resolve (File > Import > Timeline), Premiere or Kdenlive
 
@@ -34,6 +36,11 @@ edit.json (paths are relative to the file; every track is optional):
   "overlays": [{"template": "chat-takeover.html?bottom=560", "start": 10}],   "glass": "flat" keeps the old opaque panels; "glass_strength": 0-1 (0 opaque, 0.9 clear default, 1 clear); "glass_lens": 0.12 default, 0.35 = a magnifier
   "captions": {"position": "auto", "keywords": ["protein"], "blur": true},   "max_words": 3 by default with auto
   "sfx":      [{"t": 4.9, "sfx": "thud"}],
+  "music":    {"mood": "drama", "under": 14},   the original score (score.py) mixed under the voice before the delivery
+                                           encode (owner, 2026-12-03: the creatine master first came out without it).
+                                           "under" dB below the voice (14 drama, 18 calm); "cuts", "intro", "ending" in
+                                           seconds, or left out: taken from the edit (whips, b-roll, overlays, lockups;
+                                           the ending at the CTA); "file": "track.wav" mixes a cleared track instead
   "endcard":  {"template": "reel-9x16.html", "from": 8.15},
   "motion_blur": 4,                        sub-frames per frame for rendered graphics (render.cjs --blur); 1 = off
   "continues": true,                       this edit is a middle part of a longer reel: the 1.5 s hook rule is skipped
@@ -297,6 +304,16 @@ def check(e, motion=False):
                 if c["start"] < t < gone:
                     bad("WARN", f"lockup \"{c['punch']}\": still fading out ({c['end']:.2f}-{gone:.2f} s) when {what} starts "
                                 f"at {t:.2f} s; end it by {t - 0.12:.2f} s")
+    m = e.get("music")
+    if m:
+        if not isinstance(m, dict):
+            bad("FAIL", 'music: an object, e.g. {"mood": "drama", "under": 14}')
+        elif m.get("file") and not (e["_base"] / m["file"]).is_file():
+            bad("FAIL", f"music file {m['file']} is missing")
+        elif not m.get("file") and m.get("mood", "drama") not in ("calm", "drama"):
+            bad("FAIL", f"music mood \"{m.get('mood')}\": calm or drama (score.py)")
+        elif not 8 <= float(m.get("under", 14)) <= 26:
+            bad("WARN", f"music {m.get('under')} dB under the voice: the house range is 14 (drama) to 18-22 (calm)")
     if e.get("bg_grade") and e["bg_grade"] not in ("medium", "strong", "max"):
         bad("FAIL", f"bg_grade \"{e['bg_grade']}\": medium, strong or max")
     if e.get("bg_matte") and not (e["_base"] / e["bg_matte"]).is_file():
@@ -1125,6 +1142,79 @@ def render(e, preview=False):
              *encode.AUDIO, mixed], "loudness")
     else:
         shutil.copy(cur, mixed)
+    return deliver(e, music_mix(e, mixed, work), out, png, preview)
+
+
+def lufs(path):
+    r = subprocess.run(["ffmpeg", "-nostats", "-i", str(path), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True)
+    vals = [ln.split()[1] for ln in r.stderr.splitlines() if ln.strip().startswith("I:")]
+    return float(vals[-1]) if vals else -70.0
+
+
+def music_plan(e, T):
+    """The score's cue points from the edit, when "music" doesn't list them: every whip, b-roll start, overlay start and
+    lockup; times within 0.5 s count once (a whip wins, else the earliest). The intro lands on the first beat of an
+    overlay that opens the reel; the ending (the score resolves and fades) at the call to action, else 3 s before the end."""
+    m = e.get("music") or {}
+    from urllib.parse import parse_qs, urlsplit
+    ov = sorted(e.get("overlays", []), key=lambda o: o["start"])
+    cta = [o["start"] for o in ov if parse_qs(urlsplit(o["template"]).query).get("scene", [""])[0] == "cta"]
+    ending = float(m["ending"]) if "ending" in m else (cta[-1] if cta else max(0.0, T - 3.0))
+    intro = m.get("intro")
+    if intro is None:
+        first = [o for o in ov if o["start"] < 1.5 and o.get("beats")]
+        intro = round(first[0]["start"] + float(first[0]["beats"][0]), 3) if first else 0.0
+    if "cuts" in m:
+        cuts = [float(c) for c in m["cuts"]]
+    else:
+        pts = [(float(v["at"]), 0) for v in e.get("moves", []) if v.get("move") == "whip"]
+        pts += [(float(b["start"]), 1) for b in e.get("broll", [])]
+        pts += [(float(o["start"]), 2) for o in ov]
+        pts += [(float(c["start"]), 2) for c in (e.get("lockups") or {}).get("cues", [])]
+        pts = sorted(p for p in pts if 0.3 <= p[0] < ending - 0.5)
+        cuts, group = [], []
+        for t, k in pts + [(1e9, 9)]:
+            if group and t - group[0][0] > 0.5:
+                cuts.append(min(group, key=lambda g: (g[1], g[0]))[0]); group = []
+            group.append((t, k))
+        if intro > 0.2 and all(abs(intro - c) > 0.5 for c in cuts):
+            cuts = sorted([intro] + cuts)
+    return {"cuts": [round(c, 3) for c in cuts], "intro": round(float(intro), 3), "ending": round(ending, 3),
+            "mood": m.get("mood", "drama"), "under": float(m.get("under", 14)), "file": m.get("file")}
+
+
+def music_mix(e, mixed, work):
+    """The original score (score.py, no licence to check) or a cleared track under the finished voice + SFX mix,
+    "under" dB below it, then -14 LUFS, true peak -2 (two-pass loudnorm). Returns the file the delivery encodes."""
+    if not e.get("music"):
+        return mixed
+    T = probe(mixed)["dur"]
+    mp = music_plan(e, T)
+    wav = work / "music.wav"
+    if mp["file"]:
+        src = e["_base"] / mp["file"]
+        run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", src, "-af", f"apad,atrim=0:{T},afade=t=out:st={max(0, T - 2)}:d=2,aresample=48000",
+             "-ac", "2", wav], f"the music track {src.name}")
+    else:
+        run([PY, HERE / "score.py", wav, "--dur", f"{T:.3f}", "--cuts", ",".join(f"{c:g}" for c in mp["cuts"]) or "0",
+             "--intro", f"{mp['intro']:g}", "--ending", f"{mp['ending']:g}", "--mood", mp["mood"]],
+            f"original score ({mp['mood']}; cues {', '.join(f'{c:g}' for c in mp['cuts'])}; ending {mp['ending']:g} s)")
+    V, M = lufs(mixed), lufs(wav)
+    G = round((V - mp["under"]) - M, 2)
+    print(f"   voice mix {V:.1f} LUFS, music {M:.1f} LUFS -> music {G:+.1f} dB ({mp['under']:g} dB under the voice)", flush=True)
+    F = f"[1:a]volume={G}dB[m];[0:a][m]amix=inputs=2:duration=first:normalize=0"
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-i", str(mixed), "-i", str(wav), "-filter_complex",
+                        F + ",loudnorm=I=-14:TP=-2:LRA=11:print_format=json", "-f", "null", "-"], capture_output=True, text=True)
+    j = json.loads(r.stderr[r.stderr.rindex("{"):r.stderr.rindex("}") + 1])
+    out = work / "09_music.mov"
+    run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", mixed, "-i", wav, "-filter_complex",
+         F + f",loudnorm=I=-14:TP=-2:LRA=11:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}"
+         f":measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true,aresample=48000[a]",
+         "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "pcm_s16le", out], "music under the voice, -14 LUFS")
+    return out
+
+
+def deliver(e, mixed, out, png, preview=False):
     if preview:
         pv = out.with_name(out.stem + "-preview.mp4")
         encode.preview(mixed, pv)
@@ -1221,7 +1311,8 @@ def direct(e):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["check", "beats", "direct", "edit", "looks", "render", "export"]); ap.add_argument("edit")
+    ap.add_argument("action", choices=["check", "beats", "direct", "edit", "looks", "render", "music", "export"]); ap.add_argument("edit")
+    ap.add_argument("--out", help="music: write the master (and its CRF 12 copy) here instead of the edit's \"out\"")
     ap.add_argument("--at", type=float, help="looks: a time with a glass card on screen (default: the first one)")
     ap.add_argument("--caption-at", type=float, help="looks: a time with a caption (default: the first with a key word)")
     ap.add_argument("--no-render", action="store_true", help="export: don't render missing media (they import offline)")
@@ -1263,6 +1354,16 @@ def main():
         print(f"timeline: {out}" + (f"\ncaptions: {srt}" if srt else "") +
               "\nDaVinci Resolve: File > Import > Timeline, pick the .otio (media links to timeline_work/). "
               "Effects are markers on V1; render them with timeline.py render.")
+        return
+    if a.action == "music":
+        work = e["_base"] / "timeline_work"
+        mixed = work / "08_mixed.mp4"
+        if not mixed.is_file():
+            die(f"{mixed} is missing: run timeline.py render first (the music goes on the rendered mix)")
+        if not e.get("music"):
+            die('edit.json has no "music": add e.g. {"mood": "drama", "under": 14}')
+        out = Path(a.out).resolve() if a.out else (e["_base"] / e.get("out", "final.mp4")).resolve()
+        deliver(e, music_mix(e, mixed, work), out, e["_base"] / "edit.timeline.png", a.preview)
         return
     render(e, preview=a.preview)
 

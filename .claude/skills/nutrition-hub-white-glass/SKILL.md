@@ -128,7 +128,20 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       cover images")*: the final files are 2x, never the 1080 copies: cover 2160x3840 PNG, carousel 2160x2700 PNG,
       thumbnail 3840x2160 JPG under 2 MB. The platforms scale them down themselves, and a 2x file comes out sharper.
     - **Reel cover**, 9:16 at 4K (2160x3840): `cover-9x16.html?pair=sans --size 2160x3840`, checked for the 3:4 grid
-      crop, the safe line and the face.
+      crop, the safe line and the face. `scripts/cover_frame.py` does it in three steps:
+      - `cover_frame.py frame --edit edit.json --at <s> --pieces piece_starts.json --src-dir src --out cover` finds
+        the camera-original frame behind that moment of the take (the piece map, then a picture match within ±8
+        frames; `--source clip.mov` searches one clip, nothing searches every clip in `--src-dir`) and rebuilds it at
+        4K with the reel's look: the grade and the edit's correction, Background Drama, the frame escape
+        (`--escape -0.6`, or `--no-escape`) and the bottom band. Writes `frame4k.png`, `front4k.png` (the head in
+        front of the words) and `frame.json` (the match and the face box).
+      - `cover_frame.py render cover.json --frame-dir cover --out <Reel>-Cover-4K.png`: cover.json holds the
+        template's query (lead, punch, punch_style, slam, slam_tone, pair ...); it writes the 4K PNG and its 1080 copy.
+      - `cover_frame.py crop <Reel>-Cover-4K.png --frame-dir cover --out Instagram-Carousel-1.png`: the 4:5 slide 1
+        with the words and the head 100 px inside; when they don't fit it fails and says by how many pixels, so the
+        cover is re-set tighter for the slide (punch y lower, slam_y higher, a smaller slam_px) and cropped again.
+      - Tested 2026-12-03 on the creatine cover: it found IMG_0523 frame 4 and matched the delivered files to 1-2
+        levels of 255.
     - **Instagram post**: a 4:5 carousel, 2160x2700 (1080x1350 drawn at 2x), 4-6 slides.
       - Slide 1 is the cover cropped to 4:5 (re-set the words a little tighter if they don't fit with 100 px to spare).
       - The other slides each carry one point of the reel, in the reel's order, on the porcelain stage. Each has a slate
@@ -136,11 +149,24 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       - The last slide carries the follow CTA (ink chip with a red dot) and the varied-diet line if supplements are
         named.
       - Footer `@NUTRITIONHUBKHANNA`, page numbers, no logo unless asked.
+      - `scripts/pack.py draft edit.json --out pack.json` writes a first pack.json from the reel's cards in time
+        order (a Big Scroll or a lockup → a headline slide, a number card → a number slide with its source, panels →
+        tiles, joined by an Echo Stack with the same source, the CTA → the last slide with the follow line and the
+        varied-diet line). It takes only the reel's own words; read and fix every line.
+      - `scripts/pack.py build pack.json --out pack` draws slides 2+ at 2160x2700 and the thumbnail at 3840x2160
+        (JPG stepped down from quality 95 until under 2 MB), their 1080 copies in `small/`, `Carousel-Overview.png`,
+        and a first `Publishing-Text.md` (the file table, sources, alt text per slide; the captions are written by
+        hand). Title lines wrap between words; a slide that overflows or would need titles under 72 px or body
+        under 30 px fails. A number with no source line warns (unless an earlier slide sources it), and so does a
+        supplement pack whose last slide has no varied-diet line. Tested 2026-12-03: it redraws the delivered
+        creatine slides 2-5 pixel for pixel.
     - **YouTube thumbnail**, 16:9, 3840x2160 JPG, under 2 MB (quality 95 lands near 1 MB).
       - The speaker's crop from the cover frame sits on the right, its left edge feathered.
       - The backdrop is the frame's own stage with no person (never a blurred copy of the speaker), darkened toward
         the left in the bottom band's tone (11, 17, 24).
       - On the left go a small Montserrat line, the Anton slam word in red, and a Montserrat line.
+      - `pack.py build` makes it from the cover frame (`"thumb": {"frame_dir": "cover", "lead", "punch", "tail"}`):
+        the room above the head blurred, the head-to-chest crop from the face box on the right half.
     - **Text** (`Publishing-Text.md`):
       - Which file to upload where: the CRF 12 copy to Instagram, the CRF 2 master to YouTube.
       - The Instagram Reel caption, the carousel caption, alt text per slide and a pinned comment.
@@ -727,6 +753,13 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
 - `python3 scripts/timeline.py render edit.json` builds the reel in the right order with the tested scripts
   and ends with `qa.py`. Overlays get real glass (§4 A); a b-roll entry with `"template"` renders a motion-kit
   beat (§4 L) and keeps its colours ungraded; `"motion_blur": 4` blurs every rendered graphic.
+- **Music is part of the render** *(2026-12-03: the creatine master first came out without its score)*:
+  `"music": {"mood": "drama", "under": 14}` in edit.json scores `score.py` to the edit and mixes it under the voice
+  before the delivery encode, then sets the mix to -14 LUFS (two-pass). Its hits fall on the whips, b-roll starts and
+  card starts (moments within 0.5 s count once), the intro on the first card's first beat, the ending at the CTA; give
+  `"cuts"`, `"intro"`, `"ending"` to set them by hand, or `"file"` for a cleared track. `"under"`: 14 dB for drama,
+  18 for calm. `python3 scripts/timeline.py music edit.json [--out try.mp4]` redoes only the music and the delivery
+  from the last render (about 4 minutes, no full re-render).
 - `python3 scripts/timeline.py export edit.json` writes `edit.otio` and `edit.srt`: the same edit as a real
   timeline (V1 speaker then end card, V2 b-roll and beats, V3 overlays, A1 voice, A2 every SFX as a clip, effects as
   markers) for **DaVinci Resolve** (File > Import > Timeline), Premiere or Kdenlive. Rendered media are named by what
@@ -776,7 +809,8 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
    - the logo is the original file, unaltered, with clear space and no name repeated beside it
    - at most one serif accent word per line and one slam per beat; the serif is never on a number
    - the palette holds 55/20/15/10, there is one accent focal point, and no stray hues (a matched
-     caption key word may be the video's own colour; run `qa.py` without `--graphics` then)
+     caption key word may be the video's own colour; run `qa.py` without `--graphics` then). The brand's ink and
+     slate gradients (hue 211-214°, saturation 0.5 or less) are not stray (2026-12-03); a saturated blue still is
    - no text is clipped, colliding with icons or bars, or outside the safe zones
    - motion has no overshoot, timings are within range, and beats don't overlap
    - every number has a unit and a source
@@ -809,7 +843,7 @@ inputs in the last column.
 | Where a Nutrition Hub handle is taken or free, and look-alike accounts copying the brand | Sherlock (MIT, sherlock-project 0.16.2) through `scripts/handle_check.sh` (installs it on first use) | Only the brand's own handles and look-alikes, never a private person; a hit means a name exists, check it by eye; here most platforms are blocked by the network, so run it on the owner's computer |
 | Photoreal B-roll with no product in it (powder pouring, a shaker, a gym, an athlete) | Only with the owner's OK: Runway, ManyMotions or Veo / Kling (`social-media-skills` ai-video router). They spend the owner's credits. | §4 B prompt base with high-key white light. Never for packaging, labels, logos, results or real people's bodies. Say it is AI-generated where the platform asks. |
 | One-off ffmpeg operations | `reference/footage-editing.md` recipes first (tested), then the `ffmpeg-llm` plugin | — |
-| Captions from a transcript | `scripts/captions.py` | Word timings from faster-whisper (runs here, as in the `shorts` skill's `scripts/transcribe.py`; PyAV below 16), IT Reelsmaker's transcription or the WhisperAI connector. For the owner's Punjabi talks set `language="hi"`: auto-detect picks Punjabi and returns junk, Hindi gives good word timings and rough Devanagari words (tested 2026-11-27, `small` model, about 1.7× real time on this CPU). Rewrite the words in clean Roman Punjabi on those timings and show them to the owner before burning |
+| Captions from a transcript | `scripts/captions.py` | Word timings from faster-whisper (runs here, as in the `shorts` skill's `scripts/transcribe.py`; PyAV below 16; the cloud environment's setup script installs faster-whisper 1.2.1 with `av<16` in every new session, owner's OK 2026-12-03), IT Reelsmaker's transcription or the WhisperAI connector. For the owner's Punjabi talks set `language="hi"`: auto-detect picks Punjabi and returns junk, Hindi gives good word timings and rough Devanagari words (tested 2026-11-27, `small` model, about 1.7× real time on this CPU). Rewrite the words in clean Roman Punjabi on those timings and show them to the owner before burning |
 | Long video → short clips | `shorts` skill (claude-shorts, vendored MIT: local faster-whisper transcript, Claude picks the moments with you, ffmpeg cuts, no credits), or the Clipzi / OpusClip connectors | Our §6 captions (`scripts/captions.py`) instead of its Bold/Bounce/Clean styles; real background; `encode.py` delivery. Connectors: logo, Inter, palette, a plain caption preset (no box, no pop) |
 | Sound effects | `scripts/sfx.py` (original kit, §5): cue sheets from `render.cjs` and `broll.py` | — |
 | Licensed music (and SFX beyond the kit) | Epidemic Sound connector, only with a commercial plan for the business | Music calm and clean, 18–22 dB under the voice; SFX by §5 rules |
@@ -891,7 +925,10 @@ scripts/fx.py                  person-aware effects: orbit (spheres or word chip
 scripts/fx_pack.py             R7 pack for fx.py: sticky text, before + after wipe, pull-back reveal, depth scatter, green screen
 scripts/person_matte.py        person mattes for fx.py: head shape from the face track, plain-wall key, or a matte video
 scripts/motion_track.py        head (full frame rate) and hand tracking, gesture / hands-up / head-move moments, --preview
-scripts/timeline.py            one edit.json timeline for the whole edit: check (rules + drawing), edit (drag-and-trim page), render (every step, then qa.py), export (.otio for DaVinci Resolve)
+scripts/timeline.py            one edit.json timeline for the whole edit: check (rules + drawing), edit (drag-and-trim page), render (every step,
+                               the music mixed in, then qa.py), music (the music and delivery again), export (.otio for DaVinci Resolve)
+scripts/cover_frame.py         the reel cover at 4K: find the camera-original frame, rebuild it with the reel's look, render, crop the 4:5 slide 1
+scripts/pack.py                the publishing pack: draft pack.json from the edit, then the carousel (2160x2700), thumbnail (3840x2160) and text
 templates/timeline-editor.html the drag-and-trim timeline page timeline.py edit fills in (style locked; live rule checks; copy edit.json)
 scripts/person_track.py        finds where the person is (face track) for auto caption placement and the blur band
 scripts/layout_plan.py         picks the vacant slot around the person for each caption and when the blur band is needed

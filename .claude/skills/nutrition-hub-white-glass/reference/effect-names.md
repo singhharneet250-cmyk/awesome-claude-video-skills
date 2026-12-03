@@ -179,6 +179,8 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 | Photo Animation | A still picture brought to life in Liquid Glass: cut-outs float in, numbers count up, then the end card (Creatine on a Plate, 2026-11-29) |
 | Private Download | The full-quality master in the owner's private GitHub repo (Git LFS), because the app has no download button |
 | Post Copy | Instagram caption, YouTube title, description and tags for a finished reel (`social-media-skills`) |
+| Cover 4K | The reel cover rebuilt from the camera original at 2160x3840 with the reel's look, then its 4:5 slide 1 (`cover_frame.py frame / render / crop`) |
+| Publishing Pack | The carousel (2160x2700), YouTube thumbnail (3840x2160) and post-text draft after every reel (`pack.py draft`, then `pack.py build`) |
 | Reference Study | A reference reel studied frame by frame (captions, transitions, movement, sound), saved as an R-number in the reference library (`reference/style-references.md`, R1–R24) |
 | Deep Research | Reference reels checked against the web and published research: what is proven, what is folklore (the `deep-research` skill) |
 
@@ -209,4 +211,4 @@ Smear (R12) and Pixel Sparkles (R10) (off-palette). The owner can change those r
 | Name | What it is | Where |
 |---|---|---|
 | Winter Wellness | A 48 s premium 3D science reel: five nutrients (vitamin D3, vitamin C, zinc, omega-3, protein), cinematic camera moves, frost-wipe transitions, glass panels, original score, logo end card | `templates/winter-wellness.html` (`?samples=3` for motion blur and depth of field), `scripts/score.py` |
-| Original Score | Music made in code at 120 BPM, landing on every scene change: no licence needed | `python3 scripts/score.py music.wav --dur 48 --cuts 5,12,19,26,33,40` |
+| Original Score | Music made in code at 120 BPM, landing on every scene change: no licence needed | `python3 scripts/score.py music.wav --dur 48 --cuts 5,12,19,26,33,40`; in a reel, `"music": {"mood": "drama"}` in edit.json mixes it in during the render |
