@@ -908,7 +908,13 @@ def looks(e, at=None, cap_at=None):
     return out, at, cap_at
 
 
-def render(e):
+def render(e, preview=False):
+    """preview (owner, 2026-12-03: "FIRST SHOW ME LOW QUALITY FINAL VIDEO"): the same edit and look, with fast steps,
+    no motion-blur sub-frames and a small <out>-preview.mp4 (720x1280) instead of the delivery files."""
+    import os
+    if preview:
+        os.environ["NH_PREVIEW"] = "1"                       # every script it runs encodes fast (encode.py)
+        encode.WORK = encode.PREVIEW_WORK
     D, info, issues, png = check(e)
     for lvl, msg in issues:
         print(f"{lvl}  {msg}")
@@ -918,7 +924,7 @@ def render(e):
     work = base / "timeline_work"
     work.mkdir(exist_ok=True)
     cur = reframe(e, info, work)
-    blur = ["--blur", str(int(e["motion_blur"]))] if int(e.get("motion_blur", 1)) > 1 else []
+    blur = ["--blur", str(int(e["motion_blur"]))] if int(e.get("motion_blur", 1)) > 1 and not preview else []
     cues = []                                   # (file, offset) for sfx.py
     if e.get("broll"):
         for i, b in enumerate(e["broll"]):
@@ -1056,6 +1062,11 @@ def render(e):
              *encode.AUDIO, mixed], "loudness")
     else:
         shutil.copy(cur, mixed)
+    if preview:
+        pv = out.with_name(out.stem + "-preview.mp4")
+        encode.preview(mixed, pv)
+        print(f"\nwrote the preview {pv} ({pv.stat().st_size / 1e6:.0f} MB, 720x1280; not for posting)\ntimeline: {png}")
+        return pv
     print("→ maximum-quality delivery encode (x264 High, CRF 2, slower)", flush=True)
     encode.deliver(mixed, out)
     lite = encode.light_name(out)                  # and always its CRF 12 copy (owner, 2026-12-03)
@@ -1152,6 +1163,7 @@ def main():
     ap.add_argument("--caption-at", type=float, help="looks: a time with a caption (default: the first with a key word)")
     ap.add_argument("--no-render", action="store_true", help="export: don't render missing media (they import offline)")
     ap.add_argument("--motion", action="store_true", help="check: add head and hand moments to the drawing")
+    ap.add_argument("--preview", action="store_true", help="render: a fast, small 720x1280 preview of the whole reel to check the edit")
     a = ap.parse_args()
     e = load(a.edit)
     if a.action == "check":
@@ -1189,7 +1201,7 @@ def main():
               "\nDaVinci Resolve: File > Import > Timeline, pick the .otio (media links to timeline_work/). "
               "Effects are markers on V1; render them with timeline.py render.")
         return
-    render(e)
+    render(e, preview=a.preview)
 
 
 if __name__ == "__main__":

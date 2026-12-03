@@ -20,6 +20,7 @@ be as maximum as possible for better output"). One place for every encode:
 
     python3 encode.py deliver in.mp4 out.mp4      # any file -> the FINAL delivery encode (audio copied if AAC 256k+)
     python3 encode.py light in.mp4 out.mp4        # the CRF 12 copy (same audio rule)
+    python3 encode.py preview in.mp4 out.mp4      # a small 720x1280 preview for checking an edit (never for posting)
     python3 encode.py check take.mp4               # resolution, bitrate and whether it will be enlarged
 
 Instagram, YouTube and TikTok re-encode every upload; a bigger, cleaner master gives them the best start, but the
@@ -27,6 +28,7 @@ biggest gain is still the original camera file. For a platform size cap (WhatsAp
 the delivered file, never on the master.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -42,6 +44,23 @@ LIGHT_CRF = 12
 LIGHT = [x if x != "slower" else "slow" for x in FINAL]
 LIGHT[LIGHT.index("-crf") + 1] = str(LIGHT_CRF)
 UPSCALE_SHARPEN = "unsharp=5:5:0.45:5:5:0"
+
+# PREVIEW (owner, 2026-12-03: "FIRST SHOW ME LOW QUALITY FINAL VIDEO"): timeline.py render --preview sets NH_PREVIEW=1,
+# so every step encodes fast (CRF 16, veryfast) and the reel comes out small (720x1280, CRF 28) for checking the edit.
+# Never a delivery file: the final render is still CRF 2 + its CRF 12 copy.
+PREVIEW_WORK = ["-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
+PREVIEW_OUT = ["-vf", "scale=720:1280:flags=lanczos", "-c:v", "libx264", "-crf", "28", "-preset", "medium", "-pix_fmt", "yuv420p",
+               "-movflags", "+faststart", "-c:a", "aac", "-b:a", "128k", "-ar", "48000"]
+if os.environ.get("NH_PREVIEW") == "1":
+    WORK, WORK_CRF = PREVIEW_WORK, 16
+
+
+def preview(src, out):
+    """src -> the small preview copy (720x1280, CRF 28, AAC 128k)."""
+    r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", str(src), *PREVIEW_OUT, str(out)], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(r.stderr[-800:])
+    return out
 
 
 def scale(w, h, src_w=None, src_h=None):
@@ -115,7 +134,7 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
         print(__doc__)
         sys.exit(0)
-    if len(sys.argv) < 3 or sys.argv[1] not in ("deliver", "light", "check"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("deliver", "light", "preview", "check"):
         sys.exit(__doc__)
     if sys.argv[1] == "check":
         p = probe(sys.argv[2])
@@ -123,8 +142,8 @@ def main():
         print(source_note(sys.argv[2]) or "big enough for 1080x1920: no enlarging")
         return
     if len(sys.argv) != 4:
-        sys.exit("encode.py deliver|light in.mp4 out.mp4")
-    (light if sys.argv[1] == "light" else deliver)(sys.argv[2], sys.argv[3])
+        sys.exit("encode.py deliver|light|preview in.mp4 out.mp4")
+    {"light": light, "preview": preview}.get(sys.argv[1], deliver)(sys.argv[2], sys.argv[3])
     p = probe(sys.argv[3])
     print(f"wrote {sys.argv[3]}: {p['w']}x{p['h']}, {p['vbr'] / 1e6:.1f} Mbit/s")
 
