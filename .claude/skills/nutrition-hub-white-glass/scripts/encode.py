@@ -14,7 +14,12 @@ be as maximum as possible for better output"). One place for every encode:
   scale  enlarging uses Lanczos plus a light unsharp; anything below 1080x1920 is flagged (send the original
          camera file, not a WhatsApp copy: WhatsApp shrinks video to about 576x1024 at 1.3 Mbit/s)
 
+  LIGHT  the copy that always goes with it (owner, 2026-12-03: "Always make crf 2 version", then "Crf 12 version"):
+         the same settings at CRF 12, preset slow. Measured on the 33 s creatine reel: 72 MB against 258 MB, SSIM 0.995,
+         PSNR 51 dB to the master, so it looks the same; it is the one to download and share.
+
     python3 encode.py deliver in.mp4 out.mp4      # any file -> the FINAL delivery encode (audio copied if AAC 256k+)
+    python3 encode.py light in.mp4 out.mp4        # the CRF 12 copy (same audio rule)
     python3 encode.py check take.mp4               # resolution, bitrate and whether it will be enlarged
 
 Instagram, YouTube and TikTok re-encode every upload; a bigger, cleaner master gives them the best start, but the
@@ -33,6 +38,9 @@ FINAL = ["-c:v", "libx264", "-crf", str(FINAL_CRF), "-preset", "slower", "-profi
          "-pix_fmt", "yuv420p", "-maxrate", "100M", "-bufsize", "200M", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
          "-movflags", "+faststart"]
 AUDIO = ["-c:a", "aac", "-b:a", "320k", "-ar", "48000"]
+LIGHT_CRF = 12
+LIGHT = [x if x != "slower" else "slow" for x in FINAL]
+LIGHT[LIGHT.index("-crf") + 1] = str(LIGHT_CRF)
 UPSCALE_SHARPEN = "unsharp=5:5:0.45:5:5:0"
 
 
@@ -80,22 +88,34 @@ def source_note(path, w=1080, h=1920):
             f"original camera file (in WhatsApp, attach it as a Document, or share it by Google Drive)")
 
 
-def deliver(src, out):
+def deliver(src, out, settings=None):
     """src (any) -> out with the FINAL settings; AAC audio at 256k or more is copied, anything else re-encoded at 320k."""
     a = probe(src)
     audio = ["-c:a", "copy"] if a["acodec"] == "aac" and a["abr"] >= 250_000 else AUDIO
     r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", str(src), "-map", "0:v", "-map", "0:a?",
-                        *FINAL, *audio, str(out)], capture_output=True, text=True)
+                        *(settings or FINAL), *audio, str(out)], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr[-800:])
     return out
+
+
+def light(src, out):
+    """src -> the CRF 12 copy that goes with every CRF 2 master (owner, 2026-12-03)."""
+    return deliver(src, out, LIGHT)
+
+
+def light_name(out):
+    """reel.mp4 -> reel-CRF12.mp4, next to it."""
+    from pathlib import Path
+    p = Path(out)
+    return p.with_name(p.stem + "-CRF12" + p.suffix)
 
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
         print(__doc__)
         sys.exit(0)
-    if len(sys.argv) < 3 or sys.argv[1] not in ("deliver", "check"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("deliver", "light", "check"):
         sys.exit(__doc__)
     if sys.argv[1] == "check":
         p = probe(sys.argv[2])
@@ -103,8 +123,8 @@ def main():
         print(source_note(sys.argv[2]) or "big enough for 1080x1920: no enlarging")
         return
     if len(sys.argv) != 4:
-        sys.exit("encode.py deliver in.mp4 out.mp4")
-    deliver(sys.argv[2], sys.argv[3])
+        sys.exit("encode.py deliver|light in.mp4 out.mp4")
+    (light if sys.argv[1] == "light" else deliver)(sys.argv[2], sys.argv[3])
     p = probe(sys.argv[3])
     print(f"wrote {sys.argv[3]}: {p['w']}x{p['h']}, {p['vbr'] / 1e6:.1f} Mbit/s")
 

@@ -967,9 +967,12 @@ def render(e):
         shutil.copy(cur, mixed)
     print("→ maximum-quality delivery encode (x264 High, CRF 2, slower)", flush=True)
     encode.deliver(mixed, out)
+    lite = encode.light_name(out)                  # and always its CRF 12 copy (owner, 2026-12-03)
+    print(f"→ CRF 12 copy {lite.name}", flush=True)
+    encode.light(mixed, lite)
     qa = subprocess.run([PY, HERE / "qa.py", out, "--source", e["_src"]], capture_output=True, text=True)
     print(qa.stdout.strip())
-    print(f"\nwrote {out}\ntimeline: {png}")
+    print(f"\nwrote {out}\nand its CRF 12 copy {lite} ({lite.stat().st_size / 1e6:.0f} MB)\ntimeline: {png}")
 
 
 def main():
