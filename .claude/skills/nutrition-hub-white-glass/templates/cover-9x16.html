@@ -19,6 +19,9 @@
   .fill { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%); -webkit-background-clip: text; background-clip: text;
           color: transparent; -webkit-text-fill-color: transparent; }
   .fill.ink { background-image: linear-gradient(180deg, #46668C 0%, #202B38 55%, #121922 100%); }
+  .fill.red { background-image: linear-gradient(180deg, #F23A24 0%, #D30204 55%, #9A0103 100%); }   /* red text gradient */
+  /* on a light stage the bright red reads at about 2:1; the deep ramp (Logo Red to the logo's deep red) keeps 3:1+ */
+  .fill.red-deep { background-image: linear-gradient(180deg, #D30204 0%, #A80103 55%, #7E0102 100%); }
   .shadow { filter: drop-shadow(0 3px 10px rgba(11, 17, 24, .55)) drop-shadow(0 1px 2px rgba(11, 17, 24, .35)); }
   .guide { position: absolute; left: 0; right: 0; border-top: 3px dashed rgba(211, 2, 4, .8); }
 </style>
@@ -56,7 +59,12 @@
   ?slam=aukha          slam hook in the bottom blur band (owner, 2026-12-03: "use both of the positions, behind the
                        head and bottom blur section (slam hook)"): one Bebas Neue word in capitals (§3 slam), white
                        to ice with the caption shadow because it sits on the dark band; the badge goes on it.
-  ?slam_lead=karna     a small Inter line above the slam (hook-slam's Inter line); ?slam_y=0.72 its top; ?slam_px=260
+  ?slam_lead=karna     a small Inter line above the slam (hook-slam's Inter line); ?slam_y=0.72 its top; ?slam_px=260;
+                       "|" breaks the slam into lines of one size
+  ?punch_style=slam    the title as a Bebas slam too (owner, 2026-12-03: "aukha behind the head with slam hook in red
+                       gradient"); ?punch_tone=red the Logo Red text gradient, red-deep (Logo Red to the logo's deep red) on a light
+                       stage, where the bright ramp measures about 2:1 and the deep one 3:1; also ink, light; ?slam_tone, ?over_tone
+  ?badge_on=punch      which group carries the "!" (punch, over or slam; default the last group)
   Two positions on one cover: the title behind the head (?lead, ?punch, ?front) and the slam hook low (?slam), so
   the sentence reads top to bottom.
 
@@ -93,29 +101,36 @@ function build() {
     `<circle cx="50" cy="50" r="50" fill="url(#bg-red)"/><rect x="41" y="17" width="18" height="44" rx="9" fill="#FFFFFF"/>` +
     `<circle cx="50" cy="77" r="9.5" fill="#FFFFFF"/></svg>`;
   const over = String(P.get("over") || "").split("|").filter((x) => x.trim());
-  // big lines: the title (behind the head when ?front is given), then the front words (?over, in front of the person)
-  const big = (parent, list, px, top, klass, withBadge) => {
-    let yy = top;
-    list.forEach((line, i) => {
-      const el = document.createElement("div"); el.className = "lk"; parent.appendChild(el);
-      let f = px * S; el.style.font = `800 ${f}px/0.98 var(--nh-font)`; el.style.letterSpacing = "-.03em"; el.style.textTransform = "uppercase";
+  const slam = String(P.get("slam") || "").split("|").filter((x) => x.trim());
+  // where the "!" goes: ?badge_on=punch|over|slam, else on the last group (slam, then over, then the title)
+  const bOn = P.get("badge_on") || (slam.length ? "slam" : over.length ? "over" : "punch");
+  const tone = (t, light) => t === "red" ? "fill red" : t === "red-deep" ? "fill red-deep" : t === "ink" ? "fill ink" : t === "light" ? "fill shadow" : light;
+  // a group of big lines: Inter ExtraBold (-.03em, 0.98) or a Bebas Neue slam (.01em, 0.86, §3); lines wider than the
+  // frame shrink to fit; a slam group keeps one size for all its lines (the widest decides)
+  const big = (parent, list, px, top, klass, withBadge, isSlam) => {
+    const lh = isSlam ? 0.86 : 0.98, font = (f) => isSlam ? `400 ${f}px/${lh} var(--nh-condensed)` : `800 ${f}px/${lh} var(--nh-font)`;
+    const els = list.map((line, i) => {
+      const el = document.createElement("div"); el.className = "lk" + (isSlam ? " slam" : ""); parent.appendChild(el);
+      el.style.font = font(px * S); el.style.letterSpacing = isSlam ? ".01em" : "-.03em"; el.style.textTransform = "uppercase";
       el.innerHTML = `<span class="line"><span class="${klass}" style="display:inline-block">${esc(line.trim())}</span>` +
         (withBadge && i === list.length - 1 ? badge : "") + `</span>`;
-      const span = el.firstChild;
-      if (span.offsetWidth > maxW) { f *= maxW / span.offsetWidth; el.style.font = `800 ${f}px/0.98 var(--nh-font)`; }
-      el.style.top = `${yy}px`; yy += f * 0.98;
+      return el;
     });
+    const fit = els.map((el) => Math.min(1, maxW / el.firstChild.offsetWidth));
+    const k = isSlam ? Math.min(...fit) : null;
+    let yy = top;
+    els.forEach((el, i) => { const f = px * S * (k ?? fit[i]); el.style.font = font(f); el.style.top = `${yy}px`; yy += f * lh; });
     return yy;
   };
-  const slam = String(P.get("slam") || "").trim();
-  y = big(stage, lines, parseFloat(P.get("punch_px") || "168"), y, cls, P.get("badge") && !over.length && !slam);
+  const pSlam = P.get("punch_style") === "slam";
+  y = big(stage, lines, parseFloat(P.get("punch_px") || (pSlam ? "300" : "168")), y, tone(P.get("punch_tone"), cls),
+          P.get("badge") && bOn === "punch", pSlam);
   window.__textBottom = y / H;
   if (over.length) {
-    const ocls = P.get("over_tone") === "ink" ? "fill ink" : "fill shadow";
     window.__overBottom = big(document.getElementById("over"), over, parseFloat(P.get("over_px") || "110"),
-      H * parseFloat(P.get("over_y") || "0.6"), ocls, P.get("badge") && !slam) / H;
+      H * parseFloat(P.get("over_y") || "0.6"), tone(P.get("over_tone"), "fill shadow"), P.get("badge") && bOn === "over") / H;
   }
-  if (slam) {                                           // the slam hook in the bottom blur band
+  if (slam.length) {                                    // the slam hook in the bottom blur band
     const ov = document.getElementById("over");
     let yy = H * parseFloat(P.get("slam_y") || "0.72");
     if (P.get("slam_lead")) {
@@ -124,14 +139,8 @@ function build() {
       sl.innerHTML = `<span class="fill shadow" style="display:inline-block">${esc(P.get("slam_lead").trim())}</span>`;
       sl.style.top = `${yy}px`; yy += lpx * 1.1;
     }
-    const el = document.createElement("div"); el.className = "lk slam"; ov.appendChild(el);
-    let f = parseFloat(P.get("slam_px") || "260") * S;
-    const font = (px) => `400 ${px}px/0.86 var(--nh-condensed)`;
-    el.style.font = font(f); el.style.letterSpacing = ".01em"; el.style.textTransform = "uppercase";
-    el.innerHTML = `<span class="line"><span class="fill shadow" style="display:inline-block">${esc(slam)}</span>${P.get("badge") ? badge : ""}</span>`;
-    if (el.firstChild.offsetWidth > maxW) { f *= maxW / el.firstChild.offsetWidth; el.style.font = font(f); }
-    el.style.top = `${yy}px`;
-    window.__slamBottom = (yy + f * 0.86) / H;
+    window.__slamBottom = big(ov, slam, parseFloat(P.get("slam_px") || "260"), yy, tone(P.get("slam_tone"), "fill shadow"),
+      P.get("badge") && bOn === "slam", true) / H;
   }
   if (P.get("guides")) for (const g of [0.125, 0.875]) { const d = document.createElement("div"); d.className = "guide"; d.style.top = `${H * g}px`; stage.appendChild(d); }
 }
