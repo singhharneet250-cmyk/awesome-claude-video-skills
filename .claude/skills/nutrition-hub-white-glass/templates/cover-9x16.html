@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Reel cover</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: #FFFFFF; }
+  #bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .lk { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; font-family: var(--nh-font); }
+  /* the reel's lockup style (SKILL.md §6): white to ice with the caption shadow over footage */
+  .fill { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%); -webkit-background-clip: text; background-clip: text;
+          color: transparent; -webkit-text-fill-color: transparent; }
+  .fill.ink { background-image: linear-gradient(180deg, #46668C 0%, #202B38 55%, #121922 100%); }
+  .shadow { filter: drop-shadow(0 3px 10px rgba(11, 17, 24, .55)) drop-shadow(0 1px 2px rgba(11, 17, 24, .35)); }
+  .guide { position: absolute; left: 0; right: 0; border-top: 3px dashed rgba(211, 2, 4, .8); }
+</style>
+</head>
+<body>
+<!--
+  Reel cover (owner, 2026-12-03: "make a cover image of frame escape"): one still from the reel with its title in the
+  reel's own lockup style, so the cover and the film read as one.
+
+  ?bg=/abs/frame.png   the still (a frame of the reel before its captions, e.g. timeline_work/05_overlay*.mp4)
+  ?lead=Ki tusi jaande ho?          the small lead-in line (Inter Medium)
+  ?punch=Protein te|muscles         the big words (Inter ExtraBold, capitals); "|" breaks the line, 1-2 lines
+  ?y=0.64              top of the lead line as a share of the height. Keep the block inside the profile grid's 3:4
+                       crop (y 0.125-0.875 of a 9:16 cover) and off the face.
+  ?size=1              scale; lines wider than the frame shrink to fit (75 px a side)
+  ?tone=ink            ink words for a light background
+  ?guides=1            draw the 3:4 grid crop lines (checking only, never on the delivered cover)
+
+    node ../scripts/render.cjs "cover-9x16.html?bg=/abs/frame.png&lead=...&punch=...|..." --still 0 --out cover.png
+  No logo unless the owner asks for it (CLAUDE.md 1).
+-->
+<img id="bg" alt="">
+<div id="stage"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const W = innerWidth, H = innerHeight, S = Math.min(W, H) / 1080 * parseFloat(P.get("size") || "1");
+const cls = P.get("tone") === "ink" ? "fill ink" : "fill shadow";
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+window.__duration = 0.1; window.__seek = () => {};
+window.__logoStatus = "loading";            // render.cjs waits for this
+function build() {
+  const stage = document.getElementById("stage"), maxW = W - 150 * Math.min(W, H) / 1080;
+  let y = H * parseFloat(P.get("y") || "0.64");
+  if (P.get("lead")) {
+    const lead = document.createElement("div"); lead.className = "lk"; stage.appendChild(lead);
+    lead.style.font = `500 ${58 * S}px/1.1 var(--nh-font)`; lead.style.letterSpacing = "-.005em";
+    lead.innerHTML = `<span class="${cls}" style="display:inline-block">${esc(P.get("lead"))}</span>`;
+    lead.style.top = `${y}px`; y += 58 * S * 1.1 + 14 * S;
+  }
+  for (const line of String(P.get("punch") || "").split("|").filter((x) => x.trim())) {
+    const el = document.createElement("div"); el.className = "lk"; stage.appendChild(el);
+    let f = 168 * S; el.style.font = `800 ${f}px/0.98 var(--nh-font)`; el.style.letterSpacing = "-.03em"; el.style.textTransform = "uppercase";
+    el.innerHTML = `<span class="${cls}" style="display:inline-block">${esc(line.trim())}</span>`;
+    const span = el.firstChild;
+    if (span.offsetWidth > maxW) { f *= maxW / span.offsetWidth; el.style.font = `800 ${f}px/0.98 var(--nh-font)`; }
+    el.style.top = `${y}px`; y += f * 0.98;
+  }
+  window.__textBottom = y / H;
+  if (P.get("guides")) for (const g of [0.125, 0.875]) { const d = document.createElement("div"); d.className = "guide"; d.style.top = `${H * g}px`; stage.appendChild(d); }
+}
+const img = document.getElementById("bg");
+const loaded = new Promise((r) => { img.onload = img.onerror = r; img.src = P.get("bg") ? "file://" + P.get("bg") : ""; if (!P.get("bg")) r(); });
+Promise.all([document.fonts.ready, loaded]).then(() => { build(); window.__logoStatus = "none"; });
+</script>
+</body>
+</html>
