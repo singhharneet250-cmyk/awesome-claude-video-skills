@@ -7,7 +7,12 @@
 <link rel="stylesheet" href="../assets/brand.css">
 <style>
   html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: #FFFFFF; }
-  #bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #bg, #front { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #front { z-index: 2; }
+  #stage { position: absolute; inset: 0; z-index: 1; }
+  #over { position: absolute; inset: 0; z-index: 3; }
+  .line { display: inline-block; white-space: nowrap; }
+  .badge { display: inline-block; width: .8em; height: .8em; margin-left: .14em; vertical-align: 0; }
   .lk { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; font-family: var(--nh-font); }
   /* the reel's lockup style (SKILL.md §6): white to ice with the caption shadow over footage */
   .fill { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%); -webkit-background-clip: text; background-clip: text;
@@ -28,14 +33,31 @@
   ?y=0.64              top of the lead line as a share of the height. Keep the block inside the profile grid's 3:4
                        crop (y 0.125-0.875 of a 9:16 cover) and off the face.
   ?size=1              scale; lines wider than the frame shrink to fit (75 px a side)
+  ?punch_px=168        the big lines' size before fitting
   ?tone=ink            ink words for a light background
   ?guides=1            draw the 3:4 grid crop lines (checking only, never on the delivered cover)
+  ?front=/abs/person.png   Word Behind (owner, 2026-12-03: "captions overhead (word behind)"): the person cut out of
+                       the same still (RGBA, person_cutout.py's matte) is laid over the words, so the head hides the
+                       bottom of the line behind it. Set y so the head covers about a third of the letters' height.
+  ?badge=1             a red "!" badge at the end of the last line (owner, 2026-12-03: "make image (!) this sign, add
+                       it at the end of the captions"): a Logo Red gradient disc with a white "!", a little taller than
+                       the capitals, no shadow. It is the one red focal point on the cover. With ?over it goes on
+                       the last front line.
+  ?over=karna aukha    Depth Scatter (owner, 2026-12-03: "also use depth scatters"): words IN FRONT of the person,
+                       as the reel's depth scatter does (one word behind the head, one in front on the chest). Same
+                       big capitals, white to ice with the caption shadow (they sit on the footage); "|" breaks lines.
+                       The title above stays behind the head (?front), so the cover reads in two depths, top to bottom.
+  ?over_y=0.6          top of the front words as a share of the height (on the upper chest; inside the 3:4 crop)
+  ?over_px=110         their size before fitting
 
     node ../scripts/render.cjs "cover-9x16.html?bg=/abs/frame.png&lead=...&punch=...|..." --still 0 --out cover.png
+    4K (from a 2160x3840 still and cut-out): add --size 2160x3840; every size here scales with the canvas.
   No logo unless the owner asks for it (CLAUDE.md 1).
 -->
 <img id="bg" alt="">
 <div id="stage"></div>
+<img id="front" alt="">
+<div id="over"></div>
 <script>
 const P = new URLSearchParams(location.search);
 const W = innerWidth, H = innerHeight, S = Math.min(W, H) / 1080 * parseFloat(P.get("size") || "1");
@@ -52,20 +74,40 @@ function build() {
     lead.innerHTML = `<span class="${cls}" style="display:inline-block">${esc(P.get("lead"))}</span>`;
     lead.style.top = `${y}px`; y += 58 * S * 1.1 + 14 * S;
   }
-  for (const line of String(P.get("punch") || "").split("|").filter((x) => x.trim())) {
-    const el = document.createElement("div"); el.className = "lk"; stage.appendChild(el);
-    let f = 168 * S; el.style.font = `800 ${f}px/0.98 var(--nh-font)`; el.style.letterSpacing = "-.03em"; el.style.textTransform = "uppercase";
-    el.innerHTML = `<span class="${cls}" style="display:inline-block">${esc(line.trim())}</span>`;
-    const span = el.firstChild;
-    if (span.offsetWidth > maxW) { f *= maxW / span.offsetWidth; el.style.font = `800 ${f}px/0.98 var(--nh-font)`; }
-    el.style.top = `${y}px`; y += f * 0.98;
-  }
+  const lines = String(P.get("punch") || "").split("|").filter((x) => x.trim());
+  const badge = `<svg class="badge" viewBox="0 0 100 100"><defs><linearGradient id="bg-red" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="#FC2B16"/><stop offset=".55" stop-color="#D30204"/><stop offset="1" stop-color="#A80103"/></linearGradient></defs>` +
+    `<circle cx="50" cy="50" r="50" fill="url(#bg-red)"/><rect x="41" y="17" width="18" height="44" rx="9" fill="#FFFFFF"/>` +
+    `<circle cx="50" cy="77" r="9.5" fill="#FFFFFF"/></svg>`;
+  const over = String(P.get("over") || "").split("|").filter((x) => x.trim());
+  // big lines: the title (behind the head when ?front is given), then the front words (?over, in front of the person)
+  const big = (parent, list, px, top, klass, withBadge) => {
+    let yy = top;
+    list.forEach((line, i) => {
+      const el = document.createElement("div"); el.className = "lk"; parent.appendChild(el);
+      let f = px * S; el.style.font = `800 ${f}px/0.98 var(--nh-font)`; el.style.letterSpacing = "-.03em"; el.style.textTransform = "uppercase";
+      el.innerHTML = `<span class="line"><span class="${klass}" style="display:inline-block">${esc(line.trim())}</span>` +
+        (withBadge && i === list.length - 1 ? badge : "") + `</span>`;
+      const span = el.firstChild;
+      if (span.offsetWidth > maxW) { f *= maxW / span.offsetWidth; el.style.font = `800 ${f}px/0.98 var(--nh-font)`; }
+      el.style.top = `${yy}px`; yy += f * 0.98;
+    });
+    return yy;
+  };
+  y = big(stage, lines, parseFloat(P.get("punch_px") || "168"), y, cls, P.get("badge") && !over.length);
   window.__textBottom = y / H;
+  if (over.length) {
+    const ocls = P.get("over_tone") === "ink" ? "fill ink" : "fill shadow";
+    window.__overBottom = big(document.getElementById("over"), over, parseFloat(P.get("over_px") || "110"),
+      H * parseFloat(P.get("over_y") || "0.6"), ocls, P.get("badge")) / H;
+  }
   if (P.get("guides")) for (const g of [0.125, 0.875]) { const d = document.createElement("div"); d.className = "guide"; d.style.top = `${H * g}px`; stage.appendChild(d); }
 }
 const img = document.getElementById("bg");
-const loaded = new Promise((r) => { img.onload = img.onerror = r; img.src = P.get("bg") ? "file://" + P.get("bg") : ""; if (!P.get("bg")) r(); });
-Promise.all([document.fonts.ready, loaded]).then(() => { build(); window.__logoStatus = "none"; });
+const load = (el, key) => new Promise((r) => { if (!P.get(key)) return r(); el.onload = el.onerror = r; el.src = "file://" + P.get(key); });
+const front = document.getElementById("front");
+if (!P.get("front")) front.style.display = "none";
+Promise.all([document.fonts.ready, load(img, "bg"), load(front, "front")]).then(() => { build(); window.__logoStatus = "none"; });
 </script>
 </body>
 </html>

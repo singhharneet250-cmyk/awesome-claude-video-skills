@@ -753,7 +753,10 @@ assets/logo/nutrition-hub-logo.png   ORIGINAL logo (never modify)
 assets/brand.css               tokens, components and motion primitives
 templates/reel-9x16.html       full branded reel (edit the SCENE object)
 templates/cover-9x16.html      reel cover: a still from the reel + its title in the lockup style (lead + 1-2 big lines),
-                               kept inside the profile grid's 3:4 crop and off the face; ?guides=1 shows the crop
+                               kept inside the profile grid's 3:4 crop and off the face; ?guides=1 shows the crop;
+                               ?front= (cut-out) puts the title behind the head (Word Behind), ?over= adds words in
+                               front on the chest (Depth Scatter), ?badge=1 a red "!" at the end. Best quality: rebuild
+                               the still from the 4K camera original and render with --size 2160x3840 (lossless PNG)
 templates/overlay-callout.html transparent glass callout for footage
 templates/hook-slam.html       10 s hook: Bebas slams + Inter lines with a serif accent + pills + logo; ?scheme= colour schemes
 templates/chat-takeover.html   chat sequence overlay (R4): ?layout=top (above the head, ?bottom=), full (takeover) or comment (R7)

@@ -440,7 +440,7 @@ def escape_frame(frame_f, matte, face, t, a, W, H, stage_cache):
     border = 16 * W / 1080 * k
     if a.stage == "blur":
         small = cv2.resize(frame_f, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
-        stage = cv2.resize(cv2.GaussianBlur(small, (0, 0), 6), (W, H)) * 0.35 + 0.65 * ICE
+        stage = cv2.resize(cv2.GaussianBlur(small, (0, 0), 6 * W / 1080), (W, H)) * 0.35 + 0.65 * ICE   # same look at 4K
     else:
         if "ice" not in stage_cache:
             g = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
@@ -464,7 +464,9 @@ def escape_frame(frame_f, matte, face, t, a, W, H, stage_cache):
     yy = np.arange(H, dtype=np.float32)[:, None]
     xx = np.arange(W, dtype=np.float32)[None, :]
     allowed = ((yy < y0 + 0.02 * H) & (xx > x0 - 0.05 * W) & (xx < x1 + 0.05 * W)).astype(np.float32)
-    pop = matte * (1 - inside) * allowed
+    # the head in front of the rim. Not weighted by (1 - inside): on the card's anti-aliased top row that let the white
+    # rim through and drew a 1 px light line across the forehead (2026-12-03); inside the card it is the same picture.
+    pop = matte * allowed
     pop = cv2.GaussianBlur(pop, (3, 3), 0)[..., None]
     return out * (1 - pop) + frame_f * pop
 
