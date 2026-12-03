@@ -78,7 +78,9 @@ python3 $SK/scripts/timeline.py render edit.json           # the finished reel, 
     lays in lead-in + punch captions (R3, R21, R24) after the overlays: the lead-in rises word by word, the punch is a
     ghost until it fills on its word (`fill`). Inter only, white to ice with the caption shadow over footage (`"tone":
     "ink"` on light walls, `"accent": "red"` for a Logo Red punch where the wall is not red). Keep them off full-screen
-    white beats and off frames where a card shows the same words. The beat chart lists them as captions.
+    white beats and off frames where a card shows the same words. The beat chart lists them as captions. A lockup
+    fades out over 0.12 s after its `end`, so end it at least 0.12 s before a b-roll or a whip starts, or it sits
+    still over the change (`timeline.py check` warns and gives the latest end).
   - `"look"`: `liquid` (default), `aura-rose` or `aura-red` for the glass cards and captions. Run
     `timeline.py looks edit.json` and ask the owner which one before the final render (SKILL.md decision 13).
 - **`export`:** `edit.otio` + `edit.srt` for DaVinci Resolve (File > Import > Timeline), Premiere or Kdenlive:

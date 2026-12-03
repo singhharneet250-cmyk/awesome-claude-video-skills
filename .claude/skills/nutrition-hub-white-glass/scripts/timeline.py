@@ -286,6 +286,12 @@ def check(e, motion=False):
             bad("FAIL", f"lockup \"{c.get('lead', '')} / {c.get('punch', '')}\": needs a punch and start < end inside the take")
         elif not c["start"] <= c.get("fill", c["start"]) <= c["end"]:
             bad("WARN", f"lockup \"{c['punch']}\": its fill time is outside the caption")
+        else:   # it fades out over 0.12 s after "end": gone before a b-roll or a whip, or it sits still over the change
+            gone = c["end"] + 0.12
+            for t, what in [(b["start"], f"the b-roll {bname(b)}") for b in br] + [(a, tag) for a, _, tag in spans]:
+                if c["start"] < t < gone:
+                    bad("WARN", f"lockup \"{c['punch']}\": still fading out ({c['end']:.2f}-{gone:.2f} s) when {what} starts "
+                                f"at {t:.2f} s; end it by {t - 0.12:.2f} s")
     if e.get("captions") and not e.get("_words"):
         bad("FAIL", "captions need \"words\": word timings (Whisper, WhisperAI, or a timed transcript)")
     if e.get("endcard"):
