@@ -28,7 +28,10 @@
   reel's own lockup style, so the cover and the film read as one.
 
   ?bg=/abs/frame.png   the still (a frame of the reel before its captions, e.g. timeline_work/05_overlay*.mp4)
-  ?lead=Ki tusi jaande ho?          the small lead-in line (Inter Medium)
+  ?lead=Ki tusi jaande ho?          the small lead-in (Inter Medium); "|" breaks it into two short lines
+  ?lead_px=58          the lead-in size
+  The owner's caption for covers (2026-12-03): the Lockup, lead-in + one punch word in the top band above the head,
+  e.g. ?lead=Protein ghatt hoye ta|muscle maintain karna&punch=aukha&badge=1 (the reel's own lockup for that line).
   ?punch=Protein te|muscles         the big words (Inter ExtraBold, capitals); "|" breaks the line, 1-2 lines
   ?y=0.64              top of the lead line as a share of the height. Keep the block inside the profile grid's 3:4
                        crop (y 0.125-0.875 of a 9:16 cover) and off the face.
@@ -68,12 +71,15 @@ window.__logoStatus = "loading";            // render.cjs waits for this
 function build() {
   const stage = document.getElementById("stage"), maxW = W - 150 * Math.min(W, H) / 1080;
   let y = H * parseFloat(P.get("y") || "0.64");
-  if (P.get("lead")) {
+  const lpx = parseFloat(P.get("lead_px") || "58") * S;
+  const leads = String(P.get("lead") || "").split("|").filter((x) => x.trim());
+  leads.forEach((text) => {                            // the lead-in, one or two short lines ("|" breaks)
     const lead = document.createElement("div"); lead.className = "lk"; stage.appendChild(lead);
-    lead.style.font = `500 ${58 * S}px/1.1 var(--nh-font)`; lead.style.letterSpacing = "-.005em";
-    lead.innerHTML = `<span class="${cls}" style="display:inline-block">${esc(P.get("lead"))}</span>`;
-    lead.style.top = `${y}px`; y += 58 * S * 1.1 + 14 * S;
-  }
+    lead.style.font = `500 ${lpx}px/1.1 var(--nh-font)`; lead.style.letterSpacing = "-.005em";
+    lead.innerHTML = `<span class="${cls}" style="display:inline-block">${esc(text.trim())}</span>`;
+    lead.style.top = `${y}px`; y += lpx * 1.1;
+  });
+  if (leads.length) y += 14 * S;
   const lines = String(P.get("punch") || "").split("|").filter((x) => x.trim());
   const badge = `<svg class="badge" viewBox="0 0 100 100"><defs><linearGradient id="bg-red" x1="0" y1="0" x2="1" y2="1">` +
     `<stop offset="0" stop-color="#FC2B16"/><stop offset=".55" stop-color="#D30204"/><stop offset="1" stop-color="#A80103"/></linearGradient></defs>` +
