@@ -58,8 +58,38 @@ python3 $SK/scripts/timeline.py render edit.json           # the finished reel, 
   - Overlays get real liquid glass (§3b); `"glass": "flat"` on an overlay keeps the near-opaque panel.
   - `"motion_blur": 4` renders every graphic with motion blur.
   - `"continues": true` marks a middle part of a longer reel (no hook of its own), so a beat may start at 0 s.
+  - `"behind": "matte.mp4"` on an overlay puts the speaker back in front of it (Glass Halo, Card Fan): the footage from
+    before the overlay is laid on top through the person matte from `person_cutout.py --matte-out`, only while it shows.
+  - `"beats": [0.25, 2.31]` on an overlay lists the moments it adds an element (seconds from its start), so the rhythm
+    check counts each one as a new picture (Icon Row, Steps).
+  - `"bottom_blur": {"when": "0-21.8,25-30.7"}` runs `bottom_blur.py` (R6 band) after the effects, in those windows only,
+    so low cards and captions stand out (owner, 2026-11-30: "cards and captions from centre to the bottom side with blur
+    effects in the bottom portion"). Leave full-screen white beats out of the windows. `true` = the whole video.
+    Cards can sit inside the band: add `&slot=blur` to an overlay's template (owner, 2026-12-03: "U CAN USE THE BLUR
+    PORTIONS FOR CARDS"; the card goes between 63 % and 85 % of the height) and start its window about 0.3 s before the card.
+  - `"moves"` (owner's OK, 2026-12-03): `{"move": "whip", "at": 6.2, "dir": "left"}` is a Whip Slide on a join between
+    takes (6 frames, motion blur, a swish), and `{"move": "aside", "start": 25.2, "end": 28.75, "words": [{"text":
+    "Weight|training", "at": 25.4}, {"text": "Calorie|deficit", "at": 27.3}]}` a Slide Aside and Back (out and back
+    0.4 s each, a whoosh each way, a tick on the word change). `slide.py` runs them after the effects and before the
+    blur band, so cards and captions stay still over the moving picture. Check measures them as new pictures; keep a
+    slide aside inside one take and both away from glass cards. List the real joins in `"cuts"`: a whip finds the exact
+    frame within 4 frames of its `"at"`.
+  - `"lockups": {"cues": [{"lead": "Par ki", "punch": "tuhanu pata?", "start": 3.4, "end": 4.95, "fill": 4.22}], "y": 0.185}`
+    lays in lead-in + punch captions (R3, R21, R24) after the overlays: the lead-in rises word by word, the punch is a
+    ghost until it fills on its word (`fill`). Inter only, white to ice with the caption shadow over footage (`"tone":
+    "ink"` on light walls, `"accent": "red"` for a Logo Red punch where the wall is not red). Keep them off full-screen
+    white beats and off frames where a card shows the same words. The beat chart lists them as captions. A lockup
+    fades out over 0.12 s after its `end`, so end it at least 0.12 s before a b-roll or a whip starts, or it sits
+    still over the change (`timeline.py check` warns and gives the latest end).
   - `"look"`: `liquid` (default), `aura-rose` or `aura-red` for the glass cards and captions. Run
     `timeline.py looks edit.json` and ask the owner which one before the final render (SKILL.md decision 13).
+  - `"bg_grade"`: `medium`, `strong` or `max` (Background Drama, owner 2026-12-03: "use medium settings for
+    background"): after the grade, the room behind the speaker goes darker, deeper red and more contrasty with a soft
+    falloff to the frame edges, centred on the person; the person keeps the studio grade. The real background stays.
+    It needs a person matte for the whole take: `"bg_matte": "matte.mp4"`, or the render makes one with
+    `person_cutout.py` (about 20-45 minutes on this CPU, once, kept in `timeline_work/`). Show stills of the levels
+    first (`bg_drama.py --preview`). Checked: no ring and no dark line round the turban and shoulders on 4x crops, and
+    no added flicker (frame-to-frame change 1.71 against 1.73 untouched).
 - **`export`:** `edit.otio` + `edit.srt` for DaVinci Resolve (File > Import > Timeline), Premiere or Kdenlive:
   V1 the graded take then the end card, V2 b-roll and beats, V3 overlays (ProRes 4444), A1 voice, A2 each SFX as a
   clip at its cue, effects as markers on V1. Tested on a 10 s take with a beat and an overlay: 2 s once rendered.

@@ -32,6 +32,7 @@
 
   URL params: ?photo=<path or file URL> · ?t=3 freeze · ?samples=8 · ?transparent=1 (pack, shadow and
               reflection over footage; text on a glass panel)
+              ?kicker= ?headline= ?chips=a,b (the copy; chips are label facts only)
   The copy is EXAMPLE content: product claims need the label or a source (§8).
 -->
 <div class="nh-stage" id="stage">
@@ -72,6 +73,10 @@ if (params.has("photo")) {
   SCENE.photo = /^[a-z]+:/i.test(p) ? p : (p.startsWith("/") ? "file://" + p : p);
 }
 if (params.has("samples")) SCENE.camera.samples = Number(params.get("samples"));
+// the copy from the URL (owner reels, 2026-11-30): ?kicker= ?headline= ?chips=3 g per scoop,Micronized (label facts only, §8)
+if (params.has("kicker")) SCENE.kicker = params.get("kicker");
+if (params.has("headline")) SCENE.headline = params.get("headline");
+if (params.has("chips")) SCENE.chips = params.get("chips").split(",").map((c) => c.trim());
 if (transparent) { document.getElementById("stage").classList.add("is-transparent"); document.getElementById("copy").classList.add("nh-glass"); }
 window.__logoStatus = "none";
 

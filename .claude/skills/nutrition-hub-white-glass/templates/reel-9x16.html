@@ -112,6 +112,7 @@
       <div class="nh-label nh-fade" data-if-no-wordmark data-text="location" style="--at:8.75s"></div>
       <div class="contact nh-fade" data-text="contact" style="--at:8.95s"></div>
       <div class="nh-chip nh-chip--cta nh-reveal" style="--at:9.2s;margin-top:24px"><span class="nh-dot"></span><span data-text="cta"></span></div>
+      <div class="nh-source nh-fade" data-text="note" style="--at:9.5s;margin-top:22px;max-width:760px;text-align:center"></div>
     </div>
   </section>
 </div>
@@ -168,7 +169,8 @@ const NH = {
 const params = new URLSearchParams(location.search);
 if (params.get("transparent") === "1") document.getElementById("stage").classList.add("is-transparent");
 // the end card's call to action and contact can be set per video: ?cta=DM%20for%20guidance&contact=9914571175
-["cta", "contact"].forEach((k) => { if (params.has(k)) SCENE[k] = params.get(k); });
+SCENE.note = SCENE.note || "";                       // ?note= a small line under the call to action (e.g. the varied-diet line)
+["cta", "contact", "note"].forEach((k) => { if (params.has(k)) SCENE[k] = params.get(k); });
 
 document.querySelectorAll("[data-text]").forEach((el) => { el.textContent = NH.get(el.dataset.text) ?? ""; });
 // a long call to action (wider than ~640 px on one line) splits into two even lines, and the pill hugs them

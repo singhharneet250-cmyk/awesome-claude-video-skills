@@ -144,7 +144,7 @@ def main():
         cmd = ["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", a.input, "-loop", "1", "-t", dur, "-i", mask,
                "-loop", "1", "-t", dur, "-i", fade,
                "-filter_complex", graph, "-map", "[v]", "-map", "0:a?", "-t", dur,
-               "-c:v", "libx264", "-crf", str(a.crf), "-preset", "fast", "-pix_fmt", "yuv420p",
+               "-c:v", "libx264", "-crf", str(a.crf), "-preset", "veryfast" if os.environ.get("NH_PREVIEW") == "1" else "fast", "-pix_fmt", "yuv420p",
                "-c:a", "copy", "-movflags", "+faststart", a.output]
         r = subprocess.run(cmd)
         if r.returncode != 0:

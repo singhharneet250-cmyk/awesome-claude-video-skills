@@ -28,6 +28,7 @@ footage, is kept out of this public repo).
 | Word Behind | One huge word slams in behind your head on the real background (a hook) | `fx.py behind --word SALARY` (white; `--color red`), needs a matte |
 | Depth Scatter | One big word behind the top of the head, one in front on the chest | `fx.py scatter` (`--word-at` lands the second word on its spoken word; `--matte matte.mp4` from `person_cutout.py --matte-out` for a clean outline) |
 | Sticky Text | A sticker that follows the speaker | `fx.py sticky` |
+| Slide Aside and Back | You slide over (0.4 s, motion blur), the room carries on and frosts on the open side, and one big word rises in there on its spoken word; it can switch to a second word; then you slide back (R3 "WEIGHT TRAINING", owner's OK 2026-12-03) | `"moves": [{"move": "aside", "start": 25.2, "end": 28.75, "words": [{"text": "Weight\|training", "at": 25.4}]}]` (`slide.py --aside`); `side`, `shift` (0.32), `dur` (0.4), `y`; inside one take |
 | Green Screen | The room behind becomes the stage, a blur or a clip | `fx.py bgswap` |
 
 ## Overlays
@@ -51,6 +52,7 @@ footage, is kept out of this public repo).
 | Soft Dissolve | A 0.25 s dissolve | `broll.py --transition soft` |
 | Before + After | A light bar wipes from before to after (edits and products only) | `fx.py wipe` |
 | Watch the Line | Before + After in R18's attention style: the line keeps swinging with a glass handle, labels and a headline pill on top | `fx.py wipe --mode line --words "Before,After" --text "Same reel. Watch the line."` |
+| Whip Slide | The take pushes off sideways and the next one pushes in, with real motion blur, in 6 frames (0.2 s), on a join between two takes; a swish on it (R3, owner's OK 2026-12-03) | `"moves": [{"move": "whip", "at": 6.2, "dir": "left"}]` (`slide.py --whip 6.2`); it finds the exact join within 4 frames |
 | Pull-back Reveal | The picture pulls back (keeping its 9:16 shape) into an editing screen | `fx.py pullback` (`--text "Remember: not every supplement"` puts the spoken line in the editor's title bar; `--items` + `--list-title` set the numbered side list, e.g. the reel's chapters) |
 
 ## Captions and type
@@ -59,18 +61,21 @@ footage, is kept out of this public repo).
 |---|---|---|
 | Matched Captions | Bare words, coloured to suit the video | `captions.py --match` |
 | Serif Accent | One italic serif word per caption | `captions.py --serif-words` |
+| Lockup Captions | A small lead-in line over one big punch word or two, above the head; the punch shows as a ghost and fills on its word (R3, R21, R24; 2026-11-30) | `"lockups"` in `edit.json` → `templates/lockup-captions.html` |
 | Bottom Blur Band | The bottom of the frame softly blurs, only when needed | `bottom_blur.py --plan` |
+| Background Drama | The room behind the speaker goes darker, deeper red and more contrasty, falling off to the edges like a spotlight; the person keeps the studio grade (owner, 2026-12-03: Medium) | `"bg_grade": "medium"` (`bg_drama.py`, levels medium, strong, max) |
+| Dramatic Score | Original music in a dark cinematic style: taiko drums, a driving sixteenth-note bass, braams, a hit on every cut and a build in the second half (owner, 2026-12-03) | `score.py --mood drama` |
 
 ## 3D, product and ending
 
 | Name | What it is | Where |
 |---|---|---|
 | 3D Molecule | Creatine, caffeine and 15 more as ceramic and glass models | `templates/molecule-3d.html` |
-| Product Hero | The real product photo in a 3D studio | `templates/product-hero-3d.html` |
+| Product Hero | The real product photo in a 3D studio | `templates/product-hero-3d.html` (`?photo=`, `?kicker=`, `?headline=`, `?chips=` label facts) |
 | End Card | The original logo, contact details and call to action | `templates/reel-9x16.html --from 8.15` |
 | Protein Film | A protein or enzyme from a real structure (GPU computer) | `molecular-film` skill |
 
-## Motion kit (from R8–R18)
+## Motion kit (from R8–R24)
 
 One template, `templates/motion-kit.html?scene=NAME`. Ask for them by name, for example: *"Word Wheel landing on
 Creatine at 8 s, then Toggle List over me: Seal intact, Batch code scanned."* Full-screen beats are cut in like
@@ -81,7 +86,7 @@ b-roll (`"template"` in `edit.json`); overlays sit over the speaker in real liqu
 | Word Wheel | `wheel` | A list rolls like a slot reel and lands on one word, with the red dot | `words`, `pick`, `kicker`, `note`; `roll=0.9&rest=0.9` for a fast chapter marker; `num=3` adds a big Logo Red chapter number that slams in as the wheel lands |
 | Menu Switch | `menu` | A word list steps down; the dot travels; a glass card swaps per item | `items=Title\|line;…`, `imgs`, `step`, `times` (when each item lights up) |
 | Count-up Bars | `count` | A big number counts up while bars rise (last bar red) | `value`, `unit`, `decimals`, `label`, `source` (required: a real source) |
-| Toggle List | `toggle` | Switches flip on one by one in a glass card (overlay) | `items`, `title`, `times` (when each flips, e.g. `0.4,0.7`, to land on the spoken words), `slot=top` |
+| Toggle List | `toggle` | Switches flip on one by one in a glass card (overlay) | `items`, `title`, `times` (when each flips, e.g. `0.4,0.7`, to land on the spoken words), `slot=top`, `slot=blur` |
 | Word Split | `split` | A line opens and a check, chip or photo springs into the gap | `text=Read the\|label`, `chip`, `img`, `under` |
 | Highlighter Sweep | `highlight` | Words rise, then a red bar sweeps behind *the phrase* | `text=line\|*marked phrase*`, `size` (default 86; 150 for a short phrase) |
 | Prompt Box | `prompt` | A question types into a pill, a cursor clicks send, an answer card rises (overlay) | `q`, `a` |
@@ -99,14 +104,23 @@ b-roll (`"template"` in `edit.json`); overlays sit over the speaker in real liqu
 | Glass Lens | `lens` | A round glass magnifier glides to a spot in your footage and magnifies it (overlay; give it `"glass_lens": 0.35`) | `x`, `y`, `to`, `size`, `label`, `from`, `dur` |
 | Photo Scatter | `photos` | A headline in the middle; real photos pop in around it and drift outward | `imgs`, `text` |
 | Dot Grid | `dots` | A sourced share made visible: 100 dots pop in, the share fills in Logo Red while the number counts up ("7 in 10" or "70%") | `value` + `of`, or `pct`; `label`, `text`, `source` (required for a real figure) |
-| Sunlight Meter | `meter` | A glass card with a sun and a "Sunlight" bar that drains, then an "Indoors" tag; shows a direction, no numbers (overlay) | `label`, `low` (the tag, default "Indoors"), `drain` (seconds in), `dur` |
-| Steps | `steps` | A numbered ladder in a glass card; each step lights up (Logo Red number, a check) on its word (overlay) | `items=Exercise\|First;Diet\|Then;…`, `times`, `title` |
+| Level Meter (Sunlight Meter) | `meter` | A glass card with a sun and a "Sunlight" bar that drains, then an "Indoors" tag; shows a direction, no numbers (overlay) | `label`, `low` (the tag, default "Indoors"), `drain` (seconds in), `dur`, `icon=beads` (amino-acid beads that fall apart, for protein) |
+| Steps | `steps` | A numbered ladder in a glass card; each step lights up (Logo Red number, a check) on its word (overlay) | `items=Exercise\|First;Diet\|Then;…`, `times`, `title`, `source` (a source line under the steps) |
 | Dose Picker | `dose` | A glass card with options on an ice track; the Logo Red selection stretches (leading edge first) and lands on the picked one; full screen adds the value large (from Bencho's segmented pills; owner, 2026-11-29) | `items=1 g,3 g,5 g,10 g`, `pick`, `from`, `label`, `at`, `big=0`, `source`, `kicker` + `text` (full screen) |
 | Fill Dial | `dial` | A ring of ticks fills Logo Red clockwise while the centre counts up to a value with its unit; marks under it light in turn (from Bencho's tick dial) | `value`, `unit`, `from`, `ticks`, `fill`, `at`, `marks=Week 1,Week 2,…`, `source` (required for a real figure), `size`, `kicker` + `text` |
 | Week Strip | `week` | The days of the week light up one by one (Logo Red dots), then a routine row slides in with a red side bar and a check (from Transitions.dev's calendar) | `items`, `times`, `title`, `row=Creatine · 3 g\|Any time of day`, `row_at`, `source`, `kicker` + `text` |
 | Three Panels | `panels3` | Three choices fill the screen as full bands (stacked on 9:16, side by side on 16:9); the one you pick turns Logo Red | `items` (`Word\|line;…`), `pick` (1–3, 0 = none), `times` (when each band comes in, e.g. `0,0.2,1.3`) |
+| Icon Row | `icons` | Real photos in round frames on glass tiles pop in one by one on their words, each with a name and an amount; a source pill under the row (from R21 and R24's icon chips, 2026-11-30) | `items=Tuna\|≈ 750 g;…`, `imgs` (absolute paths), `times`, `source`, `size`, `top` (the row's top edge, share of the height); add `"beats"` (the same times) to the overlay so each pop counts as a new picture |
+| Card Fan | `fan` | Real photos on glass cards deal out in a fan from behind your head (from R23, 2026-11-30) | `imgs`, `labels`, `at`, `spread` (degrees), `radius`, `pivot`; give the overlay `"behind": "matte.mp4"` |
+| Glass Halo | `halo` | A tall clear glass tile rises from behind you, with a lead-in line and a punch word that fills on its word (from R20, 2026-11-30) | `lead`, `punch`, `fill`, `at`, `w`, `h`, `y`; give the overlay `"behind": "matte.mp4"` |
+| Selection Frame | `select` | Full screen: a clear box with Logo Red corner handles closes onto the real product photo, a red scan line passes, then the box lifts into a glass title card; label facts under the product (from R24, 2026-11-30) | `img`, `kicker`, `title`, `chips` (label facts only), `at` |
 
 For a TV or laptop screen, render any scene at 16:9 with `--size 1920x1080`.
+
+**Card in the blur band** (owner, 2026-12-03: "U CAN USE THE BLUR PORTIONS FOR CARDS"): add `slot=blur` to any overlay and
+the whole card moves down into the bottom blur band, between 63 % and 85 % of the height. A taller card shrinks to fit,
+and the lowest 15 % stays clear for Instagram's name and caption. Keep the overlay's time inside `"bottom_blur"` `"when"`,
+starting about 0.3 s before the card, so the band is fully blurred under it. `scale=` (0.6–1.2) sizes any overlay.
 
 ## Glass, screens and finish
 
@@ -117,6 +131,7 @@ For a TV or laptop screen, render any scene at 16:9 with `--size 1920x1080`.
 | Reference Rose look | The owner's reference grading: the glass tinted rose to mauve from inside with a soft bloom, white words; captions white to warm paper, rose key word | `"look": "aura-rose"` in `edit.json` (`assets/looks/aura-rose.css`, `captions.py --look`) |
 | Red Grading look | The same grading in the brand reds: deep red to Logo Red glass with a red bloom, white words; captions white to warm paper, Logo Red key word | `"look": "aura-red"` |
 | Look Sheet | One card and one caption from the video in all three looks, to ask the owner before the final render | `timeline.py looks edit.json` (`--at`, `--caption-at`) |
+| Director's Report | Attention score out of 100 and timestamped fixes: hook sound and picture, first change by 1.5 s, no still stretch over 3 s, a re-hook every 7 s, 2-5 sound beats per 10 s, captions, call to action (owner, 2026-12-03; rules in `reference/direction.md`) | `timeline.py direct edit.json` |
 | Beat Chart | Every beat in time order with what's on screen, its caption and position, and its sounds; shown before every render | `timeline.py beats edit.json` |
 | Liquid Edge | The thick rounded edge bends the picture like a drop of water | `glass.py --liquid 1.0` (0 = flat slab) |
 | Glossy Glass | Rim specular + bloom, a far-edge line, fresnel edges and a soft curved sheen | `glass.py --gloss 1.0` (0 = rim light only) |
@@ -137,7 +152,7 @@ For a TV or laptop screen, render any scene at 16:9 with `--size 1920x1080`.
 
 ## Sound
 
-Sound effect names: **thud** (slam), **riser**, **whoosh**, **swish** (white dip), **pop** (card), **tick** (pill),
+Sound effect names: **boom** (a dramatic opening hit on the first frame, 2026-11-30), **thud** (slam), **riser**, **whoosh**, **swish** (white dip), **pop** (card), **tick** (pill),
 **glass** (end-card logo). Run with `sfx.py`.
 
 ## Colour schemes

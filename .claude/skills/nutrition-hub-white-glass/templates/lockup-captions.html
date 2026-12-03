@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Lockup captions</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
+  #stage { position: absolute; inset: 0; }
+  .lk { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; font-family: var(--nh-font); }
+  .lk .w { display: inline-block; }
+  /* caption words keep their legibility shadow (SKILL.md §6); the fill is the caption gradient, white to ice */
+  .fill { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%); -webkit-background-clip: text; background-clip: text;
+          color: transparent; -webkit-text-fill-color: transparent; }
+  .fill.red { background-image: linear-gradient(180deg, #F23A24 0%, #D30204 55%, #9A0103 100%); }
+  .fill.ink { background-image: linear-gradient(180deg, #46668C 0%, #202B38 55%, #121922 100%); }
+  .shadow { filter: drop-shadow(0 3px 10px rgba(11, 17, 24, .55)) drop-shadow(0 1px 2px rgba(11, 17, 24, .35)); }
+</style>
+</head>
+<body>
+<!--
+  Lockup captions (owner, 2026-11-30; the lead-in + punch lockup seen in R3, R21 and R24): each caption is a small
+  lead-in line over one big punch word or two. The lead-in rises word by word as it is spoken; the punch shows as a
+  faint ghost, then fills on its own word; the lockup swaps out quickly at its end. Inter only (Medium lead-in,
+  ExtraBold punch), white-to-ice with the caption shadow over footage (?tone=ink on light walls); the punch can take
+  the Logo Red gradient (?accent=red) where the wall is not red.
+
+  ?data={"cues":[{"lead":"Par ki","punch":"tuhanu pata?","start":3.4,"end":4.95,"fill":4.22}], "y":0.185, "size":1}
+    y     top of the punch line as a share of the height (default 0.185: above the head, inside the 13.5% safe line)
+    size  scale for both lines (punches wider than the frame shrink to fit)
+
+  timeline.py renders it from "lockups" in edit.json and lays it over the reel before the captions.
+-->
+<div id="stage"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const D = JSON.parse(P.get("data") || '{"cues":[{"lead":"Lead-in words","punch":"Punch","start":0.2,"end":2.2,"fill":1.0}]}');
+const W = innerWidth, H = innerHeight, S = Math.min(W, H) / 1080 * (D.size || 1);
+const tone = P.get("tone") || "light", accent = P.get("accent") || "";
+const stage = document.getElementById("stage");
+const clamp = (x) => Math.max(0, Math.min(1, x)), easeOut = (x) => 1 - Math.pow(1 - clamp(x), 4), prog = (t, a, d) => clamp((t - a) / d);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const Y = H * (D.y || 0.185);
+const cls = tone === "ink" ? "fill ink" : "fill shadow";
+let cues = [];
+function build() {
+cues = (D.cues || []).map((c) => {
+  const lead = document.createElement("div"); lead.className = "lk"; stage.appendChild(lead);
+  lead.style.font = `500 ${46 * S}px/1.1 var(--nh-font)`; lead.style.letterSpacing = "-.005em";
+  const lw = String(c.lead || "").split(/\s+/).filter(Boolean);
+  lead.innerHTML = lw.map((w) => `<span class="w ${cls}">${esc(w)}</span>`).join(" ");
+  const punch = document.createElement("div"); punch.className = "lk"; stage.appendChild(punch);
+  let f = 118 * S; punch.style.font = `800 ${f}px/1 var(--nh-font)`; punch.style.letterSpacing = "-.03em"; punch.style.textTransform = "uppercase";
+  punch.innerHTML = `<span class="w ${accent === "red" ? "fill red" + (tone === "ink" ? "" : " shadow") : cls}">${esc(c.punch || "")}</span>`;
+  const span = punch.firstChild;
+  const maxW = W - 150 * Math.min(W, H) / 1080;           // 75 px a side at least (Reels side margin 6% = 65 px)
+  if (span.offsetWidth > maxW) { f *= maxW / span.offsetWidth; punch.style.font = `800 ${f}px/1 var(--nh-font)`; }
+  punch.style.top = `${Y}px`;
+  lead.style.top = `${Y - 46 * S * 1.1 - 10 * S}px`;
+  // word times for the lead-in: spread over start .. fill (or end) by length, unless given
+  const span0 = c.start, span1 = Math.max(c.start + 0.2, (c.fill ?? c.end) - 0.05), tot = lw.reduce((a, w) => a + w.length + 1, 0);
+  let acc = 0; const wt = lw.map((w) => { const t = span0 + (acc / Math.max(1, tot)) * (span1 - span0); acc += w.length + 1; return t; });
+  return { c, lead, punch, words: [...lead.querySelectorAll(".w")], wt };
+});
+}
+window.__duration = Math.max(0.5, ...(D.cues || []).map((c) => c.end + 0.3));
+window.__sfx = [];
+window.__seek = (t) => {
+  cues.forEach(({ c, lead, punch, words, wt }) => {
+    const live = t >= c.start - 0.02 && t < c.end + 0.12, out = 1 - prog(t, c.end, 0.12);
+    lead.style.opacity = live ? out : 0; punch.style.opacity = live ? out : 0;
+    if (!live) return;
+    words.forEach((w, i) => { const p = easeOut(prog(t, wt[i], 0.22)); w.style.opacity = p; w.style.transform = `translateY(${(1 - p) * 12 * S}px)`; });
+    const ghost = easeOut(prog(t, c.start + 0.1, 0.25)), g = easeOut(prog(t, c.fill ?? c.start, 0.12));
+    punch.firstChild.style.opacity = ghost * (0.3 + 0.7 * g);
+  });
+};
+window.__logoStatus = "loading";            // render.cjs waits for this
+Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]).then(() => { build(); window.__seek(0); window.__logoStatus = "none"; });
+</script>
+</body>
+</html>

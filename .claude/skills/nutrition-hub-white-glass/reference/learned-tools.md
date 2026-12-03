@@ -87,6 +87,22 @@ Strudel music, X posting licence).
 | Mobbin MCP (mobbin.com/mcp) | 600,000+ real app screens for design reference | Not added: it needs a paid Mobbin plan and Nutrition Hub has no app. |
 | React Bits (reactbits.dev) | 165+ animated text effects, backgrounds and components for React | Not installed (no React project here; licence MIT + Commons Clause: free to use in videos, not to resell). Its text effects map to ours: Count Up → Count-up Bars, Rotating Text → Word Wheel, Scroll Velocity → Big Scroll, Blur Text → Tracking Reveal. Its colourful backgrounds (Aurora, Silk) are off-palette. |
 
+## Adobe panels from the owner's screenshots (2026-12-03: "Add these skills", then "Only add if they are free to use")
+
+Four After Effects and Premiere Pro panels from a reel: MorgtKit, SoundKit, KineType and CaptionKit. The owner's
+rule was to add only free tools. None was added. Three can't be shown to exist or be free. The fourth is free but
+is an After Effects panel. Adobe panels (ZXP or CEP) run only inside Adobe apps on a desktop, never in this cloud
+session. The interfaces in the reel are not the real products' screens (typos such as "Lanuages" and "dey
+language"; the KineType panel is not Pixflow's). Searched on 2026-12-03; pixflow.net is not an allowed host here,
+so its licence page was not read.
+
+| Panel (as in the reel) | What was found | Decision | Ours, free (already in this skill) |
+|---|---|---|---|
+| MorgtKit ("500+" MOGRT templates) | No product by that name (Adobe Exchange, aescripts, web) | Not added: can't be shown to exist or be free | Our templates: `motion-kit.html` (21 beats), `hook-slam.html`, `overlay-callout.html`, `reel-9x16.html`, `cover-9x16.html` |
+| SoundKit ("200+" SFX in AE and Premiere) | No product by that name. The nearest are paid libraries (Boombox, SoundsCrate, Artlist, Soundstripe) | Not added | `scripts/sfx.py`: an original synthesised kit, free with no licence, `--kit` exports WAVs for any editor. Free outside sounds: Mixkit (see "Tools named in the videos") |
+| KineType ("72 one-click text animations", AE) | Pixflow PX-Kinetype: free, 64 kinetic type elements, After Effects 2021+, ZXP install, sign-in. Commercial use of the free plugin not confirmed (Pixflow's FAQ says "nearly all" its assets are cleared for commercial use) | Not added: desktop After Effects only, and its Pop and Bounce styles are banned (§5) | §5's 01 Glass reveal, 03 Kinetic type and 04 Slam; motion-kit's Word Split, Echo Stack, Highlighter Sweep and Word Wheel |
+| CaptionKit (AI captions, 79 languages, 148 styles, TTS) | No AE or Premiere panel by that name; "CaptionKit" is a paid web app and a church live-captioning service (from $16 a month) | Not added: paid. Its text-to-speech is an AI voice, which needs the owner's OK (decision 10) | `scripts/captions.py`: word-timed Roman Punjabi captions from a local transcript, styles and looks in the brand, `--max-words` |
+
 ## Sherlock (owner, 2026-11-26: "Add sherlock")
 
 Two tools share the name; the owner didn't pick, so the well-known one was added:

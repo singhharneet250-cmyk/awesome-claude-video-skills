@@ -26,7 +26,8 @@ marked *(derived)* below adapts the playbook to video. Unmarked values come stra
 
 ## Owner's standing decisions (read before every edit)
 
-Collected from the owner's messages, 2026-11-25 to 2026-11-27. They win over every default below.
+Collected from the owner's messages, 2026-11-25 to 2026-12-03. They win over every default below, and the newest owner
+decision wins over an older one. Decision 15 says which rules are fixed and which are defaults open to upgrades.
 
 1. **Logo**: the original file only (`assets/logo/`), never redrawn, regenerated or restyled; the name is not repeated beside it.
    **Ask before adding an end card or the logo to an edit** *(owner, 2026-11-27: "Remove end card and logo", "Ask
@@ -56,6 +57,11 @@ Collected from the owner's messages, 2026-11-25 to 2026-11-27. They win over eve
 8. **Quality**: full HD at maximum quality, the biggest clean file the platforms accept (`encode.py`: CRF 4 steps,
    CRF 2 delivery, AAC 320k; owner 2026-11-27 "export size as maximum as possible"), -14 LUFS; ask for the original
    camera file, not a WhatsApp copy (§7).
+   Every reel comes in two versions (owner, 2026-12-03: "Always make crf 2 version", "Crf 12 version"): the CRF 2 master
+   and its CRF 12 copy (`encode.py light`; `timeline.py render` writes both, the copy as `<out>-CRF12.mp4`). Measured on
+   the 33 s creatine reel: CRF 12 = 72 MB against 258 MB (SSIM 0.995, PSNR 51 dB vs the master, visually identical);
+   CRF 16 = 31 MB, CRF 18 = 20 MB, CRF 20 = 14 MB (fits WhatsApp's 16 MB) on request. The CRF 12 copy is the one sent
+   and linked to the owner for every future edit ("Make crf 12 for future edit"); the CRF 2 master is kept alongside.
 9. **Process**: **always show the plan first (timeline drawing and preview stills) and render the final video only
    after the owner's OK** *(owner, 2026-11-27: "Always show me your plan then after my permission render the final
    video")*, for every edit, however short; never re-render or render a full film unless the owner asks for it; tell
@@ -82,6 +88,39 @@ Collected from the owner's messages, 2026-11-25 to 2026-11-27. They win over eve
     in all three looks, about a minute), show the owner the sheet, ask which one, set `"look"`, then render. The
     looks live in `assets/looks/*.css` (render.cjs `--css`); everything else (logo, Logo Red elsewhere, type, motion)
     stays the same in every look.
+14. **Two R3 moves allowed** *(2026-12-03: "USE SLIDE ASIDE AND BACK SKILL, WHIP SLIDE")*: the **Whip Slide** (a
+    0.2 s push with motion blur on a join between two takes) and **Slide Aside and Back** (the speaker slides over and
+    one big word takes the open side, then the picture slides back), both from `scripts/slide.py` through `"moves"` in
+    `edit.json`. They are the only whips: whip pans inside one shot, zoom punches, flashes and glitches stay banned (§5).
+    Use a whip on 2-3 joins that change topic, never under a glass card, and a slide aside on one short spoken phrase.
+    Bottom cards may sit in the blur band (`&slot=blur`, owner 2026-12-03: "U CAN USE THE BLUR PORTIONS FOR CARDS").
+15. **Rules are flexible for upgrades** *(2026-12-03: "Make my rules flexible for upgrades")*. The rules are of two kinds:
+    - **Fixed** (honesty, money, privacy and the owner's control):
+      - the original logo file (1)
+      - claims, units and sources (11)
+      - nothing paid or credit-spending without the owner's OK: licensed music, AI voice, AI b-roll, and fonts or
+        tools that aren't free for business use (10)
+      - the repository and privacy (12)
+      - plan first, and no full-film render the owner didn't ask for (9)
+    - **Defaults, open to upgrades**: everything about the look and the craft. That covers the background (2), the
+      glass (3), the colours (4), the gradients (5), the captions' font, size and place (6), the voice chain (7), the
+      export settings (8), the looks (13) and the moves (14). It also covers the type (§3), motion (§5), effects,
+      layouts, sound style, and the tools and their versions.
+    - **How an upgrade happens:**
+      - When a better option exists, offer it in the plan as **Upgrade** next to **Current**, on the same preview
+        still, with one line on why. Examples: a free font pairing (`reference/typography-pairings.md`), a new
+        effect, a newer tool, a cleaner setting.
+      - Never slip an upgrade into a final render unseen.
+      - When the owner picks it, it becomes the default from that date: add it here, dated, naming the rule it
+        replaces. "Only this video" makes it a one-off.
+      - A version upgrade of a tool (ffmpeg, Playwright, a model) is fine when the output looks the same or
+        better on the same test stills; say so in the report.
+    - **Upgrades the owner picked:**
+      - *2026-12-03, covers: sans + sans* ("Use sans + sans for making cover image"). The title is a slam in
+        **Anton**, the loud face. The second line is in **Montserrat** SemiBold capitals tracked +0.2em, the quiet
+        face, white over the bottom blur band. Use `cover-9x16.html?pair=sans`. It replaces Bebas Neue + the Inter
+        caption look on covers. Both fonts are SIL OFL and bundled in `assets/fonts/`. Reel captions stay Inter.
+        No "!" badge on it (owner, 2026-12-03: "Remove (!) sign"); `?badge=1` stays available on request.
 
 ## 1. Logo: always the original file
 
@@ -211,6 +250,15 @@ Headlines are short, sentence case and end in a full stop ("Creatine, explained 
   ("33 g" stays an Inter data metric).
 - In one frame, use either the slam word or the red serif accent as the red focal point, not both.
 
+**Font pairing library** *(owner's references, 2026-12-03: "Add these typography and fonts style in your memory")*:
+`reference/typography-pairings.md`. It holds the owner's pairing chart: ✓ serif + sans, serif + script, sans + sans,
+sans + script and sans + serif; ✗ script + script and serif + serif. It also holds the rules the good pairings share
+(one loud face and one quiet face, contrast in at least two ways, partner 15–35% of the hero's height, at most two
+families per frame), the fonts from the screenshots by look with their licences, and free (OFL) look-alikes. Our
+house pairings already follow the chart: Inter + Instrument Serif and Inter + Bebas Neue. A new display face from the library
+is an upgrade option (decision 15). Offer it on a cover, title or thumbnail, next to the house version on the same
+still, and only if it is free for business use.
+
 ## 4. Graphic components
 
 All of these are implemented in `assets/brand.css`.
@@ -300,8 +348,8 @@ All of these are implemented in `assets/brand.css`.
     - No b-roll in the first 1.5 s (the hook shows the face). Keep b-roll under about 45% of the runtime.
     - The script enforces these.
   - **Transitions:** a cut by default. Use `--transition white` (a 0.4 s dip to porcelain white, peaking on
-    the cut, R5) for a change of topic, or `soft` (a 0.25 s dissolve) for calm pieces. Never whip, zoom
-    punch or glitch (§5).
+    the cut, R5) for a change of topic, or `soft` (a 0.25 s dissolve) for calm pieces. Never zoom
+    punch or glitch (§5); the one whip is the Whip Slide on a join between two takes (decision 14).
   - **Look:**
     - B-roll gets the same soft studio grade as the face shots, conformed to the reel's size and
       frame rate.
@@ -383,7 +431,7 @@ All of these are implemented in `assets/brand.css`.
   | Kind | Scenes | Use |
   |---|---|---|
   | Full-screen beats | `wheel` (Word Wheel), `menu` (Menu Switch), `count` (Count-up Bars), `split` (Word Split), `highlight` (Highlighter Sweep), `morph` (Shape Morph), `scroll` (Big Scroll), `ring` (Text Ring), `strip` (Photo Strip), `echo` (Echo Stack), `photos` (Photo Scatter), `dots` (Dot Grid: a sourced share as 100 dots, `?value=7&of=10` or `?pct=70`, `?text=`, `?source=` required), `panels3` (Three Panels: three choices as full bands, one turns red, `?items=Word\|line;…`, `?pick=`) | Render as MP4 and cut in like b-roll: `"template"` in an `edit.json` b-roll entry, or `broll.py`. 3–4.5 s each. `--transparent` is refused (ink type never sits bare on footage). |
-  | Overlays | `toggle` (Toggle List), `prompt` (Prompt Box), `progress` (Progress Pill), `panels` (Spatial Panels), `tracking` (Tracking Reveal), `banner` (Comment Banner), `cta` (Comment CTA: a glass card, an red "Comment KEYWORD" pill and the handle, R18's ending), `lens` (Glass Lens: a round glass magnifier that glides to a spot in the footage, `?x=&y=`, `?to=`, `?label=`; give the overlay `"glass_lens": 0.35`), `dose` (Dose Picker), `dial` (Fill Dial), `week` (Week Strip) | Over the speaker with `--transparent` (real glass in the timeline), or full screen. Lower band by default, `?slot=top` for the top band. |
+  | Overlays | `toggle` (Toggle List), `prompt` (Prompt Box), `progress` (Progress Pill), `panels` (Spatial Panels), `tracking` (Tracking Reveal), `banner` (Comment Banner), `cta` (Comment CTA: a glass card, an red "Comment KEYWORD" pill and the handle, R18's ending), `lens` (Glass Lens: a round glass magnifier that glides to a spot in the footage, `?x=&y=`, `?to=`, `?label=`; give the overlay `"glass_lens": 0.35`), `dose` (Dose Picker), `dial` (Fill Dial), `week` (Week Strip) | Over the speaker with `--transparent` (real glass in the timeline), or full screen. Lower band by default, `?slot=top` for the top band, `?slot=blur` down in the bottom blur band (card between 63 % and 85 % of the height, shrunk to fit; owner 2026-12-03 "U CAN USE THE BLUR PORTIONS FOR CARDS"), `?scale=` 0.6–1.2. |
 
   - 16:9 for a TV or laptop: `--size 1920x1080`; every scene lays itself out for landscape.
   - Honesty: `count` needs a real number and `?source=`; photos are real (`?img=`, `?imgs=`); the copy in the
@@ -435,7 +483,11 @@ All of these are implemented in `assets/brand.css`.
 - Put the reveal and the float on different elements (a wrapper and its child), because both animate `transform`.
 - **Transitions between shots** *(derived)*: a straight cut by default, a 0.3–0.5 s soft
   dissolve, or a 0.3–0.5 s **dip to porcelain white** (ffmpeg `xfade=transition=fadewhite`).
-- **Banned:** whip pans, glitch or RGB split, camera zoom punches on footage, camera shake,
+- **Whip Slide and Slide Aside and Back** *(owner's OK, 2026-12-03; decision 14)*: `scripts/slide.py`, run by
+  `timeline.py` from `"moves"`. The whip pushes one take off and the next on in 6 frames with real motion blur, on a
+  join only; the slide aside moves the picture 32% of the width in 0.4 s (motion blur, eased in and out, no
+  overshoot), carries the room on from the picture's edge and frosts it, and one or two words rise in there.
+- **Banned:** whip pans inside a shot (the Whip Slide on a join is the exception), glitch or RGB split, camera zoom punches on footage, camera shake,
   flash frames, spins, bounces, light leaks, star wipes. The 04 Slam is a *type* entrance only:
   never on the logo, cards, captions or footage.
 - **Pacing for high-retention reels** *(derived)*:
@@ -713,10 +765,10 @@ tooling from companions, never their look:
 
 - **Look:** palette, Inter, glass components and the original logo file come from here.
   Ignore a companion's default theme, fonts, colours and style presets. Nutrition Hub
-  type is fixed (Inter, plus the two §3 accent faces in `assets/fonts/`), so don't run a
-  font-picking step for it.
+  type defaults to Inter plus the two §3 accent faces in `assets/fonts/`. Upgrades come from
+  `reference/typography-pairings.md` (free fonts only, decision 15), not from a companion's font-picking step.
 - **Motion:** §5 overrides any motion advice. That means no camera zoom punches or snap-zooms,
-  no whip pans, no pop, spring or bounce captions, no logo crash-ins from oversize, and no
+  no whip pans (except the Whip Slide on a join, decision 14), no pop, spring or bounce captions, no logo crash-ins from oversize, and no
   glitch or flash frames, even when a companion recommends them for retention. The one
   oversize entrance allowed is §5's 04 Slam, on a hook or slam word. A slow
   push-in of up to about 5% over a whole shot is fine.
@@ -737,6 +789,12 @@ SKILL.md                       this guide
 assets/logo/nutrition-hub-logo.png   ORIGINAL logo (never modify)
 assets/brand.css               tokens, components and motion primitives
 templates/reel-9x16.html       full branded reel (edit the SCENE object)
+templates/cover-9x16.html      reel cover: a still from the reel + its title in the lockup style (lead + 1-2 big lines);
+                               ?pair=sans (the owner's cover default since 2026-12-03): Anton slam + Montserrat tracked line,
+                               kept inside the profile grid's 3:4 crop and off the face; ?guides=1 shows the crop;
+                               ?front= (cut-out) puts the title behind the head (Word Behind), ?over= adds words in
+                               front on the chest (Depth Scatter), ?badge=1 a red "!" at the end. Best quality: rebuild
+                               the still from the 4K camera original and render with --size 2160x3840 (lossless PNG)
 templates/overlay-callout.html transparent glass callout for footage
 templates/hook-slam.html       10 s hook: Bebas slams + Inter lines with a serif accent + pills + logo; ?scheme= colour schemes
 templates/chat-takeover.html   chat sequence overlay (R4): ?layout=top (above the head, ?bottom=), full (takeover) or comment (R7)
@@ -759,7 +817,9 @@ scripts/caption_colors.py      reads a video and picks caption colours to match 
 scripts/bottom_blur.py         R6 bottom blur band for footage: progressive blur + dark or light fade (--auto follows the person)
 scripts/broll.py               b-roll cutaways over a talking head: on spoken words or set times; cut, white dip or dissolve
 scripts/sfx.py                 original SFX kit (synthesised) + mixer: cue sheets, b-roll plans, levels under the voice, -14 LUFS master
-scripts/score.py               original music made in code (no licence): 120 BPM pad, FM pluck arpeggio, bells, sub pulse, swells on cuts
+scripts/score.py               original music made in code (no licence): 120 BPM pad, FM pluck arpeggio, bells, sub pulse, swells on cuts;
+                               --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build)
+scripts/bg_drama.py            Background Drama: the room behind the speaker deeper and richer, the person untouched (medium | strong | max)
 scripts/fx.py                  person-aware effects: orbit (spheres or word chips around the head) and frame escape, plus the pack below
 scripts/fx_pack.py             R7 pack for fx.py: sticky text, before + after wipe, pull-back reveal, depth scatter, green screen
 scripts/person_matte.py        person mattes for fx.py: head shape from the face track, plain-wall key, or a matte video
@@ -783,6 +843,9 @@ reference/blender-mcp.md       Blender MCP (the repo's .mcp.json): one-time set-
 reference/openchatcut.md       OpenChatCut MCP (the repo's .mcp.json): timeline editing with draft approval, set-up, and the Liquid Glass rules inside it
 reference/ghost-editor.md      ghost-editor on the owner's Mac: only its raw cut (retakes out) and its person matte for the frame escape
 reference/effect-names.md      every effect, style, sound and tool by the name the owner uses, mapped to its command
+reference/direction.md         the director's playbook for attention (hook, retention, sound, text, ending) and the
+                               Director's report (timeline.py direct edit.json): run it on every plan before the beat chart
 reference/style-references.md  the owner's reference reels: techniques, measured rhythm, colours and fonts, open decisions
 reference/learned-tools.md     what was learned from prompt-motion.com and the tools the owner shared, and what was installed
+reference/typography-pairings.md  the owner's font-pairing chart and font styles (2026-12-03), licences, free look-alikes
 ```
