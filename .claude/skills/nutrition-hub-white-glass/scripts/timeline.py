@@ -1040,7 +1040,7 @@ def render(e, preview=False):
         from urllib.parse import quote
         lk = e["lockups"]; data = {"cues": lk["cues"], "y": lk.get("y", 0.185), "size": lk.get("size", 1)}
         tpl = "lockup-captions.html?data=" + quote(json.dumps(data, ensure_ascii=False)) + \
-              "".join(f"&{k}={lk[k]}" for k in ("tone", "accent") if lk.get(k))
+              "".join(f"&{k}={lk[k]}" for k in ("tone", "accent", "pair") if lk.get(k))
         mov = media(work, "lockups", tpl, ".mov", blur)
         run(["node", HERE / "render.cjs", SK / "templates" / tpl, "--transparent", "--out", mov, *blur], "render the lockup captions")
         nxt = work / "05_lockups.mp4"

@@ -642,9 +642,18 @@ const SCENES = {
       return c; });
     const head = !TRANSPARENT && str("text", "Read before you buy") ? words(stage, str("text", "Read before you buy"), { font: `800 ${84 * S}px/1.1 var(--nh-font)`, letterSpacing: "-.035em" }) : null;
     const D = parseFloat(str("dur", "4.6"));
+    const src = str("source", ""); let pill = null;      // ?source=: a source pill low in the frame (every number has a source), as on Icon Row
+    if (src) {
+      const [sw] = measure(esc(src), `500 ${24 * S}px/1 var(--nh-font)`), pw = Math.min(sw + 48 * S, W - 140 * S);
+      pill = el(stage, "mk-card nh-glass", { left: px(CX - pw / 2), top: px(H * (LAND ? 0.86 : 0.79) - 25 * S), width: px(pw), height: px(50 * S),
+        borderRadius: px(25 * S), display: "flex", alignItems: "center", justifyContent: "center", font: `500 ${24 * S}px/1 var(--nh-font)`, color: SLATE,
+        whiteSpace: "nowrap", overflow: "hidden" }, `<span>${esc(src)}</span>`);
+    }
     return { dur: D, sfx: [{ t: 0.18, sfx: "whoosh", gain: -5, what: "panels swing in" }],
       seek(t) {
         const out = easeIn(prog(t, D - 0.45, 0.45));
+        if (pill) { const a = easeOut(prog(t, (Number.isFinite(PT[0]) ? PT[0] : 0.2) + 0.1, 0.5)); pill.style.opacity = a * (1 - out);
+          pill.style.transform = `translateY(${(1 - a) * 16}px)`; }
         cards.forEach((c, i) => { const [sx, sy, side] = slots[i]; const p = spring(t, Number.isFinite(PT[i]) ? PT[i] : 0.2 + i * 0.12, 11);
           const ry = side * lerp(82, 36, p) + side * 46 * out, tx = -side * (1 - p) * 140 * S, fl = Math.sin((t / 2.6) * 2 * Math.PI + i * 1.7) * 10 * S;
           c.style.opacity = clamp(p * 1.6) * (1 - out);
