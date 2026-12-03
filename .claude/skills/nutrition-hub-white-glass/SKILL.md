@@ -87,6 +87,12 @@ Collected from the owner's messages, 2026-11-25 to 2026-11-27. They win over eve
     in all three looks, about a minute), show the owner the sheet, ask which one, set `"look"`, then render. The
     looks live in `assets/looks/*.css` (render.cjs `--css`); everything else (logo, Logo Red elsewhere, type, motion)
     stays the same in every look.
+14. **Two R3 moves allowed** *(2026-12-03: "USE SLIDE ASIDE AND BACK SKILL, WHIP SLIDE")*: the **Whip Slide** (a
+    0.2 s push with motion blur on a join between two takes) and **Slide Aside and Back** (the speaker slides over and
+    one big word takes the open side, then the picture slides back), both from `scripts/slide.py` through `"moves"` in
+    `edit.json`. They are the only whips: whip pans inside one shot, zoom punches, flashes and glitches stay banned (§5).
+    Use a whip on 2-3 joins that change topic, never under a glass card, and a slide aside on one short spoken phrase.
+    Bottom cards may sit in the blur band (`&slot=blur`, owner 2026-12-03: "U CAN USE THE BLUR PORTIONS FOR CARDS").
 
 ## 1. Logo: always the original file
 
@@ -305,8 +311,8 @@ All of these are implemented in `assets/brand.css`.
     - No b-roll in the first 1.5 s (the hook shows the face). Keep b-roll under about 45% of the runtime.
     - The script enforces these.
   - **Transitions:** a cut by default. Use `--transition white` (a 0.4 s dip to porcelain white, peaking on
-    the cut, R5) for a change of topic, or `soft` (a 0.25 s dissolve) for calm pieces. Never whip, zoom
-    punch or glitch (§5).
+    the cut, R5) for a change of topic, or `soft` (a 0.25 s dissolve) for calm pieces. Never zoom
+    punch or glitch (§5); the one whip is the Whip Slide on a join between two takes (decision 14).
   - **Look:**
     - B-roll gets the same soft studio grade as the face shots, conformed to the reel's size and
       frame rate.
@@ -440,7 +446,11 @@ All of these are implemented in `assets/brand.css`.
 - Put the reveal and the float on different elements (a wrapper and its child), because both animate `transform`.
 - **Transitions between shots** *(derived)*: a straight cut by default, a 0.3–0.5 s soft
   dissolve, or a 0.3–0.5 s **dip to porcelain white** (ffmpeg `xfade=transition=fadewhite`).
-- **Banned:** whip pans, glitch or RGB split, camera zoom punches on footage, camera shake,
+- **Whip Slide and Slide Aside and Back** *(owner's OK, 2026-12-03; decision 14)*: `scripts/slide.py`, run by
+  `timeline.py` from `"moves"`. The whip pushes one take off and the next on in 6 frames with real motion blur, on a
+  join only; the slide aside moves the picture 32% of the width in 0.4 s (motion blur, eased in and out, no
+  overshoot), carries the room on from the picture's edge and frosts it, and one or two words rise in there.
+- **Banned:** whip pans inside a shot (the Whip Slide on a join is the exception), glitch or RGB split, camera zoom punches on footage, camera shake,
   flash frames, spins, bounces, light leaks, star wipes. The 04 Slam is a *type* entrance only:
   never on the logo, cards, captions or footage.
 - **Pacing for high-retention reels** *(derived)*:
@@ -721,7 +731,7 @@ tooling from companions, never their look:
   type is fixed (Inter, plus the two §3 accent faces in `assets/fonts/`), so don't run a
   font-picking step for it.
 - **Motion:** §5 overrides any motion advice. That means no camera zoom punches or snap-zooms,
-  no whip pans, no pop, spring or bounce captions, no logo crash-ins from oversize, and no
+  no whip pans (except the Whip Slide on a join, decision 14), no pop, spring or bounce captions, no logo crash-ins from oversize, and no
   glitch or flash frames, even when a companion recommends them for retention. The one
   oversize entrance allowed is §5's 04 Slam, on a hook or slam word. A slow
   push-in of up to about 5% over a whole shot is fine.

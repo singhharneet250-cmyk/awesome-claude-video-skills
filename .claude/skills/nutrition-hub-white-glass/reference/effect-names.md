@@ -28,6 +28,7 @@ footage, is kept out of this public repo).
 | Word Behind | One huge word slams in behind your head on the real background (a hook) | `fx.py behind --word SALARY` (white; `--color red`), needs a matte |
 | Depth Scatter | One big word behind the top of the head, one in front on the chest | `fx.py scatter` (`--word-at` lands the second word on its spoken word; `--matte matte.mp4` from `person_cutout.py --matte-out` for a clean outline) |
 | Sticky Text | A sticker that follows the speaker | `fx.py sticky` |
+| Slide Aside and Back | You slide over (0.4 s, motion blur), the room carries on and frosts on the open side, and one big word rises in there on its spoken word; it can switch to a second word; then you slide back (R3 "WEIGHT TRAINING", owner's OK 2026-12-03) | `"moves": [{"move": "aside", "start": 25.2, "end": 28.75, "words": [{"text": "Weight\|training", "at": 25.4}]}]` (`slide.py --aside`); `side`, `shift` (0.32), `dur` (0.4), `y`; inside one take |
 | Green Screen | The room behind becomes the stage, a blur or a clip | `fx.py bgswap` |
 
 ## Overlays
@@ -51,6 +52,7 @@ footage, is kept out of this public repo).
 | Soft Dissolve | A 0.25 s dissolve | `broll.py --transition soft` |
 | Before + After | A light bar wipes from before to after (edits and products only) | `fx.py wipe` |
 | Watch the Line | Before + After in R18's attention style: the line keeps swinging with a glass handle, labels and a headline pill on top | `fx.py wipe --mode line --words "Before,After" --text "Same reel. Watch the line."` |
+| Whip Slide | The take pushes off sideways and the next one pushes in, with real motion blur, in 6 frames (0.2 s), on a join between two takes; a swish on it (R3, owner's OK 2026-12-03) | `"moves": [{"move": "whip", "at": 6.2, "dir": "left"}]` (`slide.py --whip 6.2`); it finds the exact join within 4 frames |
 | Pull-back Reveal | The picture pulls back (keeping its 9:16 shape) into an editing screen | `fx.py pullback` (`--text "Remember: not every supplement"` puts the spoken line in the editor's title bar; `--items` + `--list-title` set the numbered side list, e.g. the reel's chapters) |
 
 ## Captions and type
@@ -100,7 +102,7 @@ b-roll (`"template"` in `edit.json`); overlays sit over the speaker in real liqu
 | Glass Lens | `lens` | A round glass magnifier glides to a spot in your footage and magnifies it (overlay; give it `"glass_lens": 0.35`) | `x`, `y`, `to`, `size`, `label`, `from`, `dur` |
 | Photo Scatter | `photos` | A headline in the middle; real photos pop in around it and drift outward | `imgs`, `text` |
 | Dot Grid | `dots` | A sourced share made visible: 100 dots pop in, the share fills in Logo Red while the number counts up ("7 in 10" or "70%") | `value` + `of`, or `pct`; `label`, `text`, `source` (required for a real figure) |
-| Sunlight Meter | `meter` | A glass card with a sun and a "Sunlight" bar that drains, then an "Indoors" tag; shows a direction, no numbers (overlay) | `label`, `low` (the tag, default "Indoors"), `drain` (seconds in), `dur` |
+| Level Meter (Sunlight Meter) | `meter` | A glass card with a sun and a "Sunlight" bar that drains, then an "Indoors" tag; shows a direction, no numbers (overlay) | `label`, `low` (the tag, default "Indoors"), `drain` (seconds in), `dur`, `icon=beads` (amino-acid beads that fall apart, for protein) |
 | Steps | `steps` | A numbered ladder in a glass card; each step lights up (Logo Red number, a check) on its word (overlay) | `items=Exercise\|First;Diet\|Then;…`, `times`, `title`, `source` (a source line under the steps) |
 | Dose Picker | `dose` | A glass card with options on an ice track; the Logo Red selection stretches (leading edge first) and lands on the picked one; full screen adds the value large (from Bencho's segmented pills; owner, 2026-11-29) | `items=1 g,3 g,5 g,10 g`, `pick`, `from`, `label`, `at`, `big=0`, `source`, `kicker` + `text` (full screen) |
 | Fill Dial | `dial` | A ring of ticks fills Logo Red clockwise while the centre counts up to a value with its unit; marks under it light in turn (from Bencho's tick dial) | `value`, `unit`, `from`, `ticks`, `fill`, `at`, `marks=Week 1,Week 2,…`, `source` (required for a real figure), `size`, `kicker` + `text` |

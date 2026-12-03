@@ -8,7 +8,7 @@ order with the tested scripts.
     python3 timeline.py edit edit.json --motion    # edit.editor.html: drag and trim the edit before the final render;
                                                    #   only timing and content change, the style is locked
     python3 timeline.py direct edit.json           # the Director's report: attention score and timestamped fixes
-    python3 timeline.py render edit.json           # build the reel: grade → b-roll → effects → blur → overlays
+    python3 timeline.py render edit.json           # build the reel: grade → b-roll → effects → moves → blur → overlays
                                                    #   → captions → end card → SFX → qa.py
     python3 timeline.py export edit.json           # edit.otio + edit.srt: open the edit as a real timeline in
                                                    #   DaVinci Resolve (File > Import > Timeline), Premiere or Kdenlive
@@ -23,6 +23,9 @@ edit.json (paths are relative to the file; every track is optional):
                {"start": 8.0, "end": 11.2, "template": "motion-kit.html?scene=wheel&pick=Creatine"}],   a motion-kit beat
   "effects":  [{"effect": "orbit", "start": 6, "end": 9.5, "words": "Whey,Creatine"},
                {"effect": "escape", "start": 1, "end": 4, "matte": "wall"}],
+  "moves":    [{"move": "whip", "at": 6.236, "dir": "left"},                      Whip Slide on a cut (slide.py)
+               {"move": "aside", "start": 25.25, "end": 28.65, "words": [{"text": "Weight|training", "at": 25.4}]}],
+                                           Slide Aside and Back: the speaker slides over, one big word, then back
   "overlays": [{"template": "chat-takeover.html?bottom=560", "start": 10}],   "glass": "flat" keeps the old opaque panels; "glass_strength": 0-1 (0 opaque, 0.9 clear default, 1 clear); "glass_lens": 0.12 default, 0.35 = a magnifier
   "captions": {"position": "auto", "keywords": ["protein"], "blur": true},   "max_words": 3 by default with auto
   "sfx":      [{"t": 4.9, "sfx": "thud"}],
@@ -35,7 +38,8 @@ edit.json (paths are relative to the file; every track is optional):
 Commands: check (rules + timeline drawing), beats (the beat chart to show the owner before every render), looks (the
 three-look sheet), edit (drag-and-trim editor), render, export (.otio for Resolve).
 Rules checked: no b-roll in the 1.5 s hook; b-roll shots 1-4 s with 1 s of face between; effects need
-the speaker (not over b-roll), at least 1.55 s, each kind once; overlays don't overlap; everything
+the speaker (not over b-roll), at least 1.55 s, each kind once; moves sit on the speaker, a whip on a cut, a slide
+aside inside one take with its words; overlays don't overlap; everything
 inside the take; and a rhythm note when the picture doesn't change for more than 6 s (no b-roll, effect,
 overlay or beat). Needs everything the individual scripts need, plus Pillow (and opentimelineio for export).
 """
@@ -58,6 +62,21 @@ TONEMAP = "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonem
 HOOK, MIN_SHOT, MAX_SHOT, MIN_GAP, FX_MIN = 1.5, 1.0, 4.0, 1.0, 1.55
 EFFECTS = ("orbit", "escape", "behind", "sticky", "wipe", "pullback", "scatter", "bgswap")   # fx.py (§4 G, H, K)
 RHYTHM_GAP = 6.0     # measured: the references change the picture every 1-2.5 s (motion pieces), 4-6 s (talking heads)
+MOVES = {"whip": "Whip Slide", "aside": "Slide Aside and Back"}   # slide.py (owner's OK, 2026-12-03)
+
+
+def move_info(m):
+    """What a footage move adds: its span, its new pictures, its sounds (as slide.py cues them) and its words on screen."""
+    if m.get("move") == "whip":
+        at, n = float(m["at"]), int(m.get("frames", 6)) / 30
+        return {"name": MOVES["whip"], "span": (at - n / 2, at + n / 2), "pics": [at], "sounds": [(at - 0.1, "swish")],
+                "words": [], "label": MOVES["whip"] + f" ({m.get('dir', 'left')})"}
+    s, en, dur = float(m["start"]), float(m["end"]), float(m.get("dur", 0.4))
+    ws = sorted(m.get("words", []), key=lambda w: float(w["at"]))
+    text = " / ".join(str(w["text"]).replace("|", " ").upper() for w in ws)
+    return {"name": MOVES["aside"], "span": (s, en), "pics": [s] + [float(w["at"]) for w in ws] + [en - dur],
+            "sounds": [(s, "whoosh"), (en - dur, "whoosh")] + [(float(w["at"]), "tick") for w in ws[1:]],
+            "words": [(float(ws[0]["at"]), en - dur / 2)] if ws else [], "label": MOVES["aside"] + (f": {text}" if text else "")}
 
 
 def bname(b):
@@ -203,11 +222,58 @@ def check(e, motion=False):
     for a, b in zip(ov, ov[1:]):
         if b[0] < a[1]:
             bad("FAIL", f"overlays overlap: {a[2]} until {a[1]:.2f} s and {b[2]} from {b[0]:.2f} s")
+    cuts, spans, mpics = [float(x) for x in e.get("cuts", [])], [], set()
+    for m in e.get("moves", []):
+        if m.get("move") not in MOVES or ("at" not in m if m.get("move") == "whip" else not {"start", "end"} <= set(m)):
+            bad("FAIL", f"move {m}: use {{\"move\": \"whip\", \"at\": t}} or {{\"move\": \"aside\", \"start\": a, \"end\": b, \"words\": [...]}}")
+            continue
+        mi = move_info(m); a, b = mi["span"]; tag = f"{mi['name']} {a:.2f}-{b:.2f}"
+        mpics |= set(mi["pics"])
+        if a < 0 or b > D:
+            bad("FAIL", f"{tag}: outside the take (0-{D:.2f} s)")
+        if m["move"] == "whip":
+            if not 4 <= int(m.get("frames", 6)) <= 8:
+                bad("WARN", f"{tag}: a whip slide takes 4-8 frames (R3: 4-6)")
+            if not cuts or min(abs(c - float(m["at"])) for c in cuts) > 0.1:
+                bad("WARN", f"{tag}: a whip slide belongs on a join between two takes (list it in \"cuts\"); here it moves one shot")
+        else:
+            dur, words = float(m.get("dur", 0.4)), m.get("words", [])
+            if not words:
+                bad("FAIL", f"{tag}: needs \"words\": [{{\"text\": \"Weight|training\", \"at\": t}}] (the open side is for one big word)")
+            if b - a < 2 * dur + 0.8:
+                bad("FAIL", f"{tag}: needs at least {2 * dur + 0.8:.1f} s (out, a word to read, back)")
+            if not 0.25 <= float(m.get("shift", 0.32)) <= 0.45:
+                bad("WARN", f"{tag}: shift {m.get('shift')} (0.25-0.45 keeps the face in the picture and room for the word)")
+            for w in words:
+                lines = [x for x in str(w.get("text", "")).split("|") if x.strip()]
+                if not lines or len(lines) > 2 or max(len(x.strip()) for x in lines) > 14:
+                    bad("FAIL", f"{tag}: \"{w.get('text')}\": one or two lines of at most 14 letters (\"|\" breaks the line)")
+                if not a <= float(w.get("at", -1)) <= b - dur - 0.5:
+                    bad("WARN", f"{tag}: the word \"{w.get('text')}\" at {w.get('at')} s should land between {a:.2f} and {b - dur - 0.5:.2f} s")
+            for c in cuts:
+                if a < c < b:
+                    bad("FAIL", f"{tag}: crosses the join at {c:.2f} s; keep a slide aside inside one take")
+            for c in (e.get("lockups") or {}).get("cues", []):
+                if c["start"] < b and a < c["end"]:
+                    bad("WARN", f"{tag}: the lockup \"{c.get('punch')}\" runs at the same time; one big word at a time")
+        if any(x["start"] < b and a < x["end"] for x in br):
+            bad("FAIL", f"{tag}: overlaps b-roll; the moves need the speaker on screen")
+        if any(f["start"] < b and a < f["end"] for f in e.get("effects", [])):
+            bad("FAIL", f"{tag}: overlaps an effect; give each its own time")
+        for oa, ob, tpl in ov:
+            if oa < b and a < ob:
+                bad("WARN", f"{tag}: the overlay {tpl.split('?')[0]} would stay still over the moving picture")
+        spans.append((a, b, tag))
+    spans.sort()
+    for x, y in zip(spans, spans[1:]):
+        if y[0] < x[1]:
+            bad("FAIL", f"moves overlap: {x[2]} and {y[2]}")
     events = sorted({0.0, D} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in e.get("effects", [])}
                     | {x for a, b, _ in ov for x in (a, min(b, D))}
                     | {o["start"] + float(x) for o in e.get("overlays", []) for x in o.get("beats", [])}   # an element added = new picture
                     | {c[k] for c in (e.get("lockups") or {}).get("cues", []) for k in ("start", "fill") if k in c}   # caption swaps and fills
-                    | {float(x) for x in e.get("cuts", [])})                     # the joins between clips (jump cuts)
+                    | {float(x) for x in e.get("cuts", [])}                     # the joins between clips (jump cuts)
+                    | {x for x in mpics if 0 <= x <= D})                        # whips and slides
     for a, b in zip(events, events[1:]):
         if b - a > RHYTHM_GAP:
             bad("WARN", f"{b - a:.1f} s with no new picture ({a:.1f}-{b:.1f} s): add a b-roll, an effect, an overlay or a "
@@ -279,6 +345,10 @@ def draw(e, D, br, ov, moments, out):
         block(1, b["start"], b["end"], f"{bname(b)} · {b.get('transition', 'cut')}", ice, outline=orange if b.get("template") else "#C9D5E2")
     for f in e.get("effects", []):
         block(2, f["start"], f["end"], f"{f['effect']}" + (f" · {f['words']}" if f.get("words") else ""), orange, fg="#FFFFFF")
+    for m in e.get("moves", []):
+        if m.get("move") in MOVES:
+            mi = move_info(m)
+            block(2, *mi["span"], mi["label"], ink, fg="#FFFFFF")
     for a, b, tpl in ov:
         block(3, a, min(b, D), tpl.split("?")[0].replace(".html", ""), "#596879", fg="#FFFFFF")
     if e.get("_words") and Path(e["_words"]).is_file():
@@ -293,7 +363,8 @@ def draw(e, D, br, ov, moments, out):
         d.text((X(0) + 6, y + 4), f"captions · {cap.get('position', 'auto')}" + (" · blur band when needed" if cap.get("blur") else ""), font=f12, fill=slate)
     sfx_marks = [(s["t"], s["sfx"]) for s in e.get("sfx", [])] + \
                 [(b["start"], "swish") for b in br if b.get("transition") in ("white", "flash")] + \
-                [(f["start"] + 0.25, "whoosh") for f in e.get("effects", [])]
+                [(f["start"] + 0.25, "whoosh") for f in e.get("effects", [])] + \
+                [s for m in e.get("moves", []) if m.get("move") in MOVES for s in move_info(m)["sounds"]]
     for t, name in sorted(sfx_marks):
         x, y = X(t), top + 5 * row + row / 2
         d.polygon([(x, y - 9), (x + 9, y), (x, y + 9), (x - 9, y)], fill=orange)
@@ -471,6 +542,11 @@ def export(e, render_media=True):
         speaker.markers.append(otio.schema.Marker(name=f"Effect: {f['effect']}" + (f" ({f['words']})" if f.get("words") else ""),
                                                   marked_range=TR(f["start"], f["end"] - f["start"]), color=otio.schema.MarkerColor.RED,
                                                   metadata={"nutrition_hub": {k: v for k, v in f.items() if not k.startswith("_")}}))
+    for m in e.get("moves", []):
+        if m.get("move") in MOVES:
+            mi = move_info(m); a, b = mi["span"]
+            speaker.markers.append(otio.schema.Marker(name=f"Move: {mi['label']}", marked_range=TR(a, b - a), color=otio.schema.MarkerColor.RED,
+                                                      metadata={"nutrition_hub": {k: v for k, v in m.items() if not k.startswith("_")}}))
     v1.append(speaker)
     ec = e.get("endcard")
     card = media(work, "endcard", f"{ec['template']}@{ec.get('from', 0)}", ".mp4", blur) if ec else None
@@ -549,7 +625,7 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "highlight": "Highlighter Sweep", "prompt": "Prompt Box", "morph": "Shape Morph", "scroll": "Big Scroll", "ring": "Text Ring",
          "progress": "Progress Pill", "panels": "Spatial Panels", "strip": "Photo Strip", "echo": "Echo Stack", "tracking": "Tracking Reveal",
          "banner": "Comment Banner", "cta": "Comment CTA", "lens": "Glass Lens", "photos": "Photo Scatter", "dots": "Dot Grid",
-         "panels3": "Three Panels", "meter": "Sunlight Meter", "steps": "Steps", "dose": "Dose Picker", "dial": "Fill Dial", "week": "Week Strip",
+         "panels3": "Three Panels", "meter": "Level Meter", "steps": "Steps", "dose": "Dose Picker", "dial": "Fill Dial", "week": "Week Strip",
          "icons": "Icon Row", "fan": "Card Fan", "halo": "Glass Halo", "select": "Selection Frame", "lockup-captions": "Lockup Captions",
          "headline-wall": "Headline Wall", "chat-takeover": "Chat Takeover", "phone-mockup": "Phone Mockup", "hook-slam": "Slam Hook",
          "ui-world": "UI World", "overlay-callout": "Data Callout", "reel-9x16": "End Card", "molecule-3d": "3D Molecule",
@@ -583,7 +659,7 @@ def describe(template):
     if P.get("scene") == "cta" and P.get("pill", "").lower().startswith("follow"):
         name = "Follow Tap"
     bits = []
-    for k in ("pick", "value", "title", "text", "slam1", "line1", "message", "items", "words", "cards", "kicker", "punch", "labels"):
+    for k in ("pick", "value", "title", "label", "text", "slam1", "line1", "message", "items", "words", "cards", "kicker", "punch", "labels"):
         v = P.get(k)
         if not v or (k == "words" and "pick" in P) or (k == "pick" and v.strip().isdigit()):
             continue
@@ -624,6 +700,11 @@ def beats(e):
         sounds.append((f["start"] + dt, snd))
         if f.get("word_at") is not None:
             sounds.append((float(f["word_at"]), "thud"))
+    for m in e.get("moves", []):
+        if m.get("move") in MOVES:
+            mi = move_info(m)
+            rows.append((*mi["span"], "Move", mi["label"]))
+            sounds += mi["sounds"]
     for o in e.get("overlays", []):
         pi = page_info(o["template"])
         rows.append((o["start"], o["start"] + (o.get("_dur") or pi["d"]), "Overlay", describe(o["template"])[1]))
@@ -708,7 +789,7 @@ def beats(e):
     for name, w in cols:
         d.text((x + 8, y + 13), name, font=fb, fill=(32, 43, 56)); x += w
     y += 50
-    colour = {"B-roll": (211, 2, 4), "Effect": (32, 43, 56), "Overlay": (89, 104, 121), "Speaker": (130, 144, 160), "End card": (211, 2, 4)}
+    colour = {"B-roll": (211, 2, 4), "Effect": (32, 43, 56), "Move": (32, 43, 56), "Overlay": (89, 104, 121), "Speaker": (130, 144, 160), "End card": (211, 2, 4)}
     for k, (row, h) in enumerate(zip(cells, heights)):
         if k % 2: d.rectangle((0, y, Wd, y + h), fill=(247, 249, 251))
         x = 20
@@ -871,6 +952,13 @@ def render(e):
         run(cmd, f"{f['effect']} {f['start']}-{f['end']} s")
         cues.append((nxt.with_suffix(".sfx.json"), 0))
         cur = nxt
+    if e.get("moves"):                          # Whip Slide and Slide Aside and Back (slide.py, owner's OK 2026-12-03)
+        spec = work / "moves.json"
+        spec.write_text(json.dumps([{k: v for k, v in m.items() if not k.startswith("_")} for m in e["moves"]]))
+        nxt = work / "03a_moves.mp4"
+        run([PY, HERE / "slide.py", cur, nxt, "--spec", spec], "whip slides and slide aside")
+        cues.append((nxt.with_suffix(".sfx.json"), 0))
+        cur = nxt
     if e.get("bottom_blur"):                    # R6 band under low cards and captions (owner, 2026-11-30); only in its windows
         bb = e["bottom_blur"] if isinstance(e["bottom_blur"], dict) else {}
         nxt = work / "03b_bottom_blur.mp4"
@@ -999,20 +1087,24 @@ def direct(e):
         elif b.get("transition") in ("white", "flash"):
             sounds.append((b["start"], "swish"))
     sounds += [(f["start"] + 0.2, "fx") for f in fx]
+    mv = [move_info(m) for m in e.get("moves", []) if m.get("move") in MOVES]
+    sounds += [s for mi in mv for s in mi["sounds"]]
     sounds = sorted(s for s in sounds if 0 <= s[0] <= D + 0.01)
     starts = {c["start"] for c in lk} | {c.get("fill", c["start"]) for c in lk} | {c[0] for c in cues}
     pics = {0.0} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in fx} | starts \
         | {x for o in ov for x in (o["start"], min(o["start"] + o.get("_dur", 0), D))} \
-        | {o["start"] + float(x) for o in ov for x in o.get("beats", [])} | {float(x) for x in e.get("cuts", [])}
+        | {o["start"] + float(x) for o in ov for x in o.get("beats", [])} | {float(x) for x in e.get("cuts", [])} \
+        | {x for mi in mv for x in mi["pics"]}
     pics = sorted(x for x in pics if 0 <= x <= D)
     seq = pics + [D]
     gaps = sorted(((b - a, a, b) for a, b in zip(seq, seq[1:])), reverse=True)
     beats_ = sorted({b["start"] for b in br} | {f["start"] for f in fx} | {o["start"] for o in ov} | {o["start"] + float(x) for o in ov for x in o.get("beats", [])}
-                    | {c.get("fill", c["start"]) for c in lk})
+                    | {c.get("fill", c["start"]) for c in lk} | {x for mi in mv for x in mi["pics"]})
     rh = sorted(((b - a, a, b) for a, b in zip([0.0] + beats_, beats_ + [D])), reverse=True)
     cover, last = 0.0, 0.0      # words on screen: lockups, srt cues, and cards and beats that carry words (not glass-only halo / photo fan)
     wordy = [(o["start"], min(o["start"] + o.get("_dur", 0), D)) for o in ov if not any(k in o["template"] for k in ("scene=halo", "scene=fan", "scene=lens"))]
     wordy += [(b["start"], b["end"]) for b in br if b.get("template") and "molecule-3d" not in b["template"] and "product-hero" not in b["template"]]
+    wordy += [w for mi in mv for w in mi["words"]]
     for a, b in sorted([(c["start"], c["end"]) for c in lk] + [tuple(c) for c in cues] + wordy):
         a = max(a, last); cover += max(0.0, b - a); last = max(last, b)
     groups = [s for i, s in enumerate(sounds) if i == 0 or s[0] - sounds[i - 1][0] > 0.6]

@@ -6,7 +6,12 @@ chart goes to the owner. The rules come from the owner's 24 reference reels (`st
 frame by frame) and the deep research on them (captions near the speaker help; most "retention rules" are platform
 self-report or creator folklore, so the targets below are craft targets, not promises).
 
-Liquid Glass still wins: no whip pans, zoom punches, flash frames or glitches; every number with a unit and a source.
+Liquid Glass still wins: no zoom punches, flash frames or glitches; whips only as the Whip Slide on a join between takes
+(owner, 2026-12-03); every number with a unit and a source.
+
+**Moves (owner, 2026-12-03).** A Whip Slide on 2-3 joins that change topic turns jump cuts into energy (R3); a Slide
+Aside and Back gives one spoken two-word phrase the whole open side (R3 "WEIGHT TRAINING"). Both count as new pictures
+and sound beats in the Director's report. Never under a glass card or a lockup, never across a join (slide aside).
 
 ## 1. The hook (0–1.5 s): earn the next second
 

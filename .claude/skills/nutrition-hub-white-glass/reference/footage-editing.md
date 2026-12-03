@@ -67,6 +67,13 @@ python3 $SK/scripts/timeline.py render edit.json           # the finished reel, 
     effects in the bottom portion"). Leave full-screen white beats out of the windows. `true` = the whole video.
     Cards can sit inside the band: add `&slot=blur` to an overlay's template (owner, 2026-12-03: "U CAN USE THE BLUR
     PORTIONS FOR CARDS"; the card goes between 63 % and 85 % of the height) and start its window about 0.3 s before the card.
+  - `"moves"` (owner's OK, 2026-12-03): `{"move": "whip", "at": 6.2, "dir": "left"}` is a Whip Slide on a join between
+    takes (6 frames, motion blur, a swish), and `{"move": "aside", "start": 25.2, "end": 28.75, "words": [{"text":
+    "Weight|training", "at": 25.4}, {"text": "Calorie|deficit", "at": 27.3}]}` a Slide Aside and Back (out and back
+    0.4 s each, a whoosh each way, a tick on the word change). `slide.py` runs them after the effects and before the
+    blur band, so cards and captions stay still over the moving picture. Check measures them as new pictures; keep a
+    slide aside inside one take and both away from glass cards. List the real joins in `"cuts"`: a whip finds the exact
+    frame within 4 frames of its `"at"`.
   - `"lockups": {"cues": [{"lead": "Par ki", "punch": "tuhanu pata?", "start": 3.4, "end": 4.95, "fill": 4.22}], "y": 0.185}`
     lays in lead-in + punch captions (R3, R21, R24) after the overlays: the lead-in rises word by word, the punch is a
     ghost until it fills on its word (`fill`). Inter only, white to ice with the caption shadow over footage (`"tone":

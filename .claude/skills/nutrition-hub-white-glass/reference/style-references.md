@@ -543,7 +543,7 @@ about 11 dB under the voice (rough: the pauses are short) at about 117 BPM. Ther
 
 | Transition | What it does | Liquid Glass |
 |---|---|---|
-| Whip slide (hook) | The layout pushes sideways with motion blur, 4–6 frames | Skip (whip). Use a straight cut or Frost Wipe |
+| Whip slide (hook) | The layout pushes sideways with motion blur, 4–6 frames | Built: **Whip Slide** on a join between takes (`slide.py`, owner's OK 2026-12-03) |
 | Light-leak flash | A warm flash of about 5 frames, on the colour return and on the angle change | Skip (flash). Use White Dip |
 | Selection box morph | A box with red corner handles shrinks onto the product, a scan line passes, then the box lifts and becomes the title card | Adapt: new **Selection Frame** (glass card, Logo Red handles, red scan line) |
 | Colour sweep | The speaker goes from B&W back to colour, spreading out from the face with a white edge, about 0.6 s | Needs the owner's OK (goes with the B&W hook) |
@@ -554,7 +554,7 @@ about 11 dB under the voice (rough: the pauses are short) at about 117 BPM. Ther
 
 | Move | What it does | Liquid Glass |
 |---|---|---|
-| Slide aside and back | The speaker slides out sideways to give the wall to one big word ("WEIGHT TRAINING"), then slides back, about 0.3–0.5 s each way | Needs the owner's OK (close to a whip). Calm version: 0.5 s ease-in-out, little blur |
+| Slide aside and back | The speaker slides out sideways to give the wall to one big word ("WEIGHT TRAINING"), then slides back, about 0.3–0.5 s each way | Built: **Slide Aside and Back** (`slide.py`, owner's OK 2026-12-03): 0.4 s each way with motion blur, the room carried on and frosted on the open side |
 | Colour spotlight hook | B&W footage with the face in a colour box behind a selection frame; the box moves each beat | Needs the owner's OK (grade change; the real background is kept) |
 | Badge spin behind the head | A certificate flips in on its Y axis in about 0.4 s, partly behind the head | Adapt: **Badge Flip** (matte), only the product's real certificate, no overshoot |
 | Numbers inside the glass | "3000 MG", then "99.9% PURE CREATINE", sit inside the water behind the glass front | Adapt: new **Text in Glass**. Numbers only from the label; the owner films a macro pour |
