@@ -450,8 +450,12 @@ const SCENES = {
     const R = 46 * S, sx = 50 * S + R, sy = CH / 2;
     const rays = Array.from({ length: 8 }, (_, k) => { const a = k * Math.PI / 4;
       return `<line x1="${Math.cos(a) * R * 1.35}" y1="${Math.sin(a) * R * 1.35}" x2="${Math.cos(a) * R * 1.8}" y2="${Math.sin(a) * R * 1.8}" stroke="${ORANGE}" stroke-width="${7 * S}" stroke-linecap="round"/>`; }).join("");
+    // ?icon=beads (owner's protein reel, 2026-12-03): a chain of amino-acid beads that falls apart as the bar drains, instead of the sun
+    const beads = str("icon", "sun") === "beads";
     const sun = el(card, "", { position: "absolute", left: px(sx - R * 2), top: px(sy - R * 2), width: px(R * 4), height: px(R * 4) },
-      `<svg viewBox="${-R * 2} ${-R * 2} ${R * 4} ${R * 4}" style="width:100%;height:100%;overflow:visible"><g class="rays">${rays}</g><circle r="${R}" fill="${ORANGE}"/></svg>`);
+      beads ? `<svg viewBox="${-R * 2} ${-R * 2} ${R * 4} ${R * 4}" style="width:100%;height:100%;overflow:visible">${[-1, 0, 1].map((k, i) =>
+          `<circle class="bead" cx="${k * R * 0.95}" cy="${(i % 2 ? -1 : 1) * R * 0.35}" r="${R * 0.48}" fill="${i === 1 ? ORANGE : "#DCE5EE"}" stroke="${ORANGE}" stroke-width="${4 * S}"/>`).join("")}</svg>`
+        : `<svg viewBox="${-R * 2} ${-R * 2} ${R * 4} ${R * 4}" style="width:100%;height:100%;overflow:visible"><g class="rays">${rays}</g><circle r="${R}" fill="${ORANGE}"/></svg>`);
     el(card, "", { position: "absolute", left: px(sx + R * 2.2), top: px(46 * S), font: `700 ${40 * S}px/1 var(--nh-font)`, color: INK, letterSpacing: "-.02em" }, esc(label));
     const TW = CW - (sx + R * 2.2) - 50 * S, TH = 54 * S;
     const track = el(card, "", { position: "absolute", left: px(sx + R * 2.2), top: px(120 * S), width: px(TW), height: px(TH), borderRadius: px(TH / 2), background: "#DCE5EE", overflow: "hidden" });
@@ -462,7 +466,9 @@ const SCENES = {
         const c = easeOut(prog(t, 0.08, 0.6)); card.style.opacity = c; card.style.transform = `translateY(${(1 - c) * 24}px) scale(${0.96 + 0.04 * c})`;
         const full = easeOut(prog(t, 0.2, 0.5)), d = easeInOut(prog(t, DR, 0.9));
         fill.style.width = px(TH + (TW - TH) * full * (1 - 0.8 * d));
-        sun.style.opacity = 1 - 0.65 * d; sun.querySelector(".rays").style.opacity = 1 - d;
+        if (beads) sun.querySelectorAll(".bead").forEach((c, i) => { const q = clamp(d * 3 - (2 - i)); c.style.opacity = 1 - 0.75 * q;
+          c.setAttribute("transform", `translate(0 ${q * 26 * S})`); });
+        else { sun.style.opacity = 1 - 0.65 * d; sun.querySelector(".rays").style.opacity = 1 - d; }
         const g = easeOut(prog(t, DR + 0.7, 0.45)); tag.style.opacity = g;
         setXY(tag, sx + R * 2.2 + TW - 10 * S, 74 * S + (1 - g) * 8 * S, 1, 0.5); tag.style.position = "absolute";
       } }; } },
@@ -584,14 +590,14 @@ const SCENES = {
     if (title) el(card, "nh-kicker", { position: "absolute", left: px(48 * S), top: px(42 * S), fontSize: px(24 * S), color: MIST }, esc(title));
     const gap = 12 * S, DW = (CW - 72 * S - gap * (n - 1)) / n;
     const pills = days.map((d, i) => {
-      const x = el(card, "", { position: "absolute", left: px(36 * S + i * (DW + gap)), top: px(96 * S), width: px(DW), height: px(150 * S), borderRadius: px(30 * S),
+      const x = el(card, "mk-light", { position: "absolute", left: px(36 * S + i * (DW + gap)), top: px(96 * S), width: px(DW), height: px(150 * S), borderRadius: px(30 * S),
         background: ICE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: px(14 * S) });
       el(x, "", { font: `600 ${(n > 7 ? 22 : 28) * S}px/1 var(--nh-font)`, color: SLATE }, esc(d));
       const dot = el(x, "", { width: px(22 * S), height: px(22 * S), borderRadius: "50%", background: "var(--nh-orange-grad)", opacity: 0 });
       return { x, dot }; });
     let row = null, ck = null;
     if (r1) {
-      row = el(card, "", { position: "absolute", left: px(36 * S), right: px(36 * S), top: px(290 * S), height: px(130 * S), borderRadius: px(28 * S),
+      row = el(card, "mk-light", { position: "absolute", left: px(36 * S), right: px(36 * S), top: px(290 * S), height: px(130 * S), borderRadius: px(28 * S),
         background: "rgba(255,255,255,.9)", overflow: "hidden" });
       el(row, "", { position: "absolute", left: 0, top: 0, bottom: 0, width: px(12 * S), background: "var(--nh-orange-grad)" });
       el(row, "", { position: "absolute", left: px(44 * S), top: px((r2 ? 28 : 46) * S), font: `800 ${40 * S}px/1 var(--nh-font)`, letterSpacing: "-.01em", color: INK }, esc(r1));

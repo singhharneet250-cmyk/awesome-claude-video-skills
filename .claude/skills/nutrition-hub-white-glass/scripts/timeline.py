@@ -205,7 +205,9 @@ def check(e, motion=False):
             bad("FAIL", f"overlays overlap: {a[2]} until {a[1]:.2f} s and {b[2]} from {b[0]:.2f} s")
     events = sorted({0.0, D} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in e.get("effects", [])}
                     | {x for a, b, _ in ov for x in (a, min(b, D))}
-                    | {o["start"] + float(x) for o in e.get("overlays", []) for x in o.get("beats", [])})   # an element added = new picture
+                    | {o["start"] + float(x) for o in e.get("overlays", []) for x in o.get("beats", [])}   # an element added = new picture
+                    | {c[k] for c in (e.get("lockups") or {}).get("cues", []) for k in ("start", "fill") if k in c}   # caption swaps and fills
+                    | {float(x) for x in e.get("cuts", [])})                     # the joins between clips (jump cuts)
     for a, b in zip(events, events[1:]):
         if b - a > RHYTHM_GAP:
             bad("WARN", f"{b - a:.1f} s with no new picture ({a:.1f}-{b:.1f} s): add a b-roll, an effect, an overlay or a "
@@ -1008,8 +1010,10 @@ def direct(e):
     beats_ = sorted({b["start"] for b in br} | {f["start"] for f in fx} | {o["start"] for o in ov} | {o["start"] + float(x) for o in ov for x in o.get("beats", [])}
                     | {c.get("fill", c["start"]) for c in lk})
     rh = sorted(((b - a, a, b) for a, b in zip([0.0] + beats_, beats_ + [D])), reverse=True)
-    cover, last = 0.0, 0.0                                       # caption cover: union of lockup and srt windows
-    for a, b in sorted([(c["start"], c["end"]) for c in lk] + [tuple(c) for c in cues]):
+    cover, last = 0.0, 0.0      # words on screen: lockups, srt cues, and cards and beats that carry words (not glass-only halo / photo fan)
+    wordy = [(o["start"], min(o["start"] + o.get("_dur", 0), D)) for o in ov if not any(k in o["template"] for k in ("scene=halo", "scene=fan", "scene=lens"))]
+    wordy += [(b["start"], b["end"]) for b in br if b.get("template") and "molecule-3d" not in b["template"] and "product-hero" not in b["template"]]
+    for a, b in sorted([(c["start"], c["end"]) for c in lk] + [tuple(c) for c in cues] + wordy):
         a = max(a, last); cover += max(0.0, b - a); last = max(last, b)
     groups = [s for i, s in enumerate(sounds) if i == 0 or s[0] - sounds[i - 1][0] > 0.6]
     rate = len(groups) / D * 10 if D else 0
@@ -1037,7 +1041,7 @@ def direct(e):
          f"add a re-hook (a question, a number, a big word, a card) between {ra:.1f} and {rb:.1f} s", 10)
     item(2 <= rate <= 5, "Sound beats (2-5 per 10 s)", f"{rate:.1f} per 10 s ({len(groups)} beats)",
          "add whooshes on scene changes and pops on cards" if rate < 2 else "drop sounds that sit on every word", 10)
-    item(cover / D >= 0.55 if D else False, "Captions on screen (target 55 %)", f"{cover / D:.0%}" if D else "0%",
+    item(cover / D >= 0.55 if D else False, "Words on screen: captions and word cards (target 55 %)", f"{cover / D:.0%}" if D else "0%",
          "add lockup captions on the spoken lines without a card", 10)
     item(cta, "Call to action in the last 4 s", "yes" if cta else "none", "end on the Follow card or an end card", 10)
     fails = [m for l, m in issues if l == "FAIL"]

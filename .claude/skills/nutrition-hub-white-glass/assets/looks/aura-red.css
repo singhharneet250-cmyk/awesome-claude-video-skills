@@ -12,7 +12,11 @@
 .nh-glass, .nh-glass * { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; }
 .nh-glass .nh-kicker { color: rgba(255, 255, 255, .80) !important; -webkit-text-fill-color: rgba(255, 255, 255, .80) !important; }
 /* Toggle List switches */
-.mk-card.nh-glass > div > div:first-child { font-weight: 600 !important; }
-.mk-card.nh-glass > div > div:nth-child(2) { background: rgba(255, 255, 255, .20) !important; }
-.mk-card.nh-glass > div > div:nth-child(2) > div:nth-child(1) { background: linear-gradient(135deg, #FFFFFF, #FFE3DE) !important; }
-.mk-card.nh-glass > div > div:nth-child(2) > div:nth-child(2) { background: linear-gradient(135deg, #FC2B16, #D30204 55%, #A80103) !important; box-shadow: none !important; }
+.mk-card.nh-glass > div:not(.mk-light) > div:first-child { font-weight: 600 !important; }
+.mk-card.nh-glass > div:not(.mk-light) > div:nth-child(2) { background: rgba(255, 255, 255, .20) !important; }
+.mk-card.nh-glass > div:not(.mk-light) > div:nth-child(2) > div:nth-child(1) { background: linear-gradient(135deg, #FFFFFF, #FFE3DE) !important; }
+.mk-card.nh-glass > div:not(.mk-light) > div:nth-child(2) > div:nth-child(2) { background: linear-gradient(135deg, #FC2B16, #D30204 55%, #A80103) !important; box-shadow: none !important; }
+
+/* light boxes inside a card (class mk-light: Week Strip days and routine row): see-through, so the white words on them read
+   (owner's protein reel, 2026-12-03; the brand's gradients turn plain white fills into gradients, so the class is the hook) */
+.nh-glass .mk-light { background: rgba(255, 255, 255, .16) !important; }

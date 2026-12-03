@@ -15,7 +15,7 @@ look. Run them through fx.py, which follows the head (motion_track.py) and suppl
              the ice-mist stage or a soft blur     fx.py bgswap in.mp4 out.mp4 --at 2-5 --matte wall --bg broll/shelf.mp4
 
 Rules (SKILL.md §4 K): before + after only for edits, grades or product comparisons, never body or
-health results; scatter words are one or two short words; green screen backgrounds are your own,
+health results; scatter words are two short words or phrases (16 letters at most); green screen backgrounds are your own,
 licensed or the stage, never memes or other people's footage.
 """
 import json
@@ -328,8 +328,8 @@ class Pullback:
 class Scatter:
     def __init__(self, a, W, H, fh_px):
         words = [w.strip() for w in (a.words or "").split(",") if w.strip()]
-        if len(words) != 2 or any(len(w) > 10 for w in words):
-            sys.exit("scatter needs --words with two short words: the first goes behind the head, the second in front, e.g. --words \"Label,first\"")
+        if len(words) != 2 or any(len(w) > 16 for w in words):        # a word or a short phrase each (owner, 2026-12-03: "protein intake, ghatt howa..")
+            sys.exit("scatter needs --words with two short words or phrases (16 letters at most): the first goes behind the head, the second in front, e.g. --words \"Label,first\"")
         rng = np.random.default_rng(7)
         self.a, self.W, self.H = a, W, H
         self.layers = []
