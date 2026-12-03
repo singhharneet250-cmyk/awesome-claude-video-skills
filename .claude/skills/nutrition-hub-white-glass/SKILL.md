@@ -59,7 +59,8 @@ Collected from the owner's messages, 2026-11-25 to 2026-11-27. They win over eve
    Every reel comes in two versions (owner, 2026-12-03: "Always make crf 2 version", "Crf 12 version"): the CRF 2 master
    and its CRF 12 copy (`encode.py light`; `timeline.py render` writes both, the copy as `<out>-CRF12.mp4`). Measured on
    the 33 s creatine reel: CRF 12 = 72 MB against 258 MB (SSIM 0.995, PSNR 51 dB vs the master, visually identical);
-   CRF 16 = 31 MB, CRF 18 = 20 MB, CRF 20 = 14 MB (fits WhatsApp's 16 MB) on request.
+   CRF 16 = 31 MB, CRF 18 = 20 MB, CRF 20 = 14 MB (fits WhatsApp's 16 MB) on request. The CRF 12 copy is the one sent
+   and linked to the owner for every future edit ("Make crf 12 for future edit"); the CRF 2 master is kept alongside.
 9. **Process**: **always show the plan first (timeline drawing and preview stills) and render the final video only
    after the owner's OK** *(owner, 2026-11-27: "Always show me your plan then after my permission render the final
    video")*, for every edit, however short; never re-render or render a full film unless the owner asks for it; tell
