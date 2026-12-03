@@ -120,6 +120,7 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         **Anton**, the loud face. The second line is in **Montserrat** SemiBold capitals tracked +0.2em, the quiet
         face, white over the bottom blur band. Use `cover-9x16.html?pair=sans`. It replaces Bebas Neue + the Inter
         caption look on covers. Both fonts are SIL OFL and bundled in `assets/fonts/`. Reel captions stay Inter.
+        No "!" badge on it (owner, 2026-12-03: "Remove (!) sign"); `?badge=1` stays available on request.
 
 ## 1. Logo: always the original file
 
