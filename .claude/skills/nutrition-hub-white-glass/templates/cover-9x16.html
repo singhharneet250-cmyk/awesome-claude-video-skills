@@ -92,13 +92,23 @@ window.__duration = 0.1; window.__seek = () => {};
 window.__logoStatus = "loading";            // render.cjs waits for this
 function build() {
   const stage = document.getElementById("stage"), maxW = W - 150 * Math.min(W, H) / 1080;
+  // the small lines (lead-in, slam lead): Inter Medium, or with ?pair=sans the quiet face, Montserrat SemiBold
+  // capitals tracked +0.2em, so a sans + sans cover has two faces only (Anton + Montserrat; fix 2026-12-03)
+  const quietLine = (el, text, klass) => {
+    if (P.get("pair") === "sans") {
+      el.style.font = `600 ${lpx * 0.82}px/1.25 "Montserrat"`; el.style.letterSpacing = ".2em"; el.style.paddingLeft = ".2em";
+      el.style.textTransform = "uppercase";
+    } else {
+      el.style.font = `500 ${lpx}px/1.1 var(--nh-font)`; el.style.letterSpacing = "-.005em";
+    }
+    el.innerHTML = `<span class="${klass}" style="display:inline-block">${esc(String(text).trim())}</span>`;
+  };
   let y = H * parseFloat(P.get("y") || "0.64");
   const lpx = parseFloat(P.get("lead_px") || "58") * S;
   const leads = String(P.get("lead") || "").split("|").filter((x) => x.trim());
   leads.forEach((text) => {                            // the lead-in, one or two short lines ("|" breaks)
     const lead = document.createElement("div"); lead.className = "lk"; stage.appendChild(lead);
-    lead.style.font = `500 ${lpx}px/1.1 var(--nh-font)`; lead.style.letterSpacing = "-.005em";
-    lead.innerHTML = `<span class="${cls}" style="display:inline-block">${esc(text.trim())}</span>`;
+    quietLine(lead, text, cls);
     lead.style.top = `${y}px`; y += lpx * 1.1;
   });
   if (leads.length) y += 14 * S;
@@ -155,8 +165,7 @@ function build() {
     let yy = H * parseFloat(P.get("slam_y") || "0.72");
     if (P.get("slam_lead")) {
       const sl = document.createElement("div"); sl.className = "lk"; ov.appendChild(sl);
-      sl.style.font = `500 ${lpx}px/1.1 var(--nh-font)`; sl.style.letterSpacing = "-.005em";
-      sl.innerHTML = `<span class="fill shadow" style="display:inline-block">${esc(P.get("slam_lead").trim())}</span>`;
+      quietLine(sl, P.get("slam_lead"), "fill shadow");
       sl.style.top = `${yy}px`; yy += lpx * 1.1;
     }
     window.__slamBottom = big(ov, slam, parseFloat(P.get("slam_px") || "260"), yy, tone(P.get("slam_tone"), "fill shadow"),

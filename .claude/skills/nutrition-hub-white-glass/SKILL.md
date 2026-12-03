@@ -124,16 +124,19 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
 16. **Publishing pack after every reel** *(2026-12-03: "After completion of reel rendering, also create content for
     YouTube as well as Instagram post and reel cover image")*. When a reel's final render is done, deliver these to the
     reels repo, in a `<Reel>-Publishing/` folder:
-    - **Reel cover**, 9:16 at 4K and 1080: `cover-9x16.html?pair=sans`, checked for the 3:4 grid crop, the safe line and
-      the face.
-    - **Instagram post**: a 4:5 carousel, 1080x1350, 4-6 slides.
-      - Slide 1 is the cover cropped to 4:5.
+    - **Every image at full resolution** *(owner, 2026-12-03: "in higher quality", "images for final output, also for
+      cover images")*: the final files are 2x, never the 1080 copies: cover 2160x3840 PNG, carousel 2160x2700 PNG,
+      thumbnail 3840x2160 JPG under 2 MB. The platforms scale them down themselves, and a 2x file comes out sharper.
+    - **Reel cover**, 9:16 at 4K (2160x3840): `cover-9x16.html?pair=sans --size 2160x3840`, checked for the 3:4 grid
+      crop, the safe line and the face.
+    - **Instagram post**: a 4:5 carousel, 2160x2700 (1080x1350 drawn at 2x), 4-6 slides.
+      - Slide 1 is the cover cropped to 4:5 (re-set the words a little tighter if they don't fit with 100 px to spare).
       - The other slides each carry one point of the reel, in the reel's order, on the porcelain stage. Each has a slate
         kicker, an Anton headline with one red line, Montserrat body, and ink-tick cards, pills or tiles.
       - The last slide carries the follow CTA (ink chip with a red dot) and the varied-diet line if supplements are
         named.
       - Footer `@NUTRITIONHUBKHANNA`, page numbers, no logo unless asked.
-    - **YouTube thumbnail**, 16:9, 1280x720 and 1920x1080 JPG, under 2 MB.
+    - **YouTube thumbnail**, 16:9, 3840x2160 JPG, under 2 MB (quality 95 lands near 1 MB).
       - The speaker's crop from the cover frame sits on the right, its left edge feathered.
       - The backdrop is the frame's own stage with no person (never a blurred copy of the speaker), darkened toward
         the left in the bottom band's tone (11, 17, 24).

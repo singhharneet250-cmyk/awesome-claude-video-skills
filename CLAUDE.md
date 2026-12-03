@@ -32,7 +32,8 @@ other skill, plugin or default. In short:
     owner's yes; keep the owner's personal details out of outside services. The repo is public.
 11. After every reel's final render, make its publishing pack (owner, 2026-12-03): the reel cover (9:16), an Instagram
     post (4:5 carousel), a YouTube thumbnail (16:9), and the text (Instagram captions, YouTube Shorts title, description,
-    tags, pinned comment). Details: the skill's decision 16.
+    tags, pinned comment). Every image at full resolution: cover 2160x3840, carousel 2160x2700, thumbnail 3840x2160
+    (owner, 2026-12-03). Details: the skill's decision 16.
 
 **Flexible for upgrades** (owner, 2026-12-03: "Make my rules flexible for upgrades"). The rules are of two kinds:
 
