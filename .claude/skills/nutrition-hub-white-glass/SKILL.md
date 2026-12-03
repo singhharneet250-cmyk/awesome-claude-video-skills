@@ -222,6 +222,14 @@ Headlines are short, sentence case and end in a full stop ("Creatine, explained 
   ("33 g" stays an Inter data metric).
 - In one frame, use either the slam word or the red serif accent as the red focal point, not both.
 
+**Font pairing library** *(owner's references, 2026-12-03: "Add these typography and fonts style in your memory")*:
+`reference/typography-pairings.md`. It holds the owner's pairing chart: ✓ serif + sans, serif + script, sans + sans,
+sans + script and sans + serif; ✗ script + script and serif + serif. It also holds the rules the good pairings share
+(one loud face and one quiet face, contrast in at least two ways, partner 15–35% of the hero's height, at most two
+families per frame), the fonts from the screenshots by look with their licences, and free (OFL) look-alikes. Our
+house pairings already follow the chart: Inter + Instrument Serif and Inter + Bebas Neue. A new display face is only for a
+cover, title or thumbnail when the owner asks for that look, and only if it is free for business use.
+
 ## 4. Graphic components
 
 All of these are implemented in `assets/brand.css`.
@@ -809,4 +817,5 @@ reference/direction.md         the director's playbook for attention (hook, rete
                                Director's report (timeline.py direct edit.json): run it on every plan before the beat chart
 reference/style-references.md  the owner's reference reels: techniques, measured rhythm, colours and fonts, open decisions
 reference/learned-tools.md     what was learned from prompt-motion.com and the tools the owner shared, and what was installed
+reference/typography-pairings.md  the owner's font-pairing chart and font styles (2026-12-03), licences, free look-alikes
 ```
