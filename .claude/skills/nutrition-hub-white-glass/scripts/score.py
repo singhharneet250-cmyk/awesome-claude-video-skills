@@ -117,6 +117,8 @@ def add(buf, sig, at, pan=0.0, gain=1.0):
     if sig.ndim == 1:
         l, r = np.sqrt(0.5 * (1 - pan)), np.sqrt(0.5 * (1 + pan))
         sig = np.stack([sig * l, sig * r], 1)
+    if i < 0:                                   # a sound that starts before 0 s (a swell into a hit in the first second): its tail
+        sig, i = sig[-i:], 0
     j = min(len(buf), i + len(sig))
     buf[i:j] += sig[: j - i] * gain
 

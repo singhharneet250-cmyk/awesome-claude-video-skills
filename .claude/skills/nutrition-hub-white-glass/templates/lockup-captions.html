@@ -26,6 +26,9 @@
   ExtraBold punch), white-to-ice with the caption shadow over footage (?tone=ink on light walls); the punch can take
   the Logo Red gradient (?accent=red) where the wall is not red.
 
+  ?pair=sans (owner, 2026-12-03: "USE SANS + SANS FOR FONTS"): the punch in Anton (the loud face) and the lead-in in
+  Montserrat SemiBold capitals, tracked (the quiet face), the cover pairing; "lockups": {"pair": "sans", ...} in edit.json.
+
   ?data={"cues":[{"lead":"Par ki","punch":"tuhanu pata?","start":3.4,"end":4.95,"fill":4.22}], "y":0.185, "size":1}
     y     top of the punch line as a share of the height (default 0.185: above the head, inside the 13.5% safe line)
     size  scale for both lines (punches wider than the frame shrink to fit)
@@ -37,7 +40,10 @@
 const P = new URLSearchParams(location.search);
 const D = JSON.parse(P.get("data") || '{"cues":[{"lead":"Lead-in words","punch":"Punch","start":0.2,"end":2.2,"fill":1.0}]}');
 const W = innerWidth, H = innerHeight, S = Math.min(W, H) / 1080 * (D.size || 1);
-const tone = P.get("tone") || "light", accent = P.get("accent") || "";
+const tone = P.get("tone") || "light", accent = P.get("accent") || "", SANS = P.get("pair") === "sans";
+// Inter (house default) or the sans + sans pair: Anton punch (cap height 0.86 em, so a smaller size reads as big), Montserrat lead-in
+const LEAD = SANS ? { font: (s) => `600 ${s}px/1.1 "Montserrat"`, size: 38, ls: ".14em", up: true } : { font: (s) => `500 ${s}px/1.1 var(--nh-font)`, size: 46, ls: "-.005em", up: false };
+const PUNCH = SANS ? { font: (f) => `400 ${f}px/1.02 "Anton"`, size: 124, ls: ".01em" } : { font: (f) => `800 ${f}px/1 var(--nh-font)`, size: 118, ls: "-.03em" };
 const stage = document.getElementById("stage");
 const clamp = (x) => Math.max(0, Math.min(1, x)), easeOut = (x) => 1 - Math.pow(1 - clamp(x), 4), prog = (t, a, d) => clamp((t - a) / d);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -47,17 +53,17 @@ let cues = [];
 function build() {
 cues = (D.cues || []).map((c) => {
   const lead = document.createElement("div"); lead.className = "lk"; stage.appendChild(lead);
-  lead.style.font = `500 ${46 * S}px/1.1 var(--nh-font)`; lead.style.letterSpacing = "-.005em";
+  lead.style.font = LEAD.font(LEAD.size * S); lead.style.letterSpacing = LEAD.ls; if (LEAD.up) lead.style.textTransform = "uppercase";
   const lw = String(c.lead || "").split(/\s+/).filter(Boolean);
   lead.innerHTML = lw.map((w) => `<span class="w ${cls}">${esc(w)}</span>`).join(" ");
   const punch = document.createElement("div"); punch.className = "lk"; stage.appendChild(punch);
-  let f = 118 * S; punch.style.font = `800 ${f}px/1 var(--nh-font)`; punch.style.letterSpacing = "-.03em"; punch.style.textTransform = "uppercase";
+  let f = PUNCH.size * S; punch.style.font = PUNCH.font(f); punch.style.letterSpacing = PUNCH.ls; punch.style.textTransform = "uppercase";
   punch.innerHTML = `<span class="w ${accent === "red" ? "fill red" + (tone === "ink" ? "" : " shadow") : cls}">${esc(c.punch || "")}</span>`;
   const span = punch.firstChild;
   const maxW = W - 150 * Math.min(W, H) / 1080;           // 75 px a side at least (Reels side margin 6% = 65 px)
-  if (span.offsetWidth > maxW) { f *= maxW / span.offsetWidth; punch.style.font = `800 ${f}px/1 var(--nh-font)`; }
+  if (span.offsetWidth > maxW) { f *= maxW / span.offsetWidth; punch.style.font = PUNCH.font(f); }
   punch.style.top = `${Y}px`;
-  lead.style.top = `${Y - 46 * S * 1.1 - 10 * S}px`;
+  lead.style.top = `${Y - LEAD.size * S * 1.1 - (SANS ? 14 : 10) * S}px`;
   // word times for the lead-in: spread over start .. fill (or end) by length, unless given
   const span0 = c.start, span1 = Math.max(c.start + 0.2, (c.fill ?? c.end) - 0.05), tot = lw.reduce((a, w) => a + w.length + 1, 0);
   let acc = 0; const wt = lw.map((w) => { const t = span0 + (acc / Math.max(1, tot)) * (span1 - span0); acc += w.length + 1; return t; });
@@ -77,7 +83,8 @@ window.__seek = (t) => {
   });
 };
 window.__logoStatus = "loading";            // render.cjs waits for this
-Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]).then(() => { build(); window.__seek(0); window.__logoStatus = "none"; });
+const fontsIn = SANS ? Promise.all([document.fonts.load('400 120px "Anton"'), document.fonts.load('600 40px "Montserrat"')]) : document.fonts.ready;
+Promise.race([fontsIn.then(() => document.fonts.ready), new Promise((r) => setTimeout(r, 3000))]).then(() => { build(); window.__seek(0); window.__logoStatus = "none"; });
 </script>
 </body>
 </html>

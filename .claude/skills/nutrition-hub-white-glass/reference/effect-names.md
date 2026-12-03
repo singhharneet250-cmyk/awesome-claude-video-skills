@@ -94,7 +94,7 @@ b-roll (`"template"` in `edit.json`); overlays sit over the speaker in real liqu
 | Big Scroll | `scroll` | One huge line slides across; its full stop is the red dot | `text`, `kicker`, `size` |
 | Text Ring | `ring` | Words run round a slowly turning circle around a product photo | `text`, `img`, `caption` |
 | Progress Pill | `progress` | A pill fills in steps (18% … 92% … 100%) then becomes a check (overlay) | `label`, `done` |
-| Spatial Panels | `panels` | Glass cards float at the sides in 3D, turned toward the speaker (overlay; the replacement for orbit, which the owner dropped) | `items`, `imgs`, `text`, `dur`, `times` (when each card swings in; two cards sit one on each side; a short value like "Bones" reads big and always fits the card) |
+| Spatial Panels | `panels` | Glass cards float at the sides in 3D, turned toward the speaker (overlay; the replacement for orbit, which the owner dropped) | `items`, `imgs`, `text`, `dur`, `times` (when each card swings in; two cards sit one on each side; a short value like "Bones" reads big and always fits the card); `source` adds a source pill low in the frame for any number |
 | Photo Strip | `strip` | A column of photos scrolls up between two words | `imgs`, `left`, `right` |
 | Echo Stack | `echo` | The line lands, faint copies spread above and below (photo optional, washed white) | `text=LINE\|LINE`, `img` |
 | Tracking Reveal | `tracking` | Small capitals slowly open their spacing; never still (overlay: in a chip) | `text`, `dur` |

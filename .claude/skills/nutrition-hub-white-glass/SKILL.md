@@ -124,16 +124,19 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
 16. **Publishing pack after every reel** *(2026-12-03: "After completion of reel rendering, also create content for
     YouTube as well as Instagram post and reel cover image")*. When a reel's final render is done, deliver these to the
     reels repo, in a `<Reel>-Publishing/` folder:
-    - **Reel cover**, 9:16 at 4K and 1080: `cover-9x16.html?pair=sans`, checked for the 3:4 grid crop, the safe line and
-      the face.
-    - **Instagram post**: a 4:5 carousel, 1080x1350, 4-6 slides.
-      - Slide 1 is the cover cropped to 4:5.
+    - **Every image at full resolution** *(owner, 2026-12-03: "in higher quality", "images for final output, also for
+      cover images")*: the final files are 2x, never the 1080 copies: cover 2160x3840 PNG, carousel 2160x2700 PNG,
+      thumbnail 3840x2160 JPG under 2 MB. The platforms scale them down themselves, and a 2x file comes out sharper.
+    - **Reel cover**, 9:16 at 4K (2160x3840): `cover-9x16.html?pair=sans --size 2160x3840`, checked for the 3:4 grid
+      crop, the safe line and the face.
+    - **Instagram post**: a 4:5 carousel, 2160x2700 (1080x1350 drawn at 2x), 4-6 slides.
+      - Slide 1 is the cover cropped to 4:5 (re-set the words a little tighter if they don't fit with 100 px to spare).
       - The other slides each carry one point of the reel, in the reel's order, on the porcelain stage. Each has a slate
         kicker, an Anton headline with one red line, Montserrat body, and ink-tick cards, pills or tiles.
       - The last slide carries the follow CTA (ink chip with a red dot) and the varied-diet line if supplements are
         named.
       - Footer `@NUTRITIONHUBKHANNA`, page numbers, no logo unless asked.
-    - **YouTube thumbnail**, 16:9, 1280x720 and 1920x1080 JPG, under 2 MB.
+    - **YouTube thumbnail**, 16:9, 3840x2160 JPG, under 2 MB (quality 95 lands near 1 MB).
       - The speaker's crop from the cover frame sits on the right, its left edge feathered.
       - The backdrop is the frame's own stage with no person (never a blurred copy of the speaker), darkened toward
         the left in the bottom band's tone (11, 17, 24).
@@ -147,6 +150,35 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         claims. Add the varied-diet line when supplements are named, and "General jaankari, medical salah nahi".
       - Five focused hashtags on Instagram.
     - First example: `Protein-Muscle-Reel-Publishing/` in the reels repo (2026-12-03).
+17. **Small text has no glass** *(2026-12-03: "REMOVE GLASS FOR THE SMALL TEXT", "SMALL CAPTIONS WITHOUT GLASS")*.
+    Source lines, notes (the varied-diet line), handles and a card's small side lines are bare words: over footage the
+    caption look (white to ice, the caption legibility shadow), on the white stage slate (`bareLine()` in
+    `motion-kit.html`). A long line shrinks to fit the safe width (never under 20 px) instead of being cut. Glass is
+    for the numbers and headline words only. It replaced "every word over footage sits on a panel" (§4 A).
+    **Sizes** *(2026-12-03: "SIZE CHECK OF SMALL TEXT. IF REQUIRE INCREASE SOME SIZE")*, as drawn on the 1080x1920
+    frame: source lines at least 28 px (a long one shrinks to about 24 px at most, then wraps); kickers, card labels,
+    notes and handles at least 30 px. Check every overlay with `node scripts/textsize.cjs "<template>" <t> 1` before
+    the final render. On the creatine reel this raised sources 23→28, the 3 g kicker 25→31, panel labels 23→28, the
+    handle 27→33, the varied-diet note 28→33 and the scroll kicker 28→33.
+18. **Cards always below the chest** *(2026-12-03: "CHECK THE POSITION OF THE CARDS AND THEIR SIZE. ALWAYS BELOW
+    CHEST")*. Every glass card over a talking head starts at or under the chest line and ends, with its source line, by
+    the safe floor (y 1500 on 1080x1920). The face, beard and neck stay clear, and the cards are sized to fit that band:
+    on the creatine take the band was y 1211–1500, so the cards became short rows (`motion-kit.html` `?layout=row&top=`
+    on `bracket` and `panels`, `?top=` on `cta`). Captions keep their own place beside the head (decision 6).
+19. **Positions from the free space; blur only when needed** *(2026-12-03: "change the positions according to the free
+    space available and also choose blur effect when needed")*. Before placing cards, run `scripts/freespace.py` on the
+    take and the matte for each card window. It gives the chest line, how busy each part of the band is (detail and
+    moving hands) and the calmest x for a card of that width (`?x=` on `bracket`, `panels`, `cta`). The glass goes on the
+    calm side and the bare words on the busier side (owner picked this, option B, 2026-12-03: `bracket&bare=1&flip=1`
+    when the calm side is the right). The bottom blur band (§4 E) runs only while an item sits in the band and the band
+    is busy there; it stays off while nothing is low, so the speaker's hands stay sharp. Show the chest line and the
+    floor on the preview stills.
+20. **Voice: always ask, clean or reverb** *(2026-12-03: "ALWAYS ASK ABOUT REVERB OR CLEAN FOR FUTURE")*. Every take
+    is cleaned with `voice.py` first. Then, for every reel, ask the owner before the final render: **A clean** (the
+    cleaned voice only) or **B reverb** (`voicefx.py`: a short plate tail on the 2–4 words that carry a hit, an echo on
+    the hook word only, about 19 dB under the voice and ducked by it; §4 O). Send both as a sound check (same SFX and
+    music, -14 LUFS) and name the throw words. Neither is the default. Never a reverb on the whole voice (decision 7).
+    The creatine reel took B (2026-12-03).
 
 ## 1. Logo: always the original file
 
@@ -294,8 +326,9 @@ All of these are implemented in `assets/brand.css`.
   18–28 px radius
   (`.nh-glass`, `.nh-glass--sm`). Inner corners are concentric (an element inside a panel takes the panel's radius
   minus its padding), and glass never sits on glass. Over footage they are real clear
-  glass (`glass.py`, below); only the `"glass": "flat"` fallback goes near-opaque (`.is-transparent`). **Every word over footage sits on a panel**, except caption
-  words: those are bare, with no glass (§6).
+  glass (`glass.py`, below); only the `"glass": "flat"` fallback goes near-opaque (`.is-transparent`). Numbers and headline words over footage sit on a panel;
+  caption words (§6) and small text (sources, notes, handles, side lines: decision 17) are bare, with no glass. Over a
+  talking head, cards sit under the chest line, on the calm side (decisions 18 and 19, `scripts/freespace.py`).
   - **Real glass over footage** *(owner reference "liquid glass", 2026-11-26)*: CSS blur only smears, and an
     overlay rendered on its own can't see the footage. `scripts/glass.py` does the glass at composite time:
     under every `.nh-glass` panel the footage is refracted through a rounded rim (IOR 1.5), split a little in
@@ -492,6 +525,14 @@ All of these are implemented in `assets/brand.css`.
   lift around 3 kHz, a little air, a de-esser and 2.5:1 compression. `--report` shows the plan; `--ab 0-10` writes a
   level-matched before-and-after. Loudness is finished later (sfx.py, −14 LUFS). On the owner's take: presence
   (2–4 kHz) up 4.4 dB, noise still 23 dB under the voice.
+  - **Run it on every take before `timeline.py`** (the cleaned file becomes `"source"`): the render does not clean the
+    voice. The creatine take (2026-12-03) had not been: noise only 14 dB under the speech, 2–4 kHz 23 dB down.
+  - **Voice throws (owner, 2026-12-03: "add voice reverb or other voice sound if needed").** Never a reverb on the whole
+    voice (it stays dry, decision 7). `scripts/voicefx.py clean.mov out.mov --throw S-E[:echo] ...` throws a short
+    filtered plate (300 Hz–6.5 kHz, 1.3 s) on 2–4 key words that already carry a hit (the hook word, a number, the last
+    word before the CTA), at most one every 4–5 s; `:echo` adds three echo taps (190/380/570 ms) on the hook word only.
+    The tails sit about 19 dB under the voice (`--wet -10 --duck 7`) and are ducked by it, so they bloom in the gaps
+    and drop under the next words. Offer it as an Upgrade with an A/B sound check; list the throws in the plan.
 - **Check badge:** red gradient circle with a white tick (`.nh-check`) for fact lists.
 
 ## 5. Motion: physical, calm and intentional
@@ -859,6 +900,9 @@ scripts/glass.py               real glass over footage: refraction, dispersion, 
 scripts/screen_insert.py       put a beat on a real screen in footage (auto-detect, --corners, --track, glare and glow)
 scripts/person_cutout.py       remove the background: MODNet every frame + BiRefNet-lite keyframe guide; stage, blur, picture or clip
 scripts/voice.py               clear, natural voice: measured mud cut, presence and air lifts, light denoise, de-esser, compression
+scripts/voicefx.py             voice throws: a ducked plate tail (and echo on the hook word) on 2-4 key words; the voice stays dry
+scripts/freespace.py           the chest line, the free (calm) side under it and whether the bottom blur is needed, per card window
+scripts/textsize.cjs           small-text size check: every text under 44 px on a template frame, as drawn (floors 28 / 30 px)
 scripts/encode.py              maximum-quality output: CRF 4 steps, the CRF 2 delivery encode, Lanczos enlarging, source check
 scripts/handle_check.sh        Sherlock: where @nutritionhubkhanna and its look-alikes exist on Instagram, YouTube, TikTok, Threads, X and more
 reference/playbook.png         the original brand playbook sheet

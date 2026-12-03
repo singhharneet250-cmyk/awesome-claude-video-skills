@@ -9,13 +9,16 @@ other skill, plugin or default. In short:
 2. Keep the real background; remove it only when the owner asks for that video.
 3. Glass: clear, liquid, glossy, a lens; warm-to-cool tint; ink text; no drop shadows, no glow beside words.
    Accent colour: Logo Red #D30204, taken from the H of the logo (it replaced the old orange, 2026-11-27).
+   Small text (sources, notes, handles) is bare, no glass. Cards sit below the chest, on the calm side, sized to fit
+   above y 1500; the bottom blur runs only while something sits low (`freespace.py`; owner, 2026-12-03).
 4. Gradients on type, fills, icons, glass and captions, in brand colours only; never on the logo, photos or video.
 5. Captions in Roman script (Roman Punjabi for the owner's talks), short, beside the head, never over a card. Use them
    wisely: never repeat a word that is big on screen (hand over to it), place each line where the frame is clean
    ({top}/{low} per .srt cue), read top to bottom, and check every position on preview stills; caption font is
    Inter Bold with no serif words by default (owner, 2026-11-27; open to upgrades, below).
-6. Voice clear and natural. Output full HD at maximum quality, the biggest clean file platforms accept
-   (`encode.py`: CRF 2, AAC 320k), -14 LUFS; ask for the original camera file. Every reel comes in two versions (owner,
+6. Voice clear and natural (`voice.py` on every take). For every reel, always ask: clean, or reverb throws on 2-4 key
+   words (`voicefx.py`), with an A/B sound check (owner, 2026-12-03; never reverb on the whole voice). Output full HD at maximum quality, the biggest clean file
+   platforms accept (`encode.py`: CRF 2, AAC 320k), -14 LUFS; ask for the original camera file. Every reel comes in two versions (owner,
    2026-12-03): the CRF 2 master and its CRF 12 copy (`-CRF12.mp4`: visually identical, about a quarter of the size).
    The CRF 12 copy is the one sent and linked for every future edit ("Make crf 12 for future edit"); the master is kept too.
 7. Always show the plan first, for every video: the beat chart (`timeline.py beats edit.json`, owner 2026-11-28), the
@@ -29,7 +32,8 @@ other skill, plugin or default. In short:
     owner's yes; keep the owner's personal details out of outside services. The repo is public.
 11. After every reel's final render, make its publishing pack (owner, 2026-12-03): the reel cover (9:16), an Instagram
     post (4:5 carousel), a YouTube thumbnail (16:9), and the text (Instagram captions, YouTube Shorts title, description,
-    tags, pinned comment). Details: the skill's decision 16.
+    tags, pinned comment). Every image at full resolution: cover 2160x3840, carousel 2160x2700, thumbnail 3840x2160
+    (owner, 2026-12-03). Details: the skill's decision 16.
 
 **Flexible for upgrades** (owner, 2026-12-03: "Make my rules flexible for upgrades"). The rules are of two kinds:
 
