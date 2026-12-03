@@ -197,8 +197,11 @@ def check_pixels(path, meta, graphics):
         d = np.maximum(mx - mn, 1e-6)
         r_, g_, b_ = rgb[..., 0], rgb[..., 1], rgb[..., 2]
         hue = np.where(mx == r_, ((g_ - b_) / d) % 6, np.where(mx == g_, (b_ - r_) / d + 2, (r_ - g_) / d + 4)) * 60
-        # allowed: the orange/red/gold/skin band (330°-60°). Stray: green, cyan, blue, purple.
-        stray = (sat >= 0.35) & (mx >= 0.25) & (hue > 60) & (hue < 330)
+        # allowed: the orange/red/gold/skin band (330°-60°). Stray: green, cyan, blue, purple. The brand's own ink and
+        # slate ramps (#46668C → #202B38, #7C90A6 → #596879: hue 211-214°, saturation 0.5 or less) are not stray: they
+        # were flagged on ink headlines (creatine reel, 2026-12-03). A saturated off-brand blue (saturation 0.6+) still is.
+        ink = (hue >= 200) & (hue <= 226) & (sat < 0.58)
+        stray = (sat >= 0.35) & (mx >= 0.25) & (hue > 60) & (hue < 330) & ~ink
         share = float(stray.mean() * 100)
         worst = max(worst, share)
         if share > (1.0 if graphics else 3.0):
