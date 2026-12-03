@@ -12,6 +12,11 @@
   src: url("fonts/InstrumentSerif-Italic.ttf") format("truetype"); }
 @font-face { font-family: "Bebas Neue"; font-style: normal; font-weight: 400; font-display: block;
   src: url("fonts/BebasNeue-Regular.ttf") format("truetype"); }
+/* the owner's sans + sans cover pairing (2026-12-03): Anton (tall heavy slam) + Montserrat (quiet tracked capitals) */
+@font-face { font-family: "Anton"; font-style: normal; font-weight: 400; font-display: block;
+  src: url("fonts/Anton-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 100 900; font-display: block;
+  src: url("fonts/Montserrat-Variable.ttf") format("truetype"); }
 
 :root {
   /* Core palette (from the playbook) — use in the 55 / 20 / 15 / 10 ratio */

@@ -14,6 +14,8 @@
   .line { display: inline-block; white-space: nowrap; }
   .badge { display: inline-block; width: .8em; height: .8em; margin-left: .14em; vertical-align: 0; }
   .slam .badge { width: .74em; height: .74em; margin-left: .08em; }   /* Bebas capitals are 0.70 em: a touch taller */
+  .slam.anton .badge { width: .9em; height: .9em; margin-left: .07em; } /* Anton capitals are 0.86 em */
+  .quiet .badge { width: .9em; height: .9em; margin-left: .1em; }
   .lk { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; font-family: var(--nh-font); }
   /* the reel's lockup style (SKILL.md §6): white to ice with the caption shadow over footage */
   .fill { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%); -webkit-background-clip: text; background-clip: text;
@@ -65,6 +67,11 @@
                        gradient"); ?punch_tone=red the Logo Red text gradient, red-deep (Logo Red to the logo's deep red) on a light
                        stage, where the bright ramp measures about 2:1 and the deep one 3:1; also ink, light; ?slam_tone, ?over_tone
   ?badge_on=punch      which group carries the "!" (punch, over or slam; default the last group)
+  ?pair=sans           the owner's cover pairing (2026-12-03: "Use sans + sans for making cover image"; the Sans + Sans
+                       example of reference/typography-pairings.md): slams (?punch_style=slam, ?slam) in Anton, the
+                       loud face, and the ?over lines in Montserrat SemiBold capitals tracked +0.24em, the quiet face,
+                       one size for all the lines. Single switches: ?slam_face=anton|bebas, ?over_face=montserrat|inter,
+                       ?over_weight=600, ?over_track=0.24 (em). Both fonts are SIL OFL, bundled in assets/fonts.
   Two positions on one cover: the title behind the head (?lead, ?punch, ?front) and the slam hook low (?slam), so
   the sentence reads top to bottom.
 
@@ -107,17 +114,29 @@ function build() {
   const tone = (t, light) => t === "red" ? "fill red" : t === "red-deep" ? "fill red-deep" : t === "ink" ? "fill ink" : t === "light" ? "fill shadow" : light;
   // a group of big lines: Inter ExtraBold (-.03em, 0.98) or a Bebas Neue slam (.01em, 0.86, §3); lines wider than the
   // frame shrink to fit; a slam group keeps one size for all its lines (the widest decides)
-  const big = (parent, list, px, top, klass, withBadge, isSlam) => {
-    const lh = isSlam ? 0.86 : 0.98, font = (f) => isSlam ? `400 ${f}px/${lh} var(--nh-condensed)` : `800 ${f}px/${lh} var(--nh-font)`;
+  // faces: Inter ExtraBold (the lockup), Bebas Neue or Anton (slams), Montserrat tracked capitals (?pair=sans, the quiet line)
+  const pairSans = P.get("pair") === "sans";
+  const slamFace = P.get("slam_face") || (pairSans ? "anton" : "bebas");
+  const overQuiet = (P.get("over_face") || (pairSans ? "montserrat" : "inter")) === "montserrat";
+  const track = parseFloat(P.get("over_track") || "0.24");
+  const FACE = {
+    inter: { lh: 0.98, ls: "-.03em", font: (f) => `800 ${f}px/0.98 var(--nh-font)` },
+    bebas: { lh: 0.86, ls: ".01em", font: (f) => `400 ${f}px/0.86 var(--nh-condensed)`, k: "slam", one: true },
+    anton: { lh: 1.02, ls: ".005em", font: (f) => `400 ${f}px/1.02 "Anton"`, k: "slam anton", one: true },
+    montserrat: { lh: 1.3, ls: `${track}em`, pad: track, font: (f) => `${P.get("over_weight") || "600"} ${f}px/1.3 "Montserrat"`, k: "quiet", one: true },
+  };
+  const big = (parent, list, px, top, klass, withBadge, isSlam, faceKey) => {
+    const F = FACE[faceKey || (isSlam ? slamFace : "inter")], lh = F.lh, font = F.font;
     const els = list.map((line, i) => {
-      const el = document.createElement("div"); el.className = "lk" + (isSlam ? " slam" : ""); parent.appendChild(el);
-      el.style.font = font(px * S); el.style.letterSpacing = isSlam ? ".01em" : "-.03em"; el.style.textTransform = "uppercase";
+      const el = document.createElement("div"); el.className = "lk" + (F.k ? " " + F.k : ""); parent.appendChild(el);
+      el.style.font = font(px * S); el.style.letterSpacing = F.ls; el.style.textTransform = "uppercase";
+      if (F.pad) el.style.paddingLeft = `${F.pad}em`;   // tracking adds space after the last letter: re-centre
       el.innerHTML = `<span class="line"><span class="${klass}" style="display:inline-block">${esc(line.trim())}</span>` +
         (withBadge && i === list.length - 1 ? badge : "") + `</span>`;
       return el;
     });
     const fit = els.map((el) => Math.min(1, maxW / el.firstChild.offsetWidth));
-    const k = isSlam ? Math.min(...fit) : null;
+    const k = F.one ? Math.min(...fit) : null;
     let yy = top;
     els.forEach((el, i) => { const f = px * S * (k ?? fit[i]); el.style.font = font(f); el.style.top = `${yy}px`; yy += f * lh; });
     return yy;
@@ -128,7 +147,8 @@ function build() {
   window.__textBottom = y / H;
   if (over.length) {
     window.__overBottom = big(document.getElementById("over"), over, parseFloat(P.get("over_px") || "110"),
-      H * parseFloat(P.get("over_y") || "0.6"), tone(P.get("over_tone"), "fill shadow"), P.get("badge") && bOn === "over") / H;
+      H * parseFloat(P.get("over_y") || "0.6"), tone(P.get("over_tone"), overQuiet ? "fill" : "fill shadow"), P.get("badge") && bOn === "over",
+      false, overQuiet ? "montserrat" : "inter") / H;
   }
   if (slam.length) {                                    // the slam hook in the bottom blur band
     const ov = document.getElementById("over");
@@ -148,7 +168,7 @@ const img = document.getElementById("bg");
 const load = (el, key) => new Promise((r) => { if (!P.get(key)) return r(); el.onload = el.onerror = r; el.src = "file://" + P.get(key); });
 const front = document.getElementById("front");
 if (!P.get("front")) front.style.display = "none";
-const faces = ['500 58px "Inter"', '800 120px "Inter"', '400 120px "Bebas Neue"'].map((f) => document.fonts.load(f).catch(() => null));
+const faces = ['500 58px "Inter"', '800 120px "Inter"', '400 120px "Bebas Neue"', '400 120px "Anton"', '600 60px "Montserrat"'].map((f) => document.fonts.load(f).catch(() => null));
 Promise.all([document.fonts.ready, ...faces, load(img, "bg"), load(front, "front")]).then(() => { build(); window.__logoStatus = "none"; });
 </script>
 </body>

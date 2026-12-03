@@ -115,6 +115,11 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         replaces. "Only this video" makes it a one-off.
       - A version upgrade of a tool (ffmpeg, Playwright, a model) is fine when the output looks the same or
         better on the same test stills; say so in the report.
+    - **Upgrades the owner picked:**
+      - *2026-12-03, covers: sans + sans* ("Use sans + sans for making cover image"). The title is a slam in
+        **Anton**, the loud face. The second line is in **Montserrat** SemiBold capitals tracked +0.2em, the quiet
+        face, white over the bottom blur band. Use `cover-9x16.html?pair=sans`. It replaces Bebas Neue + the Inter
+        caption look on covers. Both fonts are SIL OFL and bundled in `assets/fonts/`. Reel captions stay Inter.
 
 ## 1. Logo: always the original file
 
@@ -783,7 +788,8 @@ SKILL.md                       this guide
 assets/logo/nutrition-hub-logo.png   ORIGINAL logo (never modify)
 assets/brand.css               tokens, components and motion primitives
 templates/reel-9x16.html       full branded reel (edit the SCENE object)
-templates/cover-9x16.html      reel cover: a still from the reel + its title in the lockup style (lead + 1-2 big lines),
+templates/cover-9x16.html      reel cover: a still from the reel + its title in the lockup style (lead + 1-2 big lines);
+                               ?pair=sans (the owner's cover default since 2026-12-03): Anton slam + Montserrat tracked line,
                                kept inside the profile grid's 3:4 crop and off the face; ?guides=1 shows the crop;
                                ?front= (cut-out) puts the title behind the head (Word Behind), ?over= adds words in
                                front on the chest (Depth Scatter), ?badge=1 a red "!" at the end. Best quality: rebuild

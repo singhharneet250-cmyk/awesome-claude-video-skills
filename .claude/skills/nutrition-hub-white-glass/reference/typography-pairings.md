@@ -83,8 +83,9 @@ and England Hand are both scripts. Keep the rules and ignore those two examples.
 
 ## 3. Free look-alikes for when the owner asks for a look
 
-All SIL OFL, on Google Fonts. None is installed yet. When one is first used, put it in `assets/fonts/` with its
-`OFL-*.txt`, as was done for Bebas Neue and Instrument Serif.
+All SIL OFL, on Google Fonts. Anton and Montserrat are installed (`assets/fonts/`, 2026-12-03): the owner picked sans +
+sans for covers, and `cover-9x16.html?pair=sans` uses them. The others aren't installed yet. When one is first used,
+put it in `assets/fonts/` with its `OFL-*.txt`, as was done for Bebas Neue and Instrument Serif.
 
 | Look in the screenshots | Free face |
 |---|---|
