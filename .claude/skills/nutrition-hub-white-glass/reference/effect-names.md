@@ -82,7 +82,7 @@ b-roll (`"template"` in `edit.json`); overlays sit over the speaker in real liqu
 | Word Wheel | `wheel` | A list rolls like a slot reel and lands on one word, with the red dot | `words`, `pick`, `kicker`, `note`; `roll=0.9&rest=0.9` for a fast chapter marker; `num=3` adds a big Logo Red chapter number that slams in as the wheel lands |
 | Menu Switch | `menu` | A word list steps down; the dot travels; a glass card swaps per item | `items=Title\|line;…`, `imgs`, `step`, `times` (when each item lights up) |
 | Count-up Bars | `count` | A big number counts up while bars rise (last bar red) | `value`, `unit`, `decimals`, `label`, `source` (required: a real source) |
-| Toggle List | `toggle` | Switches flip on one by one in a glass card (overlay) | `items`, `title`, `times` (when each flips, e.g. `0.4,0.7`, to land on the spoken words), `slot=top` |
+| Toggle List | `toggle` | Switches flip on one by one in a glass card (overlay) | `items`, `title`, `times` (when each flips, e.g. `0.4,0.7`, to land on the spoken words), `slot=top`, `slot=blur` |
 | Word Split | `split` | A line opens and a check, chip or photo springs into the gap | `text=Read the\|label`, `chip`, `img`, `under` |
 | Highlighter Sweep | `highlight` | Words rise, then a red bar sweeps behind *the phrase* | `text=line\|*marked phrase*`, `size` (default 86; 150 for a short phrase) |
 | Prompt Box | `prompt` | A question types into a pill, a cursor clicks send, an answer card rises (overlay) | `q`, `a` |
@@ -112,6 +112,11 @@ b-roll (`"template"` in `edit.json`); overlays sit over the speaker in real liqu
 | Selection Frame | `select` | Full screen: a clear box with Logo Red corner handles closes onto the real product photo, a red scan line passes, then the box lifts into a glass title card; label facts under the product (from R24, 2026-11-30) | `img`, `kicker`, `title`, `chips` (label facts only), `at` |
 
 For a TV or laptop screen, render any scene at 16:9 with `--size 1920x1080`.
+
+**Card in the blur band** (owner, 2026-12-03: "U CAN USE THE BLUR PORTIONS FOR CARDS"): add `slot=blur` to any overlay and
+the whole card moves down into the bottom blur band, between 63 % and 85 % of the height. A taller card shrinks to fit,
+and the lowest 15 % stays clear for Instagram's name and caption. Keep the overlay's time inside `"bottom_blur"` `"when"`,
+starting about 0.3 s before the card, so the band is fully blurred under it. `scale=` (0.6–1.2) sizes any overlay.
 
 ## Glass, screens and finish
 

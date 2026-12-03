@@ -1015,6 +1015,35 @@ const SCENES = {
 
 };
 
+/* ---------- placement ---------- */
+// ?slot=blur (owner, 2026-12-03: "U CAN USE THE BLUR PORTIONS FOR CARDS"): an overlay card moves down into the bottom
+// blur band (SKILL.md §4 E). Its bottom edge sits on 85 % of the height, so the lowest 15 % stays clear for Instagram's
+// name and caption, and its top stays at 63 % or lower, where the band starts; a taller card shrinks to fit.
+// ?scale= (0.6–1.2) sizes any overlay. The card is measured once it has fully built, and the whole layer moves as one,
+// so its own entrance and the brand exit are unchanged. Portrait overlays only; window.__place reports where it landed.
+const BLUR_TOP = 0.63, BLUR_BOTTOM = 0.85;
+function placement(s) {
+  const slot = str("slot", ""), want = clamp(parseFloat(str("scale", "1")) || 1, 0.6, 1.2);
+  if (!TRANSPARENT || LAND || (slot !== "blur" && want === 1)) return "";
+  s.seek(s.dur);
+  const seen = (e) => { for (let n = e; n && n !== stage; n = n.parentElement) {
+    const cs = getComputedStyle(n); if (cs.visibility === "hidden" || cs.display === "none" || parseFloat(cs.opacity) < 0.02) return false; }
+    return true; };
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const e of stage.querySelectorAll("*")) {
+    const r = e.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || !seen(e)) continue;
+    x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
+  if (!isFinite(y0)) return "";
+  const ch = y1 - y0, ox = (x0 + x1) / 2, oy = (y0 + y1) / 2;
+  const k = slot === "blur" ? Math.min(want, ((BLUR_BOTTOM - BLUR_TOP) * H) / ch) : want;
+  const ny = slot === "blur" ? BLUR_BOTTOM * H - (ch * k) / 2 : oy;
+  stage.style.transformOrigin = `${ox}px ${oy}px`;
+  window.__place = { slot: slot || "default", scale: +k.toFixed(3), top: +((ny - (ch * k) / 2) / H).toFixed(3),
+    bottom: +((ny + (ch * k) / 2) / H).toFixed(3), left: +((ox - ((x1 - x0) * k) / 2) / W).toFixed(3), right: +((ox + ((x1 - x0) * k) / 2) / W).toFixed(3) };
+  return `translate(0px, ${(ny - oy).toFixed(1)}px) scale(${k.toFixed(4)})`;
+}
+
 /* ---------- boot ---------- */
 window.__logoStatus = "loading";            // render.cjs waits for this; the kit has no logo
 async function boot() {
@@ -1034,8 +1063,9 @@ async function boot() {
   const HOLD = sc.overlay ? parseFloat(str("hold", "0.6")) : 0, EXIT = sc.overlay ? 0.4 : 0, END = s.dur + HOLD;
   window.__duration = END + EXIT;
   window.__sfx = s.sfx.filter((c) => c.t < END);
+  const place = placement(s);
   window.__seek = (t) => { s.seek(Math.max(0, Math.min(t, s.dur))); if (EXIT) { const x = easeIn(prog(t, END, EXIT));
-    stage.style.opacity = 1 - x; stage.style.transform = x ? `scale(${1 - 0.02 * x})` : ""; } };
+    stage.style.opacity = 1 - x; stage.style.transform = `${place} ${x ? `scale(${1 - 0.02 * x})` : ""}`.trim(); } };
   window.__seek(P.has("t") ? parseFloat(P.get("t")) : 0);
   window.__logoStatus = "none";
 }

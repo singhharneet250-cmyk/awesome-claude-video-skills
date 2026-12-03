@@ -65,6 +65,8 @@ python3 $SK/scripts/timeline.py render edit.json           # the finished reel, 
   - `"bottom_blur": {"when": "0-21.8,25-30.7"}` runs `bottom_blur.py` (R6 band) after the effects, in those windows only,
     so low cards and captions stand out (owner, 2026-11-30: "cards and captions from centre to the bottom side with blur
     effects in the bottom portion"). Leave full-screen white beats out of the windows. `true` = the whole video.
+    Cards can sit inside the band: add `&slot=blur` to an overlay's template (owner, 2026-12-03: "U CAN USE THE BLUR
+    PORTIONS FOR CARDS"; the card goes between 63 % and 85 % of the height) and start its window about 0.3 s before the card.
   - `"lockups": {"cues": [{"lead": "Par ki", "punch": "tuhanu pata?", "start": 3.4, "end": 4.95, "fill": 4.22}], "y": 0.185}`
     lays in lead-in + punch captions (R3, R21, R24) after the overlays: the lead-in rises word by word, the punch is a
     ghost until it fills on its word (`fill`). Inter only, white to ice with the caption shadow over footage (`"tone":

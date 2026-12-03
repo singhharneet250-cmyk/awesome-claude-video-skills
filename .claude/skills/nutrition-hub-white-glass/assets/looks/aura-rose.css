@@ -20,3 +20,6 @@
 /* light boxes inside a card (class mk-light: Week Strip days and routine row): see-through, so the white words on them read
    (owner's protein reel, 2026-12-03; the brand's gradients turn plain white fills into gradients, so the class is the hook) */
 .nh-glass .mk-light { background: rgba(255, 255, 255, .16) !important; }
+/* chips inside a card (the Meter's status chip, e.g. KAMI): see-through like the light boxes, so the white word on them reads
+   (owner's protein reel, 2026-12-03: it was white on a white chip) */
+.nh-glass .nh-chip { background: rgba(255, 255, 255, .18) !important; border-color: rgba(255, 255, 255, .40) !important; box-shadow: none !important; }
