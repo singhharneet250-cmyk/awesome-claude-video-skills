@@ -892,6 +892,7 @@ inputs in the last column.
 | Ideas: 240 Claude motion videos with the prompt or skill behind each | prompt-motion.com (allowed in this repo's cloud environment; `reference/learned-tools.md`) | Borrow the technique, rebuild it in Liquid Glass |
 | Finish or re-cut the edit on a desktop editor | DaVinci Resolve via `timeline.py export` (.otio) | Effects are markers; render them with `timeline.py render` |
 | Royalty-free music | Mixkit (free licence covers social and ads, no attribution; check each track's licence page) or Epidemic Sound with a commercial plan | 18–22 dB under the voice |
+| Building or fixing this skill's own tools (a new effect or script, a render bug, a multi-step change to the pipeline) | `superpowers` plugin (Jesse Vincent / obra, Anthropic Directory, MIT; added 2026-12-04: "Add superpower skill"): brainstorming, writing-plans, systematic-debugging, verification-before-completion, test-driven-development, code review | The owner's process wins (decision 9, CLAUDE.md 7): for a video, the plan is the beat chart, the timeline drawing and the stills, not its brainstorming Q&A. Its git skills (worktrees, finishing a branch) follow decision 12: commit only when the owner asks, merge to `main` only on a yes, never remove installed skills |
 | Final check | `scripts/qa.py`, then §9.7 by eye | — |
 
 **When a companion disagrees with this skill, this skill wins.** Take structure and
