@@ -650,6 +650,36 @@ All of these are implemented in `assets/brand.css`.
   | `pop` | a glass card or data callout appearing | 12 dB |
   | `tick` | a check pill, badge or list item (a run steps up in pitch) | 14 dB |
   | `glass` | the logo or end card | 11 dB |
+  | `boom` | a dramatic opening hit on the first frame (2026-11-30) | 5 dB |
+
+  **More of the kit** *(owner, 2026-12-04: "Add more sfx")*: 17 more original sounds, each with its hit on the
+  cue. They are offered in the plan for the moments they fit (the beat chart names them); templates keep their own
+  cue sheets until the owner picks a new sound for an effect (an **Upgrade**, decision 15).
+
+  | Sound | Marks | Level under the voice |
+  |---|---|---|
+  | `tap` | a tap or click on a phone or UI: toggle, button, cursor (a run varies a semitone) | 15 dB |
+  | `type` | words typing on (a run of keys, about 1 s from the cue) | 16 dB |
+  | `notify` | a message, comment or notification arriving (chat takeover, comment) | 13 dB |
+  | `scroll` | a scroll or flick through a feed or a list (phone, UI world, Big Scroll) | 15 dB |
+  | `fact` | a FACT, a right answer or a result | 12 dB |
+  | `myth` | a MYTH or a wrong answer (two soft falling notes, never a buzzer) | 14 dB |
+  | `stamp` | a stamp or verdict landing (MYTH / FACT, approved) | 8 dB |
+  | `count` | a number counting up; the ticks speed up and a small bell lands on the cue | 15 dB |
+  | `shutter` | a freeze frame, a photo or a before-and-after | 14 dB |
+  | `drop` | a liquid-glass drop: a card, a lens or a bubble forming (a run steps up) | 13 dB |
+  | `sparkle` | a shine sweep or a glint on glass or a product | 16 dB |
+  | `fizz` | effervescence: a tablet dissolving, electrolytes (about 2 s) | 17 dB |
+  | `rattle` | capsules rattling in a tub (a product shake) | 14 dB |
+  | `lid` | a tub lid twisting open; the pop lands on the cue | 12 dB |
+  | `reverse` | a reverse swell into a reveal; ends on the cue | 13 dB |
+  | `impact` | a big mid-reel hit: the key number or the reveal (shorter than `boom`) | 7 dB |
+  | `heartbeat` | a heartbeat: tension, a heart-health point | 9 dB |
+
+  - The low sounds (`impact`, `heartbeat`, `stamp`) carry mid harmonics, so they still read on a phone speaker
+    (measured above 300 Hz: as loud as `thud` or louder).
+  - `riser`, `reverse`, `count` and `lid` build up to their cue, so a hit (`thud`, `impact`) may share it.
+  - Listen to them all: `sfx.py --preview kit.wav`; export the WAVs for CapCut or Premiere: `sfx.py --kit sfx_kit/`.
 
   - **Where:** only on structure: slams, dips to white, pills, cards and the logo.
     - `render.cjs` writes a cue sheet (`<out>.sfx.json`) from the template's own animations.
@@ -951,7 +981,7 @@ scripts/captions.py            word timings / SRT → Liquid Glass .ass captions
 scripts/caption_colors.py      reads a video and picks caption colours to match it (used by captions.py --match)
 scripts/bottom_blur.py         R6 bottom blur band for footage: progressive blur + dark or light fade (--auto follows the person)
 scripts/broll.py               b-roll cutaways over a talking head: on spoken words or set times; cut, white dip or dissolve
-scripts/sfx.py                 original SFX kit (synthesised) + mixer: cue sheets, b-roll plans, levels under the voice, -14 LUFS master
+scripts/sfx.py                 original SFX kit (25 synthesised sounds) + mixer: cue sheets, b-roll plans, levels under the voice, -14 LUFS master
 scripts/score.py               original music made in code (no licence): 120 BPM pad, FM pluck arpeggio, bells, sub pulse, swells on cuts;
                                --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build)
 scripts/bg_drama.py            Background Drama: the room behind the speaker deeper and richer, the person untouched (medium | strong | max)

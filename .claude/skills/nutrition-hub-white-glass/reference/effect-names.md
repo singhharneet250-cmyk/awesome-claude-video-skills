@@ -153,7 +153,10 @@ starting about 0.3 s before the card, so the band is fully blurred under it. `sc
 ## Sound
 
 Sound effect names: **boom** (a dramatic opening hit on the first frame, 2026-11-30), **thud** (slam), **riser**, **whoosh**, **swish** (white dip), **pop** (card), **tick** (pill),
-**glass** (end-card logo). Run with `sfx.py`.
+**glass** (end-card logo). More of the kit (2026-12-04): **tap**, **type**, **notify**, **scroll** (phone and UI);
+**fact**, **myth**, **stamp**, **count** (verdicts and numbers); **shutter** (freeze frame, before-and-after);
+**drop**, **sparkle** (liquid glass, shine); **fizz**, **rattle**, **lid** (the product); **reverse**, **impact**,
+**heartbeat** (big moments). Run with `sfx.py`.
 
 ## Colour schemes
 
