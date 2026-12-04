@@ -34,6 +34,10 @@ other skill, plugin or default. In short:
     post (4:5 carousel), a YouTube thumbnail (16:9), and the text (Instagram captions, YouTube Shorts title, description,
     tags, pinned comment). Every image at full resolution: cover 2160x3840, carousel 2160x2700, thumbnail 3840x2160
     (owner, 2026-12-03). Details: the skill's decision 16.
+12. Every product image starts from the frame-escape post (owner, 2026-12-04: "Save this for in future products
+    image"): the real product breaking out of a white-rimmed ink card with faint vertical stripes, its name huge and red
+    behind the lid, a centre blur behind the ingredients line, and the logo and contact plate (`product_frame.py make`;
+    details: the skill's decision 21).
 
 **Flexible for upgrades** (owner, 2026-12-03: "Make my rules flexible for upgrades"). The rules are of two kinds:
 
