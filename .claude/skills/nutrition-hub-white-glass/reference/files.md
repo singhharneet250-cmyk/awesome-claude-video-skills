@@ -1,0 +1,79 @@
+*Part of the `nutrition-hub-white-glass` skill: moved here word for word from its SKILL.md on 2026-12-05 to keep the core short (section numbers kept). The owner's standing decisions in SKILL.md win over this file.*
+
+## Files
+
+```
+SKILL.md                       this guide
+reference/*.md                 §1-§7, §9, §10, this list and decisions 16 and 21 in full (the router in SKILL.md)
+assets/logo/nutrition-hub-logo.png   ORIGINAL logo (never modify)
+assets/brand.css               tokens, components and motion primitives
+templates/reel-9x16.html       full branded reel (edit the SCENE object)
+templates/cover-9x16.html      reel cover: a still from the reel + its title in the lockup style (lead + 1-2 big lines);
+                               ?pair=sans (the owner's cover default since 2026-12-03): Anton slam + Montserrat tracked line,
+                               kept inside the profile grid's 3:4 crop and off the face; ?guides=1 shows the crop;
+                               ?front= (cut-out) puts the title behind the head (Word Behind), ?over= adds words in
+                               front on the chest (Depth Scatter), ?badge=1 a red "!" at the end. Best quality: rebuild
+                               the still from the 4K camera original and render with --size 2160x3840 (lossless PNG)
+templates/overlay-callout.html transparent glass callout for footage
+templates/hook-slam.html       10 s hook: Bebas slams + Inter lines with a serif accent + pills + logo; ?scheme= colour schemes
+templates/chat-takeover.html   chat sequence overlay (R4): ?layout=top (above the head, ?bottom=), full (takeover) or comment (R7)
+templates/headline-wall.html   R7: real headlines on porcelain cards pop in around the speaker
+templates/phone-mockup.html    R7: a porcelain phone swings in beside the head with a real screenshot or photo
+templates/ui-world.html        R7: glass UI cards act out a task (prompt, progress, filmstrip, preview)
+templates/motion-kit.html      R8–R18 + tested films: 21 motion-kit beats and overlays by name (?scene=), springs, carried red dot
+templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): tilt, flip, phone, fold, stack, carousel, bars, prism (§4 P)
+assets/fonts/                  Instrument Serif Italic + Bebas Neue (SIL OFL 1.1), with licences and SOURCE.md
+templates/molecule-3d.html     realistic 3D molecule (ceramic + frosted glass, studio light, real-camera blur)
+templates/product-hero-3d.html real product photo in a 3D studio (shadow, reflection, parallax)
+templates/winter-wellness.html 48 s 3D science reel (owner brief 2026-11-26): snow, generic softgels/tablets/powder, bone,
+                               muscle, immune cells, citrus + vitamin C, zinc crystal, heart + membrane, BCAAs; frost wipes
+assets/wg3d.js                 the 3D studio: PBR materials, light, shadow catcher, camera, builders
+assets/molecules/              computed conformers of 17 supplement molecules (+ library.json of verified SMILES)
+assets/vendor/three/           three.js r170 (MIT), vendored
+scripts/make_molecule.py       SMILES → verified 3D molecule JSON (needs RDKit)
+scripts/render.cjs             HTML → MP4 / ProRes 4444 / VP9-alpha / PNG (Playwright + ffmpeg); --blur motion blur; real-glass passes
+scripts/captions.py            word timings / SRT → Liquid Glass .ass captions (+ .srt sidecar)
+scripts/caption_colors.py      reads a video and picks caption colours to match it (used by captions.py --match)
+scripts/bottom_blur.py         R6 bottom blur band for footage: progressive blur + dark or light fade (--auto follows the person)
+scripts/broll.py               b-roll cutaways over a talking head: on spoken words or set times; cut, white dip or dissolve
+scripts/sfx.py                 original SFX kit (25 synthesised sounds) + mixer: cue sheets, b-roll plans, levels under the voice, -14 LUFS master
+scripts/score.py               original music made in code (no licence): 120 BPM pad, FM pluck arpeggio, bells, sub pulse, swells on cuts;
+                               --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build)
+scripts/bg_drama.py            Background Drama: the room behind the speaker deeper and richer, the person untouched (medium | strong | max)
+scripts/fx.py                  person-aware effects: orbit (spheres or word chips around the head) and frame escape, plus the pack below
+scripts/fx_pack.py             R7 pack for fx.py: sticky text, before + after wipe, pull-back reveal, depth scatter, green screen
+scripts/person_matte.py        person mattes for fx.py: head shape from the face track, plain-wall key, or a matte video
+scripts/motion_track.py        head (full frame rate) and hand tracking, gesture / hands-up / head-move moments, --preview
+scripts/timeline.py            one edit.json timeline for the whole edit: check (rules + drawing), edit (drag-and-trim page), render (every step,
+                               the music mixed in, then qa.py), music (the music and delivery again), export (.otio for DaVinci Resolve)
+                               plan (2026-12-05): check + beats + direct + looks (+ --stills) in one go, writes edit.plan.md
+scripts/cover_frame.py         the reel cover at 4K: find the camera-original frame, rebuild it with the reel's look, render, crop the 4:5 slide 1
+scripts/pack.py                the publishing pack: draft pack.json from the edit, then the carousel (2160x2700), thumbnail (3840x2160) and text
+scripts/product_frame.py       the product image (decision 21): cut the product out, the frame-escape card with the centre blur, the logo plate, the 4:5 post
+templates/timeline-editor.html the drag-and-trim timeline page timeline.py edit fills in (style locked; live rule checks; copy edit.json)
+scripts/person_track.py        finds where the person is (face track) for auto caption placement and the blur band
+scripts/layout_plan.py         picks the vacant slot around the person for each caption and when the blur band is needed
+scripts/qa.py                  automated delivery QA (specs, loudness, logo hash, hues, frozen stretches, contact sheet)
+scripts/glass.py               real glass over footage: refraction, dispersion, frost, porcelain tint, rim light under each panel
+scripts/screen_insert.py       put a beat on a real screen in footage (auto-detect, --corners, --track, glare and glow)
+scripts/person_cutout.py       remove the background: MODNet every frame + BiRefNet-lite keyframe guide; stage, blur, picture or clip
+scripts/voice.py               clear, natural voice: measured mud cut, presence and air lifts, light denoise, de-esser, compression
+scripts/voicefx.py             voice throws: a ducked plate tail (and echo on the hook word) on 2-4 key words; the voice stays dry
+scripts/freespace.py           the chest line, the free (calm) side under it and whether the bottom blur is needed, per card window
+scripts/textsize.cjs           small-text size check: every text under 44 px on a template frame, as drawn (floors 28 / 30 px)
+scripts/encode.py              maximum-quality output: CRF 4 steps, the CRF 2 delivery encode, Lanczos enlarging, source check
+scripts/handle_check.sh        Sherlock: where @nutritionhubkhanna and its look-alikes exist on Instagram, YouTube, TikTok, Threads, X and more
+reference/playbook.png         the original brand playbook sheet
+reference/captions.ass         caption style for ffmpeg/libass
+reference/footage-editing.md   tested ffmpeg recipes for real footage
+reference/broll-shot-list.md   what to film in the store for b-roll, how to film it and how to name the files
+reference/blender-mcp.md       Blender MCP (the repo's .mcp.json): one-time set-up on the owner's computer and the rules for using it
+reference/openchatcut.md       OpenChatCut MCP (the repo's .mcp.json): timeline editing with draft approval, set-up, and the Liquid Glass rules inside it
+reference/ghost-editor.md      ghost-editor on the owner's Mac: only its raw cut (retakes out) and its person matte for the frame escape
+reference/effect-names.md      every effect, style, sound and tool by the name the owner uses, mapped to its command
+reference/direction.md         the director's playbook for attention (hook, retention, sound, text, ending) and the
+                               Director's report (timeline.py direct edit.json): run it on every plan before the beat chart
+reference/style-references.md  the owner's reference reels: techniques, measured rhythm, colours and fonts, open decisions
+reference/learned-tools.md     what was learned from prompt-motion.com and the tools the owner shared, and what was installed
+reference/typography-pairings.md  the owner's font-pairing chart and font styles (2026-12-03), licences, free look-alikes
+```

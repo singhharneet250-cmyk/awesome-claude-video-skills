@@ -4,6 +4,9 @@ One timeline for the whole edit (SKILL.md §9). An edit.json lists every track; 
 against the White Glass rules, draws it like an editor's timeline, and renders the reel in the right
 order with the tested scripts.
 
+    python3 timeline.py plan edit.json             # the whole plan in one go: rules + drawing, beat chart, Director's
+                                                   #   report, look sheet (--stills: preview + a still per beat) and
+                                                   #   edit.plan.md with the questions for the owner
     python3 timeline.py check edit.json            # rules + edit.timeline.png (add --motion for gesture moments)
     python3 timeline.py edit edit.json --motion    # edit.editor.html: drag and trim the edit before the final render;
                                                    #   only timing and content change, the style is locked
@@ -1309,9 +1312,107 @@ def direct(e):
     return score, rows, out
 
 
+def beat_spans(md):
+    """(start, end, label) per row of edit.beats.md."""
+    spans = []
+    for ln in Path(md).read_text(encoding="utf-8").splitlines():
+        c = [x.strip() for x in ln.split("|")]
+        if len(c) > 5 and c[1].isdigit() and "-" in c[2]:
+            a, b = (sum(float(x) * m for x, m in zip(t.split(":"), (60, 1))) for t in c[2].split("-"))
+            spans.append((a, b, f"{c[3]}: {c[4]}"))
+    return spans
+
+
+def plan_stills(e, md):
+    """A fast preview render (render --preview), then one still per beat on one sheet, with the safe floor
+    (y 1500 of 1920) drawn on each (decision 19)."""
+    from PIL import Image, ImageDraw, ImageFont
+    pv = render(e, preview=True)
+    work = e["_base"] / "timeline_work" / "plan_stills"; work.mkdir(parents=True, exist_ok=True)
+    spans = [s for s in beat_spans(md) if not s[2].startswith("Speaker")] or beat_spans(md)
+    fb = next((f for f in ("/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+               if Path(f).is_file()), None)
+    F = ImageFont.truetype(fb, 20) if fb else ImageFont.load_default()
+    tw, th, cols = 270, 480, 6
+    rows = (len(spans) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * (tw + 10) + 10, rows * (th + 86) + 10), "white"); d = ImageDraw.Draw(sheet)
+
+    def fit(label):                                      # the label in up to two lines inside the tile, never into the next
+        lines, cur = [], ""
+        for w in label.split():
+            if d.textlength((cur + " " + w).strip(), font=F) <= tw - 4:
+                cur = (cur + " " + w).strip()
+            else:
+                lines.append(cur); cur = w
+        lines = [s for s in lines + [cur] if s]
+        if len(lines) > 2:
+            lines = lines[:2]; lines[1] += " …"
+        for k, s in enumerate(lines):                    # a single word wider than the tile is cut
+            while d.textlength(s, font=F) > tw - 4 and len(s) > 2:
+                s = s[:-2] + "…"
+            lines[k] = s
+        return lines
+    for i, (a, b, label) in enumerate(spans):
+        t = round(a + min(1.2, (b - a) * 0.6), 2)          # once the beat has landed
+        fr = work / f"b{i + 1:02d}.png"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(t), "-i", str(pv), "-frames:v", "1", "-vf", f"scale={tw}:{th}", str(fr)], check=True)
+        im = Image.open(fr).convert("RGB"); di = ImageDraw.Draw(im)
+        y = round(th * 1500 / 1920)
+        for x in range(0, tw, 12):
+            di.line((x, y, x + 6, y), fill=(211, 2, 4), width=2)
+        x0, y0 = 10 + (i % cols) * (tw + 10), 10 + (i // cols) * (th + 86)
+        sheet.paste(im, (x0, y0))
+        d.text((x0, y0 + th + 6), f"{i + 1}  {t:.1f} s", font=F, fill=(196, 2, 5))
+        for k, s in enumerate(fit(label)):
+            d.text((x0, y0 + th + 32 + 24 * k), s, font=F, fill=(32, 43, 56))
+    out = e["_path"].with_suffix(".stills.png"); sheet.save(out)
+    return out, pv
+
+
+def plan(e, motion=False, with_looks=True, stills=False):
+    """Everything the owner sees before a final render, in one command (decision 9; owner, 2026-12-05: "make the
+    process smoother", fewer tokens): the rule check and timeline drawing, the beat chart, the Director's report, the
+    look sheet and, with --stills, a fast preview with one still per beat. Writes edit.plan.md: a short summary, the
+    files to show, and every question for the owner, to ask in one go."""
+    D, info, issues, png = check(e, motion)
+    bpng, bmd, n = beats(e)
+    score, drows, dmd = direct(e)
+    fixes = [r for r in drows if r[0] != "PASS"]
+    look_png = None
+    if with_looks:
+        try:
+            look_png = looks(e)[0]
+        except SystemExit:                                       # no glass card or caption to show: skip the sheet
+            look_png = None
+    still_png = pv = None
+    if stills:
+        still_png, pv = plan_stills(e, bmd)
+    nf, nw = sum(1 for l, _ in issues if l == "FAIL"), sum(1 for l, _ in issues if l == "WARN")
+    look = LOOKS.get(e.get("look", "liquid"))
+    show = [p for p in (bpng, png, still_png, look_png) if p]
+    q = [f"**Look** for the glass cards and captions: {', '.join(f'{i + 1} {v}' for i, v in enumerate(LOOKS.values()))}"
+         f" (now: {look}; decision 13)" + (f", see {Path(look_png).name}" if look_png else ""),
+         "**Voice**: A clean, or B reverb throws on 2-4 key words (name the words; send both as a sound check; decision 20)",
+         ("**End card** is in the edit: keep it?" if e.get("endcard") else
+          "**End card and logo**: none planned. Add one? (decision 1: ask, never assume)"),
+         "**Upgrades**: any Upgrade shown next to Current on the same still, one line why (decision 15); or none"]
+    md = [f"# Plan: {e.get('out', e['_path'].stem)}", "",
+          f"{D:.1f} s · {n} beats · look: {look} · {'end card' if e.get('endcard') else 'no end card'} · "
+          f"rules: {nf} FAIL, {nw} WARN · Director: {score}/100", "",
+          "## Show the owner", *[f"- {Path(p).name}" for p in show], f"- {Path(bmd).name} (the beat table, paste it)", "",
+          "## Fix first" if nf else "## Rule notes", *([f"- {l} {m}" for l, m in issues] or ["- none"]), "",
+          "## Director's fixes", *([f"- {r[1]}: {r[2]} -> {r[3]}" for r in fixes] or ["- none"]), "",
+          "## Ask in one go (one question card, before the final render)", *[f"{i + 1}. {x}" for i, x in enumerate(q)], "",
+          "Render only after the owner's OK; say how long it will take. Never render a full film unasked."]
+    out = e["_path"].with_suffix(".plan.md"); out.write_text("\n".join(md) + "\n", encoding="utf-8")
+    return out, D, n, nf, nw, score, fixes, show, pv
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["check", "beats", "direct", "edit", "looks", "render", "music", "export"]); ap.add_argument("edit")
+    ap.add_argument("action", choices=["plan", "check", "beats", "direct", "edit", "looks", "render", "music", "export"]); ap.add_argument("edit")
+    ap.add_argument("--no-looks", action="store_true", help="plan: skip the look sheet (it renders a few frames, about a minute)")
+    ap.add_argument("--stills", action="store_true", help="plan: also a fast preview render and one still per beat (minutes)")
     ap.add_argument("--out", help="music: write the master (and its CRF 12 copy) here instead of the edit's \"out\"")
     ap.add_argument("--at", type=float, help="looks: a time with a glass card on screen (default: the first one)")
     ap.add_argument("--caption-at", type=float, help="looks: a time with a caption (default: the first with a key word)")
@@ -1320,6 +1421,12 @@ def main():
     ap.add_argument("--preview", action="store_true", help="render: a fast, small 720x1280 preview of the whole reel to check the edit")
     a = ap.parse_args()
     e = load(a.edit)
+    if a.action == "plan":
+        out, D, n, nf, nw, score, fixes, show, pv = plan(e, a.motion, not a.no_looks, a.stills)
+        print(f"plan: {D:.1f} s, {n} beats, rules {nf} FAIL / {nw} WARN, Director {score}/100, {len(fixes)} fix(es)")
+        print("show the owner: " + ", ".join(Path(p).name for p in show) + (f"\npreview video: {pv}" if pv else ""))
+        print(f"summary and the questions to ask in one go: {out}")
+        sys.exit(1 if nf else 0)
     if a.action == "check":
         D, info, issues, png = check(e, a.motion)
         print(f"{Path(e['source']).name}: {D:.2f} s take" + (", HDR (will be tone-mapped)" if info["hdr"] else ""))
