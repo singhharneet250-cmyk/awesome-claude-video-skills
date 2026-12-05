@@ -1,7 +1,9 @@
 ---
 name: openmotion-video-to-template
-description: "Companion skill (vendored from github.com/nexu-io/openmotion @ 49f69b4, Apache-2.0). It uses the hosted OpenMotion Cloud (app.open-design.ai, OAuth sign-in): the owner's media goes to that cloud and its image, video, music and voice generation spends credits, so use it only with the owner's OK, from the owner's own computer or app (this cloud session cannot reach it). For any Nutrition Hub video, load nutrition-hub-white-glass first: its owner's standing decisions win. Rebuild a reference video (pure motion graphics or mixed media with products, people, or audio) into a reusable editable OpenMotion template with source files, assets, preview, editing guide, and folder or ZIP delivery. Use only when a reusable template is requested; use openmotion-recreate for a single film recreation, openmotion-template-to-video for adapting an existing template, and openmotion-director for original videos."
+description: "Turn a reference video into a reusable, editable OpenMotion template package (only when a template is asked for). Uses the OpenMotion Cloud: it uploads media and spends credits, so only with the owner's OK, from the owner's own app (a cloud session can't reach it). For Nutrition Hub, load nutrition-hub-white-glass first."
 ---
+> **Nutrition Hub notes** (moved here from this skill's description on 2026-12-05, so that every skill's description fits Claude Code's skill-list budget): Companion skill (vendored from github.com/nexu-io/openmotion @ 49f69b4, Apache-2.0). It uses the hosted OpenMotion Cloud (app.open-design.ai, OAuth sign-in): the owner's media goes to that cloud and its image, video, music and voice generation spends credits, so use it only with the owner's OK, from the owner's own computer or app (this cloud session cannot reach it). For any Nutrition Hub video, load nutrition-hub-white-glass first: its owner's standing decisions win.
+
 
 # OpenMotion Video to Template
 

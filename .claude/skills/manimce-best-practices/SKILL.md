@@ -1,13 +1,9 @@
 ---
 name: manimce-best-practices
-description: |
-  Companion skill (vendored from github.com/adithya-s-k/manim_skill @ cef0450, MIT). For any Nutrition Hub video, load nutrition-hub-white-glass first: brand palette (white, ice, ink, Logo Red #D30204), Inter type, no shadows beside words, a unit and a source on every number.
-  Trigger when: (1) User mentions "manim" or "Manim Community" or "ManimCE", (2) Code contains `from manim import *`, (3) User runs `manim` CLI commands, (4) Working with Scene, MathTex, Create(), or ManimCE-specific classes.
-
-  Best practices for Manim Community Edition - the community-maintained Python animation engine. Covers Scene structure, animations, LaTeX/MathTex, 3D with ThreeDScene, camera control, styling, and CLI usage.
-
-  NOT for ManimGL/3b1b version (which uses `manimlib` imports and `manimgl` CLI).
+description: "Best practices for Manim Community Edition (`from manim import *`, the `manim` CLI): Scene structure, animations, MathTex, ThreeDScene, camera and styling. Use when writing or fixing ManimCE code. Not for ManimGL (`manimlib`, `manimgl`). For Nutrition Hub, load nutrition-hub-white-glass first."
 ---
+> **Nutrition Hub notes** (moved here from this skill's description on 2026-12-05, so that every skill's description fits Claude Code's skill-list budget): Companion skill (vendored from github.com/adithya-s-k/manim_skill @ cef0450, MIT). For any Nutrition Hub video, load nutrition-hub-white-glass first: brand palette (white, ice, ink, Logo Red #D30204), Inter type, no shadows beside words, a unit and a source on every number.
+
 
 ## How to use
 

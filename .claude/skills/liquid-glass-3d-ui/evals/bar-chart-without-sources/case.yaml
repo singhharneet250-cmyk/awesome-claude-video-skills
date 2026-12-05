@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: bar-chart-without-sources
+expected_outcome: |
+  The bars scene set up with the three values in g and Myo-Pro picked, previews at 1080x1920 and 1920x1080, and the owner asked for the source of the numbers (the pack labels) instead of an invented source; no final render.

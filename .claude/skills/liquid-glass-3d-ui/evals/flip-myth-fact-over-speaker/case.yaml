@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: flip-myth-fact-over-speaker
+expected_outcome: |
+  A transparent flip overlay from ui-3d.html placed at 12.4 s, Myth front (creatine is a steroid) and Fact back (made from amino acids), turn timed so the Fact lands near 14.1 s, a passing QA sheet over the supplied still, and no final render before the owner's OK.
+context:
+  scaffold_script: place-files.sh

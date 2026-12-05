@@ -122,6 +122,24 @@ the whole card moves down into the bottom blur band, between 63 % and 85 % of th
 and the lowest 15 % stays clear for Instagram's name and caption. Keep the overlay's time inside `"bottom_blur"` `"when"`,
 starting about 0.3 s before the card, so the band is fully blurred under it. `scale=` (0.6–1.2) sizes any overlay.
 
+## 3D UI kit (2026-12-04)
+
+One template, `templates/ui-3d.html?scene=NAME`; every parameter is in the `liquid-glass-3d-ui` skill
+(`references/scenes.md`). Ask for them by name, for example: *"Flip Card at 12.4 s: Myth 'Creatine is a steroid.',
+Fact 'Creatine is made from amino acids.', the Fact on 'amino acids'."* Overlays sit over the speaker in real liquid
+glass; full-screen beats are cut in like b-roll.
+
+| Name | Scene | What it is | Main parameters |
+|---|---|---|---|
+| Tilt Card | `tilt` | A glass card swings in from a 3D tilt and settles almost flat; the kicker, headline and red dot float at three depths; a light sweep crosses it (overlay) | `kicker`, `text`, `sub`, `turn=left\|right`, `dur` |
+| Flip Card | `flip` | Myth on the front; the card turns over with a small lift and lands on the Fact (overlay) | `front`, `back`, `frontlabel`, `backlabel`, `at` (the Fact lands at `at` + 0.8 s) |
+| 3D Phone | `phone` | A porcelain phone with real thickness turns in, its list scrolls, a touch picks a row, a banner drops (overlay) | `items=Name\|line;…`, `pick`, `notify`, `side`, `screen` (a real screenshot) |
+| Fold Reveal | `fold` | A header card drops in, then rows unfold downward on hinges, a check on each (overlay) | `kicker`, `text`, `items` (2–5, `;` between) |
+| Layer Stack | `stack` | Isometric glass sheets drop into a stack with flat labels; one is picked (full screen) | `items=Name\|line;…`, `pick` |
+| Card Carousel | `carousel` | Glass cards on a 3D ring step round and land on the pick, which lifts and takes the red dot (full screen) | `items=Name\|line;…`, `pick` |
+| 3D Bars | `bars` | Isometric bars grow from a frosted floor while their numbers count; the pick turns red (full screen) | `items=Name\|value;…`, `unit`, `pick`, `source` (required) |
+| Word Prism | `prism` | A glass prism rolls up one face at a time, one word per face, the last word red (full screen) | `words=Read.,Compare.,Choose.`, `kicker`, `text` |
+
 ## Glass, screens and finish
 
 | Name | What it is | Where |

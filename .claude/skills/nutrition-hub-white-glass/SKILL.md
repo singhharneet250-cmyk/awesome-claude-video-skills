@@ -592,6 +592,22 @@ All of these are implemented in `assets/brand.css`.
     word before the CTA), at most one every 4–5 s; `:echo` adds three echo taps (190/380/570 ms) on the hook word only.
     The tails sit about 19 dB under the voice (`--wet -10 --duck 7`) and are ducked by it, so they bloom in the gaps
     and drop under the next words. Offer it as an Upgrade with an A/B sound check; list the throws in the plan.
+- **P · 3D UI kit (owner request 2026-12-04: "Add more motion and ui graphics related skills with 3d effects").**
+  `templates/ui-3d.html?scene=NAME`: 8 interface graphics with real depth in Liquid Glass, documented in the
+  `liquid-glass-3d-ui` skill (when to use which, the workflow, the craft rules; `references/scenes.md` has every
+  parameter, `references/depth-craft.md` how to build a new scene). The depth comes from the object turning, words
+  floating in front of the glass, slab thickness and a light sweep, never from shadows or camera moves (§5).
+
+  | Kind | Scenes | Use |
+  |---|---|---|
+  | Overlays | `tilt` (Tilt Card), `flip` (Flip Card: Myth turns over to Fact; `?at=` lands the Fact on its word), `phone` (3D Phone: our own list or a real screenshot, never another company's app), `fold` (Fold Reveal: a checklist unfolds row by row) | Over the speaker with `--transparent`; real glass through `timeline.py render` (the masks follow the 3D turn); below the chest, above y 1500; `?slot=blur`, `?x=`, `?y=`, `?scale=` |
+  | Full-screen beats | `stack` (Layer Stack), `carousel` (Card Carousel), `bars` (3D Bars: `?source=` required; without it a red EXAMPLE NUMBERS warning shows and QA fails), `prism` (Word Prism) | Cut in like b-roll (`"template"` in an `edit.json` b-roll entry); `--transparent` is refused |
+
+  - QA before the plan: `node ../liquid-glass-3d-ui/scripts/ui3d_sheet.cjs "scene=flip&…" --transparent --bg still.jpg`
+    renders a contact sheet and checks the build, the length, the sound cues, the safe area, sources and small text
+    (`--size 1920x1080` for 16:9, `--all` for every scene).
+  - Render `flip`, `carousel` and `prism` with `--blur 3` (fast turns). Their sounds come from the house kit
+    (`<out>.sfx.json`).
 - **Check badge:** red gradient circle with a white tick (`.nh-check`) for fact lists.
 
 ## 5. Motion: physical, calm and intentional
@@ -847,6 +863,7 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
    - `chat-takeover.html`: a chat sequence (list → pick → typed message → send → reply), above the head or
      taking over the frame (§4 I).
    - `motion-kit.html?scene=NAME`: the 21 motion-kit beats and overlays (§4 L).
+   - `ui-3d.html?scene=NAME`: the 8 Liquid Glass 3D UI scenes (§4 P; the `liquid-glass-3d-ui` skill).
 5. **Render** (from this skill's folder):
    - Full video: `node scripts/render.cjs templates/reel-9x16.html --out out.mp4`
    - Overlay for footage: `node scripts/render.cjs templates/overlay-callout.html --transparent --out callout.mov`
@@ -915,6 +932,7 @@ inputs in the last column.
 | A launch film, feature film or promo rendered from code, held to measured gates (words in the middle, one element carried, hidden cuts, copy check, forensics) | `cinetic` skill (vendored, MIT; `.claude/skills/cinetic`) | This skill's tokens as the supplied brand kit: its "no red accent", "no serif" and "no glassmorphism" bans don't apply to Nutrition Hub (its own rule: a supplied brand wins) |
 | A product film built on the product's own design system, cut to music on measured beats | `product-film` skill (vendored, MIT) | Liquid Glass as the design system; honest claims (§8) |
 | Captions in 3D around a talking head: depth groups, a hero word behind the head, a ring of words in front | `camera-3d-captions` skill (vendored, Apache-2.0, HyperFrames) | §6 type and colours; **no whip-ins, push-ins or camera zooms** (§5): depth, rings and words behind the head only |
+| Interface graphics with real 3D depth: a tilt card, a myth-to-fact flip, a 3D phone, a fold-out checklist, an isometric stack, a card carousel, 3D bars, a word prism | `liquid-glass-3d-ui` skill (in-house, 2026-12-04; template `templates/ui-3d.html`, §4 P) | Built on these rules; QA sheet (`ui3d_sheet.cjs`) before the plan; no camera moves, no shadows, one red focal point |
 | An animated science or maths diagram (absorption, a dose curve, a ratio, a graph that draws itself) | `manim-composer` to plan, then `manimce-best-practices` to build (vendored, MIT; `pip install manim`) | White or ice background, ink type in Inter, Logo Red #D30204 as the one accent, no shadows beside words, unit and source on every number; render a clip and place it with `timeline.py` |
 | A small vector animation as a Lottie file (icon, check mark, loader, stat counter, lower third) for the app, the website, Remotion or HyperFrames | `text-to-lottie` skill (vendored, MIT; Skottie player in its `player/` folder) | §2 palette, §5 critically damped motion (no bounce), no shadows beside words; never the logo (use the original file as a layer) |
 | A whole film made in OpenMotion Cloud (templates, recreating a reference, AI media) | `openmotion` skills (vendored, Apache-2.0), only with the owner's OK: the footage goes to their cloud and generation spends credits; connect from the owner's own app (this cloud session can't reach it) | All the owner's standing decisions; nothing it generates replaces the real logo, products or the owner's voice |
@@ -967,6 +985,7 @@ templates/headline-wall.html   R7: real headlines on porcelain cards pop in arou
 templates/phone-mockup.html    R7: a porcelain phone swings in beside the head with a real screenshot or photo
 templates/ui-world.html        R7: glass UI cards act out a task (prompt, progress, filmstrip, preview)
 templates/motion-kit.html      R8–R18 + tested films: 21 motion-kit beats and overlays by name (?scene=), springs, carried red dot
+templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): tilt, flip, phone, fold, stack, carousel, bars, prism (§4 P)
 assets/fonts/                  Instrument Serif Italic + Bebas Neue (SIL OFL 1.1), with licences and SOURCE.md
 templates/molecule-3d.html     realistic 3D molecule (ceramic + frosted glass, studio light, real-camera blur)
 templates/product-hero-3d.html real product photo in a 3D studio (shadow, reflection, parallax)
