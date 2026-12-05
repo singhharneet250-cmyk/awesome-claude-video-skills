@@ -28,6 +28,8 @@ def frames(path, a, b, n):
     for t in np.linspace(a, b, n):
         raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1", "-vf", f"scale={W}:{H}",
                               "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout
+        if len(raw) < W * H:          # a window that runs to the very end of the take: no frame at its last instant
+            continue
         out.append(np.frombuffer(raw, np.uint8).reshape(H, W).astype(np.float32))
     return out
 

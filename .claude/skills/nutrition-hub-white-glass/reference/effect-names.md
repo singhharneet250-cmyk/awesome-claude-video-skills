@@ -121,6 +121,12 @@ For a TV or laptop screen, render any scene at 16:9 with `--size 1920x1080`.
 the whole card moves down into the bottom blur band, between 63 % and 85 % of the height. A taller card shrinks to fit,
 and the lowest 15 % stays clear for Instagram's name and caption. Keep the overlay's time inside `"bottom_blur"` `"when"`,
 starting about 0.3 s before the card, so the band is fully blurred under it. `scale=` (0.6–1.2) sizes any overlay.
+`slot=blur` measures the whole layer, so it shrinks a `layout=row` of cards to almost nothing: for a row, set `top=` to the
+chest line from `freespace.py` instead (Muscle Pro reel, 2026-12-05).
+
+**No scene sounds:** add `sfx=0` to any motion-kit scene and it places none of its own sounds; put the ones you want in
+the edit's `"sfx"`. Use it when a scene's built-in sounds push the reel past 2-5 sound beats per 10 s (the Director's
+report): on the Muscle Pro reel, the Selection Frame's three sounds became one whoosh on the cut (2026-12-05).
 
 ## 3D UI kit (2026-12-04)
 
