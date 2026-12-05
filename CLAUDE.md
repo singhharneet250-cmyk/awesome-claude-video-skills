@@ -39,6 +39,16 @@ other skill, plugin or default. In short:
     behind the lid, a centre blur behind the ingredients line, and the logo and contact plate (`product_frame.py make`;
     details: the skill's decision 21).
 
+**Work lean and smooth** (owner, 2026-12-05: "use less tokens with more effective results. Make process smoother"):
+
+- The skill's SKILL.md is a short core: the standing decisions, the current defaults, the standard workflow and a
+  router table. The rest is in its `reference/` files, word for word. Read only the file the task needs, and in a big
+  file only the part you need (`grep -n`, then those lines). Don't re-read what is already in the conversation.
+- Plan every reel with one command, `timeline.py plan edit.json --stills`. It runs the rule check and timeline
+  drawing, the beat chart, the Director's report, the look sheet and a still per beat, then writes `edit.plan.md`.
+- Ask the owner all the plan questions together in one question card: the look, voice A or B, end card or logo, and
+  any upgrades. Render only after the OK.
+
 **Flexible for upgrades** (owner, 2026-12-03: "Make my rules flexible for upgrades"). The rules are of two kinds:
 
 - **Fixed** (honesty, money, privacy and the owner's control):

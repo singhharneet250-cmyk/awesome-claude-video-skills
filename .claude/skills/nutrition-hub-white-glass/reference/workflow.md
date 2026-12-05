@@ -1,0 +1,90 @@
+*Part of the `nutrition-hub-white-glass` skill: moved here word for word from its SKILL.md on 2026-12-05 to keep the core short (section numbers kept). The owner's standing decisions in SKILL.md win over this file.*
+
+## 9. Workflow for any video edit
+
+**Plan every footage edit as one timeline** *(owner request 2026-11-25)*: an `edit.json` lists the take and
+every track (b-roll, effects, overlays, captions, SFX, end card).
+- `python3 scripts/timeline.py check edit.json --motion` tests it against the rules below and draws
+  `edit.timeline.png`, an editor-style view with the hook zone, every track and the speaker's gesture moments.
+  Show the owner the drawing before rendering.
+- `python3 scripts/timeline.py beats edit.json` writes the **beat chart** (`edit.beats.png` and `edit.beats.md`): one row
+  per beat (b-roll, effect, glass overlay, the speaker between them, the end card) with its time, what is on screen and
+  its main words, the caption that starts in it and its position, and its sound cues (template ticks and whooshes
+  included), then the rule check. Show it before every render (decision 9).
+- `python3 scripts/timeline.py plan edit.json --stills` *(2026-12-05, the one command for every plan)* runs check,
+  beats, direct and looks in one go; `--stills` adds a fast preview render and one still per beat with the safe
+  floor (y 1500) drawn, `--motion` the gesture track, `--no-looks` skips the look sheet. It writes `edit.plan.md`:
+  a one-line summary, the files to show the owner, what to fix first (rule FAILs and the Director's fixes) and the
+  questions to ask in one question card (look, voice A/B, end card or logo, upgrades). It exits 1 on a rule FAIL.
+- `python3 scripts/timeline.py edit edit.json --motion` writes `edit.editor.html`, a drag-and-trim timeline the
+  owner edits **before the final render**:
+  - Clips move and trim, and each clip's content (which b-roll, orbit words, which sound) can change, but only
+    among brand-approved choices. Colours, fonts and the caption look can't be edited.
+  - The rules re-check live as clips move.
+  - "Copy edit.json" brings the edit back, to save over `edit.json`.
+- `python3 scripts/timeline.py render edit.json` builds the reel in the right order with the tested scripts
+  and ends with `qa.py`. Overlays get real glass (§4 A); a b-roll entry with `"template"` renders a motion-kit
+  beat (§4 L) and keeps its colours ungraded; `"motion_blur": 4` blurs every rendered graphic.
+- **Music is part of the render** *(2026-12-03: the creatine master first came out without its score)*:
+  `"music": {"mood": "drama", "under": 14}` in edit.json scores `score.py` to the edit and mixes it under the voice
+  before the delivery encode, then sets the mix to -14 LUFS (two-pass). Its hits fall on the whips, b-roll starts and
+  card starts (moments within 0.5 s count once), the intro on the first card's first beat, the ending at the CTA; give
+  `"cuts"`, `"intro"`, `"ending"` to set them by hand, or `"file"` for a cleared track. `"under"`: 14 dB for drama,
+  18 for calm. `python3 scripts/timeline.py music edit.json [--out try.mp4]` redoes only the music and the delivery
+  from the last render (about 4 minutes, no full re-render).
+- `python3 scripts/timeline.py export edit.json` writes `edit.otio` and `edit.srt`: the same edit as a real
+  timeline (V1 speaker then end card, V2 b-roll and beats, V3 overlays, A1 voice, A2 every SFX as a clip, effects as
+  markers) for **DaVinci Resolve** (File > Import > Timeline), Premiere or Kdenlive. Rendered media are named by what
+  made them, so an old render is never picked up.
+- The steps below still apply. The timeline is how they are written down and run.
+
+1. **Read the brief and probe the footage:**
+   `ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate:format=duration -of compact in.mp4`,
+   and `python3 scripts/encode.py check in.mp4`: below full HD (a WhatsApp copy), ask for the original file first.
+2. **Check that the logo exists and matches its sha256.** If not, ask for it.
+3. **Plan beats:** hook (0–3 s), evidence or value, and an end card or the logo only if the owner says yes when asked
+   (standing decision 1). Choose components from §4.
+4. **Build graphics** by copying a template from `templates/` and editing only its `SCENE` object
+   and copy. Keep `assets/brand.css` as the single source of truth.
+   - `reel-9x16.html`: a full-frame branded reel (hook → data callout → logo end card).
+   - `overlay-callout.html`: a transparent glass callout to lay over footage.
+   - `hook-slam.html`: a 10 s hook. Two condensed slam words 5 s apart, Inter lines ending on a serif accent
+     word, check pills, then the original logo. Colour schemes via `?scheme=` (see §2).
+   - `molecule-3d.html`: a realistic 3D molecule (pick it with `?molecule=<id>`). Set the copy in `SCENE`.
+   - `product-hero-3d.html`: the real product photo in a 3D studio (`?photo=/path/pack.png`).
+   - `headline-wall.html`, `phone-mockup.html`, `ui-world.html`: the R7 overlays (§4 K).
+   - `chat-takeover.html`: a chat sequence (list → pick → typed message → send → reply), above the head or
+     taking over the frame (§4 I).
+   - `motion-kit.html?scene=NAME`: the 21 motion-kit beats and overlays (§4 L).
+   - `ui-3d.html?scene=NAME`: the 8 Liquid Glass 3D UI scenes (§4 P; the `liquid-glass-3d-ui` skill).
+5. **Render** (from this skill's folder):
+   - Full video: `node scripts/render.cjs templates/reel-9x16.html --out out.mp4`
+   - Overlay for footage: `node scripts/render.cjs templates/overlay-callout.html --transparent --out callout.mov`
+   - End card only: `node scripts/render.cjs templates/reel-9x16.html --from 8.15 --out endcard.mp4`
+   - QA still: `node scripts/render.cjs <page> --out frame.png --still 5.2`
+   - With motion blur: add `--blur 4` (4 sub-frames per frame, 180° shutter; render time grows 4×)
+   - Real glass over footage: `--transparent --real-glass` and `--transparent --glass-mask`, then `scripts/glass.py`
+   - 3D molecule: `node scripts/render.cjs "templates/molecule-3d.html?molecule=caffeine" --out caffeine.mp4`
+   - 3D product hero: `node scripts/render.cjs "templates/product-hero-3d.html?photo=/abs/pack.png" --out hero.mp4`
+   - Add `&samples=8` to either for the delivery look (motion blur and depth of field). On a
+     CPU-only machine a draft runs at about 0.5 s per frame and `samples=8` at about 8×;
+     with a GPU it is much faster. Add `--transparent` for an overlay that keeps the shadow.
+   - Preview a 3D template in a browser through a local server, because ES modules don't load from
+     `file://`: `python3 -m http.server -d . 8000`, then open `localhost:8000/templates/molecule-3d.html`.
+6. **Edit the footage:** reframe, grade, b-roll cutaways (§4 F), composite, caption, transition,
+   end card, then sound effects and loudness (§5 Sound effects, `scripts/sfx.py`, run last). Follow
+   `reference/footage-editing.md`; every recipe in it has been tested.
+7. **QA before you deliver.** Run `python3 scripts/qa.py out.mp4` (add `--graphics` for an
+   all-graphics piece, `--expect <s>` for the planned length). It checks format, codec,
+   audio, faststart, loudness, the logo hash, stray hues and black frames, writes a
+   contact sheet, warns on frozen stretches (rhythm), and exits 1 on any FAIL. Then look at the sheet and at
+   full-size stills. Check that:
+   - the logo is the original file, unaltered, with clear space and no name repeated beside it
+   - at most one serif accent word per line and one slam per beat; the serif is never on a number
+   - the palette holds 55/20/15/10, there is one accent focal point, and no stray hues (a matched
+     caption key word may be the video's own colour; run `qa.py` without `--graphics` then). The brand's ink and
+     slate gradients (hue 211-214°, saturation 0.5 or less) are not stray (2026-12-03); a saturated blue still is
+   - no text is clipped, colliding with icons or bars, or outside the safe zones
+   - motion has no overshoot, timings are within range, and beats don't overlap
+   - every number has a unit and a source
+   - the export specs match §7
