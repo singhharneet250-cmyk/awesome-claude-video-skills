@@ -1,13 +1,9 @@
 ---
 name: openmotion-design
-description: >-
-  Companion skill (vendored from github.com/nexu-io/openmotion @ 49f69b4, Apache-2.0). It uses the hosted OpenMotion Cloud (app.open-design.ai, OAuth sign-in): the owner's media goes to that cloud and its image, video, music and voice generation spends credits, so use it only with the owner's OK, from the owner's own computer or app (this cloud session cannot reach it). For any Nutrition Hub video, load nutrition-hub-white-glass first: its owner's standing decisions win.
-  Create, revise, version, annotate, import and export HTML Design Studio projects
-  (interactive web/app prototypes, 16:9 slide decks with speaker notes, print-ready documents,
-  website clones, data-backed live artifacts and WebGL2 experiences) through openmotion_design_catalog,
-  openmotion_design_project, openmotion_design_edit and openmotion_design_comments.
-  OpenMotion runs no internal design agent: external Agents author and iterate over MCP while Design Studio previews, annotates and exports.
+description: "OpenMotion Design Studio projects: web or app prototypes, 16:9 slide decks, print documents, website clones and WebGL pieces, created and revised over MCP. Uses the OpenMotion Cloud: it uploads media and spends credits, so only with the owner's OK, from the owner's own app (a cloud session can't reach it). For Nutrition Hub, load nutrition-hub-white-glass first."
 ---
+> **Nutrition Hub notes** (moved here from this skill's description on 2026-12-05, so that every skill's description fits Claude Code's skill-list budget): Companion skill (vendored from github.com/nexu-io/openmotion @ 49f69b4, Apache-2.0). It uses the hosted OpenMotion Cloud (app.open-design.ai, OAuth sign-in): the owner's media goes to that cloud and its image, video, music and voice generation spends credits, so use it only with the owner's OK, from the owner's own computer or app (this cloud session cannot reach it). For any Nutrition Hub video, load nutrition-hub-white-glass first: its owner's standing decisions win.
+
 
 # OpenMotion Design Studio
 

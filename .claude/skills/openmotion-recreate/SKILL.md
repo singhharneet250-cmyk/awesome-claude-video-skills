@@ -1,19 +1,9 @@
 ---
 name: openmotion-recreate
-description: >-
-  Companion skill (vendored from github.com/nexu-io/openmotion @ 49f69b4, Apache-2.0). It uses the hosted OpenMotion Cloud (app.open-design.ai, OAuth sign-in): the owner's media goes to that cloud and its image, video, music and voice generation spends credits, so use it only with the owner's OK, from the owner's own computer or app (this cloud session cannot reach it). For any Nutrition Hub video, load nutrition-hub-white-glass first: its owner's standing decisions win.
-  Recreate a reference video (a link or file) as the user's own film with OpenMotion: rebuild it as an
-  editable OpenMotion project and hand it over open in the editor, keeping the original content or
-  swapping in the user's copy, brand and assets. This includes small edits to
-  the user's own finished video when no editable project for it exists. "Make one like this" and "I
-  want this feel" both count as recreation. In a workspace with the user's product material, a bare
-  link alone means "make one like this for us". References that also contain portraits, product
-  photography, live-action or AI footage, narration or music are in scope: those parts use configured
-  media generation while the structure stays editable. Not for only analysing or discussing a video. Use
-  openmotion-director when the reference is only inspiration for an original film,
-  openmotion-template-to-video for an existing template, openmotion-production for edits to an existing
-  editable OpenMotion project, and openmotion-video-to-template for a reusable template package.
+description: "Recreate a reference video (\"make one like this\") as the owner's own editable OpenMotion project, with their copy, brand and assets. Uses the OpenMotion Cloud: it uploads media and spends credits, so only with the owner's OK, from the owner's own app (a cloud session can't reach it). For Nutrition Hub, load nutrition-hub-white-glass first."
 ---
+> **Nutrition Hub notes** (moved here from this skill's description on 2026-12-05, so that every skill's description fits Claude Code's skill-list budget): Companion skill (vendored from github.com/nexu-io/openmotion @ 49f69b4, Apache-2.0). It uses the hosted OpenMotion Cloud (app.open-design.ai, OAuth sign-in): the owner's media goes to that cloud and its image, video, music and voice generation spends credits, so use it only with the owner's OK, from the owner's own computer or app (this cloud session cannot reach it). For any Nutrition Hub video, load nutrition-hub-white-glass first: its owner's standing decisions win.
+
 
 # OpenMotion Recreate — reference video → the user's own film
 

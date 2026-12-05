@@ -1,6 +1,6 @@
 ---
 name: open-generative-ai
-description: "Companion skill: Open Generative AI (github.com/Anil-matcha/Open-Generative-AI @ 7746dd2, MIT) and the MuAPI core scripts from github.com/SamurAIGPT/muapi-skills @ 1dd7527 (MIT). AI image, video and music generation across 600+ models (Flux, Midjourney, Nano Banana, Kling, Veo, Sora, Seedance, Hailuo, Wan) through one paid API, MuAPI (api.muapi.ai). Every generation spends the owner's MuAPI credits and sends the prompt and any reference file to MuAPI, so use it only with the owner's OK for that job. For any Nutrition Hub video, load nutrition-hub-white-glass first: its owner's standing decisions win (never the logo, products, labels, results or a real person's face or body; disclose AI). Use when the owner asks for Open Generative AI, MuAPI or an AI-generated still or clip (b-roll, a background plate, a texture, a thumbnail element)."
+description: "AI image, video and music generation across 600+ models (Flux, Midjourney, Nano Banana, Kling, Veo, Sora, Seedance, Hailuo, Wan) through the paid MuAPI. Every generation spends the owner's MuAPI credits and sends the prompt and any file to MuAPI, so use it only with the owner's OK for that job. Use when the owner asks for MuAPI, Open Generative AI or an AI-generated still or clip. For Nutrition Hub, load nutrition-hub-white-glass first (never the logo, products, labels or real people; disclose AI)."
 ---
 
 # Open Generative AI (MuAPI)

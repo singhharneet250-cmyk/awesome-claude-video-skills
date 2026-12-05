@@ -1,14 +1,6 @@
 ---
 name: shorts
-description: >
-  Companion skill (vendored from github.com/AgriciDaniel/claude-shorts @ a369fad, MIT). For any Nutrition Hub video, load nutrition-hub-white-glass first: use this skill to find and cut the clips, and the brand skill's captions (Roman Punjabi, beside the head, brand gradients, Logo Red key word, no bounce) instead of its Bold/Bounce/Clean styles.
-  Interactive longform-to-shortform video creator. Extracts viral-ready short clips
-  from long videos using Claude as the orchestrator. Transcribes with faster-whisper
-  (GPU), Claude scores and presents candidate segments interactively, user picks and
-  adjusts, Remotion renders premium animated captions (Bold/Bounce/Clean styles),
-  FFmpeg exports platform-optimized files (YouTube Shorts, TikTok, Instagram Reels).
-  Use when user says "shorts", "short clips", "shortform", "extract clips",
-  "tiktok from video", "reels from video", "vertical clips", or "create shorts".
+description: "Long video to vertical short clips: a faster-whisper transcript with word timings, Claude scores the best moments and you pick, then ffmpeg cuts and exports for YouTube Shorts, TikTok and Reels. Use for \"shorts\", \"short clips\", \"extract clips\", \"reels from this video\" or \"vertical clips\". For Nutrition Hub, load nutrition-hub-white-glass first and use its captions instead of this skill's Bold/Bounce/Clean styles."
 allowed-tools:
   - Bash
   - Read
@@ -17,6 +9,8 @@ allowed-tools:
   - AskUserQuestion
   - Task
 ---
+> **Nutrition Hub notes** (moved here from this skill's description on 2026-12-05, so that every skill's description fits Claude Code's skill-list budget): Companion skill (vendored from github.com/AgriciDaniel/claude-shorts @ a369fad, MIT). For any Nutrition Hub video, load nutrition-hub-white-glass first: use this skill to find and cut the clips, and the brand skill's captions (Roman Punjabi, beside the head, brand gradients, Logo Red key word, no bounce) instead of its Bold/Bounce/Clean styles.
+
 
 # shorts — Interactive Shortform Video Creator
 

@@ -1,7 +1,9 @@
 ---
 name: text-to-lottie
-description: "Companion skill (vendored from github.com/diffusionstudio/lottie @ 3c72912, MIT; the Skottie player app is in ./player). For any Nutrition Hub video, load nutrition-hub-white-glass first: brand palette and Logo Red accent, critically damped motion (no bounce or overshoot), never animate, redraw or recolour the logo. Create, edit, or fix Lottie/Bodymovin JSON animations for the local Skia Skottie player. Use for text-to-Lottie, SVG/logo/type animation, loaders/icons, state feedback, UI microinteractions, lower thirds, diagrams, data/stat/chart animations, product promos, scene/camera motion, visual effects, scene edits, slots/controls, and Skottie debugging."
+description: "Create, edit or fix Lottie (Bodymovin JSON) animations with the local Skottie player: icons, loaders, check marks, UI microinteractions, lower thirds, stat counters and diagrams. Use for text-to-Lottie or any .json animation for an app, website, Remotion or HyperFrames. For Nutrition Hub, load nutrition-hub-white-glass first; never animate or redraw the logo."
 ---
+> **Nutrition Hub notes** (moved here from this skill's description on 2026-12-05, so that every skill's description fits Claude Code's skill-list budget): Companion skill (vendored from github.com/diffusionstudio/lottie @ 3c72912, MIT; the Skottie player app is in ./player). For any Nutrition Hub video, load nutrition-hub-white-glass first: brand palette and Logo Red accent, critically damped motion (no bounce or overshoot), never animate, redraw or recolour the logo.
+
 
 # Text To Lottie
 

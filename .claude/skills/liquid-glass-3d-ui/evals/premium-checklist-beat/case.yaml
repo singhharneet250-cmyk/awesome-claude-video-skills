@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: premium-checklist-beat
+expected_outcome: |
+  An overlay option built on the fold scene with the three rows (serving size, ingredients, batch code), placed below the chest and passing the safe-area check over the supplied still, plus one full-screen 3D option (stack or prism) with its own preview sheet; plan shown before any render.
+context:
+  scaffold_script: place-files.sh

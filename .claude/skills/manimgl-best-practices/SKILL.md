@@ -1,13 +1,9 @@
 ---
 name: manimgl-best-practices
-description: |
-  Companion skill (vendored from github.com/adithya-s-k/manim_skill @ cef0450, MIT). For any Nutrition Hub video, load nutrition-hub-white-glass first: brand palette (white, ice, ink, Logo Red #D30204), Inter type, no shadows beside words, a unit and a source on every number.
-  Trigger when: (1) User mentions "manimgl" or "ManimGL" or "3b1b manim", (2) Code contains `from manimlib import *`, (3) User runs `manimgl` CLI commands, (4) Working with InteractiveScene, self.frame, self.embed(), ShowCreation(), or ManimGL-specific patterns.
-
-  Best practices for ManimGL (Grant Sanderson's 3Blue1Brown version) - OpenGL-based animation engine with interactive development. Covers InteractiveScene, Tex with t2c, camera frame control, interactive mode (-se flag), 3D rendering, and checkpoint_paste() workflow.
-
-  NOT for Manim Community Edition (which uses `manim` imports and `manim` CLI).
+description: "Best practices for ManimGL, the 3Blue1Brown version (`from manimlib import *`, the `manimgl` CLI): InteractiveScene, Tex with t2c, the camera frame, interactive mode (-se) and checkpoint_paste(). Use when writing or fixing ManimGL code. Not for Manim Community (`manim`). For Nutrition Hub, load nutrition-hub-white-glass first."
 ---
+> **Nutrition Hub notes** (moved here from this skill's description on 2026-12-05, so that every skill's description fits Claude Code's skill-list budget): Companion skill (vendored from github.com/adithya-s-k/manim_skill @ cef0450, MIT). For any Nutrition Hub video, load nutrition-hub-white-glass first: brand palette (white, ice, ink, Logo Red #D30204), Inter type, no shadows beside words, a unit and a source on every number.
+
 
 ## How to use
 

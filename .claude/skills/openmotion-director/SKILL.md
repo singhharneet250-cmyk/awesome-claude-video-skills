@@ -1,9 +1,11 @@
 ---
 name: openmotion-director
-description: "Companion skill (vendored from github.com/nexu-io/openmotion @ 49f69b4, Apache-2.0). It uses the hosted OpenMotion Cloud (app.open-design.ai, OAuth sign-in): the owner's media goes to that cloud and its image, video, music and voice generation spends credits, so use it only with the owner's OK, from the owner's own computer or app (this cloud session cannot reach it). For any Nutrition Hub video, load nutrition-hub-white-glass first: its owner's standing decisions win. Plan and create original motion videos and motion graphics with OpenMotion, including esports recaps, explainers, product demos, and brand films, or first planning how a video should be presented. Also use for narrative, motion, or sound redesign and creative review. Execute established edits/exports with openmotion-production, editable templates with openmotion-template-to-video, reference reconstruction with openmotion-recreate, and reusable templates with openmotion-video-to-template. Repository development does not trigger video production."
+description: "Plan and make an original motion video in OpenMotion (explainer, product demo, brand film), or redesign one's story, motion or sound. Uses the OpenMotion Cloud: it uploads media and spends credits, so only with the owner's OK, from the owner's own app (a cloud session can't reach it). For Nutrition Hub, load nutrition-hub-white-glass first."
 metadata:
   version: "1.5.5"
 ---
+> **Nutrition Hub notes** (moved here from this skill's description on 2026-12-05, so that every skill's description fits Claude Code's skill-list budget): Companion skill (vendored from github.com/nexu-io/openmotion @ 49f69b4, Apache-2.0). It uses the hosted OpenMotion Cloud (app.open-design.ai, OAuth sign-in): the owner's media goes to that cloud and its image, video, music and voice generation spends credits, so use it only with the owner's OK, from the owner's own computer or app (this cloud session cannot reach it). For any Nutrition Hub video, load nutrition-hub-white-glass first: its owner's standing decisions win.
+
 
 # OpenMotion Director
 

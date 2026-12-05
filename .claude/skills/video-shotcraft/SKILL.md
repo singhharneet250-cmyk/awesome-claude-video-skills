@@ -1,8 +1,10 @@
 ---
 name: video-shotcraft
 license: Apache-2.0
-description: "Companion skill (vendored from github.com/Vincentwei1021/video-shotcraft @ 1152363, Apache-2.0). For any Nutrition Hub video, load nutrition-hub-white-glass first: its owner's standing decisions and brand rules win wherever they disagree (no shadows beside words, gradients in brand colours, original music by default, no camera zoom punches on talking-head reels). Create cinematic product videos from frontend projects or webpages with Remotion, real page captures, shot cards, the Ink Press template, beat sync and sound design. Use for full product promos, reproducing Ink Press, single shot-card effects, or finding, adding, replacing and aligning sound effects in an existing product video or shot, including candidate-only SFX searches. 用真实页面、镜头卡与 Ink Press 模板制作产品宣传片；用户要求用 video-shotcraft 做视频、复刻模板、制作单镜头，或给已完成的产品片/镜头找音效候选、加音效、换音效、对齐声音时使用。"
+description: "Cinematic product videos from a website or frontend project with Remotion: real page captures, 124 shot cards, the Ink Press template, beat sync, and sound-effect search, adding and alignment. Use for a product promo built from a site, a single shot-card effect, or finding and syncing SFX in a product video. For Nutrition Hub, load nutrition-hub-white-glass first; its rules win."
 ---
+> **Nutrition Hub notes** (moved here from this skill's description on 2026-12-05, so that every skill's description fits Claude Code's skill-list budget): Companion skill (vendored from github.com/Vincentwei1021/video-shotcraft @ 1152363, Apache-2.0). For any Nutrition Hub video, load nutrition-hub-white-glass first: its owner's standing decisions and brand rules win wherever they disagree (no shadows beside words, gradients in brand colours, original music by default, no camera zoom punches on talking-head reels).
+
 
 # video-shotcraft：电影感产品视频制作
 

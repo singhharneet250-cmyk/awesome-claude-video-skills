@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Nutrition Hub 3D UI</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
+  #stage { position: absolute; inset: 0; }
+  .u3 { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: var(--nh-font); color: var(--nh-ink); box-sizing: border-box; }
+  .u3-world { position: absolute; inset: 0; }
+  .p3 { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+  .u3-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .u3-clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+  .u3-sweep { position: absolute; top: -25%; bottom: -25%; left: 0; width: 46%; opacity: 0;
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 22%, rgba(255, 255, 255, .58) 50%,
+      rgba(255, 255, 255, 0) 78%, rgba(255, 255, 255, 0) 100%); }
+  .u3-w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .12em; margin-bottom: -.12em; }
+  .u3-w > span { display: inline-block; }
+</style>
+</head>
+<body>
+<!--
+  3D UI kit (skill: liquid-glass-3d-ui; brand: SKILL.md §4 P): Liquid Glass interface graphics with real depth, built
+  with CSS 3D (perspective, preserve-3d), picked by name with ?scene=. Every frame is a pure function of time
+  (window.__seek), springs are critically damped (no overshoot), the camera never zooms or pushes in, and one red
+  focal point is carried through each scene.
+
+  OVERLAYS (render with --transparent and lay over the speaker; they also work full screen):
+    tilt   Tilt Card: a glass card swings in from a 3D tilt, its words float at three depths, a light sweep crosses it
+    flip   Flip Card: a card turns over in 3D, Myth on the front, Fact on the back
+    phone  3D Phone: a porcelain phone with real thickness turns in, its feed scrolls, a tap picks a row, a banner drops
+    fold   Fold Reveal: a glass card unfolds downward, panel by panel, one row per panel
+  FULL-SCREEN BEATS (render as MP4 and cut in like b-roll; --transparent is refused):
+    stack     Layer Stack: isometric glass sheets drop into a stack, labelled; one is picked
+    carousel  Card Carousel: glass cards on a 3D ring turn step by step and land on the pick
+    bars      3D Bars: isometric ceramic bars grow with counting numbers; the pick turns red (?source= required)
+    prism     Word Prism: a glass prism rolls to show one word per face
+
+    node ../scripts/render.cjs "ui-3d.html?scene=flip&front=Bigger tub, better deal.&back=Compare the price per serving." --transparent --out flip.mov
+    node ../scripts/render.cjs "ui-3d.html?scene=bars&items=Brand A|24;Brand B|21&unit=g&source=Pack labels, 2026" --out bars.mp4
+    16:9: add --size 1920x1080. Fast turns (flip, carousel, prism): add --blur 4 for real motion blur.
+  ?pair=sans: the sans + sans pair (Anton loud, Montserrat quiet; owner, 2026-12-03).
+  Copy is EXAMPLE copy (label-reading tips). Numbers need a real source (?source=). Parameters: the skill's
+  references/scenes.md.
+-->
+<div class="nh-stage" id="stage"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const W = innerWidth, H = innerHeight, S = Math.min(W, H) / 1080, CX = W / 2, CY = H / 2, LAND = W > H;
+const TRANSPARENT = P.has("transparent");
+const NAME = (P.get("scene") || "tilt").toLowerCase();
+const stage = document.getElementById("stage");
+const SANS = P.get("pair") === "sans";
+if (SANS) { document.documentElement.style.setProperty("--nh-font", '"Montserrat", "Inter", sans-serif');
+  const st = document.createElement("style"); st.textContent = "*, *::before, *::after { font-feature-settings: normal !important; }"; document.head.appendChild(st); }
+// a font for weight w at size s (canvas px): Inter by default; with ?pair=sans, big heavy type in Anton, the rest Montserrat
+const F = (w, s, lh = 1.1) => (!SANS ? `${w} ${s}px/${lh} var(--nh-font)`
+  : w >= 700 && s >= 56 * S ? `400 ${s}px/${lh} "Anton"` : `${Math.min(w, 700)} ${(s * 0.94).toFixed(1)}px/${lh} "Montserrat"`);
+const TR = (w, s, v) => (!SANS ? v : w >= 700 && s >= 56 * S ? ".01em" : "0em");
+
+/* ---------- helpers (the motion kit's, so both kits move alike) ---------- */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const prog = (t, at, d) => clamp((t - at) / d);
+function bez(x1, y1, x2, y2) { return (x) => { if (x <= 0) return 0; if (x >= 1) return 1; let t = x;
+  for (let i = 0; i < 8; i++) { const cx = 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3 - x;
+    const d = 3 * x1 * (1 - t) ** 2 + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t * t; if (Math.abs(d) < 1e-6) break; t = Math.min(1, Math.max(0, t - cx / d)); }
+  return 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3; }; }
+const easeOut = bez(.22, 1, .36, 1), easeIn = bez(.64, 0, .78, 0), easeInOut = bez(.65, 0, .35, 1);
+// critically damped spring (0 → 1): fast in, settles exactly on 1, never overshoots (brand: no bounce)
+const spring = (t, at, w = 16) => { const x = t - at; return x <= 0 ? 0 : 1 - (1 + w * x) * Math.exp(-w * x); };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const str = (k, d) => (P.has(k) ? P.get(k) : d);
+const list = (k, d, sep = ",") => str(k, d).split(sep).map((x) => x.trim()).filter(Boolean);
+const rows = (k, d) => list(k, d, ";").map((x) => x.split("|").map((s) => s.trim()));
+const INK = "#202B38", MIST = "#8290A0", SLATE = "#596879", RED_TEXT = "#C40205";
+const RED = "linear-gradient(180deg, #F23A24 0%, #D30204 55%, #A80103 100%)";
+const px = (v) => `${v}px`;
+function el(parent, cls, css = {}, html = "") {
+  const e = document.createElement("div"); if (cls) e.className = cls; Object.assign(e.style, css); e.innerHTML = html;
+  parent.appendChild(e); return e; }
+function measure(html, font, extra = {}) {
+  const e = el(stage, "u3", { font, visibility: "hidden", ...extra }, html); const w = e.offsetWidth, h = e.offsetHeight; e.remove(); return [w, h]; }
+// the biggest size (down to lo) at which text fits a width
+function fitSize(text, w, hi, lo, weight = 800, ls = "-.03em") {
+  let s = hi; while (s > lo && measure(esc(text), F(weight, s, 1), { letterSpacing: TR(weight, s, ls) })[0] > w) s -= 2 * S; return s; }
+// words that rise through a mask (brand kinetic type: .45 s, 55 ms stagger, no overshoot)
+function words(parent, text, css = {}) {
+  const line = el(parent, "u3", css);
+  line.innerHTML = String(text).split(/\s+/).filter(Boolean).map((w) => `<span class="u3-w"><span>${esc(w)}</span></span>`).join(" ");
+  line._w = [...line.querySelectorAll(".u3-w > span")];
+  return line; }
+function rise(line, t, at, stagger = 0.055, dur = 0.45, k = 1) {
+  line._w.forEach((s, i) => { const p = easeOut(prog(t, at + i * stagger, dur)); s.style.transform = `translateY(${(1 - p) * 108}%)`; });
+  line.style.opacity = k; }
+const checkSvg = (stroke = "#FFFFFF", w = 3.4) => `<div style="position:absolute;inset:22%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;overflow:visible">
+  <path d="M5 12.5l4.4 4.3L19 7.4" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+const crossSvg = (stroke = SLATE, w = 3.2) => `<div style="position:absolute;inset:27%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;overflow:visible">
+  <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round"/></svg></div>`;
+const dotCss = (d) => ({ width: px(d), height: px(d), borderRadius: "50%", background: "var(--nh-orange-grad)" });
+function orbs() {
+  if (TRANSPARENT) return;
+  el(stage, "nh-orb", { width: px(900 * S), height: px(900 * S), right: px(-420 * S), top: px(-260 * S) });
+  el(stage, "nh-orb", { width: px(760 * S), height: px(760 * S), left: px(-460 * S), bottom: px(120 * S) });
+}
+// a light sweep across a glass face (the gloss of the rim catching the light as the card settles; no glow beside words)
+function sweep(face) {
+  const band = el(el(face, "u3-clip"), "u3-sweep");
+  return (t, at, d = 0.9) => { const p = prog(t, at, d); band.style.opacity = p > 0 && p < 1 ? Math.sin(Math.PI * p) : 0;
+    band.style.transform = `translateX(${lerp(-110, 330, easeInOut(p))}%) skewX(-12deg)`; };
+}
+// overlay centre: ?x= and ?y= (fractions of the frame) put the card on the calm side, below the chest
+function anchor(defY, defX = 0.5) {
+  return TRANSPARENT ? { x: parseFloat(str("x", defX)) * W, y: parseFloat(str("y", defY)) * H } : { x: CX, y: CY }; }
+// full-screen title: ?kicker= and ?text= (none over footage)
+function title(top, defK, defT) {
+  const k = str("kicker", defK), tx = str("text", defT);
+  if (TRANSPARENT || (!k && !tx)) return { bottom: top, seek() {} };
+  let y = top, kick = null, head = null;
+  if (k) { kick = el(stage, "nh-kicker u3", { left: 0, width: px(W), textAlign: "center", top: px(y), fontSize: px(26 * S), color: RED_TEXT }, esc(k)); y += 58 * S; }
+  if (tx) { const fs = (LAND ? 70 : 84) * S, mw = Math.min(W - 144 * S, LAND ? 1400 * S : W);
+    head = words(stage, tx, { left: px((W - mw) / 2), width: px(mw), top: px(y), textAlign: "center", whiteSpace: "normal", textWrap: "balance",
+      font: F(800, fs, 1.05), letterSpacing: TR(800, fs, "-.035em"), color: INK }); y += head.offsetHeight; }
+  return { bottom: y, seek(t) { if (kick) kick.style.opacity = easeOut(prog(t, 0.02, 0.4)); if (head) rise(head, t, 0.08); } };
+}
+// Small text has no glass (owner, 2026-12-03): source lines are bare. Over footage the caption look, on the stage slate.
+const BARE = () => (TRANSPARENT ? { background: "linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%)", webkitBackgroundClip: "text",
+  backgroundClip: "text", color: "transparent", webkitTextFillColor: "transparent",
+  filter: "drop-shadow(0 2px 6px rgba(11, 17, 24, .7)) drop-shadow(0 1px 1.5px rgba(11, 17, 24, .55))" } : { color: SLATE });
+function sourceLine(text, top, cx = CX, warn = false) {
+  if (!text) return () => {};
+  const maxW = W - 144 * S, fs = fitSize(text, maxW - 16 * S, 30 * S, 24 * S, 600, ".01em");
+  const [sw] = measure(esc(text), F(600, fs, 1.2), { letterSpacing: ".01em" }), w = Math.min(sw + 16 * S, maxW);
+  const line = el(stage, "u3", { left: px(clamp(cx - w / 2, 72 * S, W - 72 * S - w)), top: px(top), width: px(w), textAlign: "center",
+    font: F(600, fs, 1.2), letterSpacing: ".01em", ...(warn ? { color: RED_TEXT } : BARE()) }, esc(text));
+  return (t, at) => { const a = easeOut(prog(t, at, 0.5)); line.style.opacity = a; line.style.transform = `translateY(${(1 - a) * 12}px)`; };
+}
+
+/* ---------- scenes ---------- */
+const SCENES = {
+
+  /* Tilt Card: a glass card swings in from a 3D tilt and settles almost flat; its kicker, headline and dot float at
+     three depths, so they slide over each other as it turns (real parallax), and a light sweep crosses the glass. */
+  tilt: { overlay: true, build() {
+    const kick = str("kicker", "Label check"), text = str("text", "Protein per scoop, not per tub."), sub = str("sub", "Read the serving size first.");
+    const turn = str("turn", "left") === "right" ? 1 : -1, pad = 56 * S;
+    const CW = Math.min(W - 144 * S, (LAND ? 860 : 800) * S), pos = anchor(LAND ? 0.68 : 0.64);
+    const world = el(stage, "u3-world", { perspective: px(1600 * S), perspectiveOrigin: `${pos.x}px ${pos.y}px` });
+    const rig = el(world, "p3", { width: px(CW) });
+    const card = el(rig, "nh-glass", { position: "absolute", left: 0, top: 0, width: px(CW) });
+    const sw = sweep(card);
+    const dot = el(rig, "u3", { left: px(pad), top: px(pad + 2 * S), ...dotCss(24 * S) });
+    const k = el(rig, "nh-kicker u3", { left: px(pad + 40 * S), top: px(pad), fontSize: px(26 * S), lineHeight: px(28 * S) }, esc(kick));
+    const fs = Math.min(66 * S, fitSize(text.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), ""), CW - 2 * pad, 66 * S, 44 * S));
+    const hd = words(rig, text, { left: px(pad), top: px(pad + 66 * S), width: px(CW - 2 * pad), whiteSpace: "normal", textWrap: "balance",
+      font: F(800, fs, 1.04), letterSpacing: TR(800, fs, "-.03em"), color: INK });
+    const hdH = hd.offsetHeight;
+    const sb = sub ? el(rig, "u3", { left: px(pad), top: px(pad + 66 * S + hdH + 22 * S), width: px(CW - 2 * pad), whiteSpace: "normal",
+      font: F(500, 34 * S, 1.3), color: SLATE }, esc(sub)) : null;
+    const CH = pad + 66 * S + hdH + (sb ? 22 * S + sb.offsetHeight : 0) + pad;
+    card.style.height = px(CH); rig.style.height = px(CH);
+    rig.style.left = px(pos.x - CW / 2); rig.style.top = px(pos.y - CH / 2);
+    const z = (e, d) => e && (e._z = d * S);
+    z(dot, 64); z(k, 34); z(hd, 46); z(sb, 22);
+    [k, hd, sb].forEach((e) => e && (e.style.transform = `translateZ(${e._z}px)`));
+    const src = sourceLine(str("source", ""), pos.y + CH / 2 + 30 * S, pos.x);
+    const T0 = 0.12, D = parseFloat(str("dur", "3.2"));
+    return { dur: D, sfx: [{ t: T0 + 0.04, sfx: "swish", gain: -6, what: "card tilts in" }, { t: T0 + 0.6, sfx: "sparkle", what: "light sweep" }],
+      seek(t) {
+        const p = spring(t, T0, 8), live = clamp((t - T0 - 0.5) / 0.9), u = t - T0;
+        const rx = lerp(40, 6, p) + Math.sin(u * 1.25) * 1.8 * live;
+        const ry = turn * (lerp(36, 9, p) + Math.sin(u * 0.9 + 1) * 2.6 * live);
+        rig.style.transform = `translateY(${(1 - p) * 170 * S}px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+        card.style.opacity = clamp(p * 2.4);
+        const q = spring(t, T0 + 0.45, 14); dot.style.opacity = q; dot.style.transform = `translateZ(${dot._z}px) scale(${q})`;
+        k.style.opacity = easeOut(prog(t, T0 + 0.25, 0.4));
+        rise(hd, t, T0 + 0.3);
+        if (sb) sb.style.opacity = easeOut(prog(t, T0 + 0.55, 0.45));
+        sw(t, T0 + 0.55, 0.9); src(t, T0 + 0.7);
+      } }; } },
+
+  /* Flip Card: Myth on the front; the card turns over in 3D (a small lift on the way) and lands on the Fact. */
+  flip: { overlay: true, build() {
+    const front = str("front", "Bigger tub, better deal."), back = str("back", "Compare the price per serving.");
+    const fl = str("frontlabel", "Myth"), bl = str("backlabel", "Fact"), FT = parseFloat(str("at", "1.6")), pad = 56 * S;
+    const CW = Math.min(W - 144 * S, (LAND ? 860 : 780) * S), pos = anchor(LAND ? 0.68 : 0.64);
+    const world = el(stage, "u3-world", { perspective: px(1800 * S), perspectiveOrigin: `${pos.x}px ${pos.y}px` });
+    const rig = el(world, "p3", { width: px(CW) });
+    const face = (label, text, fact) => {
+      const f = el(rig, "nh-glass u3-face", { position: "absolute", left: 0, top: 0, width: px(CW) });
+      const mark = el(f, "u3", { left: px(pad), top: px(pad), width: px(44 * S), height: px(44 * S), borderRadius: "50%",
+        background: fact ? "var(--nh-orange-grad)" : "linear-gradient(160deg, #FFFFFF 0%, #DCE4EE 100%)" }, fact ? checkSvg() : crossSvg());
+      el(f, "nh-kicker u3", { left: px(pad + 62 * S), top: px(pad + 8 * S), fontSize: px(28 * S), lineHeight: px(28 * S), color: fact ? RED_TEXT : SLATE }, esc(label));
+      const fs = Math.min(62 * S, fitSize(text.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), ""), CW - 2 * pad, 62 * S, 42 * S));
+      const tx = el(f, "u3", { left: px(pad), top: px(pad + 80 * S), width: px(CW - 2 * pad), whiteSpace: "normal", textWrap: "balance",
+        font: F(800, fs, 1.06), letterSpacing: TR(800, fs, "-.03em"), color: INK }, esc(text));
+      return { f, mark, h: pad + 80 * S + tx.offsetHeight + pad };
+    };
+    const A = face(fl, front, false), B = face(bl, back, true), CH = Math.max(A.h, B.h);
+    [A, B].forEach((x) => { x.f.style.height = px(CH); });
+    B.f.style.transform = "rotateY(180deg)";
+    rig.style.height = px(CH); rig.style.left = px(pos.x - CW / 2); rig.style.top = px(pos.y - CH / 2);
+    const swB = sweep(B.f), src = sourceLine(str("source", ""), pos.y + CH / 2 + 30 * S, pos.x), FD = 0.8;
+    return { dur: FT + FD + 1.4, sfx: [{ t: 0.12, sfx: "pop", what: "card in" }, { t: 0.45, sfx: "myth", what: fl },
+      { t: FT, sfx: "swish", gain: -6, what: "card turns over" }, { t: FT + FD - 0.04, sfx: "fact", what: bl }],
+      seek(t) {
+        const p = spring(t, 0.1, 9), live = clamp((t - 0.7) / 0.8), f = easeInOut(prog(t, FT, FD)), arc = Math.sin(Math.PI * f);
+        const rx = lerp(34, 4, p) + Math.sin(t * 1.2) * 1.4 * live - 8 * arc;
+        const ry = 180 * f + Math.sin(t * 0.9) * 2.2 * live;
+        rig.style.transform = `translateY(${(1 - p) * 150 * S - 46 * S * arc}px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+        A.f.style.opacity = B.f.style.opacity = clamp(p * 2.4);
+        const a = spring(t, 0.42, 14), b = spring(t, FT + FD - 0.08, 14);
+        A.mark.style.transform = `scale(${a})`; B.mark.style.transform = `scale(${b})`;
+        swB(t, FT + FD - 0.1, 0.85); src(t, FT + FD);
+      } }; } },
+
+  /* 3D Phone: a porcelain phone with real thickness (stacked rounded slices) turns in from its side, the feed
+     scrolls, a touch picks a row (ripple, red check) and a banner drops. A real screenshot: ?screen=/abs/path.png */
+  phone: { overlay: true, build() {
+    const side = TRANSPARENT ? (str("side", "right") === "left" ? -1 : 1) : 0;
+    const PW = (TRANSPARENT ? 300 : LAND ? 380 : 470) * S, PH = PW * 2.06, TH = PW * 0.085, R = PW * 0.17, u = PW / 300;
+    const pos = TRANSPARENT ? { x: parseFloat(str("x", side > 0 ? 0.77 : 0.23)) * W, y: parseFloat(str("y", LAND ? 0.55 : 0.6)) * H } : { x: CX, y: CY };
+    const world = el(stage, "u3-world", { perspective: px(1700 * S), perspectiveOrigin: `${pos.x}px ${pos.y}px` });
+    const rig = el(world, "p3", { left: px(pos.x - PW / 2), top: px(pos.y - PH / 2), width: px(PW), height: px(PH) });
+    const NS = 12;   // the body: rounded slices stacked through the thickness read as one solid, rounded edge
+    for (let i = 0; i < NS; i++) el(rig, "u3", { width: px(PW), height: px(PH), borderRadius: px(R),
+      background: "linear-gradient(90deg, #97A7BA 0%, #DDE4EC 20%, #F2F5F8 50%, #D2DBE6 80%, #8796AA 100%)",
+      transform: `translateZ(${-TH / 2 + (i / (NS - 1)) * TH * 0.97}px)` });
+    const front = el(rig, "u3", { width: px(PW), height: px(PH), borderRadius: px(R), transform: `translateZ(${TH / 2}px)`,
+      background: "linear-gradient(160deg, #FFFFFF 0%, #F3F6FA 60%, #E6ECF3 100%)",
+      boxShadow: `inset 0 0 0 ${1.5 * S}px rgba(255, 255, 255, .95), inset 0 0 0 ${3 * S}px rgba(32, 43, 56, .07)` });
+    const bz = 11 * u, scr = el(front, "u3", { left: px(bz), top: px(bz), width: px(PW - 2 * bz), height: px(PH - 2 * bz), borderRadius: px(R - bz),
+      overflow: "hidden", background: "linear-gradient(180deg, #F5F8FB 0%, #E7EEF6 100%)" });
+    scr.dataset.mock = "phone screen";   // UI on the phone is sized like a real phone's (the QA sheet's small-text check skips it)
+    const SW = PW - 2 * bz, SH = PH - 2 * bz;
+    const items = rows("items", "Whey protein|Serving size;Creatine|Monohydrate;Electrolytes|Sodium per serving;Multivitamin|Daily value;Fish oil|EPA + DHA;Oats|Fibre per serving;Peanut butter|Ingredients").slice(0, 9);
+    const shot = str("screen", "");
+    const RHt = 88 * u, RG = 10 * u, TOPF = 112 * u, pickArg = str("pick", "Fish oil");
+    let pick = items.findIndex((x) => x[0].toLowerCase() === pickArg.toLowerCase()); if (pick < 0) pick = Math.min(4, items.length - 1);
+    const scrollMax = Math.max(0, TOPF + items.length * (RHt + RG) - SH + 20 * u);
+    const scrollTo = shot ? 0 : clamp(TOPF + pick * (RHt + RG) + RHt / 2 - SH * 0.56, 0, scrollMax);
+    const feed = el(scr, "u3", { width: px(SW) });
+    let rowEls = [];
+    if (shot) { const im = document.createElement("img"); im.alt = ""; im.src = shot.startsWith("/") ? "file://" + shot : shot;
+      Object.assign(im.style, { width: px(SW), display: "block" }); feed.appendChild(im);
+      images.push(new Promise((r) => { im.onload = r; im.onerror = () => { window.__error = "screen image did not load: " + shot; r(); }; })); }
+    else {
+      el(feed, "u3", { left: px(20 * u), top: px(56 * u), font: F(700, 14 * u, 1), letterSpacing: ".14em", color: RED_TEXT }, esc(str("kicker", "MY LIST").toUpperCase()));
+      el(feed, "u3", { left: px(20 * u), top: px(76 * u), font: F(800, 28 * u, 1.05), letterSpacing: TR(800, 28 * u, "-.02em"), color: INK }, esc(str("text", "Your stack")));
+      rowEls = items.map((it, i) => {
+        const r = el(feed, "u3", { left: px(14 * u), top: px(TOPF + i * (RHt + RG)), width: px(SW - 28 * u), height: px(RHt), borderRadius: px(20 * u),
+          background: "linear-gradient(160deg, #FFFFFF 0%, #F6F9FC 100%)" });
+        el(r, "u3", { left: px(12 * u), top: px((RHt - 40 * u) / 2), width: px(40 * u), height: px(40 * u), borderRadius: px(12 * u),
+          background: "linear-gradient(160deg, #EEF3F8 0%, #D3DEEA 100%)" });
+        const tw = { width: px(SW - 28 * u - 64 * u - 44 * u), overflow: "hidden", textOverflow: "ellipsis" };
+        el(r, "u3", { left: px(64 * u), top: px(RHt / 2 - 23 * u), font: F(700, 19 * u, 1.1), color: INK, ...tw }, esc(it[0]));
+        el(r, "u3", { left: px(64 * u), top: px(RHt / 2 + 4 * u), font: F(500, 14.5 * u, 1.2), color: SLATE, ...tw }, esc(it[1] || ""));
+        const ck = el(r, "u3", { left: px(SW - 28 * u - 40 * u), top: px((RHt - 30 * u) / 2), width: px(30 * u), height: px(30 * u), borderRadius: "50%",
+          background: "var(--nh-orange-grad)", opacity: 0 }, checkSvg("#FFFFFF", 3.6));
+        return { r, ck };
+      });
+    }
+    el(scr, "u3", { left: px(SW / 2 - 44 * u), top: px(12 * u), width: px(88 * u), height: px(26 * u), borderRadius: px(13 * u), background: INK });
+    const touch = el(scr, "u3", { width: px(40 * u), height: px(40 * u), borderRadius: "50%", background: "rgba(32, 43, 56, .12)",
+      boxShadow: `inset 0 0 0 ${2 * u}px rgba(255, 255, 255, .9)`, opacity: 0 });
+    const ripple = el(scr, "u3", { width: px(40 * u), height: px(40 * u), borderRadius: "50%", boxShadow: `inset 0 0 0 ${2.5 * u}px rgba(32, 43, 56, .3)`, opacity: 0 });
+    const ban = el(scr, "u3", { left: px(12 * u), top: 0, width: px(SW - 24 * u), height: px(58 * u), borderRadius: px(29 * u),
+      background: "linear-gradient(160deg, #FFFFFF 0%, #F2F6FA 100%)", boxShadow: `inset 0 0 0 ${1.5 * u}px rgba(32, 43, 56, .07)` });
+    el(ban, "u3", { left: px(20 * u), top: px(22 * u), ...dotCss(14 * u) });
+    el(ban, "u3", { left: px(44 * u), top: px(19 * u), font: F(600, 17 * u, 1.2), color: INK }, esc(str("notify", "Added to your list")));
+    const TS = 1.15, TT = 2.35, TN = 2.8, D = parseFloat(str("dur", "4.4")), dir = side || 1, amt = side ? 1 : 0.85;
+    const tapY = TOPF + pick * (RHt + RG) + RHt / 2 - scrollTo, tapX = SW * 0.62;
+    return { dur: D, sfx: [{ t: 0.1, sfx: "swish", gain: -6, what: "phone turns in" }].concat(shot ? [] : [{ t: TS, sfx: "scroll", what: "feed scrolls" },
+      { t: TT, sfx: "tap", what: "tap: " + (items[pick] || [""])[0] }]).concat([{ t: TN, sfx: "notify", what: "banner" }]),
+      seek(t) {
+        const p = spring(t, 0.08, 7.5), live = clamp((t - 0.9) / 1);
+        const ry = -dir * amt * lerp(50, 16, p) + Math.sin(t * 0.9) * 2 * live;
+        const rx = lerp(18, 7, p) + Math.sin(t * 1.15 + 1) * 1.2 * live, rz = dir * amt * lerp(-5, -1.5, p);
+        rig.style.transform = `translate(${dir * amt * (1 - p) * 300 * S}px, ${(1 - p) * 60 * S}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`;
+        world.style.opacity = clamp(p * 2.2);
+        if (shot) feed.style.transform = `translateY(${-scrollMax * easeInOut(prog(t, TS, 1.6))}px)`;
+        else {
+          feed.style.transform = `translateY(${-scrollTo * easeInOut(prog(t, TS, 0.9))}px)`;
+          const m = easeOut(prog(t, TT - 0.5, 0.45)), press = Math.sin(Math.PI * prog(t, TT - 0.04, 0.2));
+          touch.style.opacity = m * (1 - prog(t, TT + 0.35, 0.3));
+          touch.style.transform = `translate(${lerp(SW * 0.86, tapX, m) - 20 * u}px, ${lerp(SH * 0.92, tapY, m) - 20 * u}px) scale(${1 - 0.18 * press})`;
+          const rp = prog(t, TT, 0.5); ripple.style.opacity = rp > 0 && rp < 1 ? 1 - rp : 0;
+          ripple.style.transform = `translate(${tapX - 20 * u}px, ${tapY - 20 * u}px) scale(${1 + 2.2 * easeOut(rp)})`;
+          rowEls.forEach((x, i) => { if (i !== pick) return; const c = spring(t, TT + 0.06, 14); x.ck.style.opacity = c; x.ck.style.transform = `scale(${c})`;
+            x.r.style.boxShadow = c > 0.05 ? `inset 0 0 0 ${2 * u}px rgba(211, 2, 4, ${0.28 * c})` : "none";
+            x.r.style.transform = `scale(${1 - 0.02 * press})`; });
+        }
+        const b = spring(t, TN, 12); ban.style.transform = `translateY(${lerp(-70 * u, 46 * u, b)}px)`; ban.style.opacity = clamp(b * 1.5);
+      } }; } },
+
+  /* Fold Reveal: the header card drops in, then each row unfolds down from the one above (hinged, accordion style). */
+  fold: { overlay: true, build() {
+    const ttl = str("text", "Three things to check."), kick = str("kicker", "Label check");
+    const items = list("items", "Serving size per scoop;Ingredients in order;Batch code and expiry", ";").slice(0, 5), n = items.length;
+    const PW = Math.min(W - 144 * S, (LAND ? 820 : 780) * S), pad = 46 * S, RHt = 112 * S, RAD = 30 * S;
+    const fsT = Math.min(56 * S, fitSize(ttl, PW - 2 * pad, 56 * S, 40 * S));
+    const [, tH] = measure(esc(ttl), F(800, fsT, 1.05), { letterSpacing: TR(800, fsT, "-.03em"), whiteSpace: "normal", width: px(PW - 2 * pad) });
+    const HH = pad + 44 * S + tH + pad * 0.8, total = HH + n * RHt;
+    const x = TRANSPARENT ? parseFloat(str("x", "0.5")) * W : CX;
+    const top = TRANSPARENT ? (P.has("y") ? parseFloat(P.get("y")) * H - total / 2 : clamp((LAND ? 0.92 : 0.775) * H - total, 0.42 * H, 0.62 * H)) : CY - total / 2;
+    const world = el(stage, "u3-world", { perspective: px(1500 * S), perspectiveOrigin: `${x}px ${top}px` });
+    const rig = el(world, "p3", { left: px(x - PW / 2), top: px(top), width: px(PW), height: px(HH) });
+    const head = el(rig, "nh-glass", { position: "absolute", left: 0, top: 0, width: px(PW), height: px(HH), borderRadius: `${RAD}px ${RAD}px 0 0` });
+    el(head, "u3", { left: px(pad), top: px(pad + 2 * S), ...dotCss(22 * S) });
+    const hk = el(head, "nh-kicker u3", { left: px(pad + 36 * S), top: px(pad), fontSize: px(26 * S), lineHeight: px(26 * S) }, esc(kick));
+    const ht = el(head, "u3", { left: px(pad), top: px(pad + 44 * S), width: px(PW - 2 * pad), whiteSpace: "normal", font: F(800, fsT, 1.05),
+      letterSpacing: TR(800, fsT, "-.03em"), color: INK }, esc(ttl));
+    let parent = rig, y = HH;
+    const rowsEl = items.map((txt, i) => {
+      const hg = el(parent, "p3", { left: 0, top: px(y), width: px(PW), height: px(RHt), transformOrigin: "50% 0" });
+      const last = i === n - 1;
+      const leaf = el(hg, "nh-glass", { position: "absolute", left: 0, top: 0, width: px(PW), height: px(RHt), borderRadius: last ? `0 0 ${RAD}px ${RAD}px` : "0" });
+      el(leaf, "u3", { left: px(pad), top: 0, width: px(PW - 2 * pad), height: px(1.5 * S), background: "rgba(32, 43, 56, .09)" });
+      const tk = el(leaf, "u3", { left: px(pad), top: px((RHt - 42 * S) / 2), width: px(42 * S), height: px(42 * S), borderRadius: "50%",
+        background: "var(--nh-orange-grad)" }, checkSvg());
+      const fs = fitSize(txt, PW - 2 * pad - 64 * S, 36 * S, 26 * S, 700, "-.01em");
+      el(leaf, "u3", { left: px(pad + 64 * S), top: px((RHt - fs * 1.15) / 2), font: F(700, fs, 1.15), letterSpacing: TR(700, fs, "-.01em"), color: INK }, esc(txt));
+      parent = hg; y = RHt;
+      return { hg, leaf, tk };
+    });
+    const src = sourceLine(str("source", ""), top + total + 30 * S, x);
+    const T = items.map((_, i) => 0.62 + i * 0.36), UF = 0.62, D = (n ? T[n - 1] + UF : 0.6) + 1.2;
+    return { dur: D, sfx: [{ t: 0.12, sfx: "pop", what: "card in" }].concat(T.map((x, i) => ({ t: x + 0.42, sfx: "tick", what: "row: " + items[i] }))),
+      seek(t) {
+        const p = spring(t, 0.1, 9), live = clamp((t - (n ? T[n - 1] + UF : 0.8)) / 0.8);
+        rig.style.transform = `translateY(${(1 - p) * 120 * S}px) rotateX(${lerp(28, 3, p) + Math.sin(t * 1.1) * 1.2 * live}deg) rotateY(${Math.sin(t * 0.8) * 1.6 * live}deg)`;
+        head.style.opacity = clamp(p * 2.4); hk.style.opacity = easeOut(prog(t, 0.3, 0.4)); ht.style.opacity = easeOut(prog(t, 0.36, 0.45));
+        rowsEl.forEach((r, i) => { const a = lerp(-178, 0, easeOut(prog(t, T[i], UF)));
+          r.hg.style.transform = `rotateX(${a}deg)`; r.leaf.style.opacity = clamp((a + 100) / 40);
+          const q = spring(t, T[i] + 0.4, 14); r.tk.style.transform = `scale(${q})`; });
+        src(t, n ? T[n - 1] + UF : 0.6);
+      } }; } },
+
+  /* Layer Stack: isometric glass sheets drop into place from the bottom up, each with a flat label and leader line;
+     the picked sheet keeps its glass while the others dim, with a red dot and a light sweep. */
+  stack: { overlay: false, build() {
+    const items = rows("items", "Brand|Front of pack;Serving|Size and count;Ingredients|In order of weight;Batch|Code and dates").slice(0, 5), n = items.length;
+    const pa = str("pick", "Ingredients");
+    let pick = items.findIndex((x) => x[0].toLowerCase() === pa.toLowerCase()); if (pick < 0 && /^\d+$/.test(pa)) pick = +pa - 1;
+    const tt = title(LAND ? 0.07 * H : 0.105 * H, "Label check", "Read it layer by layer.");
+    const k5 = n > 4 ? 0.84 : n < 4 ? 1.1 : 1, L = (LAND ? 240 : 360) * S * k5, GAP = (LAND ? 200 : 320) * S * k5;
+    const top = tt.bottom + (LAND ? 40 : 70) * S, bottom = H * (LAND ? 0.95 : 0.9), sx = (LAND ? 0.38 : 0.32) * W, sy = (top + bottom) / 2;
+    const world = el(stage, "u3-world", { perspective: px(2600 * S), perspectiveOrigin: `${sx}px ${sy}px` });
+    const rig = el(world, "p3", { left: px(sx - L / 2), top: px(sy - L / 2), width: px(L), height: px(L) });
+    const Ls = items.map((it, i) => {
+      const hold = el(rig, "p3", { width: px(L), height: px(L) });
+      // the slab's edge: four rounded slices under the glass read as real thickness when the sheet is seen at an angle
+      const edge = [1, 2, 3, 4].map((k) => el(hold, "u3", { width: px(L), height: px(L), borderRadius: px(36 * S), transform: `translateZ(${-k * 3 * S}px)`,
+        background: "linear-gradient(135deg, rgba(222, 232, 243, .95) 0%, rgba(178, 194, 213, .95) 100%)" }));
+      const g = el(hold, "nh-glass", { position: "absolute", left: 0, top: 0, width: px(L), height: px(L), borderRadius: px(36 * S) });
+      [[0.3, 0.5], [0.46, 0.64], [0.62, 0.4]].forEach(([yy, ww]) => el(g, "u3", { left: px(L * 0.18), top: px(L * yy), width: px(L * ww), height: px(L * 0.055),
+        borderRadius: px(L * 0.03), background: "linear-gradient(90deg, rgba(32, 43, 56, .17), rgba(32, 43, 56, .06))" }));
+      const dot = i === pick ? el(g, "u3", { left: px(L * 0.7), top: px(L * 0.7), ...dotCss(L * 0.11), opacity: 0 }) : null;
+      const mk = el(g, "u3", { left: px(L - 4 * S), top: px(L - 4 * S), width: "1px", height: "1px" });
+      const lab = el(stage, "u3");
+      const num = el(lab, "", { font: F(700, 24 * S, 1), letterSpacing: ".14em", color: i === pick ? RED_TEXT : MIST }, String(i + 1).padStart(2, "0"));
+      const nm = el(lab, "", { marginTop: px(8 * S), font: F(800, 46 * S, 1.02), letterSpacing: TR(800, 46 * S, "-.02em"), color: INK }, esc(it[0]));
+      const sb = it[1] ? el(lab, "", { marginTop: px(6 * S), font: F(500, 28 * S, 1.2), color: SLATE }, esc(it[1])) : null;
+      const lead = el(stage, "u3", { height: px(2 * S), background: "linear-gradient(90deg, rgba(32, 43, 56, .4), rgba(32, 43, 56, .14))", transformOrigin: "0 50%" });
+      return { hold, edge, g, z: ((n - 1) / 2 - i) * GAP, dot, mk, lab, num, nm, sb, lead, sw: i === pick ? sweep(g) : null };
+    });
+    const T = Ls.map((_, i) => 0.45 + (n - 1 - i) * 0.2), TP = Math.max(...T) + 0.75, D = TP + 1.5;
+    const rz = (t) => lerp(-43, -37, prog(t, 0, D));
+    // the label column: right of the widest sheet corner, measured with every sheet in place, at both ends of the drift
+    let LX = 0;
+    for (const tz of [0, D]) { rig.style.transform = `rotateX(60deg) rotateZ(${rz(tz)}deg)`; Ls.forEach((l) => { l.hold.style.transform = `translateZ(${l.z}px)`;
+      LX = Math.max(LX, l.mk.getBoundingClientRect().left); }); }
+    LX += 56 * S;
+    const room = W - 72 * S - LX;
+    Ls.forEach((l) => { const [w] = measure(l.nm.innerHTML, F(800, 46 * S, 1.02), { letterSpacing: TR(800, 46 * S, "-.02em") });
+      if (w > room) l.nm.style.font = F(800, Math.max(30 * S, 46 * S * room / w), 1.02); });
+    const src = sourceLine(str("source", ""), H * (LAND ? 0.95 : 0.93) - 20 * S);
+    return { dur: D, sfx: T.map((x, i) => ({ t: x + 0.16, sfx: "drop", what: "sheet: " + items[i][0] })).sort((a, b) => a.t - b.t)
+        .concat(pick >= 0 ? [{ t: TP + 0.05, sfx: "tick", what: "pick: " + items[pick][0] }] : []),
+      seek(t) {
+        tt.seek(t);
+        rig.style.transform = `rotateX(60deg) rotateZ(${rz(t)}deg)`;
+        const dim = pick >= 0 ? easeOut(prog(t, TP, 0.45)) : 0;
+        Ls.forEach((l, i) => { const p = spring(t, T[i], 11);
+          l.hold.style.transform = `translateZ(${l.z + (1 - p) * 420 * S}px)`;
+          const op = clamp(p * 1.8) * (i === pick ? 1 : 1 - 0.55 * dim);
+          l.g.style.opacity = op; l.edge.forEach((e) => { e.style.opacity = op; });
+          const r = l.mk.getBoundingClientRect(), a = easeOut(prog(t, T[i] + 0.2, 0.4));
+          const nh = l.num.offsetHeight + 8 * S + l.nm.offsetHeight / 2;
+          l.lab.style.transform = `translate(${LX + (1 - a) * 24 * S}px, ${r.top - nh}px)`; l.lab.style.opacity = a * (i === pick ? 1 : 1 - 0.5 * dim);
+          l.lead.style.width = px(Math.max(0, LX - 14 * S - r.left)); l.lead.style.transform = `translate(${r.left}px, ${r.top}px) scaleX(${a})`;
+          l.lead.style.opacity = clamp(p * 1.8) * (i === pick ? 1 : 1 - 0.5 * dim);
+          if (l.dot) { const q = spring(t, TP, 14); l.dot.style.opacity = q; l.dot.style.transform = `scale(${q})`; }
+          if (l.sw) l.sw(t, TP + 0.1, 0.9); });
+        src(t, TP);
+      } }; } },
+
+  /* Card Carousel: glass cards on a 3D ring turn one step at a time and land on the pick, which lifts and takes the red dot. */
+  carousel: { overlay: false, build() {
+    const items = rows("items", "Whey|Protein per scoop;Creatine|Monohydrate;Omega-3|EPA + DHA;Vitamin D3|IU per serving;Electrolytes|Sodium + potassium;Multivitamin|Daily value").slice(0, 8);
+    const n = items.length, pa = str("pick", "Creatine");
+    let pick = items.findIndex((x) => x[0].toLowerCase() === pa.toLowerCase()); if (pick < 0) pick = /^\d+$/.test(pa) ? clamp(+pa - 1, 0, n - 1) : 0;
+    const tt = title(LAND ? 0.08 * H : 0.16 * H, "Your stack", "One thing to check first.");
+    const cw = (LAND ? 320 : 430) * S * Math.min(1, Math.sqrt(6 / n)), chh = cw * 1.34, R = cw / 2 / Math.tan(Math.PI / n) + 64 * S;
+    const cy = tt.bottom + (LAND ? 100 : 130) * S + chh * 0.63;
+    const world = el(stage, "u3-world", { perspective: px(2000 * S), perspectiveOrigin: `${CX}px ${cy - 140 * S}px` });
+    const rig = el(world, "p3", { left: px(CX), top: px(cy) }), ring = el(rig, "p3");
+    const cards = items.map((it, i) => {
+      const hold = el(ring, "p3");
+      const c = el(hold, "nh-glass", { position: "absolute", left: px(-cw / 2), top: px(-chh / 2), width: px(cw), height: px(chh) });
+      const inner = el(c, "u3", { width: px(cw), height: px(chh) });
+      el(inner, "u3", { left: px(30 * S), top: px(32 * S), font: F(700, 24 * S, 1), letterSpacing: ".14em", color: MIST }, String(i + 1).padStart(2, "0"));
+      const fs = fitSize(it[0], cw - 60 * S, 54 * S, 30 * S);
+      el(inner, "u3", { left: px(30 * S), top: px(chh - 32 * S - 34 * S - fs * 1.05 - 10 * S), font: F(800, fs, 1.05), letterSpacing: TR(800, fs, "-.03em"), color: INK }, esc(it[0]));
+      if (it[1]) el(inner, "u3", { left: px(30 * S), top: px(chh - 32 * S - 34 * S), width: px(cw - 60 * S), overflow: "hidden", textOverflow: "ellipsis",
+        font: F(500, fitSize(it[1], cw - 60 * S, 26 * S, 20 * S, 500, "0em"), 1.3), color: SLATE }, esc(it[1]));
+      const dot = i === pick ? el(c, "u3", { left: px(cw - 30 * S - 30 * S), top: px(30 * S), ...dotCss(30 * S), opacity: 0 }) : null;
+      return { hold, c, inner, dot, a: (i * 360) / n };
+    });
+    const STEP = 360 / n, STEPS = clamp(n - 1, 3, 5), SD = 0.38, SP = 0.1, T0 = 0.55;
+    const TK = Array.from({ length: STEPS }, (_, k) => T0 + k * (SD + SP)), TL = TK[STEPS - 1] + SD, D = TL + 1.5;
+    const th0 = pick * STEP - STEPS * STEP;
+    return { dur: D, sfx: [{ t: 0.2, sfx: "whoosh", gain: -8, what: "ring in" }].concat(TK.map((x, k) => ({ t: x + SD - 0.04, sfx: "tap", what: "ring step " + (k + 1) })))
+        .concat([{ t: TL + 0.1, sfx: "pop", what: "lands on " + items[pick][0] }]),
+      seek(t) {
+        tt.seek(t);
+        const p = spring(t, 0.15, 8), lift = spring(t, TL + 0.05, 12);
+        const th = th0 + STEP * TK.reduce((s, x) => s + easeInOut(prog(t, x, SD)), 0);
+        rig.style.transform = `translateY(${(1 - p) * 120 * S}px) rotateX(-9deg)`; ring.style.transform = `rotateY(${-th}deg)`;
+        world.style.opacity = clamp(p * 2);
+        cards.forEach((c, i) => { const rel = ((c.a - th) * Math.PI) / 180, co = Math.cos(rel);
+          c.hold.style.transform = `rotateY(${c.a}deg) translateZ(${R}px) translateY(${i === pick ? -24 * S * lift : 0}px)`;
+          c.c.style.opacity = (0.4 + 0.6 * clamp(co)) * (i === pick ? 1 : 1 - 0.35 * lift);
+          c.inner.style.opacity = clamp((co - 0.2) / 0.6);
+          if (c.dot) { c.dot.style.opacity = lift; c.dot.style.transform = `scale(${lift})`; } });
+      } }; } },
+
+  /* 3D Bars: isometric ceramic bars grow from a frosted floor while their numbers count up; the pick turns red.
+     ?items=Name|value;… ?unit=g ?pick= ?source= (required: without it an EXAMPLE NUMBERS warning shows). */
+  bars: { overlay: false, build() {
+    const items = rows("items", "Brand A|24;Brand B|21;Brand C|27").slice(0, 5), n = items.length;
+    const vals = items.map((x) => parseFloat(x[1]) || 0), dec = items.map((x) => ((x[1] || "").split(".")[1] || "").length);
+    const unit = str("unit", "g"), src = str("source", ""), pa = str("pick", "");
+    let pick = items.findIndex((x) => x[0].toLowerCase() === pa.toLowerCase()); if (pick < 0) pick = pa === "none" ? -1 : vals.indexOf(Math.max(...vals));
+    const tt = title(LAND ? 0.07 * H : 0.11 * H, "Protein per scoop", "Compare per scoop.");
+    const BW = (n > 3 ? 120 : 150) * S * (LAND ? 1.35 : 1), BD = BW * 0.9, GX = BW * 0.75, TW = n * BW + (n - 1) * GX;
+    const baseY = H * (LAND ? 0.8 : 0.76), maxH = LAND ? Math.max(200 * S, baseY - tt.bottom - 200 * S) : Math.min(640 * S, baseY - tt.bottom - 230 * S);
+    const vmax = Math.max(...vals, 1e-9);
+    const world = el(stage, "u3-world", { perspective: px(2400 * S), perspectiveOrigin: `${CX}px ${baseY - maxH / 2}px` });
+    const rig = el(world, "p3", { left: px(CX), top: px(baseY) });
+    el(rig, "u3", { left: px(-(TW + 260 * S) / 2), top: px(-(BD + 260 * S) / 2), width: px(TW + 260 * S), height: px(BD + 260 * S), borderRadius: px(60 * S),
+      background: "radial-gradient(closest-side, rgba(168, 188, 211, .55), rgba(206, 220, 236, .35) 62%, rgba(234, 240, 246, 0) 100%)", transform: "rotateX(90deg)" });
+    const face = (hold, w, h, bg, bgRed) => { const f = el(hold, "u3", { width: px(w), height: px(h), background: bg, boxShadow: `inset 0 0 0 ${1.5 * S}px rgba(32, 43, 56, .05)` });
+      f._red = el(f, "u3", { width: "100%", height: "100%", background: bgRed, opacity: 0 }); return f; };
+    const B = items.map((it, i) => {
+      const hold = el(rig, "p3"); hold.style.transform = `translateX(${(i - (n - 1) / 2) * (BW + GX)}px)`;
+      const fr = face(hold, BW, 1, "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 45%, #D9E3EE 100%)", RED);
+      const sd = face(hold, BD, 1, "linear-gradient(180deg, #CAD6E3 0%, #A9B8C9 100%)", "linear-gradient(180deg, #B80103 0%, #860102 100%)");
+      const tp = face(hold, BW, BD, "linear-gradient(135deg, #FFFFFF 0%, #FFFFFF 40%, #EEF3F8 100%)", "linear-gradient(135deg, #FF5A40 0%, #F23A24 100%)");
+      const mT = el(tp, "u3", { left: px(BW / 2), top: px(BD / 2), width: "1px", height: "1px" }), mB = el(fr, "u3", { left: px(BW / 2), top: "100%", width: "1px", height: "1px" });
+      const val = el(stage, "u3", { font: F(800, 64 * S, 1), letterSpacing: TR(800, 64 * S, "-.02em"), color: INK, fontVariantNumeric: "tabular-nums" });
+      const nm = el(stage, "u3", { font: F(600, 28 * S, 1.2), color: SLATE }, esc(it[0]));
+      return { fr, sd, tp, mT, mB, val, nm, h: (vals[i] / vmax) * maxH };
+    });
+    const T = B.map((_, i) => 0.5 + i * 0.14), GD = 1.0, TE = T[n - 1] + GD, TP = TE + 0.3, D = TP + 1.5;
+    const sl = sourceLine(src || "EXAMPLE NUMBERS: add ?source=", H * (LAND ? 0.93 : 0.9), CX, !src);
+    return { dur: D, sfx: [{ t: TE, sfx: "count", what: "numbers count up" }].concat(pick >= 0 ? [{ t: TP + 0.04, sfx: "tick", what: "pick: " + items[pick][0] }] : []),
+      seek(t) {
+        tt.seek(t);
+        const p = spring(t, 0.15, 8);
+        rig.style.transform = `translateY(${(1 - p) * 80 * S}px) rotateX(-20deg) rotateY(${lerp(-31, -25, prog(t, 0, D))}deg)`;
+        world.style.opacity = clamp(p * 2);
+        const red = easeOut(prog(t, TP, 0.35));
+        B.forEach((b, i) => { const g = easeOut(prog(t, T[i], GD)), h = Math.max(1, b.h * g);
+          Object.assign(b.fr.style, { left: px(-BW / 2), top: px(-h), height: px(h), transform: `translateZ(${BD / 2}px)` });
+          Object.assign(b.sd.style, { left: px(-BD / 2), top: px(-h), height: px(h), transform: `translateX(${BW / 2}px) rotateY(90deg)` });
+          Object.assign(b.tp.style, { left: px(-BW / 2), top: px(-h - BD / 2), transform: "rotateX(90deg)" });
+          [b.fr, b.sd, b.tp].forEach((f) => { f._red.style.opacity = i === pick ? red : 0; });
+          const v = vals[i] * g, rt = b.mT.getBoundingClientRect(), rb = b.mB.getBoundingClientRect();
+          b.val.innerHTML = `${v.toFixed(dec[i])}<span style="font:${F(700, 34 * S, 1)};margin-left:${8 * S}px;color:${RED_TEXT}">${esc(unit)}</span>`;
+          const a = clamp(prog(t, T[i], 0.25));
+          b.val.style.opacity = a; b.val.style.transform = `translate(${rt.left - b.val.offsetWidth / 2}px, ${rt.top - b.val.offsetHeight - 30 * S}px)`;
+          b.nm.style.opacity = a; b.nm.style.transform = `translate(${rb.left - b.nm.offsetWidth / 2}px, ${rb.top + 26 * S}px)`; });
+        sl(t, TE);
+      } }; } },
+
+  /* Word Prism: a glass prism rolls up one face at a time, one word per face; the last word is the red one. */
+  prism: { overlay: false, build() {
+    const W4 = list("words", "Read.,Compare.,Choose.").slice(0, 4), n = W4.length;
+    const tt = title(LAND ? 0.1 * H : 0.2 * H, "Before you buy", "");
+    const FW = Math.min(W - 144 * S, (LAND ? 1100 : 880) * S), FH = (LAND ? 300 : 320) * S, cy = LAND ? Math.max(CY + 40 * S, tt.bottom + FH * 0.8) : CY;
+    const fs = Math.min(...W4.map((w) => fitSize(w, FW - 150 * S, 170 * S, 80 * S)));
+    const world = el(stage, "u3-world", { perspective: px(2200 * S), perspectiveOrigin: `${CX}px ${cy}px` });
+    const yaw = el(world, "p3", { left: px(CX), top: px(cy) }), roll = el(yaw, "p3");
+    const faces = W4.map((w, i) => {
+      const f = el(roll, "nh-glass u3-face", { position: "absolute", left: px(-FW / 2), top: px(-FH / 2), width: px(FW), height: px(FH), borderRadius: px(26 * S),
+        transform: `rotateX(${-90 * i}deg) translateZ(${FH / 2}px)` });
+      el(f, "u3", { left: px(36 * S), top: px(32 * S), font: F(700, 24 * S, 1), letterSpacing: ".14em", color: MIST }, `${String(i + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`);
+      el(f, "u3", { left: 0, width: px(FW), top: px((FH - fs * 1.02) / 2 + 8 * S), textAlign: "center", font: F(800, fs, 1.02), letterSpacing: TR(800, fs, "-.035em"),
+        color: i === n - 1 ? RED_TEXT : INK }, esc(w));
+      return f;
+    });
+    for (const s of [1, -1]) el(roll, "u3 u3-face", { left: px(-FH / 2), top: px(-FH / 2), width: px(FH), height: px(FH), borderRadius: px(26 * S),
+      background: "linear-gradient(160deg, #FFFFFF 0%, #DCE5EF 100%)", boxShadow: `inset 0 0 0 ${1.5 * S}px rgba(255, 255, 255, .9)`, transform: `rotateY(${90 * s}deg) translateZ(${FW / 2}px)` });
+    const HOLD = 0.62, RD = 0.6, T = Array.from({ length: n - 1 }, (_, k) => 0.15 + 0.5 + HOLD + k * (RD + HOLD)), TE = n > 1 ? T[n - 2] + RD : 0.8, D = TE + 1.3;
+    return { dur: D, sfx: [{ t: 0.16, sfx: "pop", gain: -3, what: "prism in" }].concat(T.map((x, k) => ({ t: x, sfx: "swish", gain: -8, what: "rolls to " + W4[k + 1] })))
+        .concat(n > 1 ? [{ t: TE + 0.02, sfx: "tick", what: "last word" }] : []),
+      seek(t) {
+        tt.seek(t);
+        const p = spring(t, 0.15, 8), a = 90 * T.reduce((s, x) => s + easeInOut(prog(t, x, RD)), 0);
+        yaw.style.transform = `translateY(${(1 - p) * 90 * S}px) rotateY(${lerp(-16, -7, prog(t, 0, D))}deg) rotateX(${(1 - p) * -22}deg)`;
+        roll.style.transform = `rotateX(${a}deg)`; world.style.opacity = clamp(p * 2.2);
+      } }; } },
+};
+
+/* ---------- placement (overlays) ---------- */
+// ?slot=blur puts an overlay down in the bottom blur band (63–85 % of the height; owner, 2026-12-03), shrunk to fit;
+// ?scale= (0.6–1.2) sizes it. Measured once fully built (3D included); the whole layer moves as one.
+const BLUR_TOP = 0.63, BLUR_BOTTOM = 0.85;
+function placement(s) {
+  const slot = str("slot", ""), want = clamp(parseFloat(str("scale", "1")) || 1, 0.6, 1.2);
+  if (!TRANSPARENT || LAND || (slot !== "blur" && slot !== "top" && want === 1)) return "";
+  s.seek(s.dur);
+  const seen = (e) => { for (let n = e; n && n !== stage; n = n.parentElement) {
+    const cs = getComputedStyle(n); if (cs.visibility === "hidden" || cs.display === "none" || parseFloat(cs.opacity) < 0.02) return false; } return true; };
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const e of stage.querySelectorAll("*")) { const r = e.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || e.classList.contains("u3-world") || e.closest(".u3-clip") || !seen(e)) continue;   // the 3D world fills the frame: measure what is in it
+    x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
+  if (!isFinite(y0)) return "";
+  const ch = y1 - y0, ox = (x0 + x1) / 2, oy = (y0 + y1) / 2;
+  const k = slot === "blur" ? Math.min(want, ((BLUR_BOTTOM - BLUR_TOP) * H) / ch) : want;
+  const ny = slot === "blur" ? BLUR_BOTTOM * H - (ch * k) / 2 : slot === "top" ? 0.12 * H + (ch * k) / 2 : oy;
+  stage.style.transformOrigin = `${ox}px ${oy}px`;
+  window.__place = { slot: slot || "default", scale: +k.toFixed(3), top: +((ny - (ch * k) / 2) / H).toFixed(3), bottom: +((ny + (ch * k) / 2) / H).toFixed(3),
+    left: +((ox - ((x1 - x0) * k) / 2) / W).toFixed(3), right: +((ox + ((x1 - x0) * k) / 2) / W).toFixed(3) };
+  return `translate(0px, ${(ny - oy).toFixed(1)}px) scale(${k.toFixed(4)})`;
+}
+
+/* ---------- boot ---------- */
+const images = [];
+window.__logoStatus = "loading";            // render.cjs waits for this; the kit has no logo
+async function boot() {
+  const sc = SCENES[NAME];
+  if (!sc) { window.__error = `unknown scene "${NAME}". Scenes: ${Object.keys(SCENES).join(", ")}`; window.__logoStatus = "none"; return; }
+  if (TRANSPARENT && !sc.overlay) {
+    window.__error = `"${NAME}" is a full-screen beat: render it as an MP4 (no --transparent) and cut it in with broll.py. Overlays: ` +
+      Object.keys(SCENES).filter((k) => SCENES[k].overlay).join(", ");
+    window.__logoStatus = "none"; return; }
+  if (TRANSPARENT) stage.classList.add("is-transparent");
+  orbs();
+  const fontsIn = SANS ? Promise.all([document.fonts.load('400 120px "Anton"'), document.fonts.load('600 40px "Montserrat"'),
+    document.fonts.load('800 40px "Montserrat"')]).then(() => document.fonts.ready) : document.fonts.ready;
+  await Promise.race([fontsIn, new Promise((r) => setTimeout(r, 3000))]);
+  const s = sc.build();
+  await Promise.all(images);
+  // overlays hold (?hold=, default 0.6 s) then leave with the brand exit (0.4 s ease-in, scale to 0.98);
+  // full-screen beats are cut away from like b-roll and need no exit
+  const HOLD = sc.overlay ? parseFloat(str("hold", "0.6")) : 0, EXIT = sc.overlay ? 0.4 : 0, END = s.dur + HOLD;
+  window.__duration = END + EXIT;
+  window.__sfx = s.sfx.filter((c) => c.t < END).sort((a, b) => a.t - b.t);
+  window.__scene = { name: NAME, overlay: !!sc.overlay, dur: s.dur };
+  const place = placement(s);
+  window.__seek = (t) => { s.seek(Math.max(0, Math.min(t, s.dur))); if (EXIT || place) { const x = EXIT ? easeIn(prog(t, END, EXIT)) : 0;
+    stage.style.opacity = 1 - x; stage.style.transform = `${place} ${x ? `scale(${1 - 0.02 * x})` : ""}`.trim(); } };
+  window.__seek(P.has("t") ? parseFloat(P.get("t")) : 0);
+  window.__logoStatus = "none";
+}
+boot().catch((e) => { window.__error = String(e && e.stack || e); window.__logoStatus = "none"; });
+</script>
+</body>
+</html>

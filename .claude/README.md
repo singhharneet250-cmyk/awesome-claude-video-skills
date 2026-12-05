@@ -8,6 +8,7 @@ else does the heavy lifting under its rules.
 | Skill | What it adds |
 |---|---|
 | `nutrition-hub-white-glass` | The Liquid Glass brand and motion system: original logo, palette, Inter type, glass components, motion timings, caption style, footage grade, HTML templates and the render pipeline. 2026-11-26: renamed Liquid Glass in the docs (the skill id is unchanged); real liquid glass over footage (`scripts/glass.py`), 17 motion-kit beats from the owner's references (`templates/motion-kit.html`), a screen insert (`scripts/screen_insert.py`), motion blur (`render.cjs --blur`), a DaVinci Resolve export (`timeline.py export`), clear, liquid, glossy glass by default with no shadows beside words, and high-quality full-HD output (`scripts/encode.py`: visually lossless steps, CRF 14 delivery, a source check). Also `scripts/captions.py` (word timings → on-brand captions), `scripts/qa.py` (automated delivery QA), a routing table for the companions below (SKILL.md §10), and realistic 3D: `templates/molecule-3d.html` (17 supplement molecules as ceramic and frosted-glass models from verified computed conformers, studio light, contact shadow, real-camera motion blur and depth of field) and `templates/product-hero-3d.html` (your real product photo in a 3D studio with shadow, reflection and parallax, label untouched). |
+| `liquid-glass-3d-ui` | 3D motion and UI graphics in Liquid Glass, built in-house (2026-12-04): a tilt card with parallax depth and a light sweep, a Myth → Fact flip card, a 3D phone with thickness, a scrolling list and a tap, a fold-out checklist, an isometric layer stack, a 3D card carousel, isometric 3D bars with counting numbers and a rolling word prism (`nutrition-hub-white-glass/templates/ui-3d.html`). Overlays get real glass over your footage. It comes with a QA contact-sheet script (`scripts/ui3d_sheet.cjs`: safe area, sources, sound cues, small text), the full parameter and craft references, and skill-creator test cases (`evals/`). |
 | `molecular-film` | Blender-grade protein and enzyme films from real PDB / AlphaFold structures with the [Molecular_Animation](https://github.com/AmadeusBio-ai/Molecular_Animation) framework (Apache-2.0, pinned commit), given the Liquid Glass look. Needs Blender 5.2 and a GPU, so it runs on your own machine. |
 | `use-3d-software` | Exact Blender 5.x and three.js steps for realistic materials, glass, lighting, HDRI, depth of field and headless renders. Vendored from [codepawl/creator-generalist](https://github.com/codepawl/creator-generalist) (MIT). |
 | `cinetic` | Premium launch, product and promo films from code, held to measured gates (words in the middle, one element carried, hidden cuts, copy check, forensics). Vendored from [Leonxlnx/cinetic](https://github.com/Leonxlnx/cinetic) (MIT) @ f4bbfc8, found on prompt-motion.com; its description defers to the Liquid Glass skill. |
@@ -19,6 +20,21 @@ else does the heavy lifting under its rules.
 | `text-to-lottie` | Lottie (Bodymovin JSON) animations from a text brief: icons, loaders, stat counters, lower thirds, diagrams, with the local Skia Skottie player in `player/`. Vendored from [diffusionstudio/lottie](https://github.com/diffusionstudio/lottie) (MIT) @ 3c72912 without its README GIFs. |
 | `openmotion` + 8 `openmotion-*` skills | The OpenMotion Cloud studio (director, production, templates, recreate a reference, media, design, games) through its hosted MCP server with OAuth. Vendored from [nexu-io/openmotion](https://github.com/nexu-io/openmotion) (Apache-2.0) @ 49f69b4, skills only. It uploads your media to their cloud and its AI generation spends credits, so it is used only with your OK, from your own app. |
 | `halfsize` | Compress a finished video to an exact size cap (WhatsApp 16 MB, Gmail, Outlook) and report the measured quality. Vendored from [YKLovePython/halfsize](https://github.com/YKLovePython/halfsize) (MIT), pinned to v0.2.0. See `skills/halfsize/SOURCE.md`. |
+
+**Keep skill descriptions short** (tuned 2026-12-05). Claude Code shows every skill's description in one list with a
+budget of 30,000 characters (1 % of the context). With this repo's skills, the plugins and the account skills there
+are 199 skills; a skill past the budget is listed by name only, and a skill without a description rarely gets picked.
+On 2026-12-05 six of this repo's skills had lost their descriptions (`openmotion-recreate`,
+`openmotion-template-to-video`, `openmotion-video-to-template`, `product-film`, `text-to-lottie`, `video-shotcraft`).
+The 24 descriptions were cut from 20,795 to about 10,000 characters and all of them show again. Rules for a new or
+updated skill:
+
+- The description says only what the skill does and when to use it (about 300–500 characters, never over 1024),
+  ending with "For Nutrition Hub, load nutrition-hub-white-glass first." and the one brand rule that matters most.
+- Where it came from (repo, commit, licence), the full brand notes and any cost or privacy warning go in a
+  **Nutrition Hub notes** line at the top of the skill's body. It loads whenever the skill is used.
+- Check it in a fresh session: `claude -p "hi" --debug-file d.txt` prints "Skill listing over budget: N skills, X
+  chars", and the Skill tool's list shows which skills appear by name only.
 
 ## Project plugin (`.claude/settings.json`)
 

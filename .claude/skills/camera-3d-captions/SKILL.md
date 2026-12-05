@@ -1,15 +1,9 @@
 ---
 name: camera-3d-captions
-description: >
-  Companion skill (vendored from github.com/heygen-com/hyperframes-community-skills @ ba7a0bb, Apache-2.0). For any Nutrition Hub video, load nutrition-hub-white-glass first: its brand rules win wherever they disagree (no whip-ins, push-ins or camera zooms on Nutrition Hub reels; depth, rings and words behind the head are fine). 
-  Captions living in 3D space around a talking head: a camera flies between the speaker and the words (whip-in,
-  parallax truck, push), caption groups sit at different depths so camera moves pull them apart, hero words hide
-  BEHIND the speaker through an alpha matte, a ring of words wraps round the speaker and turns in front of them, focus
-  racks between depths, and text steps at 15 fps with ghost motion blur. Works in any type style (editorial serif,
-  bold sans) or hand-drawn (p5.brush write-on). Trigger on: "3D text", "3D camera captions", "text around / behind the
-  speaker", "camera moves through the text", "depth captions on my avatar video". Covers prep (portion, padded plate,
-  matte, word clock, font metrics), the shot grammar, depth rules, QC, and limits.
+description: "Captions in 3D space around a talking head: caption groups at different depths, hero words hidden behind the speaker through a matte, a ring of words turning in front, focus racks and 15 fps steps with ghost blur (HyperFrames). Use for \"3D text\", \"3D captions\", \"text around or behind the speaker\" or depth captions on a talking-head or avatar video. For Nutrition Hub, load nutrition-hub-white-glass first: no camera whip-ins, push-ins or zooms there."
 ---
+> **Nutrition Hub notes** (moved here from this skill's description on 2026-12-05, so that every skill's description fits Claude Code's skill-list budget): Companion skill (vendored from github.com/heygen-com/hyperframes-community-skills @ ba7a0bb, Apache-2.0). For any Nutrition Hub video, load nutrition-hub-white-glass first: its brand rules win wherever they disagree (no whip-ins, push-ins or camera zooms on Nutrition Hub reels; depth, rings and words behind the head are fine).
+
 
 # 3D camera captions
 

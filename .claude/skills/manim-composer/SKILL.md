@@ -1,13 +1,9 @@
 ---
 name: manim-composer
-description: |
-  Companion skill (vendored from github.com/adithya-s-k/manim_skill @ cef0450, MIT). For any Nutrition Hub video, load nutrition-hub-white-glass first: brand palette (white, ice, ink, Logo Red #D30204), Inter type, no shadows beside words, a unit and a source on every number.
-  Trigger when: (1) User wants to create an educational/explainer video, (2) User has a vague concept they want visualized, (3) User mentions "3b1b style" or "explain like 3Blue1Brown", (4) User wants to plan a Manim video or animation sequence, (5) User asks to "compose" or "plan" a math/science visualization.
-
-  Transforms vague video ideas into detailed scene-by-scene plans (scenes.md). Conducts research, asks clarifying questions about audience/scope/focus, and outputs comprehensive scene specifications ready for implementation with ManimCE or ManimGL.
-
-  Use this BEFORE writing any Manim code. This skill plans the video; use manimce-best-practices or manimgl-best-practices for implementation.
+description: "Plan an educational or explainer animation as a scene-by-scene script (scenes.md) before any Manim code: asks about audience, scope and focus, researches, then specifies each scene for ManimCE or ManimGL. Use for \"3Blue1Brown style\", \"explain X visually\" or planning a maths or science visualisation. For Nutrition Hub, load nutrition-hub-white-glass first (brand palette, Inter, a unit and a source on every number)."
 ---
+> **Nutrition Hub notes** (moved here from this skill's description on 2026-12-05, so that every skill's description fits Claude Code's skill-list budget): Companion skill (vendored from github.com/adithya-s-k/manim_skill @ cef0450, MIT). For any Nutrition Hub video, load nutrition-hub-white-glass first: brand palette (white, ice, ink, Logo Red #D30204), Inter type, no shadows beside words, a unit and a source on every number.
+
 
 ## Workflow
 
