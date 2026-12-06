@@ -666,8 +666,15 @@ const SCENES = {
     // ?layout=row&top=0.63&h=230: one row of short cards under the chest (owner, 2026-12-03: "always below chest"),
     // each turned a little toward the middle; the source line sits under the row
     const ROW = str("layout", "") === "row", GR = 24 * S, RX = P.has("x") ? parseFloat(P.get("x")) * W : CX;
-    const PWd = ROW ? Math.min(300 * S, (W - 144 * S - GR * (n - 1)) / Math.max(1, n)) : 300 * S;
-    const PHt = ROW ? parseFloat(str("h", "230")) * S : TRANSPARENT ? 400 * S : 360 * S, RT = ROW ? parseFloat(str("top", "0.63")) * H : 0;
+    const ROOM = ROW ? (W - 144 * S - GR * (n - 1)) / Math.max(1, n) : 300 * S;
+    // a value is measured in the face that draws it: in the sans pair it is Anton at 56 px or more, Montserrat below (wider),
+    // so measuring in one face and drawing in the other cut "Magnesium" to "Magnesiur" (work-stress reel, 2026-12-06)
+    const valFont = (fs) => `800 ${fs}px/1.02 var(--nh-font)`, SHORT = (l) => !!l && l.length <= 14;
+    const valW = (l, fs) => measure(esc(l), sans(valFont(fs)), { letterSpacing: !SANS ? "-.03em" : loud(valFont(fs)) ? ".01em" : "0em" })[0];
+    const vals = items.slice(0, n).map((x) => x[1] || "").filter(SHORT);
+    // row cards widen, up to their share of the row, until the longest short value reads at 64 px or more
+    const PWd = ROW && vals.length ? clamp(Math.max(...vals.map((l) => valW(l, 64 * S))) + 76 * S, Math.min(300 * S, ROOM), ROOM) : Math.min(300 * S, ROOM);
+    let PHt = ROW ? parseFloat(str("h", "230")) * S : TRANSPARENT ? 400 * S : 360 * S, RT = ROW ? parseFloat(str("top", "0.63")) * H : 0;
     let slots = LAND ? [[0.16, 0.34, 1], [0.12, 0.66, 1], [0.84, 0.36, -1], [0.88, 0.68, -1]]
       : TRANSPARENT ? [[0.19, 0.33, 1], [0.15, 0.58, 1], [0.81, 0.37, -1], [0.85, 0.62, -1]]      // beside the speaker
       : [[0.22, 0.29, 1], [0.2, 0.69, 1], [0.78, 0.31, -1], [0.8, 0.71, -1]];                      // full screen: above and below the line
@@ -675,8 +682,9 @@ const SCENES = {
     if (ROW) slots = Array.from({ length: n }, (_, i) => [(clamp(RX, 72 * S + (n * PWd + (n - 1) * GR) / 2, W - 72 * S - (n * PWd + (n - 1) * GR) / 2) + (i - (n - 1) / 2) * (PWd + GR)) / W, (RT + PHt / 2) / H, Math.sign((n - 1) / 2 - i)]);
     const PT = list("times", "").map(parseFloat);         // ?times=0.1,1.2: when each card swings in, on its spoken word
     const world = el(stage, "", { position: "absolute", inset: 0, perspective: px(1700 * S) });
-    const lineSize = (l) => { if (l.length > 10) return 44 * S; let fs = 92 * S;      // one short word: as big as the card allows
-      while (fs > 44 * S && measure(esc(l), `800 ${fs}px/1 var(--nh-font)`, { letterSpacing: "-.03em" })[0] > PWd - 72 * S) fs -= 2 * S; return fs; };
+    const fitSize = (l) => { let fs = 92 * S; while (fs > 44 * S && valW(l, fs) > PWd - 76 * S) fs -= 2 * S; return fs; };
+    const VS = vals.length ? Math.min(...vals.map(fitSize)) : 44 * S;    // every short value in one size and face: the cards read as a set
+    const lineSize = (l) => (SHORT(l) ? VS : 44 * S);                   // a long value (a phrase) stays small and wraps
     const cards = Array.from({ length: n }, (_, i) => {
       const c = el(world, "mk-card nh-glass", { width: px(PWd), height: px(PHt), left: 0, top: 0, overflow: "hidden", whiteSpace: "normal" });
       if (imgs[i]) { const b = el(c, "", { position: "absolute", inset: px(10 * S), borderRadius: px(20 * S), overflow: "hidden" }); b.appendChild(img(imgs[i], { width: "100%", height: "100%", objectFit: "cover" })); }
@@ -684,7 +692,19 @@ const SCENES = {
         c.innerHTML = sansHtml`<div style="position:absolute;inset:${34 * S}px;display:flex;flex-direction:column;justify-content:space-between">
           <i style="width:${30 * S}px;height:${30 * S}px;border-radius:50%;background:var(--nh-orange-grad)"></i>
           <div><div class="nh-kicker" style="font-size:${30 * S}px;letter-spacing:.12em">${esc(w)}</div><div style="margin-top:${12 * S}px;font:800 ${lineSize(l || "")}px/1.02 var(--nh-font);letter-spacing:-.03em;color:${INK}">${esc(l || "")}</div></div></div>`; }   // short values read big, and always fit the card
+      c._txt = imgs[i] ? null : c.firstElementChild.lastElementChild;
       return c; });
+    // a label that wraps to three lines must not squeeze the dot off its card (work-stress reel, 2026-12-06): the row's cards
+    // grow together toward the floor (y 1500 on 1920); when that is not room enough, the dot moves to each card's top-right corner
+    if (ROW && cards.some((c) => c._txt)) {
+      const need = (dot) => Math.max(...cards.map((c) => (c._txt ? c._txt.offsetHeight + (dot ? 38 * S : 0) + 74 * S : 0)));
+      const room = H * 0.78125 - RT;
+      if (need(true) > PHt) {
+        const corner = need(true) > room;
+        if (corner) cards.forEach((c) => { if (!c._txt) return; Object.assign(c.querySelector("i").style, { position: "absolute", right: 0, top: 0 });
+          c._txt.firstElementChild.style.paddingRight = px(40 * S); });
+        PHt = Math.min(room, Math.max(PHt, need(!corner))); cards.forEach((c) => (c.style.height = px(PHt)));
+        slots = slots.map(([x, , side]) => [x, (RT + PHt / 2) / H, side]); } }
     const head = !TRANSPARENT && str("text", "Read before you buy") ? words(stage, str("text", "Read before you buy"), { font: `800 ${84 * S}px/1.1 var(--nh-font)`, letterSpacing: "-.035em" }) : null;
     const D = parseFloat(str("dur", "4.6"));
     const pill = sourcePill(str("source", ""), ROW ? (RT + PHt + 30 * S) / H : LAND ? 0.86 : 0.76);      // ?source=: a bare source line low in the frame (every number has a source)

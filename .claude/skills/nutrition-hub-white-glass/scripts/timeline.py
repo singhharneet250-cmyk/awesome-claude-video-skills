@@ -37,6 +37,7 @@ edit.json (paths are relative to the file; every track is optional):
                {"move": "aside", "start": 25.25, "end": 28.65, "words": [{"text": "Weight|training", "at": 25.4}]}],
                                            Slide Aside and Back: the speaker slides over, one big word, then back
   "overlays": [{"template": "chat-takeover.html?bottom=560", "start": 10}],   "glass": "flat" keeps the old opaque panels; "glass_strength": 0-1 (0 opaque, 0.9 clear default, 1 clear); "glass_lens": 0.12 default, 0.35 = a magnifier
+  An overlay that shares the screen with another one on purpose takes "stack": true (a WARN to check on the stills, not a FAIL).
   "captions": {"position": "auto", "keywords": ["protein"], "blur": true},   "max_words": 3 by default with auto
   "sfx":      [{"t": 4.9, "sfx": "thud"}],
   "music":    {"mood": "drama", "under": 14},   the original score (score.py) mixed under the voice before the delivery
@@ -234,9 +235,12 @@ def check(e, motion=False):
         if o["start"] + d > D + 0.05:
             bad("WARN", f"overlay {o['template']} runs to {o['start'] + d:.2f} s, past the take ({D:.2f} s); it is cut there")
     ov.sort()
+    stacked = {o["template"] for o in e.get("overlays", []) if o.get("stack")}
     for a, b in zip(ov, ov[1:]):
-        if b[0] < a[1]:
-            bad("FAIL", f"overlays overlap: {a[2]} until {a[1]:.2f} s and {b[2]} from {b[0]:.2f} s")
+        if b[0] < a[1]:   # "stack": true on an overlay meant to share the screen (Headline Wall under the chest while a caption runs)
+            st = a[2] in stacked or b[2] in stacked
+            bad("WARN" if st else "FAIL", f"overlays overlap{' (stacked on purpose: check on the stills that they never touch)' if st else ''}: "
+                f"{a[2][:60]} until {a[1]:.2f} s and {b[2][:60]} from {b[0]:.2f} s")
     cuts, spans, mpics = [float(x) for x in e.get("cuts", [])], [], set()
     for m in e.get("moves", []):
         if m.get("move") not in MOVES or ("at" not in m if m.get("move") == "whip" else not {"start", "end"} <= set(m)):

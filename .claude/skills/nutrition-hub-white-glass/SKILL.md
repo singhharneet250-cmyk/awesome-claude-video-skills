@@ -152,6 +152,11 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         face, white over the bottom blur band. Use `cover-9x16.html?pair=sans`. It replaces Bebas Neue + the Inter
         caption look on covers. Both fonts are SIL OFL and bundled in `assets/fonts/`. Reel captions stay Inter.
         No "!" badge on it (owner, 2026-12-03: "Remove (!) sign"); `?badge=1` stays available on request.
+      - *2026-12-06, covers: the Headline Wall* ("Check the ui effect with headline wall", then "New default"). The
+        headline cards are clear Liquid Glass with no drop shadow, and they swing up through depth in the 3D UI style
+        (`templates/headline-wall.html`, now the default). The outlet sits over the date, and sources are at least 28 px.
+        It replaces the porcelain pop-in cards with drop shadows (still available as `?ui=flat`). The headlines stay
+        real ones, quoted as published, with outlet and date (11).
 16. **Publishing pack after every reel** *(2026-12-03: "After completion of reel rendering, also create content for
     YouTube as well as Instagram post and reel cover image")*. When a reel's final render is done, deliver these to the
     reels repo, in a `<Reel>-Publishing/` folder, every image at full resolution (2x): the reel cover (9:16, 2160x3840
