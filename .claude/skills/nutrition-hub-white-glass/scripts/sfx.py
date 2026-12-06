@@ -46,6 +46,10 @@ More of the kit (owner, 2026-12-04: "Add more sfx"):
   rattle    capsules rattling in a tub (a product shake)     14 dB under
   lid       a tub lid twisting open (the pop on the cue)     12 dB under
 
+Drums (owner, 2026-12-06: "USE INTENSE BACKGROUND AND DRUMS"):
+  drum      a taiko drum hit on a slam word                  6 dB under
+  drums     a taiko fill (ta-ka-DUM) landing on the cue      7 dB under
+
 Levels follow the voice: each sound's loudest 400 ms is set relative to the voice's integrated
 loudness (BS.1770 K-weighted). With a voice, the mix is mastered to -14 LUFS, true peak -2 (headroom so
 the AAC encode stays under qa.py's -1.5 limit)
@@ -482,6 +486,34 @@ def s_lid(v=0):
     return fades(out, fin=0.0002, fout=0.05)
 
 
+def _taiko(t, f0, d, rng):
+    """One taiko stroke: a pitched body that drops onto f0, a skin slap and a sub an octave down."""
+    body = np.sin(2 * np.pi * np.cumsum(f0 * (1 + 1.5 * np.exp(-t / 0.018))) / SR) * np.exp(-t / d)
+    skin = bp(len(t), 700, 1.0, rng) * np.exp(-t / 0.025) * 0.6
+    sub = np.sin(2 * np.pi * f0 * 0.5 * t) * np.exp(-t / (d * 1.3)) * 0.5
+    return (body + skin + sub) * np.minimum(1, t / 0.0015)
+
+
+def s_drum(v=0):
+    """A taiko drum hit on a slam word (owner, 2026-12-06: "drums"): deep, with a skin slap, saturated to read on a phone."""
+    rng = np.random.default_rng(211)
+    dur = 1.4
+    t = tvec(dur)
+    m = np.tanh(2.0 * _taiko(t, 78, 0.32, rng)) / np.tanh(2.0)
+    tails = [shaped_noise(dur, lambda s: 180, 0.8, 213 + i) * np.exp(-t / 0.25) * 0.22 for i in (0, 1)]
+    return fades(np.stack([m + tails[0], m + tails[1]], axis=1), fin=0.0005, fout=0.2)
+
+
+def s_drums(v=0):
+    """A short taiko fill that lands on the cue (ta-ka-DUM): two lighter strokes lead in, the big one is on the cue."""
+    rng = np.random.default_rng(221)
+    out = np.zeros((len(tvec(1.65)), 2))
+    for t0, f0, g, p, d in ((0.0, 122, 0.42, -0.3, 0.14), (0.125, 104, 0.58, 0.3, 0.16), (0.25, 78, 1.0, 0.0, 0.32)):
+        tt = tvec(1.4 if g == 1.0 else 0.5)
+        put(out, np.tanh(2.0 * _taiko(tt, f0, d, rng)) / np.tanh(2.0), t0, p, g)
+    return fades(out, fin=0.0005, fout=0.2)
+
+
 KIT = {   # name: (synth, hit time in the sound, dB relative to the voice, use)
     "boom": (s_boom, 0.0, -5, "a dramatic opening hit on the first frame"),
     "thud": (s_thud, 0.0, -6, "a slam word lands"),
@@ -509,6 +541,8 @@ KIT = {   # name: (synth, hit time in the sound, dB relative to the voice, use)
     "sparkle": (s_sparkle, 0.0, -16, "a shine sweep or glint on glass or a product"),
     "rattle": (s_rattle, 0.0, -14, "capsules rattling in a tub (a product shake)"),
     "lid": (s_lid, 0.36, -12, "a tub lid twisting open (the pop lands on the cue)"),
+    "drum": (s_drum, 0.0, -6, "a taiko drum hit on a slam word"),
+    "drums": (s_drums, 0.25, -7, "a taiko fill (ta-ka-DUM) that lands on the cue"),
 }
 LEADS = {"riser", "reverse", "count", "lid"}     # sounds that build up to their cue: a hit may share it
 RUNS = {"tick", "tap", "drop"}                   # a run of these within 1 s steps in pitch

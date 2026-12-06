@@ -20,7 +20,8 @@ speaker's head and hands stay outside it, as if stepping out of the frame.
   --top 0.35   where the frame's top edge sits, in face heights below the chin
 
 MORE (the R7 pack, fx_pack.py): sticky, wipe (before + after), pullback, scatter (depth scatter), bgswap
-(green screen without a green screen). See fx_pack.py for each one's options and rules.
+(green screen without a green screen), radio (Radio Hook: the hook narrowed and muted while the voice plays through a
+small speaker, opening at --word-at; 2026-12-06). See fx_pack.py for each one's options and rules.
 
 All follow the head at the full frame rate (motion_track.py), so nods and leans are followed; with the
 head matte, detected hands pass in front of orbit spheres (--no-hands to switch off).
@@ -488,6 +489,8 @@ def main():
                     help="escape: the frame's top edge, in face heights below the chin; -0.6 puts it at eye level, so the "
                          "head breaks out over the edge (the frame break)")
     ap.add_argument("--word", help="escape: one big word (Bebas, Logo Red) on the stage behind the head, e.g. HEALTH")
+    ap.add_argument("--bars", type=float, default=None, help="radio: the ink bars' height, a fraction of the frame (0.09)")
+    ap.add_argument("--word-sfx", default="thud", help="escape: the word's sound from the sfx.py kit (thud; drum or drums, owner 2026-12-06)")
     ap.add_argument("--word-at", type=float, default=None, help="escape: when the word appears (default: 0.6 s into the effect); scatter: when the second word lands")
     ap.add_argument("--color", choices=["white", "red"], default="white", help="behind: the word's colour")
     ap.add_argument("--text", help="sticky: the sticker's words"); ap.add_argument("--badge", help="sticky: a short number or tag in a red badge")
@@ -584,11 +587,12 @@ def main():
     if tracked < 0.8 * n_win:
         print(f"note: the head was tracked in {tracked / n_win:.0%} of the effect's frames; the rest use the slower face track")
     sound = {"sticky": ("pop", 0.12, 0), "wipe": ("swish", 0.8, -2), "behind": ("thud", 0.18, 0)}.get(a.effect, ("whoosh", 0.25, -3))
-    cues = [{"t": round(a.s + sound[1], 3), "sfx": sound[0], "gain": sound[2], "what": f"{a.effect} in"}]
+    cues = [] if a.effect == "radio" else [{"t": round(a.s + sound[1], 3), "sfx": sound[0], "gain": sound[2], "what": f"{a.effect} in"}]
     if a.effect == "scatter" and a.word_at is not None:    # the second word lands on its own spoken word
         cues.append({"t": round(a.word_at, 3), "sfx": "thud", "gain": -4, "what": "scatter second word"})
     if a.effect == "escape" and a.word:                    # the word behind the head lands with a soft thud
-        cues.append({"t": round((a.word_at if a.word_at is not None else a.s + 0.6) + 0.12, 3), "sfx": "thud", "gain": -2, "what": f"word {a.word}"})
+        cues.append({"t": round((a.word_at if a.word_at is not None else a.s + 0.6) + 0.12, 3), "sfx": a.word_sfx,
+                     **({"gain": -2} if a.word_sfx == "thud" else {}), "what": f"word {a.word}"})
     Path(str(Path(a.out).with_suffix("")) + ".sfx.json").write_text(json.dumps(cues, indent=2))
     print(f"wrote {a.out} ({a.effect} {a.s:.2f}-{a.e:.2f} s, matte: {matte_src}); SFX cue → {Path(a.out).with_suffix('')}.sfx.json")
 

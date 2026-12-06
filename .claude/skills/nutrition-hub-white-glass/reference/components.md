@@ -218,6 +218,13 @@ All of these are implemented in `assets/brand.css`.
     word before the CTA), at most one every 4–5 s; `:echo` adds three echo taps (190/380/570 ms) on the hook word only.
     The tails sit about 19 dB under the voice (`--wet -10 --duck 7`) and are ducked by it, so they bloom in the gaps
     and drop under the next words. Offer it as an Upgrade with an A/B sound check; list the throws in the plan.
+  - **Voice effects for attention (owner, 2026-12-06: "ALSO USE VOICE EFFECTS TO MAKE VIDEO MORE ATTENTION
+    GRABING").** Still on a few moments only, every word clear, offered as B in the A/B check. `--radio S-E` puts the
+    hook's set-up line through a small speaker (380 Hz–3.3 kHz, a little drive, a 35 ms slap, level matched) and opens
+    the voice to full at E, where the score's first punch lands. `S-E:reverse` adds a reverse swell: the word's own
+    reverb backwards rises into it (0.7 s, `--swell -9` to `-12` dB, not ducked), then the normal tail. On a tight cut
+    with few gaps use `--wet -10 --duck 6 --swell -9` (work-stress reel: radio 0–2.2 s, echo on the hook's last word,
+    reverse swells on the two slam words, throws on four more punch words).
 - **P · 3D UI kit (owner request 2026-12-04: "Add more motion and ui graphics related skills with 3d effects").**
   `templates/ui-3d.html?scene=NAME`: 8 interface graphics with real depth in Liquid Glass, documented in the
   `liquid-glass-3d-ui` skill (when to use which, the workflow, the craft rules; `references/scenes.md` has every

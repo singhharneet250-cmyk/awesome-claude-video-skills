@@ -30,6 +30,13 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
   before the delivery encode, then sets the mix to -14 LUFS (two-pass). Its hits fall on the whips, b-roll starts and
   card starts (moments within 0.5 s count once), the intro on the first card's first beat, the ending at the CTA; give
   `"cuts"`, `"intro"`, `"ending"` to set them by hand, or `"file"` for a cleared track. `"under"`: 14 dB for drama,
+  18 for calm. **Punch lines** *(owner, 2026-12-06: "USE INTENSE MUSIC FOR PUNCH LINES ALSO")*: `"punches": [s, ...]`
+  (or `"drums"`: every drum cue in `"sfx"` and an escape word with `"word_sfx": "drum"`) makes the score itself hit on
+  them: the bed breathes out over the 0.45 s before, a reverse swell rises in, and a braam on the chord's root, a
+  string stab and a sub land on the word (`score.py --punches`). Give the time the word lands (word + 0.12 s, with
+  the drum); keep 2.5 s or more between them (the check warns). Drums on the punch words *(owner, 2026-12-06: "USE
+  INTENSE BACKGROUND AND DRUMS VFS")*: `sfx.py` `drum` (one taiko hit) and `drums` (a ta-ka-DUM fill), with
+  `"sfx": false` on those caption groups so their pops don't double them; `"word_sfx": "drums"` on a frame escape.
   18 for calm. `python3 scripts/timeline.py music edit.json [--out try.mp4]` redoes only the music and the delivery
   from the last render (about 4 minutes, no full re-render).
 - `python3 scripts/timeline.py export edit.json` writes `edit.otio` and `edit.srt`: the same edit as a real

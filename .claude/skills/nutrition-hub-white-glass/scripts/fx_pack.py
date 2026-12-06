@@ -437,5 +437,43 @@ class BgSwap:
         return f * (1 - k) + swapped * k
 
 
+class Radio:
+    """Radio Hook (owner, 2026-12-06: "ALSO USE EFFECTS FOR HOOK TO MATCH THE VOICE EFFECT"): the picture's match for
+    voicefx.py --radio. While the hook's set-up line plays through a small speaker, the picture is narrowed and muted
+    too: ink bars top and bottom (--bars, 9% of the height each), 25% colour, softer contrast with lifted blacks, a
+    vignette and a fine moving grain. On the punch (--word-at, the time the voice opens) the bars slide away and the
+    colour and contrast come back over 0.24 s, with the drum and the score's punch. No flash, no zoom, no glitch (§5):
+    the frame only opens. Captions are drawn after the effects, so they stay full colour over it."""
+    OPEN = 0.24
+    INK = np.array([11, 17, 24], np.float32) / 255           # the bottom band's tone (§4 E)
+
+    def __init__(self, a, W, H, fh_px):
+        self.a, self.W, self.H = a, W, H
+        self.open_at = a.word_at if a.word_at is not None else a.e - 0.5
+        self.bar = H * float(getattr(a, "bars", None) or 0.09)
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        r = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - 0.42 * H) / (0.55 * H)) ** 2)
+        self.vig = (1 - 0.38 * np.clip(r - 0.45, 0, None) ** 1.4)[..., None]
+        self.rng = np.random.default_rng(5)
+
+    def __call__(self, f, matte, face, t, **_):
+        u = min(max((t - self.open_at) / self.OPEN, 0.0), 1.0)
+        k = 1 - (1 - (1 - u) ** 3)                           # 1 = the small-speaker look, 0 = open (ease out)
+        if k <= 0:
+            return f
+        g = (f @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
+        look = g + (f - g) * 0.25
+        look = (0.5 + (look - 0.5) * 0.86) * 0.93 + 0.045
+        look = look * self.vig
+        n = self.rng.standard_normal((self.H // 3 + 1, self.W // 3 + 1)).astype(np.float32)
+        look = look + np.repeat(np.repeat(n, 3, 0), 3, 1)[:self.H, :self.W, None] * 0.022
+        out = f * (1 - k) + look * k
+        b = int(round(self.bar * k))
+        if b > 0:
+            out[:b] = self.INK; out[self.H - b:] = self.INK
+        return out
+
+
 EFFECTS = {"sticky": Sticky, "wipe": Wipe, "pullback": Pullback, "scatter": Scatter, "bgswap": BgSwap}
+EFFECTS["radio"] = Radio
 NEEDS_INFO = {"wipe", "pullback", "bgswap"}
