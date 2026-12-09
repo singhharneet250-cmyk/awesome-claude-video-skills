@@ -75,7 +75,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const str = (k, d) => (P.has(k) ? P.get(k) : d);
 const list = (k, d, sep = ",") => str(k, d).split(sep).map((x) => x.trim()).filter(Boolean);
 const rows = (k, d) => list(k, d, ";").map((x) => x.split("|").map((s) => s.trim()));
-const INK = "#202B38", MIST = "#8290A0", SLATE = "#596879", RED_TEXT = "#C40205";
+const INK = "#202B38", MIST = "#8290A0", SLATE = "#596879", RED_TEXT = "#D30204";
 const RED = "linear-gradient(180deg, #F23A24 0%, #D30204 55%, #A80103 100%)";
 const px = (v) => `${v}px`;
 function el(parent, cls, css = {}, html = "") {

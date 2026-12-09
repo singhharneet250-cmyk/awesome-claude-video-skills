@@ -136,7 +136,7 @@ CSS = """
 *{box-sizing:border-box;margin:0;padding:0}
 .g{background-clip:text;-webkit-background-clip:text;color:transparent;padding:.2em .3em;margin:-.2em -.3em;display:inline-block}
 .ink{background-image:linear-gradient(180deg,#46668C 0%,#202B38 55%,#121922 100%)}
-.red{background-image:linear-gradient(180deg,#F23A24 0%,#D30204 55%,#9A0103 100%)}
+.red{background-image:linear-gradient(180deg,#EF0706 0%,#FC2B16 18%,#FB0F0A 34%,#D30204 52%,#9A0102 70%,#930102 100%)}
 .slate{background-image:linear-gradient(180deg,#7C90A6 0%,#596879 100%)}
 .white{background-image:linear-gradient(180deg,#FFFFFF 0%,#FFFFFF 40%,#D6E3F2 100%)}
 """

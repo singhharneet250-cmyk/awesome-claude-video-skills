@@ -423,7 +423,7 @@ def main():
     ap.add_argument("--style", choices=sorted(STYLES), default=None,
                     help="footage: white words with a soft shadow (default); strong: white with a stronger shadow for busy light-and-dark backgrounds; ink: dark words for light walls and the white stage")
     ap.add_argument("--match", metavar="VIDEO", help="match the caption colours to this video: base white/ink from its caption zone, key-word colour from its own strongest colour (scripts/caption_colors.py)")
-    ap.add_argument("--accent", metavar="#RRGGBB", help="key-word colour (overrides --match); default Logo Red: #FC2B16 over footage, #C40205 on light walls")
+    ap.add_argument("--accent", metavar="#RRGGBB", help="key-word colour (overrides --match); default Logo Red: #FC2B16 over footage, #D30204 on light walls")
     ap.add_argument("--position", choices=sorted(POSITIONS) + ["auto"], default="bottom",
                     help="bottom (default, y about 73%%), mic (about 58%%, R6), chest (about 50%%, R5), or auto: the vacant space around the person in the --match video (left, right, above, chest or the bottom band; scripts/layout_plan.py)")
     ap.add_argument("--avoid", default="", metavar="T0-T1:X0,Y0,X1,Y1;...",
@@ -481,11 +481,11 @@ def main():
         if args.accent:
             acc = args.accent
         elif scheme and clashes_at(scheme, start, end):
-            acc = "#C40205" if style == "ink" else "#FC2B16"     # its own colour is right behind it: use Logo Red
+            acc = "#D30204" if style == "ink" else "#FC2B16"     # its own colour is right behind it: use Logo Red
         elif scheme:
             acc = scheme["accent_deep"] if style == "ink" else scheme["accent_bright"]
         else:
-            acc = "#C40205" if style == "ink" else "#FC2B16"
+            acc = "#D30204" if style == "ink" else "#FC2B16"
         return style, acc.upper()
 
     keywords = {" ".join(k.replace("\xa0", " ").split()).lower() for k in args.keywords.split(",") if k.strip()}
@@ -512,7 +512,7 @@ def main():
             style = "ink" if sc["base"] == "ink" or (sc["base"] == "mixed" and is_light_at(sc, s, e)) else \
                 "strong" if is_busy_at(sc, s, e) else "footage"
             if not args.accent:
-                acc = ("#C40205" if style == "ink" else "#FC2B16") if clashes_at(sc, s, e) else \
+                acc = ("#D30204" if style == "ink" else "#FC2B16") if clashes_at(sc, s, e) else \
                     (sc["accent_deep"] if style == "ink" else sc["accent_bright"])
                 acc = acc.upper()
         slot = person.place(tokens, s, e) if person and not own else None
@@ -521,7 +521,7 @@ def main():
             style = "ink" if slot["light"] else "strong" if slot["busy"] else "footage"
             if not args.accent:
                 if scheme and clashes_at(scheme, s, e):
-                    acc = "#C40205" if style == "ink" else "#FC2B16"
+                    acc = "#D30204" if style == "ink" else "#FC2B16"
                 elif scheme:
                     acc = scheme["accent_deep"] if style == "ink" else scheme["accent_bright"]
                 acc = acc.upper()

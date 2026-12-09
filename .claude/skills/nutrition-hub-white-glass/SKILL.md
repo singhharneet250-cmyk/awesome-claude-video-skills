@@ -66,8 +66,12 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
    tinted soft rose to cool ice, brand ink text, no drop shadows and no glow beside words (§2, §4 A). This is the
    `liquid` look; the owner can pick another look per video (decision 13).
 4. **Accent colour: Logo Red** *(2026-11-27)*: `#D30204`, measured from the red "H" of the original logo (highlight
-   `#FC2B16`, deep `#940102`; text `#C40205`), replaces the old signal orange everywhere. The token names
+   `#FC2B16`, deep `#940102`), replaces the old signal orange everywhere. The token names
    (`--nh-orange`, `ORANGE`) stay for compatibility and now hold the red.
+   **Red type is the H's red** *(owner, 2026-12-09: "Use red colour from the original logo (h) for typography")*: red
+   words take the H's own gloss, top to bottom `#EF0706 → #FC2B16 (18%) → #FB0F0A (34%) → #D30204 (52%) → #9A0102 (70%) → #930102` (measured on the H's face), and plain red text is the H's body
+   red `#D30204`. It replaced the text red `#C40205` and the gradient `#F23A24 → #D30204 → #9A0103`. Caption key words
+   over footage stay `#FC2B16`, the H's highlight. Red fills (dots, badges, buttons) keep their gradient.
 5. **Gradients on everything** in the brand colours: type top to bottom on every line, fills, icons, glass and
    captions; never on the logo, photos or video (§2).
 6. **Captions**: in Roman script for Punjabi or Hindi speech (Roman Punjabi for the owner's talks), word-timed from a
@@ -210,7 +214,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | End card and logo | left out; offered as a question | 2026-11-27 | 1 |
 | Background | the real one; removed only on the owner's ask | 2026-11-25 | 2 |
 | Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow | 2026-11-26 | 3, §4 A |
-| Accent | Logo Red `#D30204` (text `#C40205`), one red focal point a frame | 2026-11-27 | 4, §2 |
+| Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
 | Type | Inter; accents Instrument Serif Italic and Bebas Neue | 2026-11-25 | §3 |
 | Cover type | Anton slam + Montserrat tracked line (`cover-9x16.html?pair=sans`), no "!" badge | 2026-12-03 | 15 |
