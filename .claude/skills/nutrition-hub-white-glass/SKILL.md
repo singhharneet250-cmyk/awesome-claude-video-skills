@@ -165,6 +165,20 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         (`templates/headline-wall.html`, now the default). The outlet sits over the date, and sources are at least 28 px.
         It replaces the porcelain pop-in cards with drop shadows (still available as `?ui=flat`). The headlines stay
         real ones, quoted as published, with outlet and date (11).
+      - *2026-12-10, big type, ribbons and beams: the white colour scheme at 70 %* ("Use current with some
+        transparency", "Use 70 with colour gradient with orginal logo colour scheme", "Also use some light shade of
+        red", "Show some different shades of red", then "Commit and push the white colour scheme don't add golden
+        instead of use white", "Use the recommended setting"). The big words and the spotlight beam are white to ice;
+        big numbers, the key word (Words Across) and ribbons are a red measured top to bottom on the logo's H. No gold:
+        the logo's gold stays the logo's own. The red is the **recommended shade for the room**, picked by fx.py from
+        the frame (`fx.room_red`): **light** (the H's lit top, `#FC7E62` to `#EC0206`) on a red or dark room, where
+        deeper reds sink in, and **deep** (the whole H) on a light room, where a light red turns faint. `--red` (or
+        edit.json `"red"`) picks one of the five shades by hand (`fx.RED_SHADES`): blush (paler), light, bright (the
+        H's middle), deep or wine (its shaded foot). A word on the white Frame Escape stage keeps the whole H's red.
+        All of it is laid in at **70 %**, so the room shows through (`fx.TYPE_OPACITY`; `--opacity 0.2-1` or edit.json
+        `"opacity"`, 1 = solid). It replaces the solid fills (white words, Logo Red numbers, ribbons and beam; the 80 %
+        step and the gold were the same day); `--scheme house --opacity 1` brings them back per video. Units, sources, labels,
+        captions and the cursor stay solid in their own colours. Glass Type stays an option per video.
 16. **Publishing pack after every reel** *(2026-12-03: "After completion of reel rendering, also create content for
     YouTube as well as Instagram post and reel cover image")*. When a reel's final render is done, deliver these to the
     reels repo, in a `<Reel>-Publishing/` folder, every image at full resolution (2x): the reel cover (9:16, 2160x3840
@@ -270,7 +284,13 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     Pop; `reference/style-references.md`, R28 + R29) are options in the same way (2026-12-10). So are the second
     pass's (2026-12-10: "double check everything of the suggested videos and upgrades your skills"): Typed Word
     Behind (`behind --reveal type`), Words Across (`across`), Outline Number (`bignum --stroke`), Side Panel (`panel`)
-    and the big word's `--font anton | serif | serif-italic`.
+    and the big word's `--font anton | serif | serif-italic`; after the frame-by-frame check, Serif Number
+    (`bignum --font serif`, R29's filled "5") and `bignum --color ink` (light rooms only).
+    **Glass Type** *(owner, 2026-12-10: "Use glass effects for typography", "Glass effects for ribbon and light beams
+    too")*: the big words and numbers, the ribbon and band, and the spotlight beam can be made of clear Liquid Glass
+    (`fx.py ... --glass clear`) or Logo Red glass (`--glass red`); edit.json `"glass"`. Small text stays bare
+    (decision 17). It stays an option per video (clear on a dark or busy room, red on a light one): the default is
+    the white colour scheme at 70 % (decision 15, 2026-12-10).
     **Type sized from the references** *(2026-12-10: "Double check the typography size and style from the suggested
     videos")*: big numbers about 0.40-0.48H with room (Frame Down), words behind the head about 0.15H cap, slam words
     about 0.085-0.10H cap, mid lines about 0.06H, small text never under the decision 17 sizes. The measured table is in
@@ -297,6 +317,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
 | Type | Inter; accents Instrument Serif Italic and Bebas Neue | 2026-11-25 | §3 |
+| Big type, ribbons, beams | the white scheme at 70 %: white words and beam; numbers, key words and ribbons in a red from the logo's H, light on a dark or red room, deep on a light one (`--red`, `--opacity`); Glass Type an option | 2026-12-10 | 15 |
 | Cover type | Anton slam + Montserrat tracked line (`cover-9x16.html?pair=sans`), no "!" badge | 2026-12-03 | 15 |
 | Captions | Inter Bold 62, bare, Roman script, about 3 words, beside the head, `{top}`/`{low}` per cue, no serif words | 2026-11-27 | 6, §6 |
 | Look | asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13 |
