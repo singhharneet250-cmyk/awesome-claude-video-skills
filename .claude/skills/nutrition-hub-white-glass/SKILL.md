@@ -248,6 +248,11 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - Ask in the same question card as the other plan questions; don't stop the plan for it. Offer a stand-in beside
       it: a motion-kit beat, a shot already in the store library, or no cutaway. AI b-roll or stock only with the OK
       (decision 10).
+24. **The R25 and R26 skills stay options, per video** *(2026-12-10: "Keep them as options per video")*. Sky Type,
+    Behind Sequence, Photo Frames, Flash In, Light Leak, Wipe Reveal, Low-Key Grade and the other skills learned from
+    R25 and R26 (`reference/style-references.md`, the deep research section) are never defaults. Offer the one or two
+    that suit a video in its plan, as **Upgrade (recommended)** beside **Current** on the same still (decision 22), and
+    use one only when the owner picks it for that video. A pick for one video doesn't carry over to the next.
 
 ## Current defaults (one row per default)
 
