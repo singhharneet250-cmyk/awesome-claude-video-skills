@@ -68,6 +68,12 @@ ours lively; look at the 2 fps contact sheet as the test did.
 | `product-film` | github.com/Rieranthony/product-film-skill @ fe11efc | MIT | A product film on the brand's design system, cut to music on measured beats (`scripts/beats.py`), with stills and verify steps |
 | `camera-3d-captions` | github.com/heygen-com/hyperframes-community-skills @ ba7a0bb | Apache-2.0 | Captions in depth around a talking head (groups at depths, a hero word behind the head, a ring of words). Its whip-ins and push-ins are camera zooms: not on our reels. |
 | `open-generative-ai` | github.com/Anil-matcha/Open-Generative-AI @ 7746dd2 (the app, described) + github.com/SamurAIGPT/muapi-skills @ 1dd7527 (core scripts, vendored) | MIT | AI images, video and music from 600+ models through MuAPI (paid credits, owner's OK first). Face swap, dress change and product shots are blocked in the scripts; logo, celebrity and try-on recipes were left out. Owner, 2026-11-28: "Add open generative ai from github". |
+| `promo-video`, `photo-slideshow`, `product-demo-video` | github.com/iart-ai/ecommerce-video-skills @ 18bdc66 | MIT | Remotion. A sale or price-drop reel (discount reveal, was-to-now strike, promo code, CTA) from product and offer data, with real label prices and offer dates only; a slideshow of store photos with Ken Burns and beat cuts; a screenshot demo with a cursor and zooms. Owner, 2026-12-10. |
+| `ad-creative-video`, `testimonial-video`, `launch-video` | github.com/iart-ai/ad-video-skills @ b4375b4 | MIT | Remotion. A/B ad variants from a CSV (hook, offer, CTA) with multi-aspect export; a review video (real reviews, the customer's written OK); a product-drop teaser (end card only on the owner's OK). Owner, 2026-12-10. |
+| `motion-promo-reels` | github.com/david-d2c2/motion-promo-reels @ 3a6a125 | MIT | A batch of product reels by code (canvas, ffmpeg, numpy), each with its own plan so they don't look alike. ElevenLabs/OpenAI voice-over is paid: owner's OK only. Partly in Spanish. Owner, 2026-12-10. |
+| `motionmaxxing` | github.com/Tejashmakwana/motionmaxxing @ 8c8ec0f | Apache-2.0 | Direction and critique: one brand-owned idea, GSAP curves measured from 53 pro recreations, scripted review gates (`look.py`, `lint.mjs`). Its bans on kickers, stat callouts, source notes and fades don't apply to us; never its logo fetcher; its voice and image plates cost money. README media (14 MB) left out. Owner, 2026-12-10. |
+| `business-motion-film` | github.com/echris6/motion-video-kit @ e4b1c00 | MIT | A store commercial through the Gauntlet critic loop and a quality bar (motion-video-kit's film was the most readable at phone size in the 16-film test above). AI footage spends credits: owner's OK only. Owner, 2026-12-10. |
+| `opus-5-5-video-templates` | github.com/lumian2015/opus-5-5-video-templates @ 79bbf5b | MIT (fonts OFL, GSAP standard licence) | 30 HyperFrames templates (launch, app promo, ad, demo, explainer, logo reveal, brand film) to rebrand in Liquid Glass. The demo brands and photos are fictional and AI-made: swap in the real logo file and product photos. Owner, 2026-12-10. |
 
 Each description says to load `nutrition-hub-white-glass` first. Python packages they need were installed in this
 session (scipy, soundfile, pyloudnorm, librosa, fonttools, brotli, uharfbuzz, imageio-ffmpeg, opentimelineio); a fresh
@@ -76,6 +82,31 @@ cloud session reinstalls them with `pip install -r` of each skill's requirements
 Not installed: `html-demo` (MengTo/skills, app demos in a Mac window: Nutrition Hub has no app), `insta-edits-for-claude` (faisalkhanzemi, a plugin for Instagram's Edits for Mac; owner, 2026-11-28: "Don't install it"), Taste Skill
 (dashboards), the history-film skill, and the other HyperFrames community skills (day-in-my-life, duo, p5 paint,
 Strudel music, X posting licence).
+
+## The README's Promo & demos list (owner, 2026-12-10: "open this link and add skills repos and other usefull information yu get")
+
+The owner's README lists 102 repos under **Promo & demos**. Eleven were shortlisted, cloned and read on 2026-12-10
+(licence, network calls, API keys, size). Six of them became the ten skills in the table above (each has a
+`SOURCE.md`). The other findings:
+
+- **onetake** (feitangyuan/onetake, commit 10ca725): cloned to `~/.claude/skills/onetake` and `~/.agents/skills/onetake`
+  at the owner's ask, outside this repo. Its licence is PolyForm Noncommercial: posts for a business need onetake Pro
+  (about $79). Until the owner buys it or says so, learn from its ideas (one element carrying the film, frame-by-frame
+  render with motion blur) and don't publish Nutrition Hub work made with it.
+- **explainroo** (vincentsch/explainroo, commit 5dbd3af): cloned and set up at the owner's ask. In this cloud,
+  `doctor --fetch` needs `NODE_USE_ENV_PROXY=1` (Node's own fetch ignores the proxy otherwise). Its Kokoro 82M voice
+  (326 MB) and Whisper base.en (80 MB) sit in `/root/.cache/explainroo/` and are lost on a container reset. Kokoro is an
+  AI voice: only with the owner's OK (decision 10). `npm audit` shows one high issue in `tar` (8.0.1 or older), left
+  as is because the fix changes its lockfile.
+- **soundkit** (soundza/soundkit): code MIT, sounds CC0, 225 SFX and 25 music beds through a Remotion registry. Its
+  `soundza-remotion` skill needs a Soundza API key. Not vendored (11 MB of registry files); a CC0 sound can be taken
+  one at a time when the original kit (`scripts/sfx.py`) lacks one.
+- **static-to-video-ad** (holy-templar): AGPL-3.0 and needs the paid MaxFusion MCP. Skipped.
+- **motion-graphics-skills** (charlie947, 15 skills, MIT) and **reel-studio** (murathany7, 8 skills, MIT): generic
+  skill names that would clash in the skill list and overlap what is installed. Not vendored.
+- **motion-architect** (Hainrixz, MIT): Spanish, Remotion, overlaps `cinetic`. Not vendored.
+- Graded CAUTION in the README's safety column, so not cloned: howseen-ai/claude-motion-design,
+  Karnaf0katom/taskfilm, ocepkejepintu-droid/claude-launch, YahyaLendani/motionbrief-claude-skills.
 
 ## Tools from the owner's screenshots (@thebotfather.ai, 2026-11-26)
 

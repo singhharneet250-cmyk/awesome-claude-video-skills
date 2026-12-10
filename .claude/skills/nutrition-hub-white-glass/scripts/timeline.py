@@ -1425,7 +1425,8 @@ def plan(e, motion=False, with_looks=True, stills=False):
          "**Voice**: A clean, or B reverb throws on 2-4 key words (name the words; send both as a sound check; decision 20)",
          ("**End card** is in the edit: keep it?" if e.get("endcard") else
           "**End card and logo**: none planned. Add one? (decision 1: ask, never assume)"),
-         "**Upgrades**: any Upgrade shown next to Current on the same still, one line why (decision 15); or none"]
+         "**Upgrades**: at least one Upgrade (recommended) next to Current on the same still, one line why; "
+         "the OK takes the recommended one unless Current is picked (decisions 15, 22)"]
     md = [f"# Plan: {e.get('out', e['_path'].stem)}", "",
           f"{D:.1f} s · {n} beats · look: {look} · {'end card' if e.get('endcard') else 'no end card'} · "
           f"rules: {nf} FAIL, {nw} WARN · Director: {score}/100", "",

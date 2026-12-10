@@ -1,0 +1,469 @@
+{
+  "_comentario": "EJEMPLO FICTICIO generado con catalogo.js a partir de ejemplo_api.json. Para tu tienda: node extraer.js",
+  "marca": {
+    "nombre": "Tienda Ejemplo",
+    "web": "tutienda.com",
+    "envio": "Envío gratis desde 50 €",
+    "logo": "img/logo.png",
+    "nota_cierre": "¿Dudas con la talla? Guía de tallas en la web.",
+    "precio_nota": "IVA incluido",
+    "cinta_remate": "Este reel mide 15,5 s. Talla única.",
+    "colores": {
+      "fondo": "#F8ECE8",
+      "fondo_cierre": "#FBF6F2",
+      "tinta": "#0A0A0A",
+      "texto": "#2B2B2B",
+      "acento": "#8C6A4F",
+      "acento_suave": "#B89878"
+    },
+    "etiquetas": {
+      "rango": "Tu talla",
+      "variantes": "Ancho",
+      "variantes_plural": "Anchos"
+    },
+    "ia": {
+      "mostrar_si_foto": false,
+      "texto": "Imagen generada con IA · producto real"
+    },
+    "titulo_datos": "Lo que te aporta",
+    "textos": {}
+  },
+  "productos": [
+    {
+      "id": "zapatilla-aurora",
+      "woo_id": 101,
+      "url": "https://tutienda.com/producto/zapatilla-aurora/",
+      "modelo": "Aurora",
+      "categoria": "Deportivo",
+      "gag": "ritmo",
+      "hook": [
+        "Este reel va a ritmo.",
+        "Tú también.",
+        "Hecho para moverte."
+      ],
+      "hooks": [
+        [
+          "Este reel va a ritmo.",
+          "Tú también.",
+          "Hecho para moverte."
+        ],
+        [
+          "Uno, dos, tres, cuatro.",
+          "Así se mueve.",
+          "Hecho para moverte."
+        ],
+        [
+          "Este texto entrena.",
+          "3 colores.",
+          "Tú pones el ritmo."
+        ]
+      ],
+      "rango": [
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42
+      ],
+      "variantes": [],
+      "colores": [
+        "Blanco",
+        "Negro",
+        "Azul marino"
+      ],
+      "datos": [
+        "Malla transpirable que no acumula calor",
+        "Suela de caucho con buen agarre",
+        "Composición: malla y caucho"
+      ],
+      "precio": "59,90 €",
+      "desde": false,
+      "precio_antes": null,
+      "foto": null,
+      "foto_url": null,
+      "revisar": [
+        "Sin foto"
+      ],
+      "plan": {
+        "v": 2,
+        "temporada": "2026-11",
+        "orden": "datos,rango,precio",
+        "hero": "arco",
+        "rango": "regla",
+        "datos": "lista",
+        "precio": "sello",
+        "trans": "empuje",
+        "tema": "acento",
+        "entrada": "subir",
+        "alin": "centro",
+        "musica": {
+          "estilo": "funk",
+          "sfx": "cinematico",
+          "prog": 0,
+          "tono": -2,
+          "bpm": 106,
+          "semilla": 748970
+        },
+        "hook": 1,
+        "tiempos": [
+          {
+            "n": "hook",
+            "a": 0,
+            "b": 3
+          },
+          {
+            "n": "hero",
+            "a": 3,
+            "b": 5.8
+          },
+          {
+            "n": "datos",
+            "a": 5.8,
+            "b": 8.4
+          },
+          {
+            "n": "rango",
+            "a": 8.4,
+            "b": 11.4
+          },
+          {
+            "n": "precio",
+            "a": 11.4,
+            "b": 13.2
+          },
+          {
+            "n": "outro",
+            "a": 13.2,
+            "b": 15.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "bota-brisa",
+      "woo_id": 102,
+      "url": "https://tutienda.com/producto/bota-brisa/",
+      "modelo": "Brisa",
+      "categoria": "Ancho especial",
+      "gag": "secuencia",
+      "hook": [
+        "No todo es ancho estándar.",
+        "Aquí, del E al H."
+      ],
+      "hooks": [
+        [
+          "No todo es ancho estándar.",
+          "Aquí, del E al H."
+        ],
+        [
+          "Anchos de verdad.",
+          "4 anchos: del E al H."
+        ]
+      ],
+      "rango": [
+        37,
+        38,
+        39,
+        40,
+        41
+      ],
+      "variantes": [
+        "E",
+        "F",
+        "G",
+        "H"
+      ],
+      "colores": [
+        "Marrón",
+        "Negro"
+      ],
+      "datos": [
+        "Bota de piel con horma amplia",
+        "Sujeción firme y comodidad todo el día",
+        "Composición: piel"
+      ],
+      "precio": "89,00 €",
+      "desde": true,
+      "precio_antes": null,
+      "foto": null,
+      "foto_url": null,
+      "revisar": [
+        "Sin «Lo que te aporta»: datos de la descripción corta y atributos",
+        "Sin foto"
+      ],
+      "plan": {
+        "v": 2,
+        "temporada": "2026-11",
+        "orden": "precio,rango,datos",
+        "hero": "tarjeta",
+        "rango": "rejilla",
+        "datos": "numerada",
+        "precio": "grande",
+        "trans": "iris",
+        "tema": "claro",
+        "entrada": "letras",
+        "alin": "centro",
+        "musica": {
+          "estilo": "pizzicato",
+          "sfx": "minimo",
+          "prog": 2,
+          "tono": -1,
+          "bpm": 118,
+          "semilla": 72754
+        },
+        "hook": 1,
+        "tiempos": [
+          {
+            "n": "hook",
+            "a": 0,
+            "b": 3
+          },
+          {
+            "n": "hero",
+            "a": 3,
+            "b": 5.8
+          },
+          {
+            "n": "precio",
+            "a": 5.8,
+            "b": 7.6
+          },
+          {
+            "n": "rango",
+            "a": 7.6,
+            "b": 10.6
+          },
+          {
+            "n": "datos",
+            "a": 10.6,
+            "b": 13.2
+          },
+          {
+            "n": "outro",
+            "a": 13.2,
+            "b": 15.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "zapato-lumen",
+      "woo_id": 103,
+      "url": "https://tutienda.com/producto/zapato-lumen/",
+      "modelo": "Lumen",
+      "categoria": "Sin cordones",
+      "gag": "cortar",
+      "hook": [
+        "Este texto no lleva cordones.",
+        "Y aquí sigue.",
+        "Elástico y listo."
+      ],
+      "hooks": [
+        [
+          "Este texto no lleva cordones.",
+          "Y aquí sigue.",
+          "Elástico y listo."
+        ],
+        [
+          "Este texto iba atado.",
+          "Ya no.",
+          "Elástico y listo."
+        ],
+        [
+          "Dos hilos sujetan esto.",
+          "Sobran.",
+          "Nada que atar."
+        ]
+      ],
+      "rango": [
+        38,
+        39,
+        40,
+        41,
+        42,
+        43
+      ],
+      "variantes": [],
+      "colores": [
+        "Gris",
+        "Negro",
+        "Beige",
+        "Negro/Blanco"
+      ],
+      "datos": [
+        "Cierre elástico: se calza en un segundo",
+        "Plantilla acolchada extraíble"
+      ],
+      "precio": "45,00 €",
+      "desde": false,
+      "precio_antes": "52,00 €",
+      "foto": null,
+      "foto_url": null,
+      "revisar": [
+        "Sin foto"
+      ],
+      "plan": {
+        "v": 2,
+        "temporada": "2026-11",
+        "orden": "precio,rango,datos",
+        "hero": "difuso",
+        "rango": "pildoras",
+        "datos": "apiladas",
+        "precio": "etiqueta",
+        "trans": "diagonal",
+        "tema": "oscuro",
+        "entrada": "subir",
+        "alin": "centro",
+        "musica": {
+          "estilo": "synthwave",
+          "sfx": "digital",
+          "prog": 3,
+          "tono": 3,
+          "bpm": 100,
+          "semilla": 843659
+        },
+        "hook": 2,
+        "tiempos": [
+          {
+            "n": "hook",
+            "a": 0,
+            "b": 3
+          },
+          {
+            "n": "hero",
+            "a": 3,
+            "b": 5.8
+          },
+          {
+            "n": "precio",
+            "a": 5.8,
+            "b": 7.6
+          },
+          {
+            "n": "rango",
+            "a": 7.6,
+            "b": 10.6
+          },
+          {
+            "n": "datos",
+            "a": 10.6,
+            "b": 13.2
+          },
+          {
+            "n": "outro",
+            "a": 13.2,
+            "b": 15.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "sandalia-nube",
+      "woo_id": 104,
+      "url": "https://tutienda.com/producto/sandalia-nube/",
+      "modelo": "Nube",
+      "categoria": "Plataforma",
+      "gag": "elevar",
+      "hook": [
+        "Este texto viene con plataforma.",
+        "Así de sencillo.",
+        "Unos centímetros más."
+      ],
+      "hooks": [
+        [
+          "Este texto viene con plataforma.",
+          "Así de sencillo.",
+          "Unos centímetros más."
+        ],
+        [
+          "Este texto sube.",
+          "Sin escalera.",
+          "Unos centímetros más."
+        ]
+      ],
+      "rango": [
+        36,
+        37,
+        38,
+        39,
+        40
+      ],
+      "variantes": [],
+      "colores": [
+        "Arena",
+        "Blanco",
+        "Coral"
+      ],
+      "datos": [
+        "Plataforma de 5 cm",
+        "Ligera y con buena amortiguación",
+        "Composición: EVA"
+      ],
+      "precio": "39,90 €",
+      "desde": false,
+      "precio_antes": null,
+      "foto": null,
+      "foto_url": null,
+      "revisar": [
+        "Sin «Lo que te aporta»: datos de la descripción corta y atributos",
+        "Sin foto"
+      ],
+      "plan": {
+        "v": 2,
+        "temporada": "2026-11",
+        "orden": "precio,datos,rango",
+        "hero": "difuso",
+        "rango": "rejilla",
+        "datos": "lista",
+        "precio": "sello",
+        "trans": "zoom",
+        "tema": "claro",
+        "entrada": "mascara",
+        "alin": "centro",
+        "musica": {
+          "estilo": "house",
+          "sfx": "organico",
+          "prog": 1,
+          "tono": 0,
+          "bpm": 124,
+          "semilla": 86786
+        },
+        "hook": 1,
+        "tiempos": [
+          {
+            "n": "hook",
+            "a": 0,
+            "b": 3
+          },
+          {
+            "n": "hero",
+            "a": 3,
+            "b": 5.8
+          },
+          {
+            "n": "precio",
+            "a": 5.8,
+            "b": 7.6
+          },
+          {
+            "n": "datos",
+            "a": 7.6,
+            "b": 10.2
+          },
+          {
+            "n": "rango",
+            "a": 10.2,
+            "b": 13.2
+          },
+          {
+            "n": "outro",
+            "a": 13.2,
+            "b": 15.5
+          }
+        ]
+      }
+    }
+  ]
+}

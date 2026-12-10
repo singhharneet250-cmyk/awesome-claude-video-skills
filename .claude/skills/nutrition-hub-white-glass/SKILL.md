@@ -55,7 +55,7 @@ or "decision 16" means the file in this table. Read only the file the task needs
 
 ## Owner's standing decisions (read before every edit)
 
-Collected from the owner's messages, 2026-11-25 to 2026-12-03. They win over every default below, and the newest owner
+Collected from the owner's messages, 2026-11-25 to 2026-12-10. They win over every default below, and the newest owner
 decision wins over an older one. Decision 15 says which rules are fixed and which are defaults open to upgrades.
 
 1. **Logo**: the original file only (`assets/logo/`), never redrawn, regenerated or restyled; the name is not repeated beside it.
@@ -145,7 +145,8 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       - When a better option exists, offer it in the plan as **Upgrade** next to **Current**, on the same preview
         still, with one line on why. Examples: a free font pairing (`reference/typography-pairings.md`), a new
         effect, a newer tool, a cleaner setting.
-      - Never slip an upgrade into a final render unseen.
+      - Never slip an upgrade into a final render unseen. Since 2026-12-10 the plan marks the better option
+        **Upgrade (recommended)** and the owner's OK on the plan takes it (decision 22).
       - When the owner picks it, it becomes the default from that date: add it here, dated, naming the rule it
         replaces. "Only this video" makes it a one-off.
       - A version upgrade of a tool (ffmpeg, Playwright, a model) is fine when the output looks the same or
@@ -204,6 +205,32 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     logo and contact plate at the bottom; words and claims only from the label. **Read `reference/product-images.md`
     (this decision in full: the look, the checks and what not to reapply) before making one.**
 
+22. **Flexible: the owner's ask overrides, and upgrade yourself** *(2026-12-10: "make yourself more flexible", then
+    "overlap default request and upgrade yourself")*. Decision 15 still sorts the rules into fixed and defaults; this
+    decision changes how the defaults are held:
+    - **The owner's request overrides the default.** When the owner asks for a look, font, colour, move, layout, effect,
+      a companion's style or a tool, even one a default here or in `reference/` rules out, the ask is the OK: do it,
+      show it, and say in one line which default it sets aside. Don't argue for the default or ask again. It holds for
+      that job; "from now on" or "new default" makes it a default (record it under decision 15).
+    - **Upgrade yourself.** Don't wait to be asked:
+      - In every plan, look for something better (a newer free tool or model, a sharper setting, a new effect, a
+        pairing from `reference/typography-pairings.md`, a technique from a companion skill) and put it in as
+        **Upgrade (recommended)** next to **Current**, on the same still, with one line on why. The owner's OK on the
+        plan takes the recommended option unless they pick Current. Once taken, it becomes the default from that date
+        (record it under decision 15); "only this video" keeps it a one-off.
+      - Keep the skills improving while working: fix weak spots you find, add tested recipes, and update tools and
+        versions when the output looks the same or better on the same test stills. Date each change in the docs and
+        list it in the report. Commits still wait for the owner's "commit".
+      - Companion skills' looks, fonts and moves are open: bring one in as an Upgrade when it serves the video
+        (`reference/companions.md` §10).
+    - **Offer, don't block.** Where a default and a better idea disagree, make both (or 2-3 variants) with a
+      recommendation and keep working instead of stopping. Questions go together in one question card.
+    - **Stills and posts are made and shown straight away** (product images, covers, carousels, test stills, samples).
+      The plan-first rule is for video renders.
+    - **Fixed, unchanged:** the original logo file (1); a unit and a source on every number, no cure claims (11);
+      nothing paid or credit-spending without the OK (10); privacy, the installed skills and `main` only on a yes (12);
+      the plan before a final video render, and no full-film render the owner didn't ask for (9).
+
 ## Current defaults (one row per default)
 
 What every edit uses unless the owner says otherwise. When the owner picks an upgrade (decision 15), change its row
@@ -229,6 +256,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Export | 1080x1920 30 fps, CRF 2 master + `-CRF12.mp4` copy (the one sent), AAC 320k, -14 LUFS | 2026-12-03 | 8, §7 |
 | Publishing images | cover 2160x3840, carousel 2160x2700, thumbnail 3840x2160 JPG under 2 MB | 2026-12-03 | 16 |
 | Product image | the frame-escape post, 2160x2700 | 2026-12-04 | 21 |
+| Owner's asks and upgrades | an ask overrides a default for that job; every plan carries an **Upgrade (recommended)** beside **Current** | 2026-12-10 | 22 |
 
 ## Standard workflow (every reel from footage)
 

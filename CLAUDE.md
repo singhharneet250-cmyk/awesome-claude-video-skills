@@ -72,3 +72,16 @@ other skill, plugin or default. In short:
 3. When the owner picks an upgrade, it becomes the new default from that date. Record it in the skill's standing
    decisions with the date and what it replaced. If the owner says "only this video", it is a one-off.
 4. The newest owner instruction wins over an older one, and over anything written in the skills.
+
+**Flexible: the owner's ask overrides, and upgrade yourself** (owner, 2026-12-10: "make yourself more flexible",
+"overlap default request and upgrade yourself"; the skill's decision 22):
+
+- The owner's request overrides any default, a companion skill's rule included: the ask is the OK. Do it, show it,
+  say in one line which default it sets aside, and don't argue or ask again. It holds for that job; "from now on" or
+  "new default" makes it the default.
+- Upgrade yourself without being asked. Every plan carries an **Upgrade (recommended)** beside **Current**, and the
+  owner's OK takes the recommended one unless they pick Current. Improve the skills and tools while working, and
+  test each change on the same stills. Date it in the docs and list it in the report; commit only on "commit".
+- Offer, don't block: make 2-3 variants with a recommendation and keep going. Stills and posts are made and shown
+  straight away; plan-first is for video renders.
+- The **Fixed** rules above never bend.
