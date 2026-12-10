@@ -28,9 +28,10 @@
   (they never overshoot), and one red dot is the element carried through a scene.
 
   FULL-SCREEN BEATS (render as MP4 and cut them in like b-roll: broll.py, or "template" in edit.json "broll"):
-    wheel  menu  count  split  highlight  morph  scroll  ring  strip  echo  photos  dots  panels3  select
+    wheel  menu  count  split  highlight  morph  scroll  ring  strip  echo  photos  dots  panels3  select  tracks  logos
   OVERLAYS (render with --transparent and lay over the speaker; they also work full screen):
-    toggle  prompt  progress  panels  tracking  banner  cta  lens  meter  steps  dose  dial  week  icons  fan  halo  bracket
+    toggle  prompt  progress  panels  tracking  banner  cta  lens  meter  steps  dose  dial  week  icons  fan  halo  bracket  tracker  countdown
+    number  follow  inaction  event  name
   ?pair=sans: every scene in the sans + sans pair (Anton loud, Montserrat quiet; owner, 2026-12-03)
 
     node ../scripts/render.cjs "motion-kit.html?scene=wheel&words=Whey,Creatine,Oats&pick=Creatine" --out wheel.mp4
@@ -70,6 +71,9 @@ function bez(x1, y1, x2, y2) { return (x) => { if (x <= 0) return 0; if (x >= 1)
   for (let i = 0; i < 8; i++) { const cx = 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3 - x; const d = 3 * x1 * (1 - t) ** 2 + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t * t; if (Math.abs(d) < 1e-6) break; t = Math.min(1, Math.max(0, t - cx / d)); }
   return 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3; }; }
 const easeOut = bez(.22, 1, .36, 1), easeIn = bez(.64, 0, .78, 0), easeInOut = bez(.65, 0, .35, 1);
+// R26 Wipe Reveal (measured 2026-12-10: a headline reveals left to right in about 0.24 s): a soft-edged mask; q 0..1
+const wipeMask = (e, q) => { const m = q >= 1 ? "none" : `linear-gradient(90deg, #000 ${(q * 118 - 18).toFixed(1)}%, transparent ${(q * 118).toFixed(1)}%)`;
+  e.style.webkitMaskImage = m; e.style.maskImage = m; };
 // Critically damped spring step (0 → 1): fast in, settles exactly on 1, never overshoots (White Glass: no bounce).
 const spring = (t, at, w = 16) => { const x = t - at; return x <= 0 ? 0 : 1 - (1 + w * x) * Math.exp(-w * x); };
 // A value that is sent to new targets at set times: the sum of one spring per change, so it stays a pure function of time.
@@ -614,6 +618,337 @@ const SCENES = {
         ticks.forEach((l, i) => l.setAttribute("stroke", i < n ? ORANGE : "#DCE5EE"));
         num.textContent = (V0 + (V - V0) * e).toFixed(dec);
         mk.forEach((m, i) => { m.style.color = e * mk.length > i + 0.98 ? "#D30204" : MIST; });
+      } }; } },
+
+  /* List Tracker (R25, 2026-12-10, from the "5 types of cuts" reel's 01-05 tiles): a row of glass number tiles lands one
+     by one, then the current item fills Logo Red and its name rises in a glass pill under the row; items already covered
+     keep a small red check. ?n=5 ?at=2 (the current item, 1-based) ?name=Creatine ?kicker=Supplement 2 of 5
+     ?on= (when the current tile fills; default just after the row lands) ?top=0.64 (the top edge, share of the frame:
+     put it under the chest from freespace.py; the tiles and pill then shrink to end by the safe floor, y 1500 of 1920) */
+  tracker: { overlay: true, build() {
+    const n = clamp(parseInt(str("n", "5"), 10) || 5, 2, 8), at = clamp(parseInt(str("at", "1"), 10) || 1, 1, n);
+    const name = str("name", ""), kick = str("kicker", "");
+    const TOPQ = P.has("top") ? clamp(parseFloat(str("top", "0.64")) || 0.64, 0.3, 0.75) * H : null, kh = kick ? 58 * S : 0;
+    const TW0 = Math.min(150 * S, (900 * S - 18 * S * (n - 1)) / n);
+    const f = TOPQ === null ? 1 : clamp((0.78 * H - TOPQ - kh) / (TW0 * 1.18 + (name ? 136 * S : 0)), 0.58, 1);
+    const gap = 18 * S * f, TW = TW0 * f, TH = TW * 1.18, rowW = n * TW + (n - 1) * gap, nh = name ? 136 * S * f : 0;
+    const cy = TRANSPARENT ? SLOT_Y : CY, top = TOPQ !== null ? TOPQ : cy - (kh + TH + nh) / 2;
+    const box = el(stage, "mk", { position: "absolute", left: px(CX - rowW / 2), top: px(top), width: px(rowW), height: px(kh + TH + nh) });
+    const kEl = kick ? el(box, "nh-kicker", { position: "absolute", left: px(-200 * S), right: px(-200 * S), top: 0, textAlign: "center",
+      fontSize: px(30 * S), ...BARE() }, esc(kick)) : null;
+    const T0 = 0.1, ST = 0.08, ON = parseFloat(str("on", String(T0 + n * ST + 0.35)));
+    const tiles = Array.from({ length: n }, (_, i) => {
+      const t = el(box, "mk-tile nh-glass", { position: "absolute", left: px(i * (TW + gap)), top: px(kh), width: px(TW), height: px(TH),
+        borderRadius: px(30 * S * f), display: "grid", placeItems: "center", overflow: "hidden" });
+      const fill = el(t, "", { position: "absolute", inset: 0, borderRadius: "inherit", background: "var(--nh-orange-grad)", opacity: 0 });
+      const num = el(t, "", { position: "relative", font: `800 ${Math.round(TW * 0.46)}px/1 var(--nh-font)`, letterSpacing: "-.02em",
+        color: i + 1 <= at ? INK : SLATE }, String(i + 1).padStart(2, "0"));
+      const ck = i + 1 < at ? el(t, "", { position: "absolute", right: px(10 * S * f), top: px(10 * S * f), width: px(30 * S * f), height: px(30 * S * f),
+        borderRadius: "50%", background: "var(--nh-orange-grad)", display: "grid", placeItems: "center", opacity: 0 },
+        `<span style="width:${18 * S * f}px;height:${18 * S * f}px;display:inline-block">${checkSvg("#FFFFFF", 3.6)}</span>`) : null;
+      return { t, fill, num, ck }; });
+    let pill = null, nm = null;
+    if (name) {
+      const NF = `800 ${Math.round(52 * S * f)}px/1 var(--nh-font)`, [nw] = measure(esc(name), NF, { letterSpacing: "-.02em", whiteSpace: "nowrap" }), PW = nw + 88 * S * f;
+      pill = el(box, "nh-glass", { position: "absolute", top: px(kh + TH + 30 * S * f), left: px(rowW / 2 - PW / 2), width: px(PW), height: px(100 * S * f),
+        borderRadius: px(50 * S * f), display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" });
+      nm = words(pill, name, { position: "relative", font: NF, letterSpacing: "-.02em", color: INK });
+    }
+    return { dur: ON + 0.95, sfx: [{ t: T0 + 0.02, sfx: "pop", what: "tracker" },
+      ...(at > 1 ? [{ t: T0 + 0.25 + 0.05, sfx: "check", what: `${at - 1} done` }] : []), { t: ON + 0.02, sfx: "tick", what: `item ${at} of ${n}` }],
+      seek(t) {
+        if (kEl) kEl.style.opacity = easeOut(prog(t, 0.02, 0.4));
+        tiles.forEach((o, i) => { const a = spring(t, T0 + i * ST, 15); o.t.style.opacity = clamp(a * 1.4);
+          o.t.style.transform = `translateY(${(1 - a) * 40 * S}px) scale(${0.9 + 0.1 * a})`;
+          if (o.ck) { const q = spring(t, T0 + i * ST + 0.25, 14); o.ck.style.opacity = q; o.ck.style.transform = `scale(${q})`; } });
+        const cur = tiles[at - 1], f = easeOut(prog(t, ON, 0.3)), lift = spring(t, ON, 13) * (1 - easeOut(prog(t, ON + 0.3, 0.5)));
+        cur.fill.style.opacity = f; cur.num.style.color = f > 0.5 ? "#FFFFFF" : INK;
+        cur.t.style.transform += ` translateY(${-14 * S * lift}px)`;
+        if (pill) { const q = easeOut(prog(t, ON + 0.12, 0.45)); pill.style.opacity = q; pill.style.transform = `translateY(${(1 - q) * 24 * S}px)`; rise(nm, t, ON + 0.12); }
+      } }; } },
+
+  /* Countdown Chip (R25, 2026-12-10, the reel's "01:00 -> 00:00" timer): a round glass chip in the top-left corner counts the
+     reel's promise down ("in 60 seconds") while a Logo Red ring empties; the last 5 s turn the numerals red. Lay it over the
+     whole teaching part. ?from=60 (the time shown first, s) ?dur= (how long it runs in this video, default = from; the clock
+     is scaled to reach 00:00 at the end) ?x=0.115 ?y=0.165 (the chip's centre, share of the frame; it stays below the top
+     250 px) ?size=140 */
+  countdown: { overlay: true, build() {
+    const FROM = Math.max(1, parseFloat(str("from", "60")) || 60), D = Math.max(1, parseFloat(str("dur", String(FROM))) || FROM);
+    const R = clamp(parseFloat(str("size", "140")) || 140, 120, 220) * S;
+    const x = clamp(parseFloat(str("x", "0.115")) || 0.115, 0, 1) * W, y = Math.max(250 / 1920 * H + R / 2 + 4 * S, clamp(parseFloat(str("y", "0.165")) || 0.165, 0, 1) * H);
+    const chip = el(stage, "nh-glass", { position: "absolute", left: px(x - R / 2), top: px(y - R / 2), width: px(R), height: px(R), borderRadius: "50%",
+      display: "grid", placeItems: "center" });
+    el(chip, "", { position: "absolute", inset: px(8 * S) }, `<svg viewBox="0 0 100 100" style="width:100%;height:100%;transform:rotate(-90deg);overflow:visible">
+      <defs><linearGradient id="cdg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FC2B16"/><stop offset=".55" stop-color="#D30204"/><stop offset="1" stop-color="#940102"/></linearGradient></defs>
+      <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(32,43,56,.14)" stroke-width="5.5"/>
+      <circle class="cd-arc" cx="50" cy="50" r="45" fill="none" stroke="url(#cdg)" stroke-width="5.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1"/></svg>`);
+    const arc = chip.querySelector(".cd-arc");
+    const num = el(chip, "", { position: "relative", font: `700 ${Math.max(30 * S, R * 0.22)}px/1 var(--nh-font)`, letterSpacing: "-.01em", color: INK,
+      fontVariantNumeric: "tabular-nums" }, "00:00");
+    // sounds (owner, 2026-12-10, "Add sounds in your skills"): tick, tock on the last ?tick=3 seconds, a soft ding-dong at
+    // 00:00 (the chip then holds 00:00 for 0.7 s). ?tick=0 for none.
+    const NT = clamp(parseInt(str("tick", "3"), 10), 0, 10) || 0, at = (k) => D * (1 - k / FROM);
+    const cues = Array.from({ length: Math.min(NT, Math.floor(FROM)) }, (_, i) => NT - i).map((k) => ({ t: Math.round(at(k) * 1000) / 1000, sfx: "clock", v: k % 2, what: `${k} s left` }))
+      .filter((c) => c.t >= 0.05);
+    return { dur: D + 0.7, sfx: [...cues, { t: D, sfx: "timeup", what: "00:00" }],
+      seek(t) {
+        const a = easeOut(prog(t, 0, 0.4)); chip.style.opacity = a; chip.style.transform = `scale(${0.9 + 0.1 * a})`;
+        const rem = clamp(1 - t / D), secs = Math.max(0, Math.ceil(FROM * rem - 1e-6));
+        num.textContent = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
+        arc.setAttribute("stroke-dashoffset", String(1 - rem));
+        num.style.color = secs <= 5 && secs > 0 ? ORANGE : INK;
+      } }; } },
+
+  /* Number Slam (R25's "NUMBER 1 / 5" slams; owner, 2026-12-10: "add these skills"): a small kicker, a huge condensed
+     numeral with "/ 5" and the title on a pill under it, high in the frame above the head. ?n=1 ?of=5 ?title=Action cut
+     ?kicker=Number ?color=red (Logo Red gradient on a glass pill, house) | yellow (R25: yellow numeral, black pill)
+     ?y=0.17 (the block's top, share of the frame; kept under the top 250 px) ?dur=2.4 */
+  number: { overlay: true, build() {
+    const n = str("n", "1"), of = str("of", ""), title = str("title", ""), kick = str("kicker", "Number");
+    const yellow = str("color", "red") === "yellow", D = Math.max(1.2, parseFloat(str("dur", "2.4")) || 2.4);
+    // ?count=1 (R26 stats, 2026-12-10): the numeral counts up from 0 ("600+" keeps its "+"); a stat needs ?source=, else the
+    // line reads [SOURCE NEEDED] so it can't slip into a render unseen (§8)
+    const CNT = str("count", "") === "1" && /^\d+/.test(n), NUM = CNT ? parseInt(n, 10) : 0, SUF = CNT ? n.replace(/^\d+/, "") : "";
+    const src = str("source", "") || (CNT ? "[SOURCE NEEDED]" : "");
+    const top = Math.max(260 / 1920 * H, clamp(parseFloat(str("y", "0.17")) || 0.17, 0, 0.8) * H);
+    const FILL = yellow ? "linear-gradient(180deg, #FFE45C 0%, #FFD400 55%, #EDB100 100%)" : "var(--nh-orange-grad)";
+    const LIFT = "drop-shadow(0 3px 10px rgba(11, 17, 24, .5)) drop-shadow(0 1px 2px rgba(11, 17, 24, .45))";
+    const kEl = kick ? el(stage, "mk", { left: 0, right: 0, top: px(top), textAlign: "center", font: `700 ${34 * S}px/1 var(--nh-font)`,
+      letterSpacing: ".24em", textTransform: "uppercase", ...BARE() }, esc(kick)) : null;
+    const row = el(stage, "mk", { left: 0, right: 0, top: px(top + 46 * S), display: "flex", justifyContent: "center", alignItems: "baseline", gap: px(14 * S) });
+    const num = el(row, "", { font: `400 ${300 * S}px/0.92 "Anton"`, background: FILL, webkitBackgroundClip: "text", backgroundClip: "text",
+      color: "transparent", webkitTextFillColor: "transparent", filter: TRANSPARENT ? LIFT : "none", transformOrigin: "50% 60%" }, esc(n));
+    num.dataset.sky = "1";                                       // Sky Type grades a stat (R26's "15", "600+")
+    const ofEl = of ? el(row, "", { font: `400 ${112 * S}px/1 "Anton"`, ...(TRANSPARENT ? BARE() : { color: SLATE }), opacity: 0 }, "/ " + esc(of)) : null;
+    let pill = null, pw = 0;
+    if (title) {
+      const PF = `800 ${50 * S}px/1 var(--nh-font)`; [pw] = measure(esc(title), PF, { whiteSpace: "nowrap", letterSpacing: "-.01em" });
+      pill = el(stage, yellow ? "mk" : "mk nh-glass", { left: px(CX - (pw + 80 * S) / 2), top: px(top + 46 * S + 300 * S * 0.92 + 26 * S), width: px(pw + 80 * S),
+        height: px(96 * S), borderRadius: px(48 * S), display: "grid", placeItems: "center", whiteSpace: "nowrap", font: PF, letterSpacing: "-.01em",
+        ...(yellow ? { background: "rgba(8, 10, 13, .88)", color: "#FFFFFF" } : { color: INK }) }, esc(title));
+    }
+    const srcY = top + 46 * S + 300 * S * 0.92 + (title ? 150 * S : 30 * S);
+    const sEl = src ? bareLine((src.startsWith("[") ? "Source: " : src.startsWith("Source") ? "" : "Source: ") + src, srcY, 30) : null;
+    return { dur: D, sfx: [{ t: CNT ? 0.95 : 0.3, sfx: "thud", what: `number ${n}` }, ...(title ? [{ t: 0.5, sfx: "pop", what: "title: " + title }] : [])],
+      seek(t) {
+        const out = 1 - easeIn(prog(t, D - 0.3, 0.3));
+        if (CNT) num.textContent = Math.round(NUM * easeOut(prog(t, 0.12, 0.8))) + SUF;
+        if (sEl) sEl.style.opacity = easeOut(prog(t, 0.6, 0.3)) * out;
+        if (kEl) kEl.style.opacity = easeOut(prog(t, 0.02, 0.3)) * out;
+        const a = spring(t, 0.12, 16); num.style.opacity = clamp(a * 2) * out; num.style.transform = `scale(${1.32 - 0.32 * a})`;
+        if (ofEl) { const q = easeOut(prog(t, 0.3, 0.35)); ofEl.style.opacity = q * out; ofEl.style.transform = `translateX(${(1 - q) * -30 * S}px)`; }
+        if (pill) { const q = easeOut(prog(t, 0.42, 0.4)); pill.style.opacity = q * out; pill.style.transform = `translateY(${(1 - q) * 26 * S}px)`; }
+      } }; } },
+
+  /* Follow Button (R25's sign-off, made in the brand; owner, 2026-12-10): a bare line and the handle, a Logo Red "Follow"
+     pill; a pointer glides in and taps it, and it turns into a glass "Following" pill with a red check. It is our own
+     button, never a copy of an app's controls or icons. ?handle=@nutritionhubkhanna ?line= (a bare line above, e.g. "See
+     you in the next one") ?label=Follow ?done=Following ?at=1.1 (the tap) ?y=0.7 (the pill's centre) */
+  follow: { overlay: true, build() {
+    const handle = str("handle", "@nutritionhubkhanna"), line = str("line", ""), LBL = str("label", "Follow"), DONE = str("done", "Following");
+    const AT = Math.max(0.7, parseFloat(str("at", "1.1")) || 1.1), cy = clamp(parseFloat(str("y", "0.7")) || 0.7, 0.3, 0.8) * H;
+    const PF = `800 ${46 * S}px/1 var(--nh-font)`, [w1] = measure(esc(LBL), PF, { whiteSpace: "nowrap" }), [w2] = measure(esc(DONE), PF, { whiteSpace: "nowrap" });
+    const W1 = w1 + 110 * S, W2 = w2 + 150 * S, PH = 100 * S;
+    const lEl = line ? bareLine(line, cy - PH / 2 - 130 * S, 36) : null;
+    const hEl = handle ? bareLine(handle, cy - PH / 2 - 70 * S, 34) : null;
+    const pill = el(stage, "mk nh-glass", { left: px(CX - W1 / 2), top: px(cy - PH / 2), width: px(W1), height: px(PH), borderRadius: px(PH / 2), overflow: "hidden" });
+    const fill = el(pill, "", { position: "absolute", inset: 0, borderRadius: "inherit", background: "var(--nh-orange-grad)" });
+    const t1 = el(pill, "", { position: "absolute", inset: 0, display: "grid", placeItems: "center", font: PF, color: "#FFFFFF", whiteSpace: "nowrap" }, esc(LBL));
+    const t2 = el(pill, "", { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: px(14 * S), font: PF,
+      color: INK, whiteSpace: "nowrap", opacity: 0 }, `<span style="width:${34 * S}px;height:${34 * S}px;display:inline-block">${checkSvg("#D30204", 3.4)}</span>${esc(DONE)}`);
+    const ptr = el(stage, "mk", { left: 0, top: 0, width: px(64 * S), height: px(64 * S) },
+      `<svg viewBox="0 0 24 24" style="width:100%;height:100%;overflow:visible"><path d="M4 2.5 L4 19.5 L8.6 15.4 L11.7 22 L14.6 20.7 L11.6 14.3 L17.8 14.1 Z" fill="#FFFFFF" stroke="#202B38" stroke-width="1.4" stroke-linejoin="round"/></svg>`);
+    const tx = CX + W1 * 0.18, ty = cy + PH * 0.1;
+    return { dur: AT + 1.5, sfx: [{ t: 0.12, sfx: "pop", what: "follow button" }, { t: AT, sfx: "tap", what: "tap" }, { t: AT + 0.12, sfx: "check", what: DONE }],
+      seek(t) {
+        const a = easeOut(prog(t, 0.05, 0.45));
+        if (lEl) lEl.style.opacity = a; if (hEl) hEl.style.opacity = easeOut(prog(t, 0.1, 0.45));
+        const sw = easeOut(prog(t, AT + 0.08, 0.35)), w = W1 + (W2 - W1) * sw, press = 1 - 0.06 * Math.sin(Math.PI * clamp((t - AT + 0.05) / 0.2));
+        pill.style.opacity = a; pill.style.width = px(w); pill.style.left = px(CX - w / 2);
+        pill.style.transform = `translateY(${(1 - a) * 24 * S}px) scale(${press})`;
+        fill.style.opacity = 1 - sw; t1.style.opacity = 1 - clamp(sw * 2); t2.style.opacity = clamp(sw * 2 - 0.6);
+        const m = easeOut(prog(t, AT - 0.75, 0.7)), gone = easeIn(prog(t, AT + 0.45, 0.4));
+        ptr.style.opacity = clamp(m * 3) * (1 - gone);
+        ptr.style.transform = `translate(${tx + (1 - m) * 300 * S + gone * 120 * S}px, ${ty + (1 - m) * 340 * S + gone * 160 * S}px) scale(${t > AT - 0.05 && t < AT + 0.15 ? 0.9 : 1})`;
+      } }; } },
+
+  /* Event Title (R26's "2-DAY HYBRID FILMMAKING [Workshop]" over the event footage; owner, 2026-12-10): lines stack one
+     by one in Anton, the first one small, then a pill. For event b-roll the owner uploads (decision 23).
+     ?lines=Sampling day|Free body|composition check ("|" between lines) ?pill=This Sunday ?align=left|center ?y=0.12 */
+  event: { overlay: true, build() {
+    const WIPE = str("enter", "rise") === "wipe";               // ?enter=wipe: R26's soft left-to-right reveal (0.26 s a line)
+    const lines = str("lines", "Sampling day|Free body|composition check").split("|").map((x) => x.trim()).filter(Boolean).slice(0, 4);
+    const pillTxt = str("pill", ""), left = str("align", "left") === "left", top = Math.max(250 / 1920 * H, clamp(parseFloat(str("y", "0.12")) || 0.12, 0, 0.7) * H);
+    const LIFT = "drop-shadow(0 3px 10px rgba(11, 17, 24, .5)) drop-shadow(0 1px 2px rgba(11, 17, 24, .45))";
+    const X0 = 96 * S, els = []; let y = top;
+    lines.forEach((ln, i) => {
+      const fs = (i === 0 && lines.length > 2 ? 76 : 150) * S;
+      const e = el(stage, "mk", { left: left ? px(X0) : 0, right: left ? "auto" : 0, top: px(y), textAlign: left ? "left" : "center", whiteSpace: "nowrap",
+        font: `400 ${fs}px/0.98 "Anton"`, letterSpacing: ".005em", textTransform: "uppercase",
+        ...(TRANSPARENT ? { ...BARE(), filter: LIFT } : { background: i === lines.length - 1 ? "var(--nh-orange-grad)" : "var(--nh-ink-grad, linear-gradient(180deg,#2E3B4A,#202B38))",
+          webkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", webkitTextFillColor: "transparent" }) }, esc(ln));
+      els.push(e); y += fs * 0.98 + 6 * S;
+    });
+    let pill = null;
+    if (pillTxt) {
+      const PF = `700 ${44 * S}px/1 var(--nh-font)`, [pw] = measure(esc(pillTxt), PF, { whiteSpace: "nowrap" });
+      pill = el(stage, "mk", { left: px(left ? X0 : CX - (pw + 64 * S) / 2), top: px(y + 18 * S), width: px(pw + 64 * S), height: px(84 * S), borderRadius: px(42 * S),
+        display: "grid", placeItems: "center", whiteSpace: "nowrap", font: PF, color: "#FFFFFF", background: "var(--nh-orange-grad)" }, esc(pillTxt));
+    }
+    const D = 0.5 + lines.length * 0.22 + 2.4;
+    return { dur: D, sfx: [...lines.map((l, i) => ({ t: 0.15 + i * 0.22, sfx: "tick", what: "line: " + l })),
+      ...(pill ? [{ t: 0.3 + lines.length * 0.22, sfx: "pop", what: "pill: " + pillTxt }] : [])],
+      seek(t) {
+        const out = 1 - easeIn(prog(t, D - 0.3, 0.3));
+        els.forEach((e, i) => {
+          if (WIPE) { const q = easeOut(prog(t, 0.1 + i * 0.22, 0.26)); wipeMask(e, q); e.style.opacity = (q > 0 ? 1 : 0) * out; return; }
+          const q = easeOut(prog(t, 0.1 + i * 0.22, 0.4)); e.style.opacity = q * out; e.style.transform = `translateY(${(1 - q) * 40 * S}px)`; });
+        if (pill) { const q = spring(t, 0.25 + lines.length * 0.22, 14); pill.style.opacity = clamp(q * 2) * out; pill.style.transform = `scale(${0.7 + 0.3 * q})`; }
+      } }; } },
+
+  /* Name Title (R26's "DEVANG SINGH / DIRECTOR → CO-FOUNDER"; owner, 2026-12-10): the name big in Anton, the role line under
+     it rolls through its words in Montserrat tracked capitals, one per spoken role. ?name=Nutrition Hub Khanna
+     ?roles=Supplements,Sports nutrition,Khanna ?every=0.9 (seconds per role) ?y=0.12 */
+  name: { overlay: true, build() {
+    const WIPE = str("enter", "rise") === "wipe";               // ?enter=wipe: the name wipes on left to right (R26)
+    const NAME = str("name", "Nutrition Hub Khanna"), roles = str("roles", "Supplements,Sports nutrition,Khanna").split(",").map((x) => x.trim()).filter(Boolean);
+    const EV = Math.max(0.5, parseFloat(str("every", "0.9")) || 0.9), top = Math.max(250 / 1920 * H, clamp(parseFloat(str("y", "0.12")) || 0.12, 0, 0.7) * H);
+    const LIFT = "drop-shadow(0 3px 10px rgba(11, 17, 24, .5)) drop-shadow(0 1px 2px rgba(11, 17, 24, .45))";
+    let fs = 130 * S; const NF = (z) => `400 ${z}px/1 "Anton"`; let [nw] = measure(esc(NAME), NF(fs), { textTransform: "uppercase" });
+    if (nw > W - 160 * S) { fs = Math.floor(fs * (W - 160 * S) / nw); }
+    const nEl = el(stage, "mk", { left: 0, right: 0, top: px(top), textAlign: "center", whiteSpace: "nowrap", font: NF(fs), textTransform: "uppercase",
+      fontStyle: P.get("type") === "sky" ? "italic" : "normal",   // R26's names lean (Sky Type)
+      ...(TRANSPARENT ? { ...BARE(), filter: LIFT } : { background: "var(--nh-orange-grad)", webkitBackgroundClip: "text", backgroundClip: "text",
+        color: "transparent", webkitTextFillColor: "transparent" }) }, esc(NAME));
+    nEl.dataset.sky = "1";                                       // Sky Type grades the name too (R26's names are sky)
+    const RF = `600 ${40 * S}px/1 "Montserrat", var(--nh-font)`, rh = 52 * S;
+    const win = el(stage, "mk", { left: 0, right: 0, top: px(top + fs + 18 * S), height: px(rh), overflow: "hidden" });
+    const rEls = roles.map((r) => el(win, "", { position: "absolute", left: 0, right: 0, top: 0, height: px(rh), lineHeight: px(rh), textAlign: "center",
+      font: RF, letterSpacing: ".2em", textTransform: "uppercase", whiteSpace: "nowrap", ...(TRANSPARENT ? { ...BARE(), filter: LIFT } : { color: SLATE }) }, esc(r)));
+    const T0 = 0.55, D = T0 + roles.length * EV + 0.9;
+    return { dur: D, sfx: [{ t: 0.12, sfx: "pop", what: "name: " + NAME }, ...roles.slice(1).map((r, i) => ({ t: T0 + (i + 1) * EV, sfx: "tick", what: "role: " + r }))],
+      seek(t) {
+        const out = 1 - easeIn(prog(t, D - 0.3, 0.3)), a = easeOut(prog(t, 0.08, 0.45));
+        if (WIPE) { const q = easeOut(prog(t, 0.08, 0.26)); wipeMask(nEl, q); nEl.style.opacity = (q > 0 ? 1 : 0) * out; }
+        else { nEl.style.opacity = a * out; nEl.style.transform = `translateY(${(1 - a) * 30 * S}px)`; }
+        rEls.forEach((e, i) => {
+          // the old word leaves first (0.18 s), the new one rolls in 0.1 s later: no two words share the line mid-roll (2026-12-10)
+          const inn = i === 0 ? easeOut(prog(t, 0.35, 0.35)) : easeOut(prog(t, T0 + i * EV + 0.1, 0.26));
+          const gone = i === rEls.length - 1 ? 0 : easeIn(prog(t, T0 + (i + 1) * EV - 0.08, 0.18));
+          e.style.opacity = (inn - gone) * out; e.style.transform = `translateY(${((1 - inn) - gone) * rh}px)`;
+        });
+      } }; } },
+
+  /* In Action (R25's "IN ACTION" example frame; owner, 2026-12-10): a label chip over the example and timed pills on the
+     seam ("You hear it" then "Then you see it"). Lay it over a Split Stack (broll "layout": "split"), with your own clip.
+     ?label=In action ?pills=You hear it|Then you see it ?times=0.5,1.7 ?y=0.165 (the label's centre) ?seam=0.5 (the pills'
+     centre: the split's share) ?style=glass (house) | dark (R25's black pills) ?dur=3.6 ?chip=left|center|right (the label in
+     a corner by default, off the product; 2026-12-10) */
+  inaction: { overlay: true, build() {
+    const label = str("label", "In action"), pills = str("pills", "You hear it|Then you see it").split("|").map((x) => x.trim()).filter(Boolean);
+    const TT = list("times", "").map(parseFloat), T = pills.map((_, i) => (Number.isFinite(TT[i]) ? TT[i] : 0.5 + i * 1.2));
+    const dark = str("style", "glass") === "dark", D = Math.max(T[T.length - 1] + 1.4, parseFloat(str("dur", "3.6")) || 3.6);
+    const ly = Math.max(250 / 1920 * H + 40 * S, clamp(parseFloat(str("y", "0.165")) || 0.165, 0, 1) * H), sy = clamp(parseFloat(str("seam", "0.5")) || 0.5, 0.2, 0.8) * H;
+    const LF = `800 ${34 * S}px/1 var(--nh-font)`, PF = `800 ${44 * S}px/1 var(--nh-font)`;
+    const skin = dark ? { background: "rgba(8, 10, 13, .88)", color: "#FFFFFF" } : { color: INK };
+    const CH = str("chip", "left"), LAX = CH === "right" ? 1 : CH === "center" ? 0.5 : 0;
+    const lab = el(stage, dark ? "mk" : "mk nh-glass", { left: px(CH === "right" ? W - 72 * S : CH === "center" ? CX : 72 * S), top: px(ly), height: px(76 * S), padding: `0 ${34 * S}px`, borderRadius: px(38 * S),
+      display: "flex", alignItems: "center", gap: px(14 * S), font: LF, letterSpacing: ".16em", textTransform: "uppercase", whiteSpace: "nowrap", ...skin },
+      `<i class="nh-dot"></i>${esc(label)}`);
+    const ps = pills.map((p) => el(stage, dark ? "mk" : "mk nh-glass", { left: px(CX), top: px(sy), height: px(92 * S), padding: `0 ${40 * S}px`,
+      borderRadius: px(46 * S), display: "grid", placeItems: "center", font: PF, letterSpacing: "-.01em", whiteSpace: "nowrap", opacity: 0, ...skin }, esc(p)));
+    return { dur: D, sfx: [{ t: 0.1, sfx: "pop", what: "label: " + label }, ...T.map((t, i) => ({ t: t + 0.05, sfx: "tick", what: pills[i] }))],
+      seek(t) {
+        const out = 1 - easeIn(prog(t, D - 0.3, 0.3)), a = easeOut(prog(t, 0.05, 0.4));
+        lab.style.opacity = a * out; setXY(lab, 0, (1 - a) * -16 * S, LAX, 0.5);
+        ps.forEach((p, i) => { const q = easeOut(prog(t, T[i], 0.35)), gone = i < ps.length - 1 ? easeIn(prog(t, T[i + 1] - 0.1, 0.2)) : 0;
+          p.style.opacity = q * (1 - gone) * out; setXY(p, 0, (1 - q) * 22 * S - gone * 18 * S, 0.5, 0.5, `scale(${0.94 + 0.06 * q})`); });
+      } }; } },
+
+  /* Timeline Card (R25's editor card; owner, 2026-12-10): an editing timeline drawn big. V1 the picture (you, the clip,
+     you), A1 your voice, A2 the clip's own sound starting early (J) and/or ringing on (L); a playhead sweeps across and the
+     title names the cut. Full screen. ?mode=j|l|jl ?title=J-cut: *hear it first* (the *part* in Logo Red)
+     ?theme=glass (porcelain and Liquid Glass, house) | dark (R25's dark editor) ?labels=You|The clip|You ?dur=4.6 */
+  tracks: { overlay: false, build() {
+    const mode = str("mode", "j"), dark = str("theme", "glass") === "dark", D = Math.max(3, parseFloat(str("dur", "4.6")) || 4.6);
+    const title = str("title", mode === "l" ? "L-cut: *it rings on*" : mode === "jl" ? "J and L: *sound leads and lingers*" : "J-cut: *hear it first*");
+    const labels = str("labels", "You|The clip|You").split("|");
+    const FG = dark ? "#FFFFFF" : INK, MUTED = dark ? "rgba(255,255,255,.55)" : SLATE;
+    if (dark && !TRANSPARENT) { stage.style.background = "radial-gradient(120% 80% at 50% 30%, #1B232D 0%, #0E1319 70%)";
+      el(stage, "", {}, "<style>.nh-orb{display:none!important}</style>"); } else orbs();
+    const CW = (LAND ? 1500 : 940) * S, LW = 96 * S, TH = 104 * S, GAP = 40 * S, CH = 3 * TH + 2 * GAP + 150 * S;
+    const cx0 = CX - CW / 2, cy0 = CY - CH / 2 + 80 * S;
+    const head = el(stage, "mk", { left: px(60 * S), right: px(60 * S), top: px(cy0 - 190 * S), textAlign: "center", font: `800 ${70 * S}px/1.06 var(--nh-font)`,
+      letterSpacing: "-.03em", color: FG, textWrap: "balance" }, esc(title).replace(/\*(.+?)\*/g, `<span style="color:${dark ? "#FC2B16" : "var(--nh-orange-text)"}">$1</span>`));
+    // the glass is an empty lens behind the timeline: content inside .nh-glass gets bent by its rim
+    const glass = el(stage, dark ? "mk" : "mk nh-glass", { left: px(cx0), top: px(cy0), width: px(CW), height: px(CH), borderRadius: px(36 * S),
+      ...(dark ? { background: "#161C24", border: `${2 * S}px solid rgba(255,255,255,.08)` } : {}) });
+    const card = el(stage, "mk", { left: px(cx0), top: px(cy0), width: px(CW), height: px(CH) });
+    const x0 = 40 * S + LW, tw = CW - x0 - 40 * S, y0 = 60 * S, X = (f) => x0 + f * tw;
+    const lane = (i, name) => { el(card, "", { position: "absolute", left: px(40 * S), top: px(y0 + i * (TH + GAP)), width: px(LW - 16 * S), height: px(TH),
+      display: "grid", placeItems: "center", font: `800 ${30 * S}px/1 var(--nh-font)`, color: MUTED, letterSpacing: ".06em" }, name);
+      el(card, "", { position: "absolute", left: px(x0), top: px(y0 + i * (TH + GAP)), width: px(tw), height: px(TH), borderRadius: px(18 * S),
+        background: dark ? "rgba(255,255,255,.05)" : "rgba(32,43,56,.06)" }); };
+    ["V1", "A1", "A2"].forEach((nm, i) => lane(i, nm));
+    const C1 = 0.34, C2 = 0.68, J = mode.includes("j") ? 0.1 : 0, L = mode.includes("l") ? 0.1 : 0;
+    const block = (i, f0, f1, bg, fg, text) => el(card, "", { position: "absolute", left: px(X(f0) + 3 * S), top: px(y0 + i * (TH + GAP)), width: px((f1 - f0) * tw - 6 * S),
+      height: px(TH), borderRadius: px(18 * S), background: bg, color: fg, display: "flex", alignItems: "center", paddingLeft: px(22 * S), boxSizing: "border-box",
+      font: `700 ${30 * S}px/1 var(--nh-font)`, whiteSpace: "nowrap", overflow: "hidden", transformOrigin: "0 50%" }, esc(text));
+    const you = dark ? "#3A4757" : "#DCE5EE", youT = dark ? "#FFFFFF" : INK;
+    const B = [block(0, 0, C1, you, youT, labels[0] || "You"), block(0, C1, C2, "var(--nh-orange-grad)", "#FFFFFF", labels[1] || "The clip"),
+      block(0, C2, 1, you, youT, labels[2] || "You"), block(1, 0, 1, dark ? "#E9EEF4" : INK, dark ? INK : "#FFFFFF", "Your voice"),
+      block(2, C1 - J, C2 + L, "linear-gradient(180deg, rgba(252,43,22,.85), rgba(211,2,4,.85))", "#FFFFFF", "Clip sound")];
+    const brk = [];
+    const bracket = (f0, f1, txt) => { const b = el(card, "", { position: "absolute", left: px(X(f0)), top: px(y0 + 3 * (TH + GAP) - 22 * S), width: px((f1 - f0) * tw),
+      height: px(16 * S), borderLeft: `${4 * S}px solid #D30204`, borderRight: `${4 * S}px solid #D30204`, borderBottom: `${4 * S}px solid #D30204`, boxSizing: "border-box", opacity: 0 });
+      el(b, "", { position: "absolute", left: "50%", top: px(26 * S), transform: "translateX(-50%)", font: `800 ${30 * S}px/1 var(--nh-font)`, color: dark ? "#FC2B16" : "var(--nh-orange-text)", whiteSpace: "nowrap" }, txt);
+      brk.push(b); };
+    if (J) bracket(C1 - J, C1, "J"); if (L) bracket(C2, C2 + L, "L");
+    const ph = el(card, "", { position: "absolute", top: px(y0 - 26 * S), width: px(4 * S), height: px(3 * TH + 2 * GAP + 40 * S), background: "#D30204", left: px(x0) },
+      `<div style="position:absolute;left:50%;top:0;width:${22 * S}px;height:${22 * S}px;background:#D30204;transform:translate(-50%,-50%) rotate(45deg);border-radius:${4 * S}px"></div>`);
+    const P0 = 1.05, P1 = D - 0.55, tC = (f) => P0 + (P1 - P0) * f;
+    return { dur: D, sfx: [{ t: 0.12, sfx: "whoosh", gain: -3, what: "timeline card" }, { t: 0.72, sfx: "pop", what: "clip sound track" },
+      { t: tC(C1 - J), sfx: "tick", what: "clip sound starts" }, { t: tC(C1), sfx: "tap", what: "picture cuts to the clip" },
+      { t: tC(C2), sfx: "tap", what: "picture cuts back" }],
+      seek(t) {
+        const a = easeOut(prog(t, 0.05, 0.45)); head.style.opacity = a; head.style.transform = `translateY(${(1 - a) * 20 * S}px)`;
+        const c = spring(t, 0.1, 14); [glass, card].forEach((e) => { e.style.opacity = clamp(c * 1.5); e.style.transform = `translateY(${(1 - c) * 40 * S}px)`; });
+        B.forEach((b, i) => { const q = easeOut(prog(t, 0.3 + i * 0.1, 0.4)); b.style.transform = `scaleX(${q})`; b.style.opacity = clamp(q * 3); });
+        brk.forEach((b) => (b.style.opacity = easeOut(prog(t, 0.9, 0.3))));
+        const f = clamp((t - P0) / (P1 - P0)); ph.style.opacity = clamp((t - P0 + 0.2) / 0.2); ph.style.left = px(X(easeInOut(f)) - 2 * S);
+      } }; } },
+
+  /* Logo Montage (R25's client-logo run; owner, 2026-12-10): logos cut in one after another on a glass tile, then all of
+     them together in a grid. Only brands you really stock, from their own logo files, never altered; the label says what
+     they are ("Brands we stock"), never "trusted by" or an endorsement. Full screen. ?imgs=/abs/a.png,/abs/b.png,…
+     ?each=0.4 (s per logo, 0.25 at least: quicker reads as a flash) ?label=Brands we stock ?grid=1 (end on the grid) */
+  logos: { overlay: false, build() {
+    orbs();
+    const imgs = list("imgs", ""), n = imgs.length || 6, EACH = Math.max(0.25, parseFloat(str("each", "0.4")) || 0.4), GRID = str("grid", "1") !== "0";
+    const label = str("label", "Brands we stock"), T0 = 0.35, GT = T0 + n * EACH, D = GT + (GRID ? 1.6 : 0.3);
+    const lab = el(stage, "nh-kicker mk", { left: 0, right: 0, top: px(CY - 470 * S), textAlign: "center", fontSize: px(34 * S), color: "#D30204" }, esc(label));
+    // logos sit on a layer above the glass, so the lens never bends another brand's mark
+    const TS = 600 * S, tg = el(stage, "mk nh-glass", { left: px(CX - TS / 2), top: px(CY - TS / 2), width: px(TS), height: px(TS), borderRadius: px(56 * S) });
+    const tile = el(stage, "mk", { left: px(CX - TS / 2), top: px(CY - TS / 2), width: px(TS), height: px(TS), display: "grid", placeItems: "center" });
+    const face = (i, parent, size) => { if (imgs.length) return parent.appendChild(img(imgs[i], { width: px(size * 0.74), height: px(size * 0.74), objectFit: "contain" }));
+      return el(parent, "", { width: px(size * 0.74), height: px(size * 0.42) }, `<div class="mk-ph${i % 3 === 1 ? " is-orange" : ""}" style="font-size:${Math.max(30, size * 0.08)}px;border-radius:${size * 0.06}px">Logo ${i + 1}</div>`); };
+    const big = Array.from({ length: n }, (_, i) => { const f = face(i, tile, TS); f.style.position = "absolute"; f.style.opacity = 0; return f; });
+    const cols = n <= 4 ? 2 : 3, GS = (cols === 2 ? 300 : 250) * S, gg = 30 * S, rows = Math.ceil(n / cols);
+    const gw = cols * GS + (cols - 1) * gg, gh = rows * GS + (rows - 1) * gg;
+    const cells = GRID ? Array.from({ length: n }, (_, i) => { const pos = { left: px(CX - gw / 2 + (i % cols) * (GS + gg)), top: px(CY - gh / 2 + Math.floor(i / cols) * (GS + gg)),
+      width: px(GS), height: px(GS), opacity: 0 };
+      const g = el(stage, "mk nh-glass", { ...pos, borderRadius: px(36 * S) }), c = el(stage, "mk", { ...pos, display: "grid", placeItems: "center" });
+      face(i, c, GS); return [g, c]; }) : [];
+    return { dur: D, sfx: [...Array.from({ length: n }, (_, i) => ({ t: T0 + i * EACH, sfx: "tap", what: `logo ${i + 1}` })),
+      ...(GRID ? [{ t: GT + 0.05, sfx: "pop", what: "all the logos" }] : [])],
+      seek(t) {
+        lab.style.opacity = easeOut(prog(t, 0.05, 0.35));
+        const k = Math.floor((t - T0) / EACH), inGrid = GRID && t >= GT;
+        const tin = easeOut(prog(t, 0.05, 0.3)), tout = inGrid ? easeIn(prog(t, GT, 0.2)) : 0;
+        [tg, tile].forEach((e) => { e.style.opacity = tin * (1 - tout); e.style.transform = `scale(${(0.94 + 0.06 * tin) * (1 - 0.08 * tout)})`; });
+        big.forEach((f, i) => { const on = i === Math.min(k, n - 1) && t >= T0; const s = on ? 1 + 0.05 * (1 - easeOut(prog(t, T0 + i * EACH, 0.14))) : 1;
+          f.style.opacity = on ? 1 : 0; f.style.transform = `scale(${s})`; });
+        cells.forEach((gc, i) => { const q = spring(t, GT + 0.05 + i * 0.05, 15); gc.forEach((c) => { c.style.opacity = clamp(q * 1.6); c.style.transform = `scale(${0.85 + 0.15 * q})`; }); });
       } }; } },
 
   /* Week Strip (owner, 2026-11-29, from Transitions.dev's calendar): a glass card with the days of the week; each lights

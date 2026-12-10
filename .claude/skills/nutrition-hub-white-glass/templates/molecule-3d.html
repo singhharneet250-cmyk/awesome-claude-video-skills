@@ -152,6 +152,9 @@ try {
     stage.camera.lookAt(0, lift, 0);
   }
 
+  // sounds (2026-12-10): a liquid-glass drop as the molecule forms, a sparkle as it turns into the light, a pop on the chip
+  window.__sfx = [{ t: 0.1, sfx: "drop", what: "molecule forms" }, { t: 1.4, sfx: "sparkle", gain: -4, what: "glint" },
+    ...(SCENE.chip ? [{ t: 1.06, sfx: "pop", what: "chip" }] : [])];
   window.__duration = D;
   window.__seek = (t) => {
     document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t * 1000; });

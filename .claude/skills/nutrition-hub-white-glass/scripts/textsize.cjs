@@ -13,7 +13,9 @@ const path = require("path");
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   await p.goto(url.href, { waitUntil: "load" });
   await p.evaluate(() => Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 4000))]));
-  await p.waitForFunction(() => typeof window.__seek === "function", null, { timeout: 30000 });
+  await p.waitForFunction(() => typeof window.__seek === "function" || window.__error, null, { timeout: 30000 });
+  const err = await p.evaluate(() => window.__error);
+  if (err) { console.error("textsize: " + err); await b.close(); process.exit(1); }   // say why at once (2026-12-10)
   await p.evaluate(async (t) => { await window.__seek(t); }, parseFloat(t));
   const rows = await p.evaluate(() => {
     const out = [];

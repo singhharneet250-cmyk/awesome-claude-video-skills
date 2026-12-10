@@ -588,6 +588,12 @@ try {
     canvasEl.style.opacity = String(span(t, 0, 0.5, ease.out));
   }
 
+  // sounds (owner, 2026-12-10, "Add sounds in your skills"): a swish on every frost wipe, a sparkle as each scene settles,
+  // the glass bell on the ending. score.py's music lands on the same cuts. render.cjs writes them to <out>.sfx.json.
+  window.__sfx = [{ t: 0.15, sfx: "whoosh", what: "opening" },
+    ...CUTS.map((c, i) => ({ t: c, sfx: "swish", what: `frost wipe into scene ${i + 2}` })),
+    ...CUTS.slice(0, 5).map((c, i) => ({ t: c + 0.9, sfx: "sparkle", gain: -4, what: `scene ${i + 2} settles` })),
+    { t: CUTS[5] + 1.2, sfx: "glass", what: "ending: all five on the pedestal" }];
   window.__duration = D;
   window.__seek = (t) => { stage.frame(t, update, CAM); };
   await document.fonts.ready;

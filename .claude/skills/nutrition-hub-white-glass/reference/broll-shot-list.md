@@ -53,6 +53,27 @@ What to film once in the store, so every future reel can cut away to it (SKILL.m
 | 16 | `owner-explains-01` | Over the shoulder: the owner points at a label for a customer (consent) | 6 s | "we help", "advice" |
 | 17 | `aisle-walk-01` | A slow walk down the aisle, phone at chest height | 8 s | topic changes, "we stock" |
 | 18 | `logo-wall-01` | The logo on the wall or the signboard, close and still | 5 s | outros, before the end card |
+| **From R25 (2026-12-10)** | | | | |
+| 19 | `powder-burst-slowmo-01` | Powder dropped from a scoop into a dark bowl or shaker, 120 or 240 fps, side light, dark behind | 4 s | hooks, "powder", "dose" |
+| 20 | `sip-wide-01`, `sip-close-01` | The same sip from the shaker twice, wide then close, for an action cut on the lift | 4 s each | "drink", "after workout" |
+| 21 | `match-shaker-01`, `-02` | The shaker in the same spot of the frame twice: on the counter, then at the gym, for a match cut | 3 s each | topic turns, "from the store to the gym" |
+| 22 | `room-sound-01` | 20 s of the store's own sound, nobody talking (a shaker rattle, the till, the door), phone still | 20 s | J-cuts and L-cuts under the voice |
+
+## Footage to ask the owner for (decision 23, 2026-12-10)
+
+When a talk names something the viewer should see and there's no footage of it, ask the owner to upload it rather
+than cover it with a graphic. Typical asks:
+
+- **Events:** a store event or launch, a sampling day, a fitness camp, a marathon or a competition the store
+  supported, a seminar or talk.
+- **Places:** the store front, the counter, a partner gym, a clinic visit.
+- **People, with consent:** a trainer coaching, a customer's own clip shared with their written OK.
+- **Activities:** a workout set, a shake being mixed, a meal being prepared, a label being read.
+- **Products in use:** scooping, pouring, the tub on a gym bench.
+
+Write each one in edit.json as `{"start": 14, "end": 17, "need": "the protein-day event, crowd at the counter"}`.
+The plan asks for it first, the stills keep the speaker on screen there, and the final render waits for the file.
+Ask for original camera files, vertical, 6–8 s each, named by what they show.
 
 ## B-roll made here, without filming
 

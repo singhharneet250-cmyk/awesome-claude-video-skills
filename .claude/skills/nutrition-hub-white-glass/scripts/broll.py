@@ -9,12 +9,19 @@ away to the b-roll and back (SKILL.md section 4 F, reference/footage-editing.md 
     # when a word is spoken: the b-roll starts on that word (word timings from Whisper etc.)
     python3 broll.py graded.mp4 out.mp4 --words words.json --map label=broll/label-closeup-01.mp4 --map scoop=broll/scoop-01.mp4
 
-    # a spec file: [{"start", "end", "file", "in", "speed", "x", "y", "grade", "transition"}, ...]
+    # a spec file: [{"start", "end", "file", "in", "speed", "x", "y", "grade", "transition",
+    #              "layout": "split", "share", "face", "seam", "nat", "j", "l", "flick",
+    #              "need": a shot to ask the owner for, skipped until uploaded (decision 23)}, ...]
     python3 broll.py graded.mp4 out.mp4 --spec broll.json
 
 Options:
-  --transition cut|white|soft   cut (default); white = 0.4 s dip to porcelain white into the b-roll
-                                and back (R5); soft = 0.25 s dissolve. A spec entry can set its own.
+  --transition cut|white|soft|focus|flashin|leak
+                                cut (default); white = 0.4 s dip to porcelain white into the b-roll
+                                and back (R5); soft = 0.25 s dissolve; focus = R26 Focus Pull.
+                                R26 options, only on the owner's pick (§5 bans flashes and light leaks by
+                                default): flashin = the new shot opens over-exposed and settles in 0.24 s;
+                                leak = a soft colour flare sweeps across the cut (0.5 s; "leak_color":
+                                red | sky | ice). A spec entry can set its own.
   --len 2.2                     keyword mode: shot length in seconds (cut back at the nearest pause)
   --lead 0.1                    keyword mode: start this long before the word
   --hold-start 1.5              keep the face on screen for the hook (no b-roll before this)
@@ -26,6 +33,19 @@ conformed to its frame rate, and given the same soft studio grade as the footage
 stage instead of being cropped. Stills are NOT graded, so label colours stay accurate; set
 "grade": false for label close-up videos too. "speed": 0.5 plays a 60 fps clip in slow motion.
 HDR phone clips (HLG/PQ) are tone-mapped to SDR.
+
+Split Stack (R25, 2026-12-10): a spec entry with "layout": "split" shows the example on top and the
+speaker below instead of cutting away, so the face stays on screen while the example plays.
+"share": 0.5 is the example's part of the height (0.35-0.65), "face": 0.33 is the eye line of the speaker in
+the A-roll (0-1 of the height; the lower panel is cropped from the A-roll around it,
+the same size, never zoomed), and "seam": 4 draws a porcelain-white seam that many px tall (0 = none).
+A split may run up to 8 s, may sit in the hook, and doesn't count as a cutaway for the face-gap and
+share rules. It always cuts in and out (no dip). Put captions and bare words on the seam or in the
+lower panel beside the head, never over the example.
+
+Flicks (R25's 1-frame shots; owner, 2026-12-10 "add these skills"): "flick": true lets a shot run from one frame to
+1 s, close to other shots, for a quick montage. At most 3 flicks start in any 1 s (the photosensitivity limit of
+3 flashes a second, WCAG 2.3.1); one more is refused. Flicks always cut, and sfx.py --broll gives each a shutter click.
 
 Rules it enforces (SKILL.md §4 F): shots 1-4 s, at least 1 s of face between shots, no b-roll
 in the hook, b-roll at most about 45% of the runtime (warning). Audio is copied unchanged.
@@ -39,6 +59,8 @@ import sys
 from pathlib import Path
 
 GRADE = "eq=brightness=0.02:contrast=0.96:saturation=0.92,colorbalance=rh=-0.01:bh=0.015"
+LOWKEY = ("curves=master='0/0 0.10/0.04 0.30/0.22 0.60/0.62 0.85/0.90 1/1',eq=saturation=0.82,"   # R26 low-key (timeline.py)
+          "colorbalance=rm=0.012:bm=-0.010:rh=-0.006:bh=0.008")
 TONEMAP = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
            "zscale=t=bt709:m=bt709:r=tv")
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
@@ -47,6 +69,35 @@ MIN_SHOT, MAX_SHOT, MIN_GAP = 1.0, 4.0, 1.0
 WHITE_DIP, SOFT_DIP = 0.4, 0.25
 PUSH = 0.04          # stills: 4% slow push over the shot (not a zoom punch, §5)
 MAX_SHARE = 0.45
+SPLIT_MAX = 8.0      # a split keeps the face on screen, so it may hold longer
+PORCELAIN = "0xFBFBFA"
+FOCUS_PULL = 0.5     # R26 Focus Pull: the frame defocuses into the cut and sharpens out of it, over this many seconds
+FLASH_IN = 0.24      # R26 Flash In (measured: the new shot opens over-exposed and settles in 4-6 frames at 25 fps)
+LEAK = 0.5           # R26 Light Leak (measured 26.44 s: a blue flare crosses the cut in about 0.5 s)
+LEAK_COLORS = {"red": (252, 96, 64), "sky": (90, 180, 231), "ice": (214, 232, 246)}   # brand: Logo Red highlight, Sky Type, ice
+
+
+def is_split(c):
+    return c.get("layout") == "split"
+
+
+def is_flick(c):
+    return bool(c.get("flick"))
+
+
+def is_stack(c):
+    """R26 Triple Stack: 2-3 clips one above the other for the shot's length (an event montage)."""
+    return c.get("layout") == "stack"
+
+
+def split_geom(c, W, H):
+    """Heights of the example panel and the speaker panel, and the crop top inside the A-roll."""
+    share = min(0.65, max(0.35, float(c.get("share", 0.5))))
+    top = round(H * share / 2) * 2
+    low = H - top
+    face = min(0.9, max(0.1, float(c.get("face", 0.33))))
+    y0 = round(min(H - low, max(0, face * H - 0.30 * low)))   # the face sits about 30% down the lower panel
+    return top, low, y0
 
 
 def run(cmd):
@@ -139,7 +190,8 @@ def plan(cuts, dur, hold_start, strict):
         label = f"{c['start']:.2f}-{c['end']:.2f} {Path(c['file']).name}"
         if c["end"] <= c["start"]:
             bad(f"{label}: the end must come after the start."); continue
-        if c["start"] < hold_start:
+        split = is_split(c)
+        if c["start"] < hold_start and not split:
             if c["end"] - hold_start >= MIN_SHOT:
                 notes.append(f"{label}: moved the start to {hold_start:.2f} s, so the hook shows the face")
                 c["start"] = hold_start
@@ -148,15 +200,26 @@ def plan(cuts, dur, hold_start, strict):
         if c["end"] > dur:
             notes.append(f"{label}: trimmed to the end of the video ({dur:.2f} s)")
             c["end"] = dur
-        if c["end"] - c["start"] < MIN_SHOT:
+        flick = is_flick(c)
+        if flick:
+            if c["end"] - c["start"] < 1 / 60:
+                bad(f"{label}: a flick needs at least one frame."); continue
+            if c["end"] - c["start"] > 1.0:
+                notes.append(f"{label}: a flick longer than 1 s; drop \"flick\" and use a normal shot")
+            near = [o for o in out if is_flick(o) and c["start"] - 1.0 < o["start"] <= c["start"]]
+            if len(near) >= 3:
+                bad(f"{label}: a 4th flick within 1 s; at most 3 a second (photosensitivity, WCAG 2.3.1)."); continue
+        elif c["end"] - c["start"] < MIN_SHOT:
             bad(f"{label}: shorter than {MIN_SHOT:g} s, too short to read."); continue
-        if c["end"] - c["start"] > MAX_SHOT:
-            notes.append(f"{label}: longer than {MAX_SHOT:g} s; split it or go back to the face sooner")
-        if out and c["start"] < out[-1]["end"] + MIN_GAP:
+        if c["end"] - c["start"] > (SPLIT_MAX if split else MAX_SHOT):
+            notes.append(f"{label}: longer than {SPLIT_MAX if split else MAX_SHOT:g} s; split it or go back to the face sooner")
+        if out and c["start"] < out[-1]["end"]:
+            bad(f"{label}: overlaps the previous b-roll (ends {out[-1]['end']:.2f} s)."); continue
+        if out and not split and not is_split(out[-1]) and not flick and not is_flick(out[-1]) and c["start"] < out[-1]["end"] + MIN_GAP:
             bad(f"{label}: starts {c['start'] - out[-1]['end']:.2f} s after the previous b-roll; "
                 f"leave at least {MIN_GAP:g} s of face between shots."); continue
         out.append(c)
-    share = sum(c["end"] - c["start"] for c in out) / dur if dur else 0
+    share = sum(c["end"] - c["start"] for c in out if not is_split(c)) / dur if dur else 0
     if share > MAX_SHARE:
         notes.append(f"b-roll covers {share:.0%} of the video; keep it under about {MAX_SHARE:.0%} so the speaker still leads")
     return out, notes
@@ -187,7 +250,9 @@ def broll_chain(k, c, src, W, H, fps, transition, src_fps):
         f.append(f"setpts=(PTS-STARTPTS)/{speed}")
         f.append(f"fps={fps}")
         f.append(f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}:(iw-{W})*{x}:(ih-{H})*{y}")
-    if grade:
+    if grade == "lowkey" and not still:     # a still keeps its label colours even in a low-key reel
+        f.append(LOWKEY)
+    elif grade and grade != "lowkey":
         f.append(GRADE)
     f.append(f"setsar=1,trim=duration={d:.3f},setpts=PTS-STARTPTS")
     if transition == "soft":
@@ -204,20 +269,97 @@ def build(aroll, out, cuts, default_transition, crf):
     W, H, fps = A["w"] - A["w"] % 2, A["h"] - A["h"] % 2, A["rate"]   # exact rate, e.g. 30000/1001
     inputs = ["-i", str(aroll)]
     graph = [f"[0:v]fps={fps},format=yuv420p,setsar=1[v0]"]
-    last, dips = "v0", []
+    last, dips, pulls, flashes, leaks = "v0", [], [], [], []
+    n_in = 0
+
+    def add_input(c, f):
+        nonlocal n_in
+        d = c["end"] - c["start"]
+        if Path(f).suffix.lower() in IMAGE_EXT:
+            inputs.extend(["-loop", "1", "-framerate", str(fps), "-t", f"{d + 0.5:.3f}", "-i", f])
+        else:
+            inputs.extend(["-ss", f"{c.get('in', 0):.3f}", "-t", f"{d * float(c.get('speed', 1.0)) + 0.5:.3f}", "-i", f])
+        n_in += 1
+        return n_in
+
     for k, c in enumerate(cuts, start=1):
         src = c["_probe"]
-        d = c["end"] - c["start"]
-        if Path(c["file"]).suffix.lower() in IMAGE_EXT:
-            inputs += ["-loop", "1", "-framerate", str(fps), "-t", f"{d + 0.5:.3f}", "-i", c["file"]]
+        t = "cut" if is_flick(c) else c.get("transition", default_transition)
+        on = f"enable='between(t,{c['start']:.3f},{c['end'] - 0.001:.3f})'"
+        if is_stack(c):   # Triple Stack (R26): 2-3 panels, porcelain seams between them
+            files, seam = c["files"], int(c.get("seam", 4))
+            hs = [round(H / len(files) / 2) * 2 for _ in files]
+            hs[-1] = H - sum(hs[:-1])
+            names = []
+            for j, (f, h) in enumerate(zip(files, hs)):
+                i = add_input(c, f)
+                sub = dict(c, file=f, x=c.get("x", 0.5), y=c.get("y", 0.5))
+                graph.append(broll_chain(i, sub, c["_probes"][j], W, h, fps, "cut", A["fps"]).replace(f"[b{i}]", f"[p{k}_{j}]"))
+                names.append(f"[p{k}_{j}]")
+            boxes = "".join(f",drawbox=x=0:y={sum(hs[:j + 1]) - seam // 2}:w={W}:h={seam}:color={PORCELAIN}:t=fill"
+                            for j in range(len(files) - 1)) if seam > 0 else ""
+            graph.append("".join(names) + f"vstack=inputs={len(files)}{boxes}[b{k}]")
+            graph.append(f"[{last}][b{k}]overlay=0:0:eof_action=pass:{on}[v{k}]")
+            last = f"v{k}"
+            if t == "white":
+                dips += [c["start"], c["end"]]
+            elif t == "focus":
+                pulls += [c["start"], c["end"]]
+            elif t == "flashin":
+                flashes += [c["start"], c["end"]]
+            elif t == "leak":
+                leaks += [(c["start"], c.get("leak_color", "red")), (c["end"], c.get("leak_color", "red"))]
+            continue
+        i = add_input(c, c["file"])
+        if is_split(c):   # Split Stack: the example on top, the speaker (cropped around the face) below
+            top, low, y0 = split_geom(c, W, H)
+            graph.append(broll_chain(i, c, src, W, top, fps, "cut", A["fps"]).replace(f"[b{i}]", f"[b{k}]"))
+            graph.append(f"[{last}]split[sa{k}][sb{k}];[sb{k}]crop={W}:{low}:0:{y0}[sl{k}];"
+                         f"[sa{k}][sl{k}]overlay=0:{top}:{on}[sm{k}];"
+                         f"[sm{k}][b{k}]overlay=0:0:eof_action=pass:{on}[sn{k}]")
+            seam = int(c.get("seam", 4))
+            graph.append(f"[sn{k}]drawbox=x=0:y={top - seam // 2}:w={W}:h={seam}:color={PORCELAIN}:t=fill:{on}[v{k}]"
+                         if seam > 0 else f"[sn{k}]null[v{k}]")
         else:
-            inputs += ["-ss", f"{c.get('in', 0):.3f}", "-t", f"{d * float(c.get('speed', 1.0)) + 0.5:.3f}", "-i", c["file"]]
-        t = c.get("transition", default_transition)
-        graph.append(broll_chain(k, c, src, W, H, fps, t, A["fps"]))
-        graph.append(f"[{last}][b{k}]overlay=0:0:eof_action=pass:enable='between(t,{c['start']:.3f},{c['end'] - 0.001:.3f})'[v{k}]")
+            graph.append(broll_chain(i, c, src, W, H, fps, "cut" if t in ("focus", "flashin", "leak") else t, A["fps"]).replace(f"[b{i}]", f"[b{k}]"))
+            graph.append(f"[{last}][b{k}]overlay=0:0:eof_action=pass:{on}[v{k}]")
         last = f"v{k}"
-        if t == "white":
+        if t == "white" and not is_split(c):
             dips += [c["start"], c["end"]]
+        elif t == "focus":
+            pulls += [c["start"], c["end"]]
+        elif t == "flashin":
+            flashes += [c["start"], c["end"]]
+        elif t == "leak":
+            leaks += [(c["start"], c.get("leak_color", "red")), (c["end"], c.get("leak_color", "red"))]
+    flashes = [x for i, x in enumerate(sorted(flashes)) if i == 0 or x - sorted(flashes)[i - 1] >= 0.34]   # WCAG 2.3.1: under 3 a second
+    for j, at in enumerate(flashes):   # Flash In (R26): the incoming picture opens over-exposed and settles
+        graph.append(f"[{last}]split[xa{j}][xb{j}];[xb{j}]trim=start={at:.3f}:end={at + FLASH_IN:.3f},setpts=PTS-STARTPTS,"
+                     f"eq=brightness=0.42:contrast=0.62:saturation=0.55,format=yuva420p,fade=t=out:st=0:d={FLASH_IN}:alpha=1,"
+                     f"setpts=PTS+{at:.3f}/TB[xf{j}]")
+        graph.append(f"[xa{j}][xf{j}]overlay=0:0:eof_action=pass:enable='between(t,{at:.3f},{at + FLASH_IN:.3f})'[xo{j}]")
+        last = f"xo{j}"
+    for j, (at, col) in enumerate(leaks):   # Light Leak (R26): a soft flare sweeps left to right across the cut, screened on
+        r, g, b = LEAK_COLORS.get(col, LEAK_COLORS["red"])
+        s0, lw, lh = max(0.0, at - LEAK / 2), W // 4, H // 4
+        env = f"sin(PI*T/{LEAK})"
+        blob = f"exp(-(pow(X-W*(-0.35+1.7*T/{LEAK}),2)/(2*pow(0.42*W,2))+pow(Y-0.38*H,2)/(2*pow(0.55*H,2))))"
+        core = f"exp(-(pow(X-W*(-0.35+1.7*T/{LEAK}),2)/(2*pow(0.13*W,2))+pow(Y-0.36*H,2)/(2*pow(0.26*H,2))))"
+        graph.append(f"color=c=black:s={lw}x{lh}:r={fps}:d={LEAK},format=rgb24,"
+                     f"geq=r='min(255,{env}*({r}*{blob}+185*{core}))':g='min(255,{env}*({g}*{blob}+185*{core}))':"
+                     f"b='min(255,{env}*({b}*{blob}+185*{core}))',scale={W}:{H}:flags=bicubic,format=gbrp,setpts=PTS+{s0:.3f}/TB[lk{j}]")
+        graph.append(f"[{last}]split[la{j}][lb{j}];[lb{j}]trim=start={s0:.3f}:end={s0 + LEAK:.3f},setpts=PTS-STARTPTS,format=gbrp,"
+                     f"setpts=PTS+{s0:.3f}/TB[lc{j}];[lc{j}][lk{j}]blend=all_mode=screen,format=yuv420p[ld{j}];"
+                     f"[la{j}][ld{j}]overlay=0:0:eof_action=pass:enable='between(t,{s0:.3f},{s0 + LEAK:.3f})'[lo{j}]")
+        last = f"lo{j}"
+    for j, at in enumerate(pulls):   # Focus Pull (R26): a blurred copy of the cut fades in and out, peaking on the cut
+        h = FOCUS_PULL / 2
+        s = max(0.0, at - h)
+        graph.append(f"[{last}]split[fa{j}][fb{j}];[fb{j}]trim=start={s:.3f}:end={at + h:.3f},setpts=PTS-STARTPTS,"
+                     f"gblur=sigma=26,format=yuva420p,fade=t=in:st=0:d={h}:alpha=1,fade=t=out:st={h}:d={h}:alpha=1,"
+                     f"setpts=PTS+{s:.3f}/TB[fp{j}]")
+        graph.append(f"[fa{j}][fp{j}]overlay=0:0:eof_action=pass:enable='between(t,{s:.3f},{at + h:.3f})'[fo{j}]")
+        last = f"fo{j}"
     for j, at in enumerate(dips):   # dip to porcelain white, peaking on the cut
         h = WHITE_DIP / 2
         s = max(0.0, at - h)
@@ -241,7 +383,7 @@ def main():
     ap.add_argument("--spec")
     ap.add_argument("--words"); ap.add_argument("--map", action="append", default=[], metavar="WORD=FILE")
     ap.add_argument("--len", type=float, default=2.2); ap.add_argument("--lead", type=float, default=0.1)
-    ap.add_argument("--transition", choices=["cut", "white", "flash", "soft"], default="cut")
+    ap.add_argument("--transition", choices=["cut", "white", "flash", "soft", "focus", "flashin", "leak"], default="cut")
     ap.add_argument("--hold-start", type=float, default=1.5)
     ap.add_argument("--crf", type=int, default=4, help="4 = the WORK quality (encode.py deliver makes the final)")
     ap.add_argument("--plan-out"); ap.add_argument("--dry-run", action="store_true")
@@ -259,6 +401,13 @@ def main():
             sys.exit(f"Could not read the spec {a.spec}: {e}")
         spec = spec.get("cuts", spec) if isinstance(spec, dict) else spec
         for n, c in enumerate(spec, 1):
+            if is_stack(c):   # Triple Stack: "files" holds 2-3 clips; the first stands in as "file" for the checks
+                if not 2 <= len(c.get("files") or []) <= 3:
+                    sys.exit(f"Spec entry {n}: a stack takes \"files\" with 2 or 3 clips: {c}")
+                c["file"] = c["files"][0]
+            if c.get("need") and not c.get("file"):   # a shot to ask the owner for (decision 23): not in the cut yet
+                print(f"Upload needed: {c.get('start')}-{c.get('end')} s {c['need']} (skipped until the owner sends it)")
+                continue
             if not all(k in c for k in ("start", "end", "file")):
                 sys.exit(f"Spec entry {n} needs start, end and file: {c}")
             if c.get("transition") == "flash":
@@ -290,6 +439,8 @@ def main():
         if Path(c["file"]).suffix.lower() in (".heic", ".heif"):
             sys.exit(f"{c['file']}: convert HEIC photos to JPG or PNG first.")
         c["_probe"] = probe(c["file"])
+        if is_stack(c):
+            c["_probes"] = [probe(f) for f in c["files"]]
     notes = []
     for c in cuts:   # the b-roll file must be long enough after its in-point
         src, still = c["_probe"], Path(c["file"]).suffix.lower() in IMAGE_EXT
@@ -311,7 +462,8 @@ def main():
         print("note: " + n)
     print(f"{len(placed)} b-roll shot{'s' if len(placed) != 1 else ''} over {Path(a.aroll).name} ({A['dur']:.2f} s):")
     for c in placed:
-        t = c.get("transition", transition)
+        t = ("split, cut" if is_split(c) else "flick, cut" if is_flick(c) else
+             f"stack of {len(c['files'])}, " + c.get("transition", transition) if is_stack(c) else c.get("transition", transition))
         extra = f", in {c.get('in', 0):g} s" if c.get("in") else ""
         extra += f", speed {c['speed']}" if c.get("speed", 1) != 1 else ""
         print(f"  {c['start']:6.2f}-{c['end']:6.2f}  {Path(c['file']).name}  ({t}{extra}){'  ' + c['why'] if 'why' in c else ''}")

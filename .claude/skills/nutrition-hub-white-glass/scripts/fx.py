@@ -220,8 +220,15 @@ INK_GRAD = ((0.0, (70, 102, 140)), (0.62, (32, 43, 56)), (1.0, (18, 25, 34)))   
 ORANGE_GRAD = ((0.0, (242, 58, 36)), (0.55, (211, 2, 4)), (1.0, (154, 1, 3)))
 
 
+# Sky Type (R26, owner 2026-12-10: "Adopt the colour grading of the typography used in the video. Behind the head and
+# other"): measured from R26's big words: deep sky on the left, a pale glint band, bright sky on the right, run along a
+# diagonal; behind the head it also fades out toward its bottom, into the room
+SKY_GRAD = ((0.0, (56, 150, 222)), (0.40, (90, 180, 231)), (0.58, (190, 230, 248)), (0.72, (112, 196, 238)), (1.0, (150, 214, 243)))
+
+
 def text_grad(im, xy, text, font, anchor="mm", stops=INK_GRAD):
-    """Draw text on an RGBA PIL image in a vertical brand gradient (owner, 2026-11-26: gradient type)."""
+    """Draw text on an RGBA PIL image in a vertical brand gradient (owner, 2026-11-26: gradient type). SKY_GRAD runs
+    along the diagonal instead (left and a little up = deep, right = bright) and fades the word's lower part."""
     from PIL import Image, ImageDraw
     mask = Image.new("L", im.size, 0)
     ImageDraw.Draw(mask).text(xy, text, font=font, fill=255, anchor=anchor)
@@ -231,10 +238,18 @@ def text_grad(im, xy, text, font, anchor="mm", stops=INK_GRAD):
     y0, y1 = box[1], box[3]
     ys = np.clip((np.arange(im.size[1], dtype=np.float32) - y0) / max(1, y1 - y0), 0, 1)
     pos = np.array([p for p, _ in stops], np.float32)
-    col = np.stack([np.interp(ys, pos, [c[k] for _, c in stops]) for k in range(3)], -1)     # H x 3
     layer = np.zeros((im.size[1], im.size[0], 4), np.uint8)
-    layer[..., :3] = col[:, None, :].astype(np.uint8)
-    layer[..., 3] = np.asarray(mask)
+    if stops is SKY_GRAD:
+        x0, x1 = box[0], box[2]
+        xs = np.clip((np.arange(im.size[0], dtype=np.float32) - x0) / max(1, x1 - x0), 0, 1)
+        u = np.clip(0.8 * xs[None, :] + 0.2 * (1 - ys[:, None]), 0, 1)                       # H x W along the diagonal
+        layer[..., :3] = np.stack([np.interp(u, pos, [c[k] for _, c in stops]) for k in range(3)], -1).astype(np.uint8)
+        fade = 1 - 0.6 * np.clip((ys - 0.55) / 0.45, 0, 1) ** 1.5                           # the foot melts into the room
+        layer[..., 3] = (np.asarray(mask).astype(np.float32) * fade[:, None]).astype(np.uint8)
+    else:
+        col = np.stack([np.interp(ys, pos, [c[k] for _, c in stops]) for k in range(3)], -1)     # H x 3
+        layer[..., :3] = col[:, None, :].astype(np.uint8)
+        layer[..., 3] = np.asarray(mask)
     return Image.alpha_composite(im, Image.fromarray(layer, "RGBA"))
 
 
@@ -382,16 +397,20 @@ def behind_frame(frame_f, matte, face, t, a, W, H, cache):
     k = envelope(t, a.s, a.e)
     if k <= 0:
         return frame_f
-    if "sprite" not in cache:
-        layer, alpha = escape_word(a.word, face, W, H, 0.62 * H, WHITE_GRAD if a.color != "red" else ORANGE_GRAD, 0.92)
+    word, w0, prev = seq_now(a, t, a.s)
+    if word is None:
+        return frame_f
+    if ("sprite", word) not in cache:
+        layer, alpha = escape_word(word, face, W, H, 0.62 * H, {"red": ORANGE_GRAD, "sky": SKY_GRAD}.get(a.color, WHITE_GRAD), 0.92)
         ys, xs = np.nonzero(alpha > 0.002)
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-        cache["sprite"] = (np.dstack([layer[y0:y1, x0:x1], alpha[y0:y1, x0:x1]]), (x0 + x1) / 2, (y0 + y1) / 2)
-    spr, cx, cy = cache["sprite"]
-    p = min(max((t - a.s) / 0.32, 0.0), 1.0)
+        cache[("sprite", word)] = (np.dstack([layer[y0:y1, x0:x1], alpha[y0:y1, x0:x1]]), (x0 + x1) / 2, (y0 + y1) / 2)
+    spr, cx, cy = cache[("sprite", word)]
+    first = w0 <= a.s + 1e-6
+    p = min(max((t - w0) / (0.32 if first else 0.22), 0.0), 1.0)
     p = 1 - (1 - p) ** 5                                      # expo-out: settles exactly at 1
-    sc = 2.5 - 1.5 * p
-    op = min(1.0, max((t - a.s) / (0.32 * 0.55), 0.0)) * (k if t > a.s + IN_S else 1.0)
+    sc = (2.5 - 1.5 * p) if first else (1.35 - 0.35 * p)        # later words land smaller and faster (R26: 0.1-0.3 s)
+    op = min(1.0, max((t - w0) / ((0.32 if first else 0.22) * 0.55), 0.0)) * (k if t > a.s + IN_S else 1.0)
     h, w = spr.shape[:2]
     sw, sh = max(1, int(w * sc)), max(1, int(h * sc))
     big = cv2.resize(spr, (sw, sh), interpolation=cv2.INTER_LINEAR)
@@ -407,6 +426,28 @@ def behind_frame(frame_f, matte, face, t, a, W, H, cache):
     out = frame_f * (1 - al) + canvas[..., :3] * al
     m = matte[..., None]
     return out * (1 - m) + frame_f * m                       # the speaker in front of the word
+
+
+def parse_seq(txt):
+    """--seq "AI@0.4|AD FILMS@2.3|CINEMATIC@4.4": words behind the head, each from its time (seconds in the video)."""
+    out = []
+    for part in (txt or "").split("|"):
+        if part.strip():
+            w, _, at = part.rpartition("@")
+            out.append((w.strip(), float(at)))
+    return sorted(out, key=lambda x: x[1])
+
+
+def seq_now(a, t, default_at):
+    """(the word on screen, when it landed, the word before it) for --seq; one word for --word."""
+    seq = getattr(a, "seq_list", None)
+    if not seq:
+        return (a.word, default_at, None) if getattr(a, "word", None) else (None, None, None)
+    cur = [x for x in seq if x[1] <= t]
+    if not cur:
+        return None, None, None
+    i = len(cur) - 1
+    return cur[-1][0], cur[-1][1], seq[i - 1][0] if i > 0 else None
 
 
 def escape_word(word, face, W, H, top_t, stops=None, width=0.84):
@@ -448,11 +489,19 @@ def escape_frame(frame_f, matte, face, t, a, W, H, stage_cache):
             stage_cache["ice"] = WHITE * (1 - g) + ICE * g
         stage = stage_cache["ice"]
     out = stage.copy()
-    if getattr(a, "word", None):                       # a big word on the stage, behind the frame and the head
-        if "word" not in stage_cache:
-            stage_cache["word"] = escape_word(a.word, face, W, H, top_t)
-        layer, alpha = stage_cache["word"]
-        wk = ease_out(min(max((t - (a.word_at if a.word_at is not None else a.s + 0.6)) / 0.35, 0.0), 1.0)) * k
+    word, w0, prev = seq_now(a, t, a.word_at if a.word_at is not None else a.s + 0.6)
+    if word and t >= w0:                               # a big word on the stage, behind the frame and the head
+        if ("word", word) not in stage_cache:          # (--seq: a new word on each spoken phrase, R26 2026-12-10)
+            stage_cache[("word", word)] = escape_word(word, face, W, H, top_t, SKY_GRAD if a.color == "sky" else None)
+        layer, alpha = stage_cache[("word", word)]
+        seqd = bool(getattr(a, "seq_list", None))
+        q = min(max((t - w0) / (0.22 if seqd else 0.35), 0.0), 1.0)
+        wk = ease_out(q) * k
+        if seqd and q < 1:                             # R26: the word slides in from the right, a short streak behind it
+            sh_ = int((1 - ease_out(q)) * 0.12 * W)
+            layer, alpha = np.roll(layer, sh_, axis=1), np.roll(alpha, sh_, axis=1)
+            if sh_ > 2:
+                alpha = cv2.blur(alpha, (max(1, sh_ // 2), 1))
         if wk > 0:
             out = out * (1 - alpha[..., None] * wk) + layer * alpha[..., None] * wk
     sh = rounded_mask(W, H, x0, y0 + 22 * k, x1, y1 + 22 * k, rad + border)
@@ -491,15 +540,21 @@ def main():
     ap.add_argument("--word", help="escape: one big word (Bebas, Logo Red) on the stage behind the head, e.g. HEALTH")
     ap.add_argument("--bars", type=float, default=None, help="radio: the ink bars' height, a fraction of the frame (0.09)")
     ap.add_argument("--word-sfx", default="thud", help="escape: the word's sound from the sfx.py kit (thud; drum or drums, owner 2026-12-06)")
+    ap.add_argument("--images", default=None, help="frames: the owner's photos, comma separated (2-6 for grid)")
+    ap.add_argument("--layout", choices=["grid", "strip"], default="grid", help="frames: grid = R25's white frames around the "
+                    "head; strip = R26's film strip at shoulder height")
+    ap.add_argument("--seq", default=None, help="escape, behind: a sequence of words behind the head, each from its time in "
+                    "the video, e.g. \"AI@2.0|AD FILMS@3.3|CINEMATIC@4.6\" (R26, 2026-12-10); replaces --word")
     ap.add_argument("--word-at", type=float, default=None, help="escape: when the word appears (default: 0.6 s into the effect); scatter: when the second word lands")
-    ap.add_argument("--color", choices=["white", "red"], default="white", help="behind: the word's colour")
+    ap.add_argument("--color", choices=["white", "red", "sky"], default="white",
+                    help="behind: the word's colour; sky = Sky Type (R26's sky-blue diagonal grade, also for escape's --word)")
     ap.add_argument("--text", help="sticky: the sticker's words"); ap.add_argument("--badge", help="sticky: a short number or tag in a red badge")
     ap.add_argument("--items", help="pullback: the editor's side list, comma separated, numbered 01, 02... (default: an edit checklist)")
     ap.add_argument("--list-title", help="pullback: the side list's heading (default CHECKLIST; e.g. \"IN THIS REEL\")")
     ap.add_argument("--anchor", choices=["chest", "head", "hand"], default="chest", help="sticky: what it sticks to")
     ap.add_argument("--mode", choices=["sweep", "line"], default="sweep",
                     help="wipe: sweep (one light bar) or line (R18's attention style: a moving divider with a glass handle)")
-    ap.add_argument("--before", help="wipe: the same take before the edit"); ap.add_argument("--bg", help="bgswap: a clip, an image, stage or blur")
+    ap.add_argument("--before", help="wipe: the same take before the edit"); ap.add_argument("--bg", help="bgswap: a clip, an image, stage, ink (the ink studio) or blur")
     a = ap.parse_args()
     try:
         a.s, a.e = (float(x) for x in a.at.split("-"))
@@ -513,12 +568,15 @@ def main():
     if not 0 <= a.tilt <= 85:
         sys.exit("--tilt must be 0 to 85 degrees.")
     matte_src = a.matte or ("head" if a.effect in ("orbit", "scatter") else None)
-    if a.effect == "behind" and not a.word:
-        sys.exit("behind needs --word (one short word, e.g. SALARY).")
-    if a.effect in ("escape", "bgswap", "behind") and matte_src in (None, "head"):
+    a.seq_list = parse_seq(a.seq) if getattr(a, "seq", None) else []
+    if a.seq_list and not all(a.s <= at < a.e for _, at in a.seq_list):
+        sys.exit(f"--seq: every word's time must sit inside --at {a.at}")
+    if a.effect == "behind" and not (a.word or a.seq_list):
+        sys.exit("behind needs --word (one short word, e.g. SALARY) or --seq.")
+    if a.effect in ("escape", "bgswap", "behind", "frames") and matte_src in (None, "head"):
         sys.exit(f"The {a.effect} needs a real outline of the speaker: --matte wall (plain wall behind them) "
                  "or --matte FILE (a cut-out or matte video from ghost-editor, CapCut or Runway).")
-    needs_matte = a.effect in ("orbit", "escape", "scatter", "bgswap", "behind")
+    needs_matte = a.effect in ("orbit", "escape", "scatter", "bgswap", "behind", "frames")
 
     import person_matte as pm
     W, H = info["w"], info["h"]
@@ -586,11 +644,17 @@ def main():
     n_win = max(1, int((a.e - a.s) * info["fps"]))
     if tracked < 0.8 * n_win:
         print(f"note: the head was tracked in {tracked / n_win:.0%} of the effect's frames; the rest use the slower face track")
-    sound = {"sticky": ("pop", 0.12, 0), "wipe": ("swish", 0.8, -2), "behind": ("thud", 0.18, 0)}.get(a.effect, ("whoosh", 0.25, -3))
+    sound = {"sticky": ("pop", 0.12, 0), "wipe": ("swish", 0.8, -2), "behind": ("thud", 0.18, 0),
+             "frames": ("shutter", 0.04, -2) if getattr(a, "layout", "grid") == "grid" else ("whoosh", 0.05, -3)}.get(a.effect, ("whoosh", 0.25, -3))
     cues = [] if a.effect == "radio" else [{"t": round(a.s + sound[1], 3), "sfx": sound[0], "gain": sound[2], "what": f"{a.effect} in"}]
     if a.effect == "scatter" and a.word_at is not None:    # the second word lands on its own spoken word
         cues.append({"t": round(a.word_at, 3), "sfx": "thud", "gain": -4, "what": "scatter second word"})
-    if a.effect == "escape" and a.word:                    # the word behind the head lands with a soft thud
+    for i, (w_, at_) in enumerate(a.seq_list if a.effect in ("escape", "behind") else []):   # each word of a --seq lands on a hit
+        if a.effect == "behind" and i == 0 and at_ <= a.s + 1e-6:
+            continue                                        # the effect's own thud already covers it
+        cues.append({"t": round(at_ + (0.12 if a.effect == "escape" else 0.1), 3), "sfx": a.word_sfx, "gain": -2 if i == 0 else -5,
+                     "what": f"word {w_}"})
+    if a.effect == "escape" and a.word and not a.seq_list:   # the word behind the head lands with a soft thud
         cues.append({"t": round((a.word_at if a.word_at is not None else a.s + 0.6) + 0.12, 3), "sfx": a.word_sfx,
                      **({"gain": -2} if a.word_sfx == "thud" else {}), "what": f"word {a.word}"})
     Path(str(Path(a.out).with_suffix("")) + ".sfx.json").write_text(json.dumps(cues, indent=2))

@@ -20,7 +20,11 @@
   join only; the slide aside moves the picture 32% of the width in 0.4 s (motion blur, eased in and out, no
   overshoot), carries the room on from the picture's edge and frosts it, and one or two words rise in there.
 - **Banned:** whip pans inside a shot (the Whip Slide on a join is the exception), glitch or RGB split, camera zoom punches on footage, camera shake,
-  flash frames, spins, bounces, light leaks, star wipes. The 04 Slam is a *type* entrance only:
+  flash frames, spins, bounces, light leaks, star wipes. A **Flick** (a 1-frame shot of real footage or a photo, R25, on
+  the owner's ask 2026-12-10) is not a flash frame: at most 3 a second (WCAG 2.3.1), and `broll.py` refuses a 4th.
+  **Flash In** and **Light Leak** (R26, deep research 2026-12-10: `"transition": "flashin"` / `"leak"`) are options that set
+  this ban aside only when the owner picks them for a video: one soft flash per cut, never two within 0.34 s, and the
+  rule check warns while they are in the plan. The 04 Slam is a *type* entrance only:
   never on the logo, cards, captions or footage.
 - **Pacing for high-retention reels** *(derived)*:
   - The hook headline is readable by 0.6 s.
@@ -81,6 +85,25 @@
   | `reverse` | a reverse swell into a reveal; ends on the cue | 13 dB |
   | `impact` | a big mid-reel hit: the key number or the reveal (shorter than `boom`) | 7 dB |
   | `heartbeat` | a heartbeat: tension, a heart-health point | 9 dB |
+
+  **Sounds for the R25 tools** *(owner, 2026-12-10: "Add sounds in your skills")*: four more, and every effect now has
+  its sound. The 3D templates (`molecule-3d`, `product-hero-3d`, `winter-wellness`) were silent and now write cue sheets too.
+
+  | Sound | Marks | Level under the voice |
+  |---|---|---|
+  | `split` | a Split Stack opens: falling air and a soft seat on the seam; `"v": 1` closes it with rising air (`sfx.py --broll` adds both, the close 4 dB lighter) | 13 dB |
+  | `check` | a check mark draws on: a pen stroke, then a small glass ring (List Tracker, Follow Button; a run steps up) | 15 dB |
+  | `clock` | a countdown's last seconds, tick then tock (`"v"` 0 or 1; Countdown Chip, `?tick=3`) | 17 dB |
+  | `timeup` | the countdown reaches 00:00: a soft glass ding-dong, never an alarm | 12 dB |
+
+  Flicks (1-frame shots, `"flick": true`) get a dry `shutter` click, 6 dB lighter than the kit level.
+  Every cut carries a sound (R25 38 of 39 cuts, R26 21 of 25, measured 2026-12-10): a white dip swishes in and out, a
+  Focus Pull whooshes in and out, a **Flash In** lands an `impact` (-4 dB in, -8 dB back), a **Light Leak** rides a
+  `whoosh` 0.25 s before each cut. Behind Sequence words each land a `thud`; Photo Frames open with a `shutter` (grid) or
+  a `whoosh` (strip).
+  A Focus Pull (`"transition": "focus"`, R26) gets a soft `whoosh` 0.2 s before the cut, 6 dB lighter; a Triple Stack a
+  `split`. The new motion-kit scenes carry their own cues: Event Title a `tick` per line and a `pop` on the pill, Name
+  Title a `pop` and a `tick` per role, Number Slam's count-up lands its `thud` at the end of the count.
 
   - The low sounds (`impact`, `heartbeat`, `stamp`) carry mid harmonics, so they still read on a phone speaker
     (measured above 300 Hz: as loud as `thud` or louder).
