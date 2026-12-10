@@ -52,8 +52,12 @@ scripts/fx_pack.py             R7 pack for fx.py: sticky text, before + after wi
                                (textbody --text "..." --word KEY: the silhouette filled with the spoken words)
                                R28/R29 (2026-12-10): Colour Pop (colorpop --tone bw|highkey), Spotlight Beam (spotlight),
                                Ribbon Behind (ribbon --shape ribbon|band), Silhouette Flash (silhouette), Dust Out (dust),
-                               Big Number Behind (bignum --word --text --source [--stroke]), Icon Pop (iconpop --words --icons),
-                               Words Across (across --words), Side Panel (panel --text "small|BIG;small|BIG")
+                               Big Number Behind (bignum --word --text --source [--stroke] [--font serif] [--color ink]), Icon Pop (iconpop --words --icons),
+                               Words Across (across --words), Side Panel (panel --text "small|BIG;small|BIG");
+                               Glass Type (--glass clear|red: the big type, ribbon or beam in Liquid Glass, glass_layer);
+                               --opacity 0.2-1 (default 0.7, TYPE_OPACITY), --scheme white|house (default white: white words
+                               and beam, red numbers, key words and ribbons, fx.SCHEMES) and --red blush|light|bright|deep|wine
+                               (default: the recommended shade for the room, fx.room_red; fx.RED_SHADES)
 scripts/person_matte.py        person mattes for fx.py: head shape from the face track, plain-wall key, or a matte video
 scripts/motion_track.py        head (full frame rate) and hand tracking, gesture / hands-up / head-move moments, --preview
 scripts/timeline.py            one edit.json timeline for the whole edit: check (rules + drawing), edit (drag-and-trim page), render (every step,

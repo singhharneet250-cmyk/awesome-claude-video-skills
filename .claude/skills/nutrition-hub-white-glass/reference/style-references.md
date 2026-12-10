@@ -840,7 +840,7 @@ decision 22's adopt-and-mold.
 
 **Their effects, timed on 10 fps strips**
 - **Icon Pop:** the room washes pale over 0.3 s. A dotted arrow draws out of the head in about 0.3 s, then a blue
-  disc icon pops in about 0.2 s. Three icons, 0.5 s apart.
+  disc icon pops in about 0.2 s. Three icons, 0.5 s apart (frame by frame: 0.12 s and 0.75 s, below).
 - **Colour pop with a word behind:** "SIP" lands behind the head in 0.3 s, from big and blurred. The room is black and
   white while the speaker stays in colour, and small words type on beside him.
 - **Typed word behind:** "congratulations" types on behind the head in about 0.5 s, with a cursor bar.
@@ -861,6 +861,34 @@ decision 22's adopt-and-mold.
   types inside the bowl of the 3. A black flag banner on the "5" swaps "BRANDS" for "OPPORTUNITY" in one frame.
 - **Silhouette flash:** for one frame the speaker's outline is solid white, then the cut.
 
+**Frame by frame** (2026-12-10, the owner: "Double check everything with deep research"). Every effect above was timed
+again at the reels' own 23.976 fps, with a measure of the accent colour's area, white area and change on every frame.
+Where it differs from the 10 fps notes, this wins:
+- **Icon Pop:** the dotted arrow draws in 0.3 s, then the disc fades up in about 0.12 s (3 frames, no spring). The
+  icons are **0.75 s apart**, not 0.5. Ours now spaces them to fill the window, 0.4-0.75 s apart.
+- **Colour pop:** "SIP" comes on a white flash cut that fades in 0.2 s (left out, decision 14). The word lands in
+  0.25 s.
+- **Typed word:** "congratulations", 15 letters in 0.42 s (about 0.028 s a letter). The cursor stays solid while it
+  holds.
+- **Spotlight:** the beam drops at an even speed over 0.33 s (8 frames). Ours now drops evenly too; it used to ease out.
+- **Ribbon and band:** both sweep in about 0.2 s (5 frames). Ours reaches 92 % in 0.2 s, so it is unchanged.
+- **Dust:** "YOUR BRAND" blurs in over 2 frames, holds about 0.45 s, then crumbles in 0.9 s. These match. Its cap is
+  110 px at 61 % of the width. Our Anton word fills about the same width at a taller cap, because Anton is narrower.
+- **Words across:** THAT'S, A and PROBLEM land 0.25 s and 0.17 s apart, then hold about 0.5 s to a hard cut.
+  PROBLEM, and SLAPS, land **white for one frame** and then turn blue. It is a small colour flash, noted but not
+  built.
+- **Side panel:** "BRANDING" types at **0.042 s a letter** (8 letters in 0.34 s), not 0.08. Each new letter shows
+  blue for a frame. The panel wipes in from the left in about 0.15 s with a soft blue-lit edge, and slides across in
+  0.17 s. Ours now types at 0.045 s.
+- **Big number:** "3" comes after a blur cut and lands in 0.25 s, big, faint and blurred at first. "months" types
+  inside its bowl at about 0.042 s a letter.
+- **The "5" is filled, not outlined.** It is a high-contrast serif "5" in a navy-to-blue ramp, and "BRANDS" sits
+  inside its top stroke. So the flag banner is the 5's own top bar. Ours: `bignum --font serif` (filled, Logo Red,
+  or `--color ink` on a light room). Outline Number stays as our own variant.
+- **Silhouette:** one solid white frame, then one blended frame (0.08 s). Ours is now two frames at 30 fps; it was
+  0.1 s.
+- **The word is "SLAPS"** ("OUR AGENCY SLAPS"), not "SNAPS" as first noted.
+
 **The filter**
 - **Made ours, as options per video** (decision 24): Colour Pop, Spotlight Beam, Ribbon Behind (ribbon and band),
   Silhouette Flash, Dust Out, Big Number Behind and Icon Pop. See the table below.
@@ -877,7 +905,7 @@ decision 22's adopt-and-mold.
   - The electric blue: Logo Red replaces it.
   - Over-exposed flash cuts and zoom punches: decision 14. The silhouette flash is the one flash kept, and only on a
     pick.
-  - The flag banner: too busy at our sizes.
+  - The flag banner (the word inside the 5's top stroke): too busy at our sizes.
   - Their typo ("Content stategy"): spell-check every word on screen.
 - **Still open:** a key word in a pill with an icon inside a caption line (Paper Pills come close). The side panel
   and the words across the frame were built on the second pass (below).
@@ -888,11 +916,11 @@ take with a matte from `person_cutout.py --matte-out`. Each takes about 25–29 
 | Ours | From | Theirs → ours |
 |---|---|---|
 | Colour Pop (`colorpop`) | R28 "SIP" | The black-and-white room with the speaker in colour stays. It snaps in 0.15 s and back in 0.2 s. The edge is tightened so the old wall's colour doesn't rim the head. `--tone highkey` gives R28's pale room |
-| Spotlight Beam (`spotlight`) | R29 "Choose US" | Their blue beam becomes a Logo Red ramp. The room dims to ink, and the word lands white to ice behind the head |
-| Ribbon Behind (`ribbon`) | R29 ribbon, R28 band | Their blue ribbon with its logo becomes a Logo Red ramp with no logo (decision 1). It runs behind the head and shoulders so it shows on both sides, with the porcelain Sticker Outline. `--shape band` gives R28's diagonal |
-| Silhouette Flash (`silhouette`) | R29 at 24.5 s | Their white frame becomes porcelain for 0.1 s, on a cut. Used only on a pick |
+| Spotlight Beam (`spotlight`) | R29 "Choose US" | Their blue beam becomes a white beam at 70 % (the White Scheme, 2026-12-10; `--scheme house` for the old Logo Red beam). The room dims to ink, and the word lands white to ice behind the head |
+| Ribbon Behind (`ribbon`) | R29 ribbon, R28 band | Their blue ribbon with its logo becomes a red ramp from the logo's H at 70 %, with no logo (decision 1). It runs behind the head and shoulders so it shows on both sides, with the porcelain Sticker Outline. `--shape band` gives R28's diagonal |
+| Silhouette Flash (`silhouette`) | R29 at 24.7 s | Their white frame becomes porcelain: one full frame and one half frame, on a cut. Used only on a pick |
 | Dust Out (`dust`) | R29 "YOUR BRAND" | Their blue dust becomes a white-to-ice Anton word (cap about 0.085H, their slam size) crumbling into Logo Red dust, above the real top of the head (turban or hair, from the matte), or behind the head when the space above is short, with the fizz sound |
-| Big Number Behind (`bignum`) | R29 "3 months" | Their blue heavy number becomes Montserrat Black in a Logo Red ramp. On a tight shot it sits beside the head; with Frame Down it stands over the head at R29's scale (a digit about 0.44H), the head hiding up to its lower 35 %. The unit types on beside the head, as written (g, mg, kcal), about 1/12 of the number, and the source line is added at the floor (rule 9). `--stroke` gives R29's outlined number (type check and second pass, 2026-12-10) |
+| Big Number Behind (`bignum`) | R29 "3 months" | Their blue heavy number becomes Montserrat Black in a red ramp from the logo's H at 70 %. On a tight shot it sits beside the head; with Frame Down it stands over the head at R29's scale (a digit about 0.44H), the head hiding up to its lower 35 %. The unit types on beside the head, as written (g, mg, kcal), about 1/12 of the number, and the source line is added at the floor (rule 9). `--stroke` gives an outlined number (our own variant); `--font serif` gives R29's filled serif "5" (frame check, 2026-12-10) |
 | Icon Pop (`iconpop`) | R28 | Their blue discs become Logo Red ramp discs with a porcelain rim and our own 8 glyphs (check, heart, drop, moon, bolt, dumbbell, leaf, clock). The arc clears the turban using the matte, and the labels are bare white at 34 px |
 | Frame Down (`--frame down`) | the owner's idea, 2026-12-10 | R29's big "3" works because their speaker is small in a wide shot, and the owner's framing is tight. The speaker scales to 0.72 toward the bottom over a clean plate of the room. The plate is the median of the uncovered room; patches seen in under 15 % of the frames are washed in from the wall's own colour, with a soft lens blur. The number or word then sits over the head. Frame Escape is the other way |
 
@@ -903,7 +931,7 @@ included; their frames are 720x1280, so x1.5). Each was then compared with our b
 | Level | Theirs | Ours before | Ours now |
 |---|---|---|---|
 | Hero number | 765–926 px tall (0.40–0.48H), 70–85 % of the width; a bold grotesk; the head hides its lower 35–45 % | 311 px for "3–5" with Frame Down: the width fit ran on the padded sprite (a bug); 597 px for "3" | 413 px for "3–5" (width-bound, 0.92W), 853 px for "5" with Frame Down (0.44H); the head may hide its lower 35 % when the number is wider than the head |
-| Word behind the head | 300–380 px cap (0.16–0.20H), about 90 % of the width; heavy ultra-condensed (BRANDS, SNAPS) or a condensed serif (Viral, congratulations) | Bebas, 272–297 px cap at 92 % of the width | the same size (within 8 %); `--font anton` for their heavier stroke, `--font serif` or `serif-italic` for their serif |
+| Word behind the head | 300–380 px cap (0.16–0.20H), about 90 % of the width; heavy ultra-condensed (BRANDS, SLAPS) or a condensed serif (Viral, congratulations) | Bebas, 272–297 px cap at 92 % of the width | the same size (within 8 %); `--font anton` for their heavier stroke, `--font serif` or `serif-italic` for their serif |
 | Slam word over footage | 180–200 px cap (0.095–0.105H): DON'T, WE SOLVE!, Fast, Paid | Dust Out shrank to about 60–100 px above a tight head | Dust Out cap about 165 px (0.085H), never under 75 %; behind the head when the space is short |
 | Mid line | 105–135 px (0.055–0.07H): YOUR BRAND, THAT'S A PROBLEM, BE BETTER, GROW | none | Words Across, cap about 0.062H |
 | Lead-in line | 62–76 px (0.032–0.04H): "It builds", "High risk", "Most brands want" | Lockup Captions and captions (Inter Bold 62) | unchanged |
@@ -932,7 +960,8 @@ your skills"). A second pass over both reels against what we built:
 - **Built as options per video** (decision 24):
   - Typed Word Behind (`behind --reveal type`, R28 "congratulations")
   - Words Across (`across`, R29 "THAT'S A PROBLEM")
-  - Outline Number (`bignum --stroke`, R29's outlined "5")
+  - Outline Number (`bignum --stroke`, our own variant; R29's "5" is filled, see the frame-by-frame list) and
+    Serif Number (`bignum --font serif`)
   - Side Panel (`panel`, R29 "We do BRANDING"; this closes that open item)
   - `--font anton | serif | serif-italic` on the big word
 - **Fixed:**

@@ -178,6 +178,52 @@ def over(dst, rgba, x, y):
     dst[y0:y1, x0:x1] = dst[y0:y1, x0:x1] * (1 - a) + s[..., :3] * a
 
 
+TYPE_OPACITY = 0.7      # big type, ribbons and beams a little see-through (owner, 2026-12-10: "Use current with some
+                        # transparency", then "Use 70 with colour gradient with orginal logo colour scheme"; it was
+                        # solid, then 0.8). --opacity 0.2-1.0 per effect; 1 = solid
+GLASS_TINT = 0.45                                             # red glass: the Logo Red ramp laid into the glass
+
+
+def type_opacity(a):
+    """The opacity of an effect's big type, ribbon or beam: --opacity, else the house default (TYPE_OPACITY)."""
+    v = getattr(a, "opacity", None)
+    return TYPE_OPACITY if v is None else float(min(1.0, max(0.2, v)))
+_GLASS_NOTE = []                                              # the light-room note, printed once
+
+
+def vgrad(h, w, stops):
+    """A vertical brand ramp as a float RGB field (top to bottom), h x w."""
+    ys = np.linspace(0, 1, max(1, h), dtype=np.float32)
+    pos = np.array([q[0] for q in stops], np.float32)
+    cols = np.array([q[1] for q in stops], np.float32) / 255
+    col = np.stack([np.interp(ys, pos, cols[:, c]) for c in range(3)], -1)
+    return np.repeat(col[:, None, :], max(1, w), 1).astype(np.float32)
+
+
+def glass_layer(dst, shape, kind, x=0, y=0, tint=None):
+    """Big type, ribbons and beams made of Liquid Glass (owner, 2026-12-10: "Use glass effects for typography", "Glass
+    effects for ribbon and light beams too"), in place on dst. shape: 0-1 coverage with its top-left at (x, y) (a
+    sprite's alpha, or a full-frame mask at 0, 0). kind "clear": the house glass (glass.py through glass_under): the
+    footage seen through is bent at every rim, magnified a little, frosted, tinted rose to ice and glossy; no fill, no
+    shadow, no glow. kind "red": the same glass with the Logo Red ramp laid in at 45 % (tint: a field the size of
+    shape, else a vertical Logo Red ramp), like coloured glass. Small text never takes it (decision 17)."""
+    if shape is None or float(shape.max()) < 0.02:
+        return
+    ys, xs = np.nonzero(shape > 0.02)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    sh = np.ascontiguousarray(shape[y0:y1, x0:x1], np.float32)
+    X, Y = int(x) + x0, int(y) + y0
+    if kind == "clear" and not _GLASS_NOTE:                     # clear glass on a light room reads faintly
+        reg = dst[max(0, Y):max(0, Y) + sh.shape[0], max(0, X):max(0, X) + sh.shape[1]]
+        if reg.size and float(np.median(reg @ np.array([0.2126, 0.7152, 0.0722], np.float32))) > 0.55:
+            print("note: the room behind the glass is light; clear glass reads faintly there. --glass red reads better.")
+        _GLASS_NOTE.append(1)
+    glass_under(dst, sh, X, Y)
+    if kind == "red":
+        col = tint[y0:y1, x0:x1] if tint is not None else vgrad(y1 - y0, x1 - x0, ORANGE_GRAD)
+        over(dst, np.dstack([col, sh * GLASS_TINT]).astype(np.float32), X, Y)
+
+
 def sphere(d, accent=False):
     """A shaded ceramic sphere (or Logo Red), soft studio light, with a contact shadow, RGBA."""
     ss = 3
@@ -393,10 +439,63 @@ def rounded_mask(W, H, x0, y0, x1, y1, rad):
 
 WHITE_GRAD = ((0.0, (255, 255, 255)), (0.55, (255, 255, 255)), (1.0, (214, 227, 242)))   # captions over footage: white → ice
 
+# The white colour scheme for the big type, ribbons and beams (owner, 2026-12-10: "Use 70 with colour gradient with
+# orginal logo colour scheme", then "Commit and push the white colour scheme don't add golden instead of use white"):
+# big words and beams white to ice, numbers, key words and ribbons in a red measured on the logo's H, all at 70 %. No
+# gold: the logo's gold stays the logo's own. The logo file itself is never redrawn or restyled (decision 1).
+LOGO_RED = ((0.0, (239, 7, 6)), (0.18, (252, 43, 22)), (0.34, (251, 15, 10)), (0.52, (211, 2, 4)),
+            (0.70, (154, 1, 2)), (1.0, (147, 1, 2)))                           # the H's face (the red text gradient)
+# Shades of red (owner, 2026-12-10: "Also use some light shade of red", "Show some different shades of red"), each a
+# top-to-bottom ramp from the logo's H (measured on its face): its lit top, its middle, the whole letter, its shaded
+# foot; blush is a paler tint of its highlight. --red picks one for the red parts; the default is light.
+RED_SHADES = {
+    "blush": ((0.0, (255, 224, 216)), (0.5, (253, 180, 162)), (1.0, (252, 138, 112))),
+    "light": ((0.0, (252, 126, 98)), (0.25, (252, 71, 45)), (0.5, (252, 36, 22)), (0.75, (251, 14, 10)), (1.0, (236, 2, 6))),
+    "bright": ((0.0, (252, 36, 22)), (0.25, (251, 14, 10)), (0.5, (236, 2, 6)), (0.75, (211, 1, 4)), (1.0, (189, 1, 4))),
+    "deep": LOGO_RED,
+    "wine": ((0.0, (189, 1, 4)), (0.35, (162, 1, 3)), (0.65, (147, 1, 2)), (1.0, (106, 1, 2))),
+}
+TYPE_RED = "light"      # owner, 2026-12-10: "Also use some light shade of red"
+_HOUSE_RED = ((0.0, (252, 43, 22)), (0.55, (211, 2, 4)), (1.0, (148, 1, 2)))
+TYPE_SCHEME = "white"   # owner, 2026-12-10; "house" = before: white words, Logo Red numbers, ribbons and beams, solid
+SCHEMES = {             # role -> ramp. word: big words; num: big numbers; accent: Words Across' key word;
+                        # stage: a word on the white Frame Escape stage; ribbon; beam (the spotlight). "red" = the --red shade
+    "white": {"word": WHITE_GRAD, "num": "red", "accent": "red", "stage": LOGO_RED, "ribbon": "red", "beam": WHITE_GRAD},
+    "house": {"word": WHITE_GRAD, "num": _HOUSE_RED, "accent": _HOUSE_RED, "stage": ORANGE_GRAD, "ribbon": _HOUSE_RED,
+              "beam": _HOUSE_RED},
+}
+
+
+RED_AUTO = ("bignum", "across", "ribbon")      # the effects with a red part
+
+
+def room_red(video, s, e):
+    """The recommended red for the room (owner, 2026-12-10: "Use the recommended setting", after the shades sheet):
+    light on a red or dark room, where deeper reds sink in; deep on a light room, where a light red turns faint. Read
+    from the upper part of the frame (where the big type sits) in the middle of the effect."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{(s + e) / 2:.2f}", "-i", str(video), "-frames:v", "1",
+                          "-vf", "scale=108:192", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    if len(raw) < 108 * 192 * 3:
+        return TYPE_RED
+    f = np.frombuffer(raw[:108 * 192 * 3], np.uint8).reshape(192, 108, 3)[:int(0.45 * 192)].astype(np.float32) / 255
+    lum = float(np.median(f @ np.array([0.2126, 0.7152, 0.0722], np.float32)))
+    return "deep" if lum > ROOM_LIGHT else TYPE_RED
+
+
+ROOM_LIGHT = 0.55       # median luminance above which a room counts as light
+
+
+def type_grad(a, role):
+    """The ramp for an effect's big type, ribbon or beam: --scheme (white, the default, or house) and --red (blush,
+    light, bright, deep, wine; default TYPE_RED) for its red parts. The white Frame Escape stage keeps the whole H's
+    red (a light red or a white word on white doesn't read)."""
+    m = SCHEMES[getattr(a, "scheme", None) or TYPE_SCHEME][role]
+    return RED_SHADES[getattr(a, "red", None) or TYPE_RED] if m == "red" else m
+
 
 def behind_frame(frame_f, matte, face, t, a, W, H, cache):
-    """Word behind the head (owner, 2026-11-27: a hook that grabs attention): one huge Bebas word in white (or Logo
-    Red) on the real background, behind the speaker, landing with the 04 Slam (2.5x to 1x, motion blur clearing,
+    """Word behind the head (owner, 2026-11-27: a hook that grabs attention): one huge Bebas word (default: white to ice at
+    70 %; --color red or sky) on the real background, behind the speaker, landing with the 04 Slam (2.5x to 1x, motion blur clearing,
     expo-out, no overshoot). The person stays in front through the matte; the background is never replaced."""
     k = envelope(t, a.s, a.e)
     if k <= 0:
@@ -405,7 +504,7 @@ def behind_frame(frame_f, matte, face, t, a, W, H, cache):
     if word is None:
         return frame_f
     if ("sprite", word) not in cache:
-        layer, alpha = escape_word(word, face, W, H, 0.62 * H, {"red": ORANGE_GRAD, "sky": SKY_GRAD}.get(a.color, WHITE_GRAD), 0.92,
+        layer, alpha = escape_word(word, face, W, H, 0.62 * H, {"red": ORANGE_GRAD, "sky": SKY_GRAD, "white": WHITE_GRAD}.get(a.color) or type_grad(a, "word"), 0.92,
                                    getattr(a, "font", None))
         ys, xs = np.nonzero(alpha > 0.002)
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -424,13 +523,17 @@ def behind_frame(frame_f, matte, face, t, a, W, H, cache):
     blur = 14 * (1 - p) * W / 1080
     if blur > 0.6:
         big = cv2.GaussianBlur(big, (0, 0), blur)
-    canvas = np.zeros((H, W, 4), np.float32)
     X0, Y0 = int(cx - sw / 2), int(cy - sh / 2)
-    xa, ya, xb, yb = max(0, X0), max(0, Y0), min(W, X0 + sw), min(H, Y0 + sh)
-    if xb > xa and yb > ya:
-        canvas[ya:yb, xa:xb] = big[ya - Y0:yb - Y0, xa - X0:xb - X0]
-    al = canvas[..., 3:4] * op
-    out = frame_f * (1 - al) + canvas[..., :3] * al
+    if getattr(a, "glass", None):                             # Glass Type (owner, 2026-12-10): the letters are glass
+        out = frame_f.copy()
+        glass_layer(out, big[..., 3] * op, a.glass, X0, Y0)
+    else:
+        canvas = np.zeros((H, W, 4), np.float32)
+        xa, ya, xb, yb = max(0, X0), max(0, Y0), min(W, X0 + sw), min(H, Y0 + sh)
+        if xb > xa and yb > ya:
+            canvas[ya:yb, xa:xb] = big[ya - Y0:yb - Y0, xa - X0:xb - X0]
+        al = canvas[..., 3:4] * op * type_opacity(a)
+        out = frame_f * (1 - al) + canvas[..., :3] * al
     m = matte[..., None]
     return out * (1 - m) + frame_f * m                       # the speaker in front of the word
 
@@ -459,6 +562,12 @@ def typed_behind(frame_f, matte, spr, cx, cy, word, t, w0, k, a, W, H, cache):
     xa, ya, xb, yb = max(0, X0), max(0, Y0), min(W, X0 + edge), min(H, Y0 + h)
     if xb > xa and yb > ya:
         canvas[ya:yb, xa:xb] = vis[ya - Y0:yb - Y0, xa - X0:xb - X0]
+    base = frame_f
+    if getattr(a, "glass", None):                             # Glass Type: the typed letters are glass
+        base = frame_f.copy()
+        glass_layer(base, canvas[..., 3] * k, a.glass)
+        canvas[..., 3] = 0
+    canvas[..., 3] *= type_opacity(a)                         # the word a little see-through; the cursor stays solid
     done = w0 + len(cuts) * TYPE_S
     if t < done or (t - done) < 0.5 and int((t - done) / 0.125) % 2 == 0:   # the cursor: at the edge, then blinks twice
         cw, gap = max(3, int(0.011 * W)), int(0.012 * W)
@@ -468,7 +577,7 @@ def typed_behind(frame_f, matte, spr, cx, cy, word, t, w0, k, a, W, H, cache):
             canvas[y0c:y1c, x0c:x1c, :3] = np.array([211, 2, 4], np.float32) / 255
             canvas[y0c:y1c, x0c:x1c, 3] = 1.0
     al = canvas[..., 3:4] * k
-    out = frame_f * (1 - al) + canvas[..., :3] * al
+    out = base * (1 - al) + canvas[..., :3] * al
     m = matte[..., None]
     return out * (1 - m) + frame_f * m
 
@@ -507,7 +616,7 @@ def word_face(font):
 def escape_word(word, face, W, H, top_t, stops=None, width=0.84, font=None):
     """The frame break's word: Bebas Neue capitals in the Logo Red gradient, as wide as the stage allows, sitting
     just above the frame so the head that breaks out of the frame covers its lower part (owner, 2026-11-27).
-    font="anton": the heavier condensed face of R29's BRANDS / SNAPS / DON'T, the same height at the same width with
+    font="anton": the heavier condensed face of R29's BRANDS / SLAPS / DON'T, the same height at the same width with
     a thicker stroke that survives the head covering it (an option per video, type check 2026-12-10).
     font="serif" / "serif-italic": Instrument Serif, the case as written, about R28's "Viral" (cap 0.15H)."""
     from PIL import Image, ImageFont
@@ -549,7 +658,7 @@ def escape_frame(frame_f, matte, face, t, a, W, H, stage_cache):
     word, w0, prev = seq_now(a, t, a.word_at if a.word_at is not None else a.s + 0.6)
     if word and t >= w0:                               # a big word on the stage, behind the frame and the head
         if ("word", word) not in stage_cache:          # (--seq: a new word on each spoken phrase, R26 2026-12-10)
-            stage_cache[("word", word)] = escape_word(word, face, W, H, top_t, SKY_GRAD if a.color == "sky" else None,
+            stage_cache[("word", word)] = escape_word(word, face, W, H, top_t, SKY_GRAD if a.color == "sky" else type_grad(a, "stage"),
                                                       font=getattr(a, "font", None))
         layer, alpha = stage_cache[("word", word)]
         seqd = bool(getattr(a, "seq_list", None))
@@ -561,6 +670,7 @@ def escape_frame(frame_f, matte, face, t, a, W, H, stage_cache):
             if sh_ > 2:
                 alpha = cv2.blur(alpha, (max(1, sh_ // 2), 1))
         if wk > 0:
+            wk = wk * type_opacity(a)                     # a little see-through (owner, 2026-12-10)
             out = out * (1 - alpha[..., None] * wk) + layer * alpha[..., None] * wk
     sh = rounded_mask(W, H, x0, y0 + 22 * k, x1, y1 + 22 * k, rad + border)
     sh = cv2.GaussianBlur(sh, (0, 0), 28 * W / 1080)
@@ -683,8 +793,9 @@ def main():
     ap.add_argument("--seq", default=None, help="escape, behind: a sequence of words behind the head, each from its time in "
                     "the video, e.g. \"AI@2.0|AD FILMS@3.3|CINEMATIC@4.6\" (R26, 2026-12-10); replaces --word")
     ap.add_argument("--word-at", type=float, default=None, help="escape: when the word appears (default: 0.6 s into the effect); scatter: when the second word lands")
-    ap.add_argument("--color", choices=["white", "red", "sky"], default=None,
-                    help="behind: the word's colour; sky = Sky Type (R26's sky-blue diagonal grade, also for escape's --word)")
+    ap.add_argument("--color", choices=["white", "red", "sky", "ink"], default=None,
+                    help="behind: the word's colour; sky = Sky Type (R26's sky-blue diagonal grade, also for escape's --word); "
+                         "bignum: white, sky or ink (ink to deep red, for a light room only)")
     ap.add_argument("--text", help="sticky: the sticker's words; textbody: the spoken words that fill the outline"); ap.add_argument("--badge", help="sticky: a short number or tag in a red badge")
     ap.add_argument("--items", help="pullback: the editor's side list, comma separated, numbered 01, 02... (default: an edit checklist)")
     ap.add_argument("--list-title", help="pullback: the side list's heading (default CHECKLIST; e.g. \"IN THIS REEL\")")
@@ -698,12 +809,27 @@ def main():
     ap.add_argument("--frame", choices=["down"], help="Frame Down (big numbers and words): the speaker scales down toward the "
                     "bottom over a clean plate of the room, so the number or word has room; 0.35 s before --at and back after it")
     ap.add_argument("--scale", type=float, default=0.72, help="Frame Down: the speaker's size (0.6-0.9; default 0.72)")
-    ap.add_argument("--stroke", action="store_true", help="bignum: the number as an outline only (R29's outlined 5)")
+    ap.add_argument("--stroke", action="store_true", help="bignum: the number as an outline only (Outline Number, our own variant)")
     ap.add_argument("--reveal", choices=["slam", "type"], default=None,
                     help="behind: slam (default, lands big to small) or type (R28: types on with a Logo Red cursor)")
+    ap.add_argument("--scheme", choices=list(SCHEMES), default=None,
+                    help="the big type, ribbon and beam colours (default white: white words and beams, the --red shade "
+                         "on numbers, key words and ribbons, at 70 %%; owner 2026-12-10). house = before (white words, "
+                         "Logo Red the rest)")
+    ap.add_argument("--red", choices=list(RED_SHADES), default=None,
+                    help="the shade of red for the numbers, key words and ribbons (default: the recommended one for the "
+                         "room, light (the H's lit top) on a red or dark room, deep (the whole H) on a light room; "
+                         "blush paler, bright, wine = the H's shaded foot)")
+    ap.add_argument("--opacity", type=float, default=None,
+                    help="the big word, number, ribbon or beam's opacity, 0.2-1 (default 0.7: a little see-through, "
+                         "owner 2026-12-10; 1 = solid). Units, sources, labels and captions stay solid")
+    ap.add_argument("--glass", choices=["clear", "red"], default=None,
+                    help="Glass Type (owner, 2026-12-10): the big word, number, ribbon or beam made of Liquid Glass; clear "
+                         "(the house glass) or red (Logo Red tinted glass). behind, bignum, across, spotlight, ribbon, dust")
     ap.add_argument("--font", choices=["bebas", "anton", "serif", "serif-italic"], default=None,
                     help="behind, escape, spotlight: the big word's face; bebas (default), anton (heavier, R29's BRANDS) or "
-                         "serif / serif-italic (Instrument Serif, the case as written, R28's Viral); panel: the big line (serif)")
+                         "serif / serif-italic (Instrument Serif, the case as written, R28's Viral); panel: the big line (serif); "
+                         "bignum: serif or serif-italic sets the number in Instrument Serif (R29's filled serif \"5\")")
     ap.add_argument("--icons", help="iconpop: one icon per word: check, heart, drop, moon, bolt, dumbbell, leaf, clock")
     a = ap.parse_args()
     try:
@@ -717,6 +843,8 @@ def main():
         sys.exit(f"--at {a.at}: give the effect at least {IN_S + OUT_S + 0.5:.2f} s (in, hold, out).")
     if not 0 <= a.tilt <= 85:
         sys.exit("--tilt must be 0 to 85 degrees.")
+    if a.opacity is not None and not 0.2 <= a.opacity <= 1:
+        sys.exit("--opacity: 0.2 to 1 (default 0.7; 1 = solid).")
     matte_src = a.matte or ("head" if a.effect in ("orbit", "scatter", "iconpop", "dust", "across") else None)
     a.seq_list = parse_seq(a.seq) if getattr(a, "seq", None) else []
     if a.seq_list and not all(a.s <= at < a.e for _, at in a.seq_list):
@@ -767,6 +895,10 @@ def main():
         fh = faces.v["fh"]
         sel &= fh >= 0.75 * fh[sel].max()                  # a print on a shirt can pass for a small face: keep the speaker's
         steady = {kk: float(np.median(v[sel])) for kk, v in faces.v.items()}
+    if (a.effect in RED_AUTO and a.red is None and a.color is None and not a.glass
+            and (a.scheme or TYPE_SCHEME) == "white"):
+        a.red = room_red(a.video, a.s, a.e)               # the recommended shade for this room (owner, 2026-12-10)
+        print(f"red: {a.red} (the recommended shade for this room; --red to choose another)")
     pack = None
     if a.effect in fx_pack.EFFECTS:
         fh_px = (steady["fh"] if steady else float(np.median(faces.v["fh"]))) * H
@@ -848,7 +980,7 @@ def main():
             cues += [{"t": round(pack.t2, 3), "sfx": "whoosh", "gain": -5, "what": "panel across"},
                      {"t": round(pack.t2 + 0.2, 3), "sfx": "type", "gain": -4, "what": "panel words 2"}]
     if a.effect == "iconpop":
-        cues = [{"t": round(a.s + 0.15 + 0.4 * i + 0.22, 3), "sfx": "pop", "gain": -2 - i, "what": f"icon {i + 1}"}
+        cues = [{"t": round(a.s + 0.15 + pack.st * i + 0.22, 3), "sfx": "pop", "gain": -2 - i, "what": f"icon {i + 1}"}
                 for i in range(len(pack.icons))]
     if a.effect == "scatter" and a.word_at is not None:    # the second word lands on its own spoken word
         cues.append({"t": round(a.word_at, 3), "sfx": "thud", "gain": -4, "what": "scatter second word"})

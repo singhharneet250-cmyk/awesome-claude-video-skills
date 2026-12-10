@@ -18,7 +18,6 @@ Rules (SKILL.md §4 K): before + after only for edits, grades or product compari
 health results; scatter words are two short words or phrases (16 letters at most); green screen backgrounds are your own,
 licensed or the stage, never memes or other people's footage.
 """
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -52,7 +51,7 @@ def text_sprite(text, px, color, font_path=None, shadow=0.35, pad=None):
 
 def sticker(text, height, badge=None):
     """A porcelain sticker with ink text and an optional red badge, no shadow, RGBA float."""
-    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    from PIL import Image, ImageDraw, ImageFont
     ss = 2
     hp = int(height * ss)
     font = ImageFont.truetype(fx.find_font(), int(hp * 0.44))
@@ -656,6 +655,7 @@ NEEDS_INFO = {"wipe", "pullback", "bgswap"}
 # of their electric blue, Anton / Montserrat / Inter, bare small text, no drop shadows, no other brands' logos or UI.
 # Options per video only (decision 24): offer one or two in a plan as Upgrade (recommended), use one on the owner's pick.
 LR = ((0.0, (252, 43, 22)), (0.55, (211, 2, 4)), (1.0, (148, 1, 2)))         # Logo Red ramp, top to bottom (decision 4)
+INK_RED = ((0.0, (24, 31, 41)), (0.55, (52, 22, 28)), (1.0, (148, 1, 2)))      # ink to deep red: R29's navy-to-blue "5", ours
 PORCELAIN = np.array([251, 251, 250], np.float32) / 255
 FONTS = SK / "assets" / "fonts"
 
@@ -699,14 +699,26 @@ def _word_sprite(text, px, font, stops, shadow=0.0):
     return np.asarray(im).astype(np.float32) / 255
 
 
-def _paste(canvas, spr, cx, cy, scale=1.0, alpha=1.0, blur=0.0):
-    """Composite an RGBA sprite centred at (cx, cy) onto a float RGB frame, scaled and blurred."""
+SMALL_LIGHT = 0.6       # median luminance above which small text (a unit, a source) goes ink, as captions do (§6)
+
+
+def _fill(a):
+    """The big type's opacity: 1 under glass (the glass has its own), else fx.type_opacity (0.7 by default)."""
+    return 1.0 if getattr(a, "glass", None) else fx.type_opacity(a)
+
+
+def _paste(canvas, spr, cx, cy, scale=1.0, alpha=1.0, blur=0.0, glass=None):
+    """Composite an RGBA sprite centred at (cx, cy) onto a float RGB frame, scaled and blurred. glass "clear" or "red":
+    the sprite's shape is made of Liquid Glass instead (Glass Type, fx.glass_layer)."""
     if alpha <= 0 or scale <= 0.01:
         return canvas
     h, w = spr.shape[:2]
     s = spr if abs(scale - 1) < 1e-3 else cv2.resize(spr, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_LINEAR)
     if blur > 0.6:
         s = cv2.GaussianBlur(s, (0, 0), blur)
+    if glass:
+        fx.glass_layer(canvas, s[..., 3] * alpha, glass, cx - s.shape[1] / 2, cy - s.shape[0] / 2)
+        return canvas
     if alpha < 1:
         s = s.copy(); s[..., 3] *= alpha
     fx.over(canvas, s, cx - s.shape[1] / 2, cy - s.shape[0] / 2)
@@ -739,12 +751,13 @@ class ColorPop:
 
 
 class Spotlight:
-    """Spotlight Beam (R29 "Choose US", 2026-12-10): the room dims toward ink and a Logo Red beam drops from the top behind
-    the speaker in 0.3 s; --word lands huge behind the head inside it (white to ice), 0.35 s in. Use once, on a choice
+    """Spotlight Beam (R29 "Choose US", 2026-12-10): the room dims toward ink and a beam drops from the top behind the
+    speaker in 0.33 s at an even speed; --word lands huge behind the head inside it, 0.35 s in. Colours from --scheme
+    (default: a white beam and word at 70 %; house: a Logo Red beam). Use once, on a choice
     or a call to pick something ("Choose real food"). Needs a matte."""
     def __init__(self, a, W, H, fh_px):
         self.a, self.W, self.H = a, W, H
-        self.grad = np.ascontiguousarray(_vgrad(H, W, LR))
+        self.grad = np.ascontiguousarray(_vgrad(H, W, fx.type_grad(a, "beam")))
         self.cx = None
         self.cache = {}
 
@@ -756,7 +769,7 @@ class Spotlight:
         cx = face["cx"] * W
         self.cx = cx if self.cx is None else self.cx + 0.12 * (cx - self.cx)
         room = f * (1 - 0.72 * k) + fx.INK * (0.22 * k)
-        drop = fx.ease_out(_ramp(t, a.s + 0.05, 0.3))
+        drop = _ramp(t, a.s + 0.05, 0.33)                       # R29: an even drop over 0.33 s (frame by frame, 2026-12-10)
         if drop > 0:
             yb = -0.02 * H + drop * 1.04 * H
             tw, bw = 0.17 * W, 0.98 * W
@@ -765,24 +778,29 @@ class Spotlight:
                             [self.cx + wb / 2, yb], [self.cx - wb / 2, yb]], np.int32)
             m = np.zeros((H, W), np.uint8)
             cv2.fillPoly(m, [pts], 255, lineType=cv2.LINE_AA)
-            beam = cv2.GaussianBlur(m, (0, 0), 1.2 * W / 1080).astype(np.float32)[..., None] / 255 * 0.9 * k
-            room = room * (1 - beam) + self.grad * beam
+            beam = cv2.GaussianBlur(m, (0, 0), 1.2 * W / 1080).astype(np.float32)[..., None] / 255 * k
+            if getattr(a, "glass", None):                    # a beam of glass (owner, 2026-12-10)
+                fx.glass_layer(room, beam[..., 0], a.glass, tint=_vgrad(H, W, LR))   # red glass stays Logo Red
+            else:                                            # the brand ramp, a little see-through (was 0.9)
+                beam = beam * fx.type_opacity(a)
+                room = room * (1 - beam) + self.grad * beam
         if a.word:
             if "w" not in self.cache:
-                layer, alpha = fx.escape_word(a.word, face, W, H, 0.62 * H, fx.WHITE_GRAD, 0.92, getattr(a, "font", None))
+                layer, alpha = fx.escape_word(a.word, face, W, H, 0.62 * H, fx.type_grad(a, "word"), 0.92, getattr(a, "font", None))
                 ys, xs = np.nonzero(alpha > 0.002)
                 y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
                 self.cache["w"] = (np.dstack([layer[y0:y1, x0:x1], alpha[y0:y1, x0:x1]]).astype(np.float32), (x0 + x1) / 2, (y0 + y1) / 2)
             spr, wx, wy = self.cache["w"]
             p = fx.ease_out(_ramp(t, a.s + 0.35, 0.28))
             if p > 0:
-                _paste(room, spr, wx, wy, 1.3 - 0.3 * p, min(1.0, p * 2) * k, 12 * (1 - p) * W / 1080)
+                _paste(room, spr, wx, wy, 1.3 - 0.3 * p, min(1.0, p * 2) * k * _fill(a), 12 * (1 - p) * W / 1080,
+                       getattr(a, "glass", None))
         mm = matte[..., None]
         return room * (1 - mm) + f * mm
 
 
 class Ribbon:
-    """Ribbon Behind (R29's brand ribbon, R28's diagonal band; 2026-12-10): a thick Logo Red ribbon grows along a curve
+    """Ribbon Behind (R29's brand ribbon, R28's diagonal band; 2026-12-10): a thick ribbon (a light red from the logo's H by default, --red) grows along a curve
     behind the speaker in 0.35 s, holds, and its tail leaves in the last 0.3 s. --shape ribbon (an S curve, with the
     porcelain Sticker Outline round the speaker, as R29) | band (one straight diagonal band from the top right, as R28,
     no outline). The logo is never put on it (decision 1). Needs a matte."""
@@ -796,7 +814,7 @@ class Ribbon:
         u = np.linspace(0, 1, 240, dtype=np.float32)[:, None]
         self.pts = ((1 - u) ** 3 * p[0] + 3 * (1 - u) ** 2 * u * p[1] + 3 * (1 - u) * u ** 2 * p[2] + u ** 3 * p[3]).astype(np.int32)
         self.th = int((0.15 if self.shape == "ribbon" else 0.24) * W)
-        self.grad = np.ascontiguousarray(_vgrad(H, W, LR))
+        self.grad = np.ascontiguousarray(_vgrad(H, W, fx.type_grad(a, "ribbon")))
         self.outline = Outline(a, W, H, fh_px) if self.shape == "ribbon" else None
 
     def __call__(self, f, matte, face, t, **_):
@@ -811,31 +829,36 @@ class Ribbon:
         if i1 - i0 >= 2:
             m = np.zeros((H, W), np.uint8)
             cv2.polylines(m, [self.pts[i0:i1]], False, 255, thickness=self.th, lineType=cv2.LINE_AA)
-            al = m.astype(np.float32)[..., None] / 255 * 0.96
-            out = f * (1 - al) + self.grad * al
+            al = m.astype(np.float32)[..., None] / 255
+            if getattr(a, "glass", None):                    # a ribbon of glass (owner, 2026-12-10)
+                out = f.copy()
+                fx.glass_layer(out, al[..., 0], a.glass, tint=_vgrad(H, W, LR))     # red glass stays Logo Red
+            else:                                            # the brand ramp, a little see-through (was 0.96)
+                al = al * fx.type_opacity(a)
+                out = f * (1 - al) + self.grad * al
             mm = matte[..., None]
             out = out * (1 - mm) + f * mm
         return self.outline(out, matte, face, t) if self.outline else out
 
 
 class Silhouette:
-    """Silhouette Flash (R29, 24.5 s, 2026-12-10): for 0.1 s the speaker's outline fills solid porcelain, then the edit
-    cuts on. It sits at the end of --at (or at --word-at), so put the end on a cut. A flash, so an option only on the
+    """Silhouette Flash (R29, 24.7 s, 2026-12-10): the speaker's outline fills solid porcelain for one frame, half for
+    the next (R29: one white frame, one blended, 0.08 s), then the edit cuts on. It sits at the end of --at (or at --word-at), so put the end on a cut. A flash, so an option only on the
     owner's pick and once a reel at most (decision 14 keeps flashes off by default). Needs a matte."""
     def __init__(self, a, W, H, fh_px):
         self.a = a
-        self.t0 = a.word_at if a.word_at is not None else a.e - 0.1
+        self.t0 = a.word_at if a.word_at is not None else a.e - 0.07
 
     def __call__(self, f, matte, face, t, **_):
-        if not self.t0 - 1e-3 <= t <= self.t0 + 0.1:
+        if not self.t0 - 1e-3 <= t < self.t0 + 0.066:           # two frames at 30 fps
             return f
-        k = 0.85 if t < self.t0 + 0.03 else 1.0
+        k = 1.0 if t < self.t0 + 0.03 else 0.5
         m = matte[..., None] * k
         return f * (1 - m) + PORCELAIN * m
 
 
 class Dust:
-    """Dust Out (R29 "YOUR BRAND", 2026-12-10): a word above the speaker's head (Anton, white to ice, the caption shadow)
+    """Dust Out (R29 "YOUR BRAND", 2026-12-10): a word above the speaker's head (Anton, in the --scheme word ramp, the caption shadow)
     pops in, holds, then crumbles left to right into Logo Red dust that drifts up and right and fades (about 1.4 s).
     --word "JUNK FOOD" (two words at most); --word-at when it starts to crumble (default: 40 % into --at). For a word
     being let go of: a myth, a habit, an excuse."""
@@ -846,7 +869,7 @@ class Dust:
         self.a, self.W, self.H = a, W, H
         px = 0.098 * H                                          # cap about 0.085H: R29 "WE SOLVE!" 0.105H, "DON'T" 0.096H
         font = ImageFont.truetype(str(FONTS / "Anton-Regular.ttf"), int(px))
-        spr = _word_sprite(a.word.upper(), px, font, fx.WHITE_GRAD, shadow=0.38)
+        spr = _word_sprite(a.word.upper(), px, font, fx.type_grad(a, "word"), shadow=0.38)
         if spr.shape[1] > 0.88 * W:
             sc = 0.88 * W / spr.shape[1]
             spr = cv2.resize(spr, (int(spr.shape[1] * sc), int(spr.shape[0] * sc)), interpolation=cv2.INTER_AREA)
@@ -894,7 +917,11 @@ class Dust:
         out = f.copy()
         keep = self.spr.copy()
         keep[..., 3] *= (self.rel > t) * pin
-        fx.over(out, keep, x0, y0)
+        if getattr(a, "glass", None):
+            fx.glass_layer(out, keep[..., 3] * (self.spr[..., 3] > 0.45), a.glass, x0, y0)   # the letters, not their shadow
+        else:
+            keep[..., 3] *= fx.type_opacity(a)                # a little see-through (owner, 2026-12-10)
+            fx.over(out, keep, x0, y0)
         if self.behind and matte is not None:                  # the speaker in front of the word (the dust flies over)
             mm = matte[..., None]
             out = out * (1 - mm) + f * mm
@@ -920,11 +947,13 @@ class Dust:
 
 
 class BigNum:
-    """Big Number Behind (R29 "3 months", "5"; 2026-12-10): one huge number behind the speaker's head in a Logo Red ramp
-    (Montserrat Black), landing in 0.28 s from 1.35x with blur clearing; its unit types on beside the head (--text, white
+    """Big Number Behind (R29 "3 months", "5"; 2026-12-10): one huge number behind the speaker's head in the --scheme
+    number ramp (default: the logo H's red; Montserrat Black), landing in 0.28 s from 1.35x with blur clearing; its unit types on beside the head (--text, white
     Montserrat capitals) and the source line sits bare at the floor (--source, decision 17; rule 9: every number has a
     unit and a source). --word "3" --text "G A DAY" --source "Source: ISSN position stand, 2017". --color white for
-    white to ice. Needs a matte."""
+    white to ice; --color ink for ink to deep red (a light room only). --font serif (or serif-italic) sets it in
+    Instrument Serif, filled: R29's real "5" is a filled high-contrast serif in navy to blue (frame check, 2026-12-10).
+    Needs a matte."""
     def __init__(self, a, W, H, fh_px):
         if not a.word or not a.text:
             sys.exit('bignum needs --word "25" (the number) and --text "G PROTEIN" (its unit): every number has a unit.')
@@ -932,12 +961,18 @@ class BigNum:
         if not getattr(a, "source", None):
             print("note: bignum has no --source; showing \"Source: [SOURCE NEEDED]\" (every number needs a source)")
         self.src = getattr(a, "source", None) or "Source: [SOURCE NEEDED]"
-        stops = fx.WHITE_GRAD if a.color == "white" else (fx.SKY_GRAD if a.color == "sky" else LR)
+        stops = {"white": fx.WHITE_GRAD, "sky": fx.SKY_GRAD, "ink": INK_RED}.get(a.color) or fx.type_grad(a, "num")
         px = 0.62 * H                                            # a digit about 0.38H tall: R28 "SIP" 0.40H, R29 "3" 0.48H
-        if getattr(a, "stroke", False):                           # R29's outlined "5": a stroke, no fill (Montserrat 800)
-            num = _outline_sprite(a.word, px, _mont(px, 800), stops if a.color else LR, max(6, int(0.014 * H)))
+        serif = getattr(a, "font", None) in ("serif", "serif-italic")
+        if serif:                                                # Instrument Serif digits stand taller for the size
+            from PIL import ImageFont
+            px = 0.56 * H
+            nfont = ImageFont.truetype(str(fx.word_face(a.font)[0]), int(px))
+        if getattr(a, "stroke", False):                           # Outline Number: a stroke, no fill (our own variant)
+            num = _outline_sprite(a.word, px, nfont if serif else _mont(px, 800), stops, max(6, int(0.014 * H)))
         else:
-            num = _word_sprite(a.word, px, _mont(px, 900), stops)
+            num = _word_sprite(a.word, px, nfont if serif else _mont(px, 900), stops)
+        self.ink = a.color == "ink"
         ys, xs = np.nonzero(num[..., 3] > 0.01)
         num = num[ys.min():ys.max() + 1, xs.min():xs.max() + 1]      # trim the padding first, then fit the width
         if num.shape[1] > 0.92 * W:                                  # (fitting it padded shrank "3–5" to 747 px, 2026-12-10)
@@ -949,6 +984,7 @@ class BigNum:
         self.ufont = _mont(upx, 700)
         self.upx = upx
         self.srcspr = text_sprite(self.src, 30 * W / 1080, (1.0, 1.0, 1.0), font_path=fx.find_font(), shadow=0.45)
+        self.ugrad, self.ushadow = fx.WHITE_GRAD, 0.42           # the unit: white to ice, or ink on a light wall
         self.pos = None
 
     def __call__(self, f, matte, face, t, **_):
@@ -964,9 +1000,9 @@ class BigNum:
             rows = np.nonzero(band.max(axis=1) > 0.5)[0]
             if len(rows):
                 head_top = float(rows.min())
-                xs = np.nonzero(matte[int((head_top + chin) / 2)] > 0.5)[0]
-                if len(xs):
-                    half = (xs.max() - xs.min()) / 2
+                xs = np.nonzero((matte[int(head_top):int(chin)] > 0.5).any(axis=0))[0]
+                if len(xs):                                      # the widest part of the head: a turban is wider than the
+                    half = max(fx_ - xs.min(), xs.max() - fx_)   # face (stress test on the white room, 2026-12-10)
             r_room, l_room = 0.97 * W - (fx_ + half), (fx_ - half) - 0.03 * W
             side = 1 if r_room >= l_room else -1                     # the roomier side
             full_w = self.ufont.getlength(self.unit) + self.upx * 0.6
@@ -999,15 +1035,43 @@ class BigNum:
                 where = "right of" if side > 0 else "left of"
             self.pos = (cx, top + nh / 2, top)
             print(f"bignum: head x {fx_:.0f} (half width {half:.0f}, top {head_top:.0f}); number {nw}x{nh} px at x {cx:.0f}, {where} the head")
+            lw = np.array([0.2126, 0.7152, 0.0722], np.float32)       # the small text reads as the captions do (§6):
+            ux, uy = self.upos                                         # white to ice on the footage, the ink ramp on a
+            ub = f[int(max(0, uy - self.upx / 2)):int(uy + self.upx / 2), int(max(0, ux)):int(ux + full_w)]
+            if ub.size and float(np.median(ub @ lw)) > SMALL_LIGHT:     # light wall (2026-12-10: "g a day" was faint)
+                self.ugrad, self.ushadow = fx.INK_GRAD, 0.0
+                print("bignum: the unit sits on a light wall, so it is set in ink")
+            sh_, sw_ = self.srcspr.shape[:2]
+            sy = 1462 / 1920 * H + 14 * W / 1080
+            sb = f[int(sy - sh_ / 2):int(sy + sh_ / 2), int(max(0, W / 2 - sw_ / 2)):int(W / 2 + sw_ / 2)]
+            if sb.size and float(np.median(sb @ lw)) > SMALL_LIGHT:
+                self.srcspr = text_sprite(self.src, 30 * W / 1080, (32 / 255, 43 / 255, 56 / 255), font_path=fx.find_font(), shadow=0.0)
+                print("bignum: the source line sits on a light wall, so it is set in ink")
+            y0_, x0_ = int(max(0, top)), int(max(0, cx - nw / 2))
+            behind = f[y0_:int(top + nh), x0_:int(cx + nw / 2)]
+            lum = float(np.median(behind @ np.array([0.2126, 0.7152, 0.0722], np.float32)))
+            if self.ink:                                          # an ink number needs a light room (R29's cream wall)
+                if lum < 0.45:
+                    print(f"note: the room behind the number is dark (luminance {lum:.2f}); an ink number won't read. "
+                          "Use the default red or --color white.")
+            elif a.color is None and fx.type_grad(a, "num") in (fx.RED_SHADES["blush"], fx.RED_SHADES["light"]) and lum > 0.55:
+                print(f"note: the room behind the number is light (luminance {lum:.2f}); a light red reads faintly here. "
+                      "--red deep or wine reads better (shades sheet, 2026-12-10).")
+            elif a.color is None and fx.type_grad(a, "num") in [fx.RED_SHADES[k] for k in ("bright", "deep", "wine")]:
+                r_, g_, _ = np.median(behind.reshape(-1, 3), 0)
+                if r_ > 0.18 and r_ > 1.8 * g_:
+                    print("note: the room behind the number is red; a deep red sinks into it. --red light or blush reads "
+                          "better (shades sheet, 2026-12-10).")
         cx, cy, top = self.pos
         p = 1 - (1 - _ramp(t, a.s, 0.28)) ** 5
-        room = _paste(f.copy(), self.num, cx, cy, 1.35 - 0.35 * p, min(1.0, _ramp(t, a.s, 0.15)) * kout, 16 * (1 - p) * W / 1080)
+        room = _paste(f.copy(), self.num, cx, cy, 1.35 - 0.35 * p, min(1.0, _ramp(t, a.s, 0.15)) * kout * _fill(a), 16 * (1 - p) * W / 1080,
+                      getattr(a, "glass", None))
         mm = matte[..., None]
         out = room * (1 - mm) + f * mm                           # the speaker in front of the number
         n = int(max(0.0, t - (a.s + 0.35)) / 0.045)
         if n > 0:
             txt = self.unit[:n]
-            spr = _word_sprite(txt, self.upx, self.ufont, fx.WHITE_GRAD, shadow=0.42)
+            spr = _word_sprite(txt, self.upx, self.ufont, self.ugrad, shadow=self.ushadow)
             ux, uy = self.upos                                       # typed on, where the layout put it
             sa = spr.copy(); sa[..., 3] *= kout
             fx.over(out, sa, ux - self.upx * 0.3, uy - spr.shape[0] / 2)
@@ -1068,7 +1132,8 @@ def _icon(name, D):
 class IconPop:
     """Icon Pop (R28 "memorable / searchable / shareable", 2026-12-10): 2-4 Logo Red icon discs pop out of the speaker's
     head one by one along dotted white arrows (the arrow draws in 0.28 s, the disc springs in 0.25 s, its word fades in
-    above it), staggered 0.4 s; all fold back in the last 0.3 s. --words "Sleep,Water,Protein" (one word each)
+    above it), spaced to fill the window: 0.4 s apart at least, 0.75 s at most (R28's own spacing, timed frame by
+    frame on 2026-12-10); all fold back in the last 0.3 s. --words "Sleep,Water,Protein" (one word each)
     --icons "moon,drop,dumbbell" (check, heart, drop, moon, bolt, dumbbell, leaf, clock). With --matte FILE the arc
     clears the turban or hair; with the default head shape it sits a little lower."""
     GUESS = {"sleep": "moon", "rest": "moon", "water": "drop", "hydration": "drop", "protein": "dumbbell", "gym": "dumbbell",
@@ -1086,6 +1151,7 @@ class IconPop:
         self.icons = [_icon(n, self.D) for n in icons]                    # 104-150 px, too small (type check, 2026-12-10)
         self.labels = [text_sprite(w, 34 * W / 1080, (1.0, 1.0, 1.0), font_path=fx.find_font(), shadow=0.45) for w in words]
         self.geo = None
+        self.st = min(0.75, max(0.4, (a.e - a.s - 1.0) / len(words)))   # R28: 0.75 s apart; never under 0.4 s
 
     def _layout(self, matte, face):
         W, H, D = self.W, self.H, self.D
@@ -1113,7 +1179,7 @@ class IconPop:
         return pos
 
     def __call__(self, f, matte, face, t, **_):
-        a, W, H, D = self.a, self.W, self.H, self.D
+        a, W, D = self.a, self.W, self.D
         if not a.s <= t <= a.e:
             return f
         if self.geo is None:
@@ -1122,7 +1188,7 @@ class IconPop:
         out = f.copy()
         r = 3.4 * W / 1080
         for i, ((ex, ey), (px, py)) in enumerate(self.geo):
-            ti = a.s + 0.15 + 0.4 * i
+            ti = a.s + 0.15 + self.st * i
             ar = fx.ease_out(_ramp(t, ti, 0.28)) * kout
             if ar <= 0:
                 continue
@@ -1156,7 +1222,7 @@ EFFECTS.update({"colorpop": ColorPop, "spotlight": Spotlight, "ribbon": Ribbon, 
 # The second pass over both reels ("double check everything of the suggested videos and upgrade your skills"): three
 # of the open items, made ours. Options per video (decision 24), like the rest of this section.
 def _outline_sprite(text, px, font, stops, sw):
-    """RGBA float sprite of a word drawn as a stroke only (R29's outlined "5"), the stroke in a vertical brand ramp."""
+    """RGBA float sprite of a word drawn as a stroke only (Outline Number: our own variant, 2026-12-10), the stroke in a vertical brand ramp."""
     from PIL import Image, ImageDraw
     l, t, r, b = font.getbbox(text)
     pad = int(px * 0.1) + sw
@@ -1195,8 +1261,9 @@ def _head_top(matte, face, W, H):
 
 class Across:
     """Words Across (R29 "THAT'S   A   PROBLEM", 2026-12-10): 2-4 heavy words land one at a time, spread across the
-    frame on one line above the head, 0.22 s apart, each from 1.25x with blur clearing; the last word (the key) in a Logo
-    Red ramp, the others white to ice (--color white: all white, for a red wall). --words "THAT'S,A,PROBLEM". On a tight shot with no room above the head the
+    frame on one line above the head, 0.22 s apart, each from 1.25x with blur clearing; colours from --scheme (default
+    white: the key word, the last, in the --red shade, the others white to ice; house: Logo Red key;
+    --color white: all white to ice). --words "THAT'S,A,PROBLEM". On a tight shot with no room above the head the
     line passes behind it (add --frame down for room)."""
     def __init__(self, a, W, H, fh_px):
         from PIL import ImageFont
@@ -1209,7 +1276,8 @@ class Across:
         sprs = []
         for i, w in enumerate(words):
             key = i == len(words) - 1 and a.color != "white"          # --color white: a white key word on a red wall
-            sp = _word_sprite(w, px, font, LR if key else fx.WHITE_GRAD, shadow=0.0)
+            grad = fx.WHITE_GRAD if a.color == "white" else fx.type_grad(a, "accent" if key else "word")
+            sp = _word_sprite(w, px, font, grad, shadow=0.0)
             ys, xs = np.nonzero(sp[..., 3] > 0.01)
             sprs.append(sp[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
         total = sum(sp.shape[1] for sp in sprs)
@@ -1246,7 +1314,8 @@ class Across:
             p = 1 - (1 - _ramp(t, t0, 0.2)) ** 4
             if p <= 0:
                 continue
-            _paste(out, sp, x, cy, 1.25 - 0.25 * p, min(1.0, _ramp(t, t0, 0.1)) * kout, 10 * (1 - p) * W / 1080)
+            _paste(out, sp, x, cy, 1.25 - 0.25 * p, min(1.0, _ramp(t, t0, 0.1)) * kout * _fill(a), 10 * (1 - p) * W / 1080,
+                   getattr(a, "glass", None))
         if self.behind and matte is not None:
             mm = matte[..., None]
             out = out * (1 - mm) + f * mm
@@ -1256,7 +1325,7 @@ class Across:
 class SidePanel:
     """Side Panel (R29 "We do BRANDING" / "Content strategy", 2026-12-10): an ink panel slides in behind the speaker over
     the half of the frame away from the face (0.2 s), a small bare line types on (Inter Bold 46 px), then the big line
-    types on in Instrument Serif (upright; --font serif-italic for the italic), white to ice, a letter every 0.06 s. The
+    types on in Instrument Serif (upright; --font serif-italic for the italic), white to ice, a letter every 0.045 s (R29: 0.042 s). The
     words fill the panel's free column beside the head (measured on the matte), wrapping a word a line and shrinking to
     fit. A second pair after ";" slides the panel across to the other side (0.18 s) for the next line.
     --text "We do|BRANDING" or "We do|BRANDING;Our|strategy"; --word-at when the second pair starts (default: halfway).
@@ -1325,7 +1394,8 @@ class SidePanel:
                     band = matte[int(ty):int(min(H, ty + bh(it)))] > 0.5
                     cols = np.nonzero(band.any(axis=0))[0]
                     p_l, p_r = (cols.min(), cols.max()) if len(cols) else (0.4 * W, 0.6 * W)
-                    x0, x1 = (max(0.55 * W, p_r + 0.04 * W), 0.95 * W) if sd > 0 else (0.05 * W, min(0.45 * W, p_l - 0.04 * W))
+                    gap = 0.08 * W                               # the head sways: 0.04W clipped a "C" on the plant wall
+                    x0, x1 = (max(0.55 * W, p_r + gap), 0.95 * W) if sd > 0 else (0.05 * W, min(0.45 * W, p_l - gap))
                     it = self._build(sm, bg, max(0.12 * W, x1 - x0))
                     it["x0"], it["ty"] = x0, ty
                 self.items.append(it)
@@ -1354,7 +1424,7 @@ class SidePanel:
         tb = t0 + it["n_small"] * 0.035 + 0.1
         done = 0
         for spr, cuts, nl in zip(it["big"], it["big_cuts"], it["n_big"]):
-            nb = int((t - tb) / 0.06) + 1 - done if t >= tb else 0
+            nb = int((t - tb) / 0.045) + 1 - done if t >= tb else 0   # R29 "BRANDING": 8 letters in 0.34 s
             if nb > 0:
                 fx.over(out, _type_cut(spr, 1.0 if nb >= nl else cuts[nb - 1]), tx, y)
             done += nl

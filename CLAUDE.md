@@ -12,6 +12,8 @@ other skill, plugin or default. In short:
    Small text (sources, notes, handles) is bare, no glass. Cards sit below the chest, on the calm side, sized to fit
    above y 1500; the bottom blur runs only while something sits low (`freespace.py`; owner, 2026-12-03).
 4. Gradients on type, fills, icons, glass and captions, in brand colours only; never on the logo, photos or video.
+   Big words, numbers, ribbons and beams sit at 70 % in the white scheme: white words and beams; numbers, key words
+   and ribbons in a red from the logo's H, light on a dark or red room, deep on a light one; no gold (owner, 2026-12-10).
 5. Captions in Roman script (Roman Punjabi for the owner's talks), short, beside the head, never over a card. Use them
    wisely: never repeat a word that is big on screen (hand over to it), place each line where the frame is clean
    ({top}/{low} per .srt cue), read top to bottom, and check every position on preview stills; caption font is

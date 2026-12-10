@@ -17,6 +17,8 @@
 - The logo already says "NUTRITION HUB · KHANNA", so don't set the brand name again beside it.
 - The logo's gold and red belong to the logo only. Never sample them into graphics,
   type or captions. The system palette stays white, ice, ink and red.
+  The gold stays the logo's own (owner, 2026-12-10: "don't add golden instead of use white"). The shades of red for
+  the big numbers, key words and ribbons are measured on the H, as Logo Red is (decision 4; SKILL.md decision 15).
 - **Placement** *(derived)*: on porcelain or ice backgrounds, or on a near-opaque white
   glass plate over footage. Never on red, and never straight on busy footage.
   - Clear space: at least the height of the "KHANNA" line on every side.
@@ -53,6 +55,7 @@ Supporting tones sampled from the playbook:
 | Red text gradient | `#EF0706 → #FC2B16 (18%) → #FB0F0A (34%) → #D30204 (52%) → #9A0102 (70%) → #930102`, top to bottom: the H's own gloss (owner, 2026-12-09) | Kickers, units, the accent word, slam words |
 | Slate gradient | `#7C90A6 → #596879`, top to bottom | Body copy, sub-lines, source notes |
 | Glass tint | soft rose `#FFD4CE` (lit corner) → white → cool ice `#C4D8F2` (far corner) | Every glass card, chip and handle |
+| Shades of red (big type) | from the H, top to bottom: blush `#FFE0D8 → #FC8A70` (a paler tint of its highlight); light `#FC7E62 → #FC472D → #FC2416 → #FB0E0A → #EC0206` (its lit top: the recommended shade on a red or dark room); bright `#FC2416 → #D30104 → #BD0104` (its middle); deep = the red text gradient (the whole H: the recommended shade on a light room); wine `#BD0104 → #930102 → #6A0102` (its shaded foot) | Numbers, key words and ribbons at 70 % (`--red`, else picked for the room; owner, 2026-12-10: "Also use some light shade of red", "Use the recommended setting") |
 | Captions | white → ice `#D6E3F2` over footage; the ink gradient on light walls; the key word lighter → its accent → deeper | Every caption line, top to bottom |
 | Fills | each solid colour 26% lighter (top left) → itself → 8% deeper (bottom right); white → ice | Pills, buttons, toggles, bars, knobs, chips, icons |
 

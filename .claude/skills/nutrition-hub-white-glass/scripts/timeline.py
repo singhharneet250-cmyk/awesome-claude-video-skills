@@ -283,6 +283,15 @@ def check(e, motion=False):
             bad("FAIL", f"{tag}: a big number needs \"source\" (rule 9: every number has a source)")
         if f.get("effect") == "dust" and not f.get("word"):
             bad("FAIL", f"{tag}: Dust Out needs \"word\"")
+        if f.get("glass") is not None and (f.get("glass") not in ("clear", "red") or
+                                           f.get("effect") not in ("behind", "bignum", "across", "spotlight", "ribbon", "dust")):
+            bad("FAIL", f"{tag}: \"glass\" (Glass Type) is \"clear\" or \"red\", on behind, bignum, across, spotlight, ribbon or dust")
+        if f.get("scheme") is not None and f.get("scheme") not in ("white", "house"):
+            bad("FAIL", f"{tag}: \"scheme\" is white (default) or house")
+        if f.get("red") is not None and f.get("red") not in ("blush", "light", "bright", "deep", "wine"):
+            bad("FAIL", f"{tag}: \"red\" is blush, light, bright, deep or wine (default: picked for the room)")
+        if f.get("opacity") is not None and not (isinstance(f["opacity"], (int, float)) and 0.2 <= f["opacity"] <= 1):
+            bad("FAIL", f"{tag}: \"opacity\" is 0.2-1 (default 0.7, owner 2026-12-10; 1 = solid)")
         if f.get("effect") == "iconpop" and not 2 <= len([w for w in str(f.get("words", "")).split(",") if w.strip()]) <= 4:
             bad("FAIL", f"{tag}: Icon Pop needs 2-4 \"words\", e.g. \"Sleep,Water,Protein\"")
         if f.get("effect") == "across" and not 2 <= len([w for w in str(f.get("words", "")).split(",") if w.strip()]) <= 4:
@@ -883,6 +892,11 @@ def beats(e):
         nm = ("Typed Word Behind" if f["effect"] == "behind" and f.get("reveal") == "type" else
               "Outline Number" if f["effect"] == "bignum" and f.get("stroke") else NAMES.get(f["effect"], f["effect"]))
         nm += f" ({f['font'].replace('-', ' ').title()})" if f.get("font") else ""
+        nm += {"clear": ", Glass", "red": ", Red Glass"}.get(f.get("glass"), "")       # Glass Type (owner, 2026-12-10)
+        nm += (f", {round(f['opacity'] * 100)} %" if isinstance(f.get("opacity"), (int, float)) and f.get("opacity") != 0.7
+               and not f.get("glass") else "")                 # the fill's opacity, when not the 70 % default
+        nm += ", House Colours" if f.get("scheme") == "house" else ""
+        nm += f", {f['red'].title()} Red" if f.get("red") not in (None, "light") and not f.get("glass") else ""
         rows.append((f["start"], f["end"], "Effect", nm + (" + Frame Down" if f.get("frame") == "down" else "")
                      + (f": {words}" if words else "")))
         sounds += [(float(at) + 0.12, f.get("word_sfx", "thud")) for _, _, at in seq_]
@@ -1148,7 +1162,7 @@ def render(e, preview=False):
         nxt = work / f"03_fx{i}_{f['effect']}.mp4"
         cmd = [PY, HERE / "fx.py", f["effect"], cur, nxt, "--at", f"{f['start']}-{f['end']}"]
         for k in ("words", "matte", "tilt", "spheres", "radius", "stage", "text", "badge", "anchor", "bg", "before", "mode", "top", "word", "word_at", "word_sfx", "seq", "bars", "color", "items", "list_title", "images", "layout",
-                  "tone", "shape", "source", "icons", "frame", "scale", "font", "reveal", "stroke"):
+                  "tone", "shape", "source", "icons", "frame", "scale", "font", "reveal", "stroke", "glass", "opacity", "scheme", "red"):
             if k in f:
                 v = f[k]
                 if k == "stroke":                                  # an on/off flag (Outline Number)
@@ -1561,7 +1575,7 @@ def plan(e, motion=False, with_looks=True, stills=False):
     nf, nw = sum(1 for l, _ in issues if l == "FAIL"), sum(1 for l, _ in issues if l == "WARN")
     look = LOOKS.get(e.get("look", "liquid"))
     show = [p for p in (bpng, png, still_png, look_png) if p]
-    q = ([f"**Upload b-roll** (decision 23): " + "; ".join(f"{b['start']:.1f}-{b['end']:.1f} s {b['need']}"
+    q = (["**Upload b-roll** (decision 23): " + "; ".join(f"{b['start']:.1f}-{b['end']:.1f} s {b['need']}"
           for b in e["_needs"]) + ". Original camera files, vertical, 6-8 s each, people only with consent"]
          if e.get("_needs") else []) + [f"**Look** for the glass cards and captions: {', '.join(f'{i + 1} {v}' for i, v in enumerate(LOOKS.values()))}"
          f" (now: {look}; decision 13)" + (f", see {Path(look_png).name}" if look_png else ""),
