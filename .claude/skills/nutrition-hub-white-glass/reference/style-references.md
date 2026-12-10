@@ -719,7 +719,7 @@ shots just before the call to action. The Director's report now prints these as 
   the cut.
 - R26 phone: a light-blue flash, then the phone scales up from about 40 % with a scrolling feed.
 
-**What we built from it** (all options, none a default; 2026-12-10)
+**What we built from it** (options per video, never defaults: owner, 2026-12-10, decision 24)
 
 | Learned | Ours |
 |---|---|
