@@ -36,3 +36,13 @@ Freesound through `assets/scripts/sfx-source.py` (CC0 by default), or music the 
   the BGM line notes that the audio is not included. Everything else is upstream as-is.
 - The plugin is also in the owner's Claude account catalog (Anthropic Directory, `video-shotcraft`); this copy makes it
   available to every session on this repo.
+
+## Checked again on 2026-12-10 (the owner sent the gallery link)
+
+Upstream `main` is at `24243ef` (2026-12-09). Since `1152363` it changed only the READMEs (a Turkish translation and
+WeChat group links), the WeChat picture, and it removed `.claude-plugin/plugin.json`. The skill files are the same, so
+this copy is current. The gallery site (vincentwei1021.github.io/video-shotcraft, blocked by this cloud's network) is
+built from `gallery/` here plus 150 preview MP4s (321 MB) in the upstream release `gallery-media`. To browse it
+locally, run `gallery/fetch-media.sh` (or unzip that release's `gallery-media.zip` into `gallery/media/`) and serve
+`gallery/` with any static server. It holds 124 cards, 150 styles and 10 categories. The sibling project
+`video-talkcraft` (narration videos with every motion beat locked to the voice-over) is not installed.

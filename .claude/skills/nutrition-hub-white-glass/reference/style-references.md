@@ -145,7 +145,7 @@ confirmed.
 
 | Element | Spec on 1080×1920 |
 |---|---|
-| Key word | Inter Display 800, −0.035em tracking, 110–150 px, graphite ink #202B38. When the key word is the claim or number, it goes Logo Red (#C40205 as text), one word only. A non-number key word may use the red Instrument Serif accent instead (SKILL.md §3). |
+| Key word | Inter Display 800, −0.035em tracking, 110–150 px, graphite ink #202B38. When the key word is the claim or number, it goes Logo Red (#D30204 as text, the H's red), one word only. A non-number key word may use the red Instrument Serif accent instead (SKILL.md §3). |
 | Connector words | Inter Italic 400–500, slate #596879, at 0.3× the key word (about 34–44 px), lowercase, tucked above-left or below-right. |
 | Slot A: beside the head | Left edge x 72–120 px. Vertical centre 35–42%. Must clear the face by at least 40 px; mirror to the right side if the speaker sits left of centre. |
 | Slot B: top band | Vertical centre 15–22%, kept below the top 250 px platform zone. For sentence ends and when slot A is busy. |
@@ -329,7 +329,7 @@ are visual matches, not confirmed files.
 | R16 | warm grey canvas `#C6C8C1`, black UI | black, white | Claude orange `#C5401A` | Geist (named in the prompt); Inter |
 | R18 | silk red/blue, pool blue, violet ribbons (backdrops for the glass) | white | none; colour comes from the backdrop through the glass | SF Pro semibold, mono for code |
 
-The Nutrition Hub palette: porcelain `#FFFFFF`, ice `#EAF0F6`, ink `#202B38`, **Logo Red `#D30204`** (text `#C40205`,
+The Nutrition Hub palette: porcelain `#FFFFFF`, ice `#EAF0F6`, ink `#202B38`, **Logo Red `#D30204`** (text `#D30204` too since 2026-12-09,
 gradient `#FC2B16 → #D30204 → #940102`, measured from the red "H" of the original logo; it replaced the old signal
 orange `#F0782B` on 2026-11-27 at the owner's request), slate `#596879`, mist `#8290A0`; the logo's gold (`#F2AE35`) stays
 inside the logo. Inter, Bebas Neue for slams, Instrument Serif Italic for one accent word.
@@ -342,7 +342,7 @@ words on them.
 **Background (owner, 2026-11-26):** keep the real background; remove it only when the owner asks for that video.
 
 **Gradients (owner, 2026-11-26, every future edit):** type in brand gradients, top to bottom, repeated per line:
-ink `#46668C → #202B38 → #121922`, red `#F23A24 → #D30204 → #9A0103`, slate `#7C90A6 → #596879`; glass
+ink `#46668C → #202B38 → #121922`, red: the H's gloss `#EF0706 → #FC2B16 (18%) → #FB0F0A (34%) → #D30204 (52%) → #9A0102 (70%) → #930102` (2026-12-09), slate `#7C90A6 → #596879`; glass
 tinted warm peach `#FFD4CE` at the lit corner → white → cool ice `#C4D8F2`. Then "gradient colour scheme for overall
 things": every solid fill and icon as a soft diagonal gradient of itself (white → ice), the orbit ring and wipe divider
 in the glass tint ramp, and captions top to bottom on every line (white → ice `#D6E3F2` on footage, the ink ramp on

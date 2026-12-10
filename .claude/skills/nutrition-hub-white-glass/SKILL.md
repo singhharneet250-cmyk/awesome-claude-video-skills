@@ -55,7 +55,7 @@ or "decision 16" means the file in this table. Read only the file the task needs
 
 ## Owner's standing decisions (read before every edit)
 
-Collected from the owner's messages, 2026-11-25 to 2026-12-03. They win over every default below, and the newest owner
+Collected from the owner's messages, 2026-11-25 to 2026-12-10. They win over every default below, and the newest owner
 decision wins over an older one. Decision 15 says which rules are fixed and which are defaults open to upgrades.
 
 1. **Logo**: the original file only (`assets/logo/`), never redrawn, regenerated or restyled; the name is not repeated beside it.
@@ -66,8 +66,12 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
    tinted soft rose to cool ice, brand ink text, no drop shadows and no glow beside words (§2, §4 A). This is the
    `liquid` look; the owner can pick another look per video (decision 13).
 4. **Accent colour: Logo Red** *(2026-11-27)*: `#D30204`, measured from the red "H" of the original logo (highlight
-   `#FC2B16`, deep `#940102`; text `#C40205`), replaces the old signal orange everywhere. The token names
+   `#FC2B16`, deep `#940102`), replaces the old signal orange everywhere. The token names
    (`--nh-orange`, `ORANGE`) stay for compatibility and now hold the red.
+   **Red type is the H's red** *(owner, 2026-12-09: "Use red colour from the original logo (h) for typography")*: red
+   words take the H's own gloss, top to bottom `#EF0706 → #FC2B16 (18%) → #FB0F0A (34%) → #D30204 (52%) → #9A0102 (70%) → #930102` (measured on the H's face), and plain red text is the H's body
+   red `#D30204`. It replaced the text red `#C40205` and the gradient `#F23A24 → #D30204 → #9A0103`. Caption key words
+   over footage stay `#FC2B16`, the H's highlight. Red fills (dots, badges, buttons) keep their gradient.
 5. **Gradients on everything** in the brand colours: type top to bottom on every line, fills, icons, glass and
    captions; never on the logo, photos or video (§2).
 6. **Captions**: in Roman script for Punjabi or Hindi speech (Roman Punjabi for the owner's talks), word-timed from a
@@ -141,7 +145,8 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       - When a better option exists, offer it in the plan as **Upgrade** next to **Current**, on the same preview
         still, with one line on why. Examples: a free font pairing (`reference/typography-pairings.md`), a new
         effect, a newer tool, a cleaner setting.
-      - Never slip an upgrade into a final render unseen.
+      - Never slip an upgrade into a final render unseen. Since 2026-12-10 the plan marks the better option
+        **Upgrade (recommended)** and the owner's OK on the plan takes it (decision 22).
       - When the owner picks it, it becomes the default from that date: add it here, dated, naming the rule it
         replaces. "Only this video" makes it a one-off.
       - A version upgrade of a tool (ffmpeg, Playwright, a model) is fine when the output looks the same or
@@ -152,6 +157,11 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         face, white over the bottom blur band. Use `cover-9x16.html?pair=sans`. It replaces Bebas Neue + the Inter
         caption look on covers. Both fonts are SIL OFL and bundled in `assets/fonts/`. Reel captions stay Inter.
         No "!" badge on it (owner, 2026-12-03: "Remove (!) sign"); `?badge=1` stays available on request.
+      - *2026-12-06, covers: the Headline Wall* ("Check the ui effect with headline wall", then "New default"). The
+        headline cards are clear Liquid Glass with no drop shadow, and they swing up through depth in the 3D UI style
+        (`templates/headline-wall.html`, now the default). The outlet sits over the date, and sources are at least 28 px.
+        It replaces the porcelain pop-in cards with drop shadows (still available as `?ui=flat`). The headlines stay
+        real ones, quoted as published, with outlet and date (11).
 16. **Publishing pack after every reel** *(2026-12-03: "After completion of reel rendering, also create content for
     YouTube as well as Instagram post and reel cover image")*. When a reel's final render is done, deliver these to the
     reels repo, in a `<Reel>-Publishing/` folder, every image at full resolution (2x): the reel cover (9:16, 2160x3840
@@ -195,6 +205,32 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     logo and contact plate at the bottom; words and claims only from the label. **Read `reference/product-images.md`
     (this decision in full: the look, the checks and what not to reapply) before making one.**
 
+22. **Flexible: the owner's ask overrides, and upgrade yourself** *(2026-12-10: "make yourself more flexible", then
+    "overlap default request and upgrade yourself")*. Decision 15 still sorts the rules into fixed and defaults; this
+    decision changes how the defaults are held:
+    - **The owner's request overrides the default.** When the owner asks for a look, font, colour, move, layout, effect,
+      a companion's style or a tool, even one a default here or in `reference/` rules out, the ask is the OK: do it,
+      show it, and say in one line which default it sets aside. Don't argue for the default or ask again. It holds for
+      that job; "from now on" or "new default" makes it a default (record it under decision 15).
+    - **Upgrade yourself.** Don't wait to be asked:
+      - In every plan, look for something better (a newer free tool or model, a sharper setting, a new effect, a
+        pairing from `reference/typography-pairings.md`, a technique from a companion skill) and put it in as
+        **Upgrade (recommended)** next to **Current**, on the same still, with one line on why. The owner's OK on the
+        plan takes the recommended option unless they pick Current. Once taken, it becomes the default from that date
+        (record it under decision 15); "only this video" keeps it a one-off.
+      - Keep the skills improving while working: fix weak spots you find, add tested recipes, and update tools and
+        versions when the output looks the same or better on the same test stills. Date each change in the docs and
+        list it in the report. Commits still wait for the owner's "commit".
+      - Companion skills' looks, fonts and moves are open: bring one in as an Upgrade when it serves the video
+        (`reference/companions.md` §10).
+    - **Offer, don't block.** Where a default and a better idea disagree, make both (or 2-3 variants) with a
+      recommendation and keep working instead of stopping. Questions go together in one question card.
+    - **Stills and posts are made and shown straight away** (product images, covers, carousels, test stills, samples).
+      The plan-first rule is for video renders.
+    - **Fixed, unchanged:** the original logo file (1); a unit and a source on every number, no cure claims (11);
+      nothing paid or credit-spending without the OK (10); privacy, the installed skills and `main` only on a yes (12);
+      the plan before a final video render, and no full-film render the owner didn't ask for (9).
+
 ## Current defaults (one row per default)
 
 What every edit uses unless the owner says otherwise. When the owner picks an upgrade (decision 15), change its row
@@ -205,7 +241,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | End card and logo | left out; offered as a question | 2026-11-27 | 1 |
 | Background | the real one; removed only on the owner's ask | 2026-11-25 | 2 |
 | Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow | 2026-11-26 | 3, §4 A |
-| Accent | Logo Red `#D30204` (text `#C40205`), one red focal point a frame | 2026-11-27 | 4, §2 |
+| Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
 | Type | Inter; accents Instrument Serif Italic and Bebas Neue | 2026-11-25 | §3 |
 | Cover type | Anton slam + Montserrat tracked line (`cover-9x16.html?pair=sans`), no "!" badge | 2026-12-03 | 15 |
@@ -220,6 +256,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Export | 1080x1920 30 fps, CRF 2 master + `-CRF12.mp4` copy (the one sent), AAC 320k, -14 LUFS | 2026-12-03 | 8, §7 |
 | Publishing images | cover 2160x3840, carousel 2160x2700, thumbnail 3840x2160 JPG under 2 MB | 2026-12-03 | 16 |
 | Product image | the frame-escape post, 2160x2700 | 2026-12-04 | 21 |
+| Owner's asks and upgrades | an ask overrides a default for that job; every plan carries an **Upgrade (recommended)** beside **Current** | 2026-12-10 | 22 |
 
 ## Standard workflow (every reel from footage)
 

@@ -26,7 +26,7 @@
   --nh-orange: #D30204;         /* accent   10% — fills, shapes, icons */
 
   /* Supporting tones (sampled from the playbook) */
-  --nh-orange-text: #C40205;    /* orange used as TEXT (kickers, units) */
+  --nh-orange-text: #D30204;    /* Logo Red as TEXT: the H's body red (owner, 2026-12-09) */
   --nh-orange-grad: linear-gradient(150deg, #FC2B16 0%, #D30204 62%, #A80103 100%);
   --nh-slate: #596879;          /* body copy, source notes */
   --nh-mist: #8290A0;           /* labels / meta — never essential info */
@@ -42,7 +42,7 @@
   --nh-glass-fill: linear-gradient(150deg, rgba(255, 223, 196, .5) 0%, rgba(255, 255, 255, .26) 50%, rgba(206, 224, 245, .5) 100%);
   /* gradient type (owner 2026-11-26), top → bottom; render.cjs applies them to every template (assets/gradients.js) */
   --nh-ink-grad: linear-gradient(180deg, #46668C 0%, #202B38 62%, #121922 100%);
-  --nh-orange-text-grad: linear-gradient(180deg, #F23A24 0%, #D30204 55%, #9A0103 100%);
+  --nh-orange-text-grad: linear-gradient(180deg, #EF0706 0%, #FC2B16 18%, #FB0F0A 34%, #D30204 52%, #9A0102 70%, #930102 100%);
   --nh-slate-grad: linear-gradient(180deg, #7C90A6 0%, #596879 100%);
   --nh-glass-rim: linear-gradient(135deg, #FFFFFF 0%, rgba(255, 255, 255, .7) 16%, rgba(158, 176, 196, .55) 46%,
                   rgba(158, 176, 196, .4) 60%, rgba(255, 255, 255, .75) 84%, #FFFFFF 100%);   /* specular top-left and bottom-right */

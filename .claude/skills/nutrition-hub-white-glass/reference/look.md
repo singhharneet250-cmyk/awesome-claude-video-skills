@@ -40,7 +40,7 @@ Supporting tones sampled from the playbook:
 
 | Token | Hex | Use |
 |---|---|---|
-| Red as text | `#C40205` | Kickers and units only. Bold, 28 px or larger. |
+| Red as text | `#D30204` | The H's body red (owner, 2026-12-09; was `#C40205`). Kickers and units. Bold, 28 px or larger. |
 | Red gradient | `#FC2B16 → #D30204 → #A80103` | Pills, check badges, bars |
 | Slate | `#596879` | Body copy, source notes (5.7:1 on white) |
 | Mist grey | `#8290A0` | Labels and meta only (3.3:1, so never essential info) |
@@ -50,7 +50,7 @@ Supporting tones sampled from the playbook:
 | Gradient | Stops | Where |
 |---|---|---|
 | Ink gradient | `#46668C → #202B38 → #121922`, top to bottom | Headlines, labels, card copy, chip words |
-| Red text gradient | `#F23A24 → #D30204 → #9A0103`, top to bottom | Kickers, units, the accent word |
+| Red text gradient | `#EF0706 → #FC2B16 (18%) → #FB0F0A (34%) → #D30204 (52%) → #9A0102 (70%) → #930102`, top to bottom: the H's own gloss (owner, 2026-12-09) | Kickers, units, the accent word, slam words |
 | Slate gradient | `#7C90A6 → #596879`, top to bottom | Body copy, sub-lines, source notes |
 | Glass tint | soft rose `#FFD4CE` (lit corner) → white → cool ice `#C4D8F2` (far corner) | Every glass card, chip and handle |
 | Captions | white → ice `#D6E3F2` over footage; the ink gradient on light walls; the key word lighter → its accent → deeper | Every caption line, top to bottom |
@@ -113,7 +113,7 @@ Headlines are short, sentence case and end in a full stop ("Creatine, explained 
 **Accent serif: Instrument Serif Italic** (`.nh-accent`)
 - One word per line, and at most one per beat, inside an Inter headline or kinetic line:
   "Protein isn't the whole *story.*".
-- Always red: #C40205 as text on light backgrounds, #D30204 over footage.
+- Always red: #D30204, the H's red (owner, 2026-12-09), on light backgrounds and over footage.
 - Set it 1.3× the Inter words around it (the serif runs small).
 - Only in headlines and kinetic lines of 60 px or more. Never for numbers or units, captions,
   body copy, labels or source notes. Numbers stay Inter so they read instantly.

@@ -5,6 +5,12 @@ The owner sent 10 screenshots: a font-pairing chart (three copies, one with an e
 memory". This file is that memory. The screenshots are not in the repo, because they are other people's specimen
 artwork and the repo is public.
 
+On 2026-12-09 the owner sent the set again with one new sheet: twelve pairings on cream paper (Noto Serif Display
+ExtraC + Sloop, Lovely May + Fira Code, TAN Buster + Darker Grotesque, Slight + Aileron, Bauhaus + Futura, League
+Spartan + Roxborough CF, Gentup + Quicksand, The Seasons + True Typewriter, Burgues + Montserrat, Extenda + Breathing,
+Giaza + Beautifully Delicious, Agrandir + Helvetica). Its fonts are in the tables below. It adds three kinds of partner
+line: monospace (Fira Code), typewriter (True Typewriter) and a script set under a heavy serif (Giaza).
+
 **The house faces are the default** (SKILL.md §3; CLAUDE.md decision 5): Inter for everything; Instrument Serif Italic for one
 accent word; Bebas Neue for the slam word; captions in Inter Bold with no serif words.
 
@@ -61,20 +67,29 @@ and England Hand are both scripts. Keep the rules and ignore those two examples.
 |---|---|
 | High-contrast didone, "old money", fashion | Mirador, Times New Roman, Bodoni FLF, Playfair Display SC, The Seasons, Perandory, Brasika, Kelin Eator, TAN New York |
 | Swash and ligature display serif | Healing (Canva font), Black Mogan (Flawless & Co), Brightglow (Sweetest Goods), Brilliantly (Letterhend Studio), Calora (Say Studio), Restaglick, Black Mango |
+| Condensed display serif | Noto Serif Display ExtraCondensed |
+| Chunky retro and heavy serif | TAN Buster, Giaza |
 | Thin, wide display (serif or sans) | Blosta, Arcadian, Safira March |
+| Wide grotesk | Agrandir |
 | Condensed heavy sans | Extenda |
-| Geometric display sans | Bauhaus, Adigiana |
+| Geometric display sans | Bauhaus, Adigiana, League Spartan, Futura |
 | Formal copperplate script | Citadel Script, Symphony, Sloop Script, New Icon Script, Amoresa, Burgues Script |
-| Signature and brush script | Arinttika Signature, Breathing, Gistesy, Lemon Tuesday |
-| Casual retro script | Leckerli One, Dreaming Outloud Script, Handsome, Sinethar, England Hand |
-| Quiet partner sans | Outfit, SF Pro, Helvetica, TT Chocolates, Trend Sans One, Harmattan, Didact Gothic, Montserrat, Source Sans Pro, Josefin Sans |
-| Partner serif | Baskerville, Libre Baskerville, Times New Roman MT, Sanchez (slab), Bromolck |
+| Signature and brush script | Arinttika Signature, Breathing, Gistesy, Lemon Tuesday, Lovely May, Slight |
+| Casual retro script | Leckerli One, Dreaming Outloud Script, Handsome, Sinethar, England Hand, Gentup |
+| Quiet partner sans | Outfit, SF Pro, Helvetica, TT Chocolates, Trend Sans One, Harmattan, Didact Gothic, Montserrat, Source Sans Pro, Josefin Sans, Darker Grotesque, Aileron, Quicksand |
+| Partner serif | Baskerville, Libre Baskerville, Times New Roman MT, Sanchez (slab), Bromolck, Roxborough CF (italic) |
+| Monospace and typewriter partner | Fira Code, True Typewriter |
 | Partner shown in tracked capitals | Beautifully Delicious (under The Seasons) |
 
 ### Licences
 
 - **Free for business use** (SIL Open Font License, on Google Fonts): Outfit, Leckerli One, Harmattan, Didact Gothic,
-  Montserrat, Playfair Display SC, Libre Baskerville, Source Sans Pro (now Source Sans 3), Sanchez, Josefin Sans.
+  Montserrat, Playfair Display SC, Libre Baskerville, Source Sans Pro (now Source Sans 3), Sanchez, Josefin Sans; from
+  the 2026-12-09 sheet: Noto Serif Display, Fira Code, Darker Grotesque, League Spartan, Quicksand.
+- **Free but not on Google Fonts:** Aileron (its maker, Dot Colon, gives it away as public domain; confirm on its page
+  before use).
+- **Commercial or not confirmed (2026-12-09 sheet):** Lovely May, TAN Buster, Slight, Futura, Roxborough CF, Gentup,
+  True Typewriter, Giaza, Agrandir (Pangram Pangram: free for personal use only).
 - **Everything else is commercial or not confirmed.** These come from marketplaces (Creative Market and similar),
   Canva Pro, Monotype (Times New Roman, Helvetica, Baskerville, Bauhaus, Citadel Script, England Hand) or Apple (SF Pro
   is licensed for Apple-platform interfaces only). Many specimen pages offer a free "personal use" demo, which does not
@@ -92,10 +107,15 @@ put it in `assets/fonts/` with its `OFL-*.txt`, as was done for Bebas Neue and I
 | Didone / old money (Mirador, Bodoni, The Seasons) | Playfair Display (and SC), Bodoni Moda |
 | Swash display serif (Healing, Black Mogan, Brilliantly) | No close free match. Instrument Serif Italic (installed) is the nearest calm option |
 | Condensed heavy sans (Extenda) | Bebas Neue (installed), Anton, Oswald |
-| Geometric (Bauhaus, Adigiana) | Outfit, Josefin Sans |
+| Geometric (Bauhaus, Adigiana, Futura) | Outfit, Josefin Sans, League Spartan, Jost |
+| Condensed display serif (Noto Serif Display ExtraC) | Noto Serif Display itself (free; its width axis gives the condensed cut) |
+| Chunky or heavy serif (TAN Buster, Giaza) | Abril Fatface, DM Serif Display, Playfair Display Black |
+| Wide grotesk (Agrandir) | Archivo at its widest (width axis up to 125) |
 | Formal script (Citadel, Symphony, Amoresa) | Pinyon Script, Great Vibes, Parisienne |
-| Signature script (Arinttika, Breathing, Gistesy) | Mrs Saint Delafield, Ms Madi |
-| Quiet partner sans (Outfit, SF Pro, Trend Sans One) | Inter (house), Outfit, Montserrat, Josefin Sans |
-| Partner serif (Baskerville) | Libre Baskerville |
+| Signature script (Arinttika, Breathing, Gistesy, Lovely May, Slight) | Mrs Saint Delafield, Ms Madi |
+| Retro bold script (Gentup) | Leckerli One, Shrikhand |
+| Quiet partner sans (Outfit, SF Pro, Trend Sans One) | Inter (house), Outfit, Montserrat, Josefin Sans, Darker Grotesque, Quicksand |
+| Partner serif (Baskerville, Roxborough CF) | Libre Baskerville (and Italic), Instrument Serif Italic (installed) |
+| Monospace or typewriter partner (Fira Code, True Typewriter) | Fira Code itself, Courier Prime |
 
 Read the licence file in the download before using any face, even from Google Fonts.

@@ -93,7 +93,8 @@ def cmd_draft(a):
             slides.append(s)
         elif kind == "panels":
             tl = [[v.strip(), k.strip()] for k, v in (p.split("|") for p in q.get("items", "").split(";") if "|" in p)]
-            s = {"kicker": q.get("kicker", ""), "title": ["Enna khaana", "painda"], "red": [1], "tiles": tl}
+            s = {"kicker": q.get("kicker", ""), "title": title_lines(q["title"]) if q.get("title") else ["(write the title)"], "red": [1],
+                 "tiles": tl}                                    # never another reel's words (it once drafted the creatine title)
             if q.get("source"):
                 s["source"] = q["source"]
                 tiles_by_src[q["source"]] = s
@@ -135,7 +136,7 @@ CSS = """
 *{box-sizing:border-box;margin:0;padding:0}
 .g{background-clip:text;-webkit-background-clip:text;color:transparent;padding:.2em .3em;margin:-.2em -.3em;display:inline-block}
 .ink{background-image:linear-gradient(180deg,#46668C 0%,#202B38 55%,#121922 100%)}
-.red{background-image:linear-gradient(180deg,#F23A24 0%,#D30204 55%,#9A0103 100%)}
+.red{background-image:linear-gradient(180deg,#EF0706 0%,#FC2B16 18%,#FB0F0A 34%,#D30204 52%,#9A0102 70%,#930102 100%)}
 .slate{background-image:linear-gradient(180deg,#7C90A6 0%,#596879 100%)}
 .white{background-image:linear-gradient(180deg,#FFFFFF 0%,#FFFFFF 40%,#D6E3F2 100%)}
 """
@@ -270,7 +271,7 @@ def thumb_html(t, bg, pair):
             f'body{{background:url("file://{bg}") center/cover}}'
             '.col{position:absolute;left:112px;top:0;bottom:0;width:1000px;display:flex;flex-direction:column;justify-content:center}'
             '</style></head><body><div class="col wrap">'
-            f'<div><span class="g white" style="font:600 48px Q;letter-spacing:.2em">{esc(t.get("lead", "").upper())}</span></div>'
+            f'<div><span class="g white" style="font:600 48px Q;letter-spacing:.2em">{"<br>".join(esc(x) for x in t.get("lead", "").upper().split("|"))}</span></div>'
             f'<h1 style="font:{lw} 250px/1 L;letter-spacing:.005em;margin-top:28px;white-space:nowrap"><span class="l g red">{esc(t.get("punch", "").upper())}</span></h1>'
             f'<div style="margin-top:82px"><span class="g white" style="font:600 52px/1.35 Q;letter-spacing:.2em">{tail.upper()}</span></div>'
             f'</div>{FIT}</body></html>')
@@ -395,7 +396,7 @@ def publishing_text(p, names, first):
                 s.get("body"), ", ".join(s.get("pills", [])), "; ".join(f"{v} {k}" for v, k in s.get("tiles", [])),
                 s.get("body2"), s.get("cta"), s.get("after")]
         alt.append(f"{i + first}. " + ". ".join(b.rstrip(".") for b in bits if b) + "." +
-                   (f" Source: {s['source']}." if s.get("source") else ""))
+                   (f" Source: {s['source'].removeprefix('Source:').strip()}." if s.get("source") else ""))   # no "Source: Source:"
         if s.get("source") and s["source"] not in srcs:
             srcs.append(s["source"])
     one = "1. The reel cover, cropped to 4:5.\n" if first == 2 else ""

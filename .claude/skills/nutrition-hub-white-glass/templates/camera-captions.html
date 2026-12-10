@@ -15,7 +15,7 @@
   /* caption words keep their legibility shadow (SKILL.md §6); the fill is the caption gradient, white to ice */
   .fill { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%); -webkit-background-clip: text; background-clip: text;
           color: transparent; -webkit-text-fill-color: transparent; }
-  .fill.red { background-image: linear-gradient(180deg, #F23A24 0%, #D30204 55%, #9A0103 100%); }
+  .fill.red { background-image: linear-gradient(180deg, #EF0706 0%, #FC2B16 18%, #FB0F0A 34%, #D30204 52%, #9A0102 70%, #930102 100%); }
   .shadow { filter: drop-shadow(0 3px 10px rgba(11, 17, 24, .55)) drop-shadow(0 1px 2px rgba(11, 17, 24, .35)); }
   #ring { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
   #ring .ch { position: absolute; left: 0; top: 0; transform-style: preserve-3d; white-space: pre; }
@@ -46,6 +46,8 @@
                 "layer": "front", "times": [0.0], "accent": ""}],
     "ring": {"words": [["CREATINE", 0.6], ["MONOHYDRATE", 1.1]], "at": 0.1, "cx": 0.5, "cy": 0.26, "r": 0.33,
              "tilt": 14, "speed": 26, "size": 64},
+             (ring "accent": "red" for the Logo Red gradient, "sfx": false to leave its whoosh to a drum, "end" to fly out;
+              a word repeated round the ring, e.g. STRESS x4, reads from any angle; 2026-12-06)
     "note": {"text": "Supplements add to a varied diet", "at": 0.8, "y": 0.80},
     "exit": {"at": 2.2, "dir": "left"}
   }
@@ -102,7 +104,7 @@ function build() {
     const total = widths.reduce((a, b) => a + b, 0), scale = (2 * Math.PI * rad) / total;   // the text fills the ring once
     [...txt].forEach((c, i) => {
       const ch = document.createElement("div"); ch.className = "ch"; ch.style.font = font; ch.style.letterSpacing = ".06em";
-      ch.innerHTML = `<span class="fill shadow">${esc(c)}</span>`; el.appendChild(ch);
+      ch.innerHTML = `<span class="fill${R.accent === "red" ? " red" : ""} shadow">${esc(c)}</span>`; el.appendChild(ch);
       const theta = ((acc + widths[i] / 2) / total) * 360; acc += widths[i];
       // which spoken word this letter belongs to (the separators light with the word before them)
       if (c === "·") inWord = 0;
@@ -166,7 +168,7 @@ Promise.race([Promise.all([document.fonts.load('400 120px "Anton"'), document.fo
   const sx = [];                             // sound cues: the loud groups land, the exit whips, the ring opens
   if (LAYER !== "front") {
     groups.filter((x) => x.g.face === "loud" && x.g.sfx !== false).forEach((x) => sx.push({ t: (x.g.at || 0) + 0.12, sfx: x.layer === "back" ? "thud" : "pop", what: "3D caption: " + x.g.text }));
-    if (ring) sx.push({ t: ring.R.at || 0, sfx: "whoosh", gain: -6, what: "word ring opens" });
+    if (ring && ring.R.sfx !== false) sx.push({ t: ring.R.at || 0, sfx: "whoosh", gain: -6, what: "word ring opens" });
   }
   window.__sfx = sx;
   window.__seek(P.has("t") ? parseFloat(P.get("t")) : 0); window.__logoStatus = "none"; });

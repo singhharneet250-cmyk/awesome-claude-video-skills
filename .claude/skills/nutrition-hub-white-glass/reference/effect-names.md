@@ -35,7 +35,7 @@ footage, is kept out of this public repo).
 
 | Name | What it is | Where |
 |---|---|---|
-| Headline Wall | Real headlines on cards around the speaker | `templates/headline-wall.html` (`?cards=Headline with *mark*\|Outlet · 29 Oct 2025\|x\|y\|rot;…`: real headlines only, quoted as published; `?w=420&size=34` for a close shot; `?start=`, `?stagger=`, `?hold=`) |
+| Headline Wall | Real headlines on clear glass cards that swing in around the speaker in 3D (default since 2026-12-06; `?ui=flat` for the old porcelain) | `templates/headline-wall.html` (`?cards=Headline with *mark*\|Outlet · 29 Oct 2025\|x\|y\|rot;…`: real headlines only, quoted as published; `?w=420&size=34` for a close shot; `?start=`, `?stagger=`, `?hold=`) |
 | Phone Mockup | A phone beside the head with a real screenshot or photo | `templates/phone-mockup.html` (`?screen=/abs.png`, `?side=`, `?top=`, `?scale=0.85` for close shots, `?start=` and `?hold=` to fit a spoken line, `?inset=130` on the right to keep clear of the Reels like/comment/share buttons) |
 | UI World | Glass app cards act out a task | `templates/ui-world.html` |
 | Chat Takeover | A chat: pick a contact, type, send, reply (above the head or full screen) | `templates/chat-takeover.html` (`?message=`, `?reply=`, `?kicker=`, `?label=` (keep "Example chat" unless the chat is real and shared with consent), `?hold=`, `?cps=34` to fit the typing to the spoken line) |
@@ -64,6 +64,8 @@ footage, is kept out of this public repo).
 | Lockup Captions | A small lead-in line over one big punch word or two, above the head; the punch shows as a ghost and fills on its word (R3, R21, R24; 2026-11-30) | `"lockups"` in `edit.json` → `templates/lockup-captions.html` |
 | Bottom Blur Band | The bottom of the frame softly blurs, only when needed | `bottom_blur.py --plan` |
 | Background Drama | The room behind the speaker goes darker, deeper red and more contrasty, falling off to the edges like a spotlight; the person keeps the studio grade (owner, 2026-12-03: Medium) | `"bg_grade": "medium"` (`bg_drama.py`, levels medium, strong, max) |
+| Radio Hook | The hook's set-up line looks and sounds like a small speaker: ink bars top and bottom, muted colour, soft contrast, fine grain, the voice band-limited; on the punch word the frame and the voice open to full together, with a drum and the score's punch (owner, 2026-12-06: "ALSO USE EFFECTS FOR HOOK TO MATCH THE VOICE EFFECT") | `{"effect": "radio", "start": 0, "end": 2.6, "word_at": 2.2}` (`fx.py radio`, `--bars 0.09`) + `voicefx.py --radio 0-2.2` + a drum and a music punch at word + 0.04 s |
+| Head Ring | Captions behind the head in 3D (owner, 2026-12-06: "CAPTIONS BEHIND THE HEAD WITH 3D EFFECTS"): a ring of the spoken word turns round the head; its near half crosses the middle of the turban in front, its far half goes behind the head and shows small and mirrored at both sides. For close framing with no room above the head (turban top under the 250 px safe line). Tested on the work-stress reel: `cy` 0.245, `tilt` 10, `r` 0.37, speed 14 with `start` set so the word is centred mid-line; one word x4-6 (STRESS, CHAA) or a two-word phrase x3 at size 54; the low lines end as the ring arrives so the screen reads top to bottom | camera-captions page with `"ring": {..., "accent": "red", "sfx": false}`, rendered `&layer=back` with `"behind": "matte.mp4", "front": true` |
 | Dramatic Score | Original music in a dark cinematic style: taiko drums, a driving sixteenth-note bass, braams, a hit on every cut and a build in the second half (owner, 2026-12-03) | `score.py --mood drama` |
 
 ## 3D, product and ending
@@ -121,6 +123,12 @@ For a TV or laptop screen, render any scene at 16:9 with `--size 1920x1080`.
 the whole card moves down into the bottom blur band, between 63 % and 85 % of the height. A taller card shrinks to fit,
 and the lowest 15 % stays clear for Instagram's name and caption. Keep the overlay's time inside `"bottom_blur"` `"when"`,
 starting about 0.3 s before the card, so the band is fully blurred under it. `scale=` (0.6–1.2) sizes any overlay.
+`slot=blur` measures the whole layer, so it shrinks a `layout=row` of cards to almost nothing: for a row, set `top=` to the
+chest line from `freespace.py` instead (Muscle Pro reel, 2026-12-05).
+
+**No scene sounds:** add `sfx=0` to any motion-kit scene and it places none of its own sounds; put the ones you want in
+the edit's `"sfx"`. Use it when a scene's built-in sounds push the reel past 2-5 sound beats per 10 s (the Director's
+report): on the Muscle Pro reel, the Selection Frame's three sounds became one whoosh on the cut (2026-12-05).
 
 ## 3D UI kit (2026-12-04)
 

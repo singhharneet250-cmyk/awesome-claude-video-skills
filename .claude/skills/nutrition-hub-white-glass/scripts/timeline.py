@@ -37,6 +37,7 @@ edit.json (paths are relative to the file; every track is optional):
                {"move": "aside", "start": 25.25, "end": 28.65, "words": [{"text": "Weight|training", "at": 25.4}]}],
                                            Slide Aside and Back: the speaker slides over, one big word, then back
   "overlays": [{"template": "chat-takeover.html?bottom=560", "start": 10}],   "glass": "flat" keeps the old opaque panels; "glass_strength": 0-1 (0 opaque, 0.9 clear default, 1 clear); "glass_lens": 0.12 default, 0.35 = a magnifier
+  An overlay that shares the screen with another one on purpose takes "stack": true (a WARN to check on the stills, not a FAIL).
   "captions": {"position": "auto", "keywords": ["protein"], "blur": true},   "max_words": 3 by default with auto
   "sfx":      [{"t": 4.9, "sfx": "thud"}],
   "music":    {"mood": "drama", "under": 14},   the original score (score.py) mixed under the voice before the delivery
@@ -75,7 +76,7 @@ import encode  # noqa: E402  (high-quality encodes: WORK between steps, FINAL fo
 GRADE = "eq=brightness=0.02:contrast=0.96:saturation=0.92,colorbalance=rh=-0.01:bh=0.015"
 TONEMAP = "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,"
 HOOK, MIN_SHOT, MAX_SHOT, MIN_GAP, FX_MIN = 1.5, 1.0, 4.0, 1.0, 1.55
-EFFECTS = ("orbit", "escape", "behind", "sticky", "wipe", "pullback", "scatter", "bgswap")   # fx.py (§4 G, H, K)
+EFFECTS = ("orbit", "escape", "behind", "sticky", "wipe", "pullback", "scatter", "bgswap", "radio")   # fx.py (§4 G, H, K)
 RHYTHM_GAP = 6.0     # measured: the references change the picture every 1-2.5 s (motion pieces), 4-6 s (talking heads)
 MOVES = {"whip": "Whip Slide", "aside": "Slide Aside and Back"}   # slide.py (owner's OK, 2026-12-03)
 
@@ -234,9 +235,12 @@ def check(e, motion=False):
         if o["start"] + d > D + 0.05:
             bad("WARN", f"overlay {o['template']} runs to {o['start'] + d:.2f} s, past the take ({D:.2f} s); it is cut there")
     ov.sort()
+    stacked = {o["template"] for o in e.get("overlays", []) if o.get("stack")}
     for a, b in zip(ov, ov[1:]):
-        if b[0] < a[1]:
-            bad("FAIL", f"overlays overlap: {a[2]} until {a[1]:.2f} s and {b[2]} from {b[0]:.2f} s")
+        if b[0] < a[1]:   # "stack": true on an overlay meant to share the screen (Headline Wall under the chest while a caption runs)
+            st = a[2] in stacked or b[2] in stacked
+            bad("WARN" if st else "FAIL", f"overlays overlap{' (stacked on purpose: check on the stills that they never touch)' if st else ''}: "
+                f"{a[2][:60]} until {a[1]:.2f} s and {b[2][:60]} from {b[0]:.2f} s")
     cuts, spans, mpics = [float(x) for x in e.get("cuts", [])], [], set()
     for m in e.get("moves", []):
         if m.get("move") not in MOVES or ("at" not in m if m.get("move") == "whip" else not {"start", "end"} <= set(m)):
@@ -317,6 +321,13 @@ def check(e, motion=False):
             bad("FAIL", f"music mood \"{m.get('mood')}\": calm or drama (score.py)")
         elif not 8 <= float(m.get("under", 14)) <= 26:
             bad("WARN", f"music {m.get('under')} dB under the voice: the house range is 14 (drama) to 18-22 (calm)")
+        if m.get("punches") is not None and not m.get("file"):
+            pu = music_punches(e)
+            if m["punches"] != "drums" and not isinstance(m["punches"], list):
+                bad("FAIL", 'music punches: a list of seconds, or "drums" (every drum cue in "sfx")')
+            for a, b in zip(pu, pu[1:]):
+                if b - a < 2.5:
+                    bad("WARN", f"music punches at {a:g} and {b:g} s are {b - a:.2f} s apart: keep 2.5 s or more, or the hits stop landing")
     if e.get("bg_grade") and e["bg_grade"] not in ("medium", "strong", "max"):
         bad("FAIL", f"bg_grade \"{e['bg_grade']}\": medium, strong or max")
     if e.get("bg_matte") and not (e["_base"] / e["bg_matte"]).is_file():
@@ -398,7 +409,7 @@ def draw(e, D, br, ov, moments, out):
         d.text((X(0) + 6, y + 4), f"captions · {cap.get('position', 'auto')}" + (" · blur band when needed" if cap.get("blur") else ""), font=f12, fill=slate)
     sfx_marks = [(s["t"], s["sfx"]) for s in e.get("sfx", [])] + \
                 [(b["start"], "swish") for b in br if b.get("transition") in ("white", "flash")] + \
-                [(f["start"] + 0.25, "whoosh") for f in e.get("effects", [])] + \
+                [(f["start"] + 0.25, "whoosh") for f in e.get("effects", []) if f["effect"] != "radio"] + \
                 [s for m in e.get("moves", []) if m.get("move") in MOVES for s in move_info(m)["sounds"]]
     for t, name in sorted(sfx_marks):
         x, y = X(t), top + 5 * row + row / 2
@@ -691,7 +702,7 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "icons": "Icon Row", "fan": "Card Fan", "halo": "Glass Halo", "select": "Selection Frame", "lockup-captions": "Lockup Captions",
          "headline-wall": "Headline Wall", "chat-takeover": "Chat Takeover", "phone-mockup": "Phone Mockup", "hook-slam": "Slam Hook",
          "ui-world": "UI World", "overlay-callout": "Data Callout", "reel-9x16": "End Card", "molecule-3d": "3D Molecule",
-         "product-hero-3d": "Product Hero", "orbit": "Orbit", "escape": "Frame Escape", "behind": "Word Behind", "sticky": "Sticky Text",
+         "product-hero-3d": "Product Hero", "orbit": "Orbit", "escape": "Frame Escape", "behind": "Word Behind", "radio": "Radio Hook", "sticky": "Sticky Text",
          "wipe": "Before + After", "pullback": "Pull-back Reveal", "scatter": "Depth Scatter", "bgswap": "Green Screen",
          "bracket": "Bracket Open", "camera-captions": "3D Camera Captions"}
 
@@ -770,9 +781,10 @@ def beats(e):
         words = (f.get("words") or f.get("word") or f.get("text") or "").replace(",", " / ")
         rows.append((f["start"], f["end"], "Effect", NAMES.get(f["effect"], f["effect"]) + (f": {words}" if words else "")))
         snd, dt = fx_sound.get(f["effect"], ("whoosh", 0.25))
-        sounds.append((f["start"] + dt, snd))
+        if f["effect"] != "radio":                          # Radio Hook: silent; the drum and the score's punch open it
+            sounds.append((f["start"] + dt, snd))
         if f.get("word_at") is not None:
-            sounds.append((float(f["word_at"]), "thud"))
+            sounds.append((float(f["word_at"]) + 0.12, f.get("word_sfx", "thud")))
     for m in e.get("moves", []):
         if m.get("move") in MOVES:
             mi = move_info(m)
@@ -782,6 +794,8 @@ def beats(e):
         pi = page_info(o["template"])
         rows.append((o["start"], o["start"] + (o.get("_dur") or pi["d"]), "Overlay", describe(o["template"])[1]))
         sounds += [(o["start"] + c["t"], c["sfx"]) for c in pi["s"]]
+    if (e.get("music") or {}).get("punches") is not None:
+        sounds += [(p, "music punch") for p in music_punches(e)]
     if e.get("endcard"):
         ec = e["endcard"]; rows.append((D, D + ec.get("_dur", 0), "End card", describe(ec["template"])[1]))
     rows.sort()
@@ -1015,7 +1029,7 @@ def render(e, preview=False):
     for i, f in enumerate(sorted(e.get("effects", []), key=lambda f: f["start"])):
         nxt = work / f"03_fx{i}_{f['effect']}.mp4"
         cmd = [PY, HERE / "fx.py", f["effect"], cur, nxt, "--at", f"{f['start']}-{f['end']}"]
-        for k in ("words", "matte", "tilt", "spheres", "radius", "stage", "text", "badge", "anchor", "bg", "before", "mode", "top", "word", "word_at", "color", "items", "list_title"):
+        for k in ("words", "matte", "tilt", "spheres", "radius", "stage", "text", "badge", "anchor", "bg", "before", "mode", "top", "word", "word_at", "word_sfx", "bars", "color", "items", "list_title"):
             if k in f:
                 v = f[k]
                 if k in ("matte", "bg", "before") and v not in ("wall", "head", "stage", "blur"):
@@ -1183,7 +1197,21 @@ def music_plan(e, T):
         if intro > 0.2 and all(abs(intro - c) > 0.5 for c in cuts):
             cuts = sorted([intro] + cuts)
     return {"cuts": [round(c, 3) for c in cuts], "intro": round(float(intro), 3), "ending": round(ending, 3),
-            "mood": m.get("mood", "drama"), "under": float(m.get("under", 14)), "file": m.get("file")}
+            "mood": m.get("mood", "drama"), "under": float(m.get("under", 14)), "file": m.get("file"),
+            "punches": [p for p in music_punches(e) if 0.3 <= p < T - 0.5]}
+
+
+def music_punches(e):
+    """Punch lines where the score hits (score.py --punches; owner, 2026-12-06: "USE INTENSE MUSIC FOR PUNCH LINES
+    ALSO"): "punches" in "music" lists the seconds, or "drums" takes every drum and drums cue in "sfx" (the escape
+    word's drum too), so the music lands with the drum."""
+    m = e.get("music") or {}
+    pu = m.get("punches")
+    if pu == "drums":
+        ts = [float(s["t"]) for s in e.get("sfx", []) if s.get("sfx") in ("drum", "drums")]
+        ts += [float(f["word_at"]) + 0.12 for f in e.get("effects", []) if f.get("word_sfx") in ("drum", "drums") and f.get("word_at") is not None]
+        return sorted(ts)
+    return sorted(float(x) for x in pu) if isinstance(pu, list) else []
 
 
 def music_mix(e, mixed, work):
@@ -1200,8 +1228,10 @@ def music_mix(e, mixed, work):
              "-ac", "2", wav], f"the music track {src.name}")
     else:
         run([PY, HERE / "score.py", wav, "--dur", f"{T:.3f}", "--cuts", ",".join(f"{c:g}" for c in mp["cuts"]) or "0",
-             "--intro", f"{mp['intro']:g}", "--ending", f"{mp['ending']:g}", "--mood", mp["mood"]],
-            f"original score ({mp['mood']}; cues {', '.join(f'{c:g}' for c in mp['cuts'])}; ending {mp['ending']:g} s)")
+             "--intro", f"{mp['intro']:g}", "--ending", f"{mp['ending']:g}", "--mood", mp["mood"],
+             *(["--punches", ",".join(f"{c:g}" for c in mp["punches"])] if mp["punches"] else [])],
+            f"original score ({mp['mood']}; cues {', '.join(f'{c:g}' for c in mp['cuts'])}; ending {mp['ending']:g} s"
+            + (f"; punches {', '.join(f'{c:g}' for c in mp['punches'])}" if mp["punches"] else "") + ")")
     V, M = lufs(mixed), lufs(wav)
     G = round((V - mp["under"]) - M, 2)
     print(f"   voice mix {V:.1f} LUFS, music {M:.1f} LUFS -> music {G:+.1f} dB ({mp['under']:g} dB under the voice)", flush=True)
@@ -1395,7 +1425,8 @@ def plan(e, motion=False, with_looks=True, stills=False):
          "**Voice**: A clean, or B reverb throws on 2-4 key words (name the words; send both as a sound check; decision 20)",
          ("**End card** is in the edit: keep it?" if e.get("endcard") else
           "**End card and logo**: none planned. Add one? (decision 1: ask, never assume)"),
-         "**Upgrades**: any Upgrade shown next to Current on the same still, one line why (decision 15); or none"]
+         "**Upgrades**: at least one Upgrade (recommended) next to Current on the same still, one line why; "
+         "the OK takes the recommended one unless Current is picked (decisions 15, 22)"]
     md = [f"# Plan: {e.get('out', e['_path'].stem)}", "",
           f"{D:.1f} s · {n} beats · look: {look} · {'end card' if e.get('endcard') else 'no end card'} · "
           f"rules: {nf} FAIL, {nw} WARN · Director: {score}/100", "",

@@ -156,7 +156,7 @@ All of these are implemented in `assets/brand.css`.
   | Pull-back reveal | `fx.py pullback`: the picture pulls back into a Liquid Glass editor (title bar, side list, timeline with the take's real waveform), then pushes back in. The picture keeps its 9:16 shape at one scale (52%) all the way, so zoom out and zoom in match and the speaker is never stretched; the title bar sits inside the safe area. `--text` puts the spoken line in the title bar; `--items "Vitamin D3,Omega-3,…" --list-title "In this reel"` makes the side list the video's own, numbered (the default edit checklist means nothing to viewers) | — |
   | Depth scatter | `fx.py scatter --words "Label,first"`: the first word (white) behind the top of the head, the second (red) in front on the upper chest, both inside the safe area; letters fly in from scattered depths. Start it 0.6 s before the first word is said (it lands then); `--word-at` lands the second word on its own spoken word. Placement holds on the speaker's median face, so a print on a shirt can't pull it away. Give it a real cut-out (`"matte": "matte.mp4"` from `person_cutout.py --matte-out`): the head oval leaves round holes in the letters | Two short words only |
   | Green screen | `fx.py bgswap --matte wall\|FILE --bg clip\|image\|stage\|blur`: the room behind the speaker becomes another background | Needs a real outline. Backgrounds are your own, licensed or the stage; never memes or other people's footage. |
-  | Headline wall | `templates/headline-wall.html`: porcelain cards with a highlighted phrase pop in around the speaker | Real headlines only, quoted, with outlet and date (§8); the template's example cards say "Example" |
+  | Headline wall | `templates/headline-wall.html`: clear Liquid Glass cards with a highlighted phrase swing in around the speaker in 3D (owner, 2026-12-06; `?ui=flat` for the old porcelain pop-in); `?pair=sans` in a sans reel; close shot: two cards side by side under the chest (`?w=440&size=31`) | Real headlines only, quoted, with outlet and date (§8); the template's example cards say "Example" |
   | Phone mockup | `templates/phone-mockup.html?side=left\|right&screen=/abs/shot.png`: a porcelain phone swings in beside the head | A real screenshot or product photo, never a redrawn label |
   | UI world | `templates/ui-world.html?preview=/abs/photo.png`: glass UI cards act out a task (prompt types, progress to 100%, filmstrip, preview ticks done) | Lower half, clear of the face |
   | Comment bubble | `templates/chat-takeover.html?layout=comment`: a comment types the keyword, then a reply with an "Open link" chip | The keyword is your real call to action |
@@ -218,6 +218,13 @@ All of these are implemented in `assets/brand.css`.
     word before the CTA), at most one every 4–5 s; `:echo` adds three echo taps (190/380/570 ms) on the hook word only.
     The tails sit about 19 dB under the voice (`--wet -10 --duck 7`) and are ducked by it, so they bloom in the gaps
     and drop under the next words. Offer it as an Upgrade with an A/B sound check; list the throws in the plan.
+  - **Voice effects for attention (owner, 2026-12-06: "ALSO USE VOICE EFFECTS TO MAKE VIDEO MORE ATTENTION
+    GRABING").** Still on a few moments only, every word clear, offered as B in the A/B check. `--radio S-E` puts the
+    hook's set-up line through a small speaker (380 Hz–3.3 kHz, a little drive, a 35 ms slap, level matched) and opens
+    the voice to full at E, where the score's first punch lands. `S-E:reverse` adds a reverse swell: the word's own
+    reverb backwards rises into it (0.7 s, `--swell -9` to `-12` dB, not ducked), then the normal tail. On a tight cut
+    with few gaps use `--wet -10 --duck 6 --swell -9` (work-stress reel: radio 0–2.2 s, echo on the hook's last word,
+    reverse swells on the two slam words, throws on four more punch words).
 - **P · 3D UI kit (owner request 2026-12-04: "Add more motion and ui graphics related skills with 3d effects").**
   `templates/ui-3d.html?scene=NAME`: 8 interface graphics with real depth in Liquid Glass, documented in the
   `liquid-glass-3d-ui` skill (when to use which, the workflow, the craft rules; `references/scenes.md` has every

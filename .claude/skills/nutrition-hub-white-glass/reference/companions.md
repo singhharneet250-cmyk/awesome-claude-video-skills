@@ -45,10 +45,23 @@ inputs in the last column.
 | Finish or re-cut the edit on a desktop editor | DaVinci Resolve via `timeline.py export` (.otio) | Effects are markers; render them with `timeline.py render` |
 | Royalty-free music | Mixkit (free licence covers social and ads, no attribution; check each track's licence page) or Epidemic Sound with a commercial plan | 18–22 dB under the voice |
 | Building or fixing this skill's own tools (a new effect or script, a render bug, a multi-step change to the pipeline) | `superpowers` plugin (Jesse Vincent / obra, Anthropic Directory, MIT; added 2026-12-04: "Add superpower skill"): brainstorming, writing-plans, systematic-debugging, verification-before-completion, test-driven-development, code review | The owner's process wins (decision 9, CLAUDE.md 7): for a video, the plan is the beat chart, the timeline drawing and the stills, not its brainstorming Q&A. Its git skills (worktrees, finishing a branch) follow decision 12: commit only when the owner asks, merge to `main` only on a yes, never remove installed skills |
+| A sale, price-drop or offer reel (discount reveal, was-to-now strike, promo code, countdown, CTA) | `promo-video` skill (vendored 2026-12-10, MIT, Remotion) | Real label prices and offer dates only; Logo Red on the new price; §5 motion (its bounces off) |
+| Store or event photos → a slideshow or recap with Ken Burns moves and cuts on the beat | `photo-slideshow` skill (vendored 2026-12-10, MIT, Remotion) | The owner's photos as shot; beats from `score.py` music; §6 captions; anyone recognisable has agreed |
+| A demo from screenshots (an app, a website, a label close-up) with a cursor, zooms and callouts | `product-demo-video` skill (vendored 2026-12-10, MIT, Remotion) | Generic device frames, never Apple's; Liquid Glass callouts |
+| Ad variants for A/B tests (one template × a CSV of hooks, offers and CTAs), exported in several aspects | `ad-creative-video` skill (vendored 2026-12-10, MIT, Remotion) | Every variant inside §8, with a source line per number |
+| A customer review or testimonial video | `testimonial-video` skill (vendored 2026-12-10, MIT, Remotion) | Real reviews word for word with the customer's written OK; no rating or result that wasn't given |
+| A product-drop teaser or launch film; 30 ready templates to rebrand | `launch-video` skill (vendored 2026-12-10, MIT, Remotion), or `opus-5-5-video-templates` (vendored, MIT, HyperFrames) | End card or logo only on the owner's OK (decision 1), the original file; real product photos in place of the templates' AI demo photos |
+| A batch of store reels, one per product, that don't look alike | `motion-promo-reels` skill (vendored 2026-12-10, MIT; canvas + ffmpeg) | Real product photos and label facts; its paid voice-over only with the owner's OK |
+| Motion direction and a scripted critique of a film (one brand-owned idea, measured curves, `look.py` and `lint.mjs` gates) | `motionmaxxing` skill (vendored 2026-12-10, Apache-2.0) | Its bans on kickers, stat callouts, source notes and fades don't apply; never its logo fetcher (decision 1); its ElevenLabs voice and image plates only with the owner's OK |
+| A store commercial put through an independent-critic loop (the Gauntlet) and a quality bar | `business-motion-film` skill (vendored 2026-12-10, MIT) | Real footage first; its AI footage only with the owner's OK, disclosed |
 | Final check | `scripts/qa.py`, then §9.7 by eye | — |
 
-**When a companion disagrees with this skill, this skill wins.** Take structure and
-tooling from companions, never their look:
+**When a companion disagrees with this skill, this skill wins, unless the owner asks for the companion's way**
+(owner, 2026-12-10: "make yourself more flexible", decision 22). Take structure and tooling from companions. A
+companion's look, fonts or moves are defaults-level choices (decision 15): offer one as an **Upgrade** when it would
+serve the video better, and use it when the owner asks for it or picks it. The fixed rules (the original logo file;
+a unit and a source on every number, no cure claims; nothing paid without the OK; privacy) hold whatever a companion
+says. With no ask from the owner, these defaults apply:
 
 - **Look:** palette, Inter, glass components and the original logo file come from here.
   Ignore a companion's default theme, fonts, colours and style presets. Nutrition Hub

@@ -21,11 +21,17 @@ still land on beats, in a dark cinematic style:
   hits     a reverse swell into every cut, then a sub boom and a big drum on it
   tension  high tremolo strings through the second half
 The ending (F · E · Am) keeps a half-time drum to the last cut and fades.
+
+--punches (owner, 2026-12-06: "USE INTENSE MUSIC FOR PUNCH LINES ALSO"): on each punch line the music itself hits.
+The bed drops away for a breath (to -12 dB over the 0.45 s before), a reverse swell rises into the word, and on it
+land a short braam on the chord's root, a string stab and a sub boom; the bed is back at once. Give the time the punch
+word lands (the drum cue's time). calm: a swell and a soft bloom only. Keep 2.5 s or more between punches.
 Output: 48 kHz stereo WAV at about -20 LUFS; sfx.py adds the sound effects and sets the final -14 LUFS.
 
     python3 score.py music.wav --dur 48 --cuts 5,12,19,26,33,40
     python3 score.py music.wav --dur 30 --cuts 6,12,18,24 --ending 24
     python3 score.py music.wav --dur 51 --cuts 1.6,8.1,14.75,25.2 --intro 1.6 --ending 44.4 --mood drama
+    python3 score.py music.wav --dur 46 --cuts 3.05,5.65,10.3 --mood drama --punches 2.32,5.19,8.89,14.07
 
 Needs numpy and scipy.
 """
@@ -197,6 +203,45 @@ def tremolo(m, dur, amp=0.03):
     return v * (0.5 + 0.5 * np.cos(2 * np.pi * 8 * t)) ** 2 * env * amp
 
 
+def stab(ms, dur=0.6, amp=0.06):
+    """A short string stab: the chord's top notes an octave up on bright detuned saws, a fast attack and decay."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    v = sum(saw(hz(m + 12), n, d, (m + d) % 1) for m in ms for d in (-0.08, 0.08)) / (2 * len(ms))
+    return _filt(v, 3500) * np.minimum(1, t / 0.008) * np.exp(-t / 0.22) * amp
+
+
+def chord_at(t, intro, ending):
+    """The drama chord under time t (the loop of bars from the intro; the ending's F · E · Am after it)."""
+    if t < intro:
+        return "Am"
+    if t >= ending:
+        return ["F", "E", "Am"][min(2, int((t - ending) // BAR))]
+    return DLOOP[int((t - intro) // BAR) % 4]
+
+
+def punch_layer(punches, intro, ending, N, mood="drama"):
+    """The punch hits and the bed's gain (the breath before each one)."""
+    hit, gain = np.zeros((N, 2)), np.ones(N)
+    for i, p in enumerate(punches):
+        a, b = int((p - 0.45) * SR), int((p - 0.12) * SR)
+        c = int(p * SR)
+        if a > 0 and c < N:
+            gain[a:b] = np.minimum(gain[a:b], np.linspace(1, 0.25, b - a))
+            gain[b:c] = np.minimum(gain[b:c], 0.25)
+            r = int(0.006 * SR)
+            gain[c:c + r] = np.minimum(gain[c:c + r], np.linspace(0.25, 1, r))
+        add(hit, swell(0.6, seed=70 + i, amp=0.11 if mood == "drama" else 0.07), p - 0.6)
+        if mood != "drama":
+            add(hit, sub_hit(41.2, 1.0, 0.22), p)
+            continue
+        name = chord_at(p, intro, ending)
+        add(hit, braam(DROOT[name] - 12, 1.5, 0.75), p)
+        add(hit, stab(DRAMA[name][-3:], 0.6, 0.07), p, pan=0.2 if i % 2 else -0.2)
+        add(hit, sub_hit(41.2, 1.2, 0.3), p)
+    return hit, gain
+
+
 def drama(dur, cuts, intro, ending, N):
     """The dark cinematic arrangement: returns the tonal layers and the drums (they get less hall)."""
     dry, drums = np.zeros((N, 2)), np.zeros((N, 2))
@@ -264,8 +309,10 @@ def main():
     ap.add_argument("--ending", type=float, help="when the ending starts (default: the last cut)")
     ap.add_argument("--intro", type=float, help="when the main section starts (default: the first cut)")
     ap.add_argument("--mood", choices=["calm", "drama"], default="calm", help="calm bed (default) or dark cinematic drama")
+    ap.add_argument("--punches", default="", help="punch lines in seconds: the bed breathes out, then a braam and stab land")
     a = ap.parse_args()
     cuts = [float(c) for c in a.cuts.split(",") if c.strip()]
+    punches = sorted(float(c) for c in a.punches.split(",") if c.strip())
     intro = a.intro if a.intro is not None else (cuts[0] if cuts else 4.0)
     ending = a.ending if a.ending is not None else (cuts[-1] if cuts else a.dur - 8)
     N = int((a.dur + 3) * SR)
@@ -275,7 +322,13 @@ def main():
         h = hall(2.4)
         wet = np.stack([fftconvolve(dry[:, ch], h[:, ch])[:N] * 0.30 + fftconvolve(drums[:, ch], h[:, ch])[:N] * 0.16
                         for ch in range(2)], 1)
-        out = _filt((dry + drums) * 0.85 + wet, 35, "highpass")
+        out = (dry + drums) * 0.85 + wet
+        if punches:
+            hit, gain = punch_layer(punches, intro, ending, N)
+            hw = np.stack([fftconvolve(hit[:, ch], h[:, ch])[:N] * 0.22 for ch in range(2)], 1)
+            out = out * gain[:, None] + hit * 0.85 + hw
+            print(f"punches: {', '.join(f'{p:g}' for p in punches)} s (breath, swell, braam, stab, sub)")
+        out = _filt(out, 35, "highpass")
         return master(a, out / (np.abs(out).max() + 1e-9), cuts, ending, drive=1.3)   # headroom first: keep the hits
 
     # pad: Am9 through the intro, then the loop, then F · G · C add9 to resolve
@@ -326,6 +379,9 @@ def main():
         add(mix, sub_hit(41.2, 1.2, 0.26), c)
 
     # hall, master
+    if punches:
+        hit, gain = punch_layer(punches, intro, ending, N, "calm")
+        mix = mix * gain[:, None] + hit
     wet = np.stack([fftconvolve(mix[:, ch], hall()[:, ch])[:N] for ch in range(2)], 1)
     master(a, mix * 0.82 + wet * 0.34, cuts, ending)
 

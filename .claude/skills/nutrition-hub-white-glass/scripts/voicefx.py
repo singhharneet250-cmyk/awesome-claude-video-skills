@@ -11,6 +11,14 @@ word before the CTA), at most one every 4-5 s, never on every sentence.
     python3 voicefx.py clean.mov out.wav ...      # just the voice
     options: --wet -13 (dB, tail level against the word), --rt 1.3 (s, plate decay), --duck 9 (dB under speech)
 
+Attention effects (owner, 2026-12-06: "ALSO USE VOICE EFFECTS TO MAKE VIDEO MORE ATTENTION GRABING"), still on a few
+moments only, every word still clear:
+  S-E:reverse   a reverse swell: the word's own reverb played backwards rises into it (about 0.7 s, --swell -12 dB, not ducked,
+                so it builds over the gap or the word before), then the normal tail after it. For a slam word.
+  --radio S-E   the hook's set-up line through a small speaker (380 Hz - 3.3 kHz, a little drive, a 35 ms slap),
+                level matched; the voice opens to full at E (a 60 ms crossfade) on the punch, where the music hits.
+    python3 voicefx.py clean.mov fx.mov --radio 0-2.12 --throw 2.62-2.90:echo --throw 5.07-5.61:reverse --throw 8.77-9.05
+
 Run it after voice.py (the cleaned voice) and before timeline.py (its output becomes the source).
 """
 import argparse
@@ -67,12 +75,17 @@ def env_db(x, win=0.02):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src"); ap.add_argument("out")
-    ap.add_argument("--throw", action="append", required=True, metavar="S-E[:echo]")
+    ap.add_argument("--throw", action="append", default=[], metavar="S-E[:echo|:reverse]")
+    ap.add_argument("--radio", action="append", default=[], metavar="S-E", help="small-speaker voice from S, opening to full at E")
     ap.add_argument("--wet", type=float, default=-13.0); ap.add_argument("--rt", type=float, default=1.3)
     ap.add_argument("--duck", type=float, default=9.0)
+    ap.add_argument("--swell", type=float, default=-12.0, help="reverse swell level against the word, in dB (its last 0.25 s)")
     o = ap.parse_args()
+    if not o.throw and not o.radio:
+        ap.error("give at least one --throw or --radio")
     x = load(o.src); ir = plate(o.rt)
     wet = np.zeros(len(x) + len(ir) + SR, np.float64)
+    pre = np.zeros(len(x), np.float64)                        # reverse swells: not ducked, they build into the word
     for th in o.throw:
         span, _, kind = th.partition(":")
         a, b = (float(v) for v in span.split("-"))
@@ -92,7 +105,18 @@ def main():
                 tail = np.pad(tail, (0, len(e) - len(tail)))
             tail[:len(e)] += e
         wet[i:i + len(tail)] += tail[:len(wet) - i]
-        print(f"throw {a:.2f}-{b:.2f} s{' + echo' if kind == 'echo' else ''}: plate {o.rt} s at {o.wet} dB")
+        if kind == "reverse":                                 # reverse(plate(reverse(word))): rises into the onset
+            r = seg[::-1]
+            c = np.fft.irfft(np.fft.rfft(r, m) * np.fft.rfft(ir, m), m)[:n][::-1]
+            lead = min(len(ir) - 1, int(0.7 * SR), i)
+            sw = c[len(ir) - 1 - lead:len(ir) - 1 + int(0.03 * SR)].copy()
+            sw *= np.linspace(0, 1, len(sw)) ** 1.5           # a smooth rise, no click at its start
+            sw[-int(0.03 * SR):] *= np.linspace(1, 0, int(0.03 * SR))
+            q = sw[max(0, lead - int(0.25 * SR)):lead]
+            sw *= ref / (np.sqrt((q ** 2).mean()) + 1e-9) * 10 ** (o.swell / 20)
+            k0 = i - lead
+            pre[k0:k0 + len(sw)] += sw[:len(pre) - k0]
+        print(f"throw {a:.2f}-{b:.2f} s{' + ' + kind if kind else ''}: plate {o.rt} s at {o.wet} dB")
     wet = wet[:len(x)]
     # duck the tails under the dry voice: up to --duck dB while words are spoken, fully open in the gaps
     hop = int(0.005 * SR)                                     # 5 ms frames
@@ -104,7 +128,24 @@ def main():
     k = np.convolve(k, np.ones(12) / 12, "same")
     k = np.interp(np.arange(len(x)) / hop, np.arange(len(k)), k)
     wet *= 10 ** (-o.duck * k / 20)
-    y = x + wet
+    dry = x.astype(np.float64).copy()
+    for span in o.radio:                                      # small speaker, then the voice opens to full at E
+        a, b = (float(v) for v in span.split("-"))
+        i, j = max(0, int(a * SR)), min(len(x), int(b * SR))
+        xf = int(0.06 * SR)
+        seg = dry[i:min(len(x), j + xf)].copy()
+        rad = band(seg, 380, 3300)
+        rad = rad / (np.abs(rad).max() + 1e-9)
+        rad = np.tanh(rad * 2.2) / np.tanh(2.2)               # a little drive, like a small speaker
+        sl = int(0.035 * SR); rad[sl:] += rad[:-sl] * 10 ** (-14 / 20)
+        rad = band(rad, 380, 3300)
+        rad *= (np.sqrt((seg ** 2).mean()) / (np.sqrt((rad ** 2).mean()) + 1e-9)) * 10 ** (1 / 20)   # level matched, +1 dB
+        g = np.ones(len(seg)); g[-xf:] = np.linspace(1, 0, xf) if j + xf <= len(x) else g[-xf:]
+        if i > 0:
+            g[:xf] = np.linspace(0, 1, xf)
+        dry[i:i + len(seg)] = dry[i:i + len(seg)] * (1 - g) + rad * g
+        print(f"radio {a:.2f}-{b:.2f} s: small speaker, opens to full at {b:.2f} s")
+    y = dry + wet + pre
     peak = np.abs(y).max()
     if peak > 0.97:
         y *= 0.97 / peak

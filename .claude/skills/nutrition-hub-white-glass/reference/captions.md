@@ -15,7 +15,7 @@
   - **Key word colour:** the video's own dominant colour, even a small accent (lime on a navy edit,
     green or mustard on a minimal white edit). It is re-coloured to a readable shade: bright on
     white words, deep on ink words (3:1 or better for large text).
-  - **Fallback:** logo red (#D30204, or #C40205 on ink words) when the video has no clear
+  - **Fallback:** logo red (#D30204, the H's red; #FC2B16, its highlight, over dark footage) when the video has no clear
     colour or its colour is already warm or red.
   - **Per caption:** a caption switches to red when the video's colour sits right behind it at
     that moment (a blue key word on a blue shirt would vanish). Tested on R6, where the blue shirt
