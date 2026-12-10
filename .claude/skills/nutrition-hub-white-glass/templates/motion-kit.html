@@ -941,8 +941,13 @@ const SCENES = {
     const pillTxt = str("pill", ""), left = str("align", "left") === "left", top = Math.max(250 / 1920 * H, clamp(parseFloat(str("y", "0.12")) || 0.12, 0, 0.7) * H);
     const LIFT = "drop-shadow(0 3px 10px rgba(11, 17, 24, .5)) drop-shadow(0 1px 2px rgba(11, 17, 24, .45))";
     const X0 = 96 * S, els = []; let y = top;
+    const TRK = { whiteSpace: "nowrap", letterSpacing: ".005em", textTransform: "uppercase" }, maxW = W - 2 * X0;
     lines.forEach((ln, i) => {
-      const fs = (i === 0 && lines.length > 2 ? 76 : 150) * S;
+      // a long line shrinks to fit between the side margins instead of running off the frame
+      // ("COMPOSITION CHECK" ran past the right edge at 150 px; catalogue check, 2026-12-10)
+      let fs = (i === 0 && lines.length > 2 ? 76 : 150) * S;
+      const [lw] = measure(esc(ln), `400 ${fs}px/0.98 "Anton"`, TRK);
+      if (lw > maxW) fs *= maxW / lw;
       const e = el(stage, "mk", { left: left ? px(X0) : 0, right: left ? "auto" : 0, top: px(y), textAlign: left ? "left" : "center", whiteSpace: "nowrap",
         font: `400 ${fs}px/0.98 "Anton"`, letterSpacing: ".005em", textTransform: "uppercase",
         ...(TRANSPARENT ? { ...BARE(), filter: LIFT } : { background: i === lines.length - 1 ? "var(--nh-orange-grad)" : "var(--nh-ink-grad, linear-gradient(180deg,#2E3B4A,#202B38))",
