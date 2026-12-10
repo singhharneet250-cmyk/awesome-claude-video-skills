@@ -843,6 +843,8 @@ def main():
         sys.exit(f"--at {a.at}: give the effect at least {IN_S + OUT_S + 0.5:.2f} s (in, hold, out).")
     if not 0 <= a.tilt <= 85:
         sys.exit("--tilt must be 0 to 85 degrees.")
+    if a.opacity is not None and not 0.2 <= a.opacity <= 1:
+        sys.exit("--opacity: 0.2 to 1 (default 0.7; 1 = solid).")
     matte_src = a.matte or ("head" if a.effect in ("orbit", "scatter", "iconpop", "dust", "across") else None)
     a.seq_list = parse_seq(a.seq) if getattr(a, "seq", None) else []
     if a.seq_list and not all(a.s <= at < a.e for _, at in a.seq_list):
@@ -893,7 +895,8 @@ def main():
         fh = faces.v["fh"]
         sel &= fh >= 0.75 * fh[sel].max()                  # a print on a shirt can pass for a small face: keep the speaker's
         steady = {kk: float(np.median(v[sel])) for kk, v in faces.v.items()}
-    if a.effect in RED_AUTO and a.red is None and a.color is None and not a.glass:
+    if (a.effect in RED_AUTO and a.red is None and a.color is None and not a.glass
+            and (a.scheme or TYPE_SCHEME) == "white"):
         a.red = room_red(a.video, a.s, a.e)               # the recommended shade for this room (owner, 2026-12-10)
         print(f"red: {a.red} (the recommended shade for this room; --red to choose another)")
     pack = None

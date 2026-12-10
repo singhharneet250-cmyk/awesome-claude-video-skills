@@ -289,7 +289,7 @@ def check(e, motion=False):
         if f.get("scheme") is not None and f.get("scheme") not in ("white", "house"):
             bad("FAIL", f"{tag}: \"scheme\" is white (default) or house")
         if f.get("red") is not None and f.get("red") not in ("blush", "light", "bright", "deep", "wine"):
-            bad("FAIL", f"{tag}: \"red\" is blush, light (default), bright, deep or wine")
+            bad("FAIL", f"{tag}: \"red\" is blush, light, bright, deep or wine (default: picked for the room)")
         if f.get("opacity") is not None and not (isinstance(f["opacity"], (int, float)) and 0.2 <= f["opacity"] <= 1):
             bad("FAIL", f"{tag}: \"opacity\" is 0.2-1 (default 0.7, owner 2026-12-10; 1 = solid)")
         if f.get("effect") == "iconpop" and not 2 <= len([w for w in str(f.get("words", "")).split(",") if w.strip()]) <= 4:
@@ -1575,7 +1575,7 @@ def plan(e, motion=False, with_looks=True, stills=False):
     nf, nw = sum(1 for l, _ in issues if l == "FAIL"), sum(1 for l, _ in issues if l == "WARN")
     look = LOOKS.get(e.get("look", "liquid"))
     show = [p for p in (bpng, png, still_png, look_png) if p]
-    q = ([f"**Upload b-roll** (decision 23): " + "; ".join(f"{b['start']:.1f}-{b['end']:.1f} s {b['need']}"
+    q = (["**Upload b-roll** (decision 23): " + "; ".join(f"{b['start']:.1f}-{b['end']:.1f} s {b['need']}"
           for b in e["_needs"]) + ". Original camera files, vertical, 6-8 s each, people only with consent"]
          if e.get("_needs") else []) + [f"**Look** for the glass cards and captions: {', '.join(f'{i + 1} {v}' for i, v in enumerate(LOOKS.values()))}"
          f" (now: {look}; decision 13)" + (f", see {Path(look_png).name}" if look_png else ""),

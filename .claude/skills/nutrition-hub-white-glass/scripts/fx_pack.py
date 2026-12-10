@@ -18,7 +18,6 @@ Rules (SKILL.md §4 K): before + after only for edits, grades or product compari
 health results; scatter words are two short words or phrases (16 letters at most); green screen backgrounds are your own,
 licensed or the stage, never memes or other people's footage.
 """
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -52,7 +51,7 @@ def text_sprite(text, px, color, font_path=None, shadow=0.35, pad=None):
 
 def sticker(text, height, badge=None):
     """A porcelain sticker with ink text and an optional red badge, no shadow, RGBA float."""
-    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    from PIL import Image, ImageDraw, ImageFont
     ss = 2
     hp = int(height * ss)
     font = ImageFont.truetype(fx.find_font(), int(hp * 0.44))
@@ -700,6 +699,9 @@ def _word_sprite(text, px, font, stops, shadow=0.0):
     return np.asarray(im).astype(np.float32) / 255
 
 
+SMALL_LIGHT = 0.6       # median luminance above which small text (a unit, a source) goes ink, as captions do (§6)
+
+
 def _fill(a):
     """The big type's opacity: 1 under glass (the glass has its own), else fx.type_opacity (0.7 by default)."""
     return 1.0 if getattr(a, "glass", None) else fx.type_opacity(a)
@@ -982,6 +984,7 @@ class BigNum:
         self.ufont = _mont(upx, 700)
         self.upx = upx
         self.srcspr = text_sprite(self.src, 30 * W / 1080, (1.0, 1.0, 1.0), font_path=fx.find_font(), shadow=0.45)
+        self.ugrad, self.ushadow = fx.WHITE_GRAD, 0.42           # the unit: white to ice, or ink on a light wall
         self.pos = None
 
     def __call__(self, f, matte, face, t, **_):
@@ -1032,6 +1035,18 @@ class BigNum:
                 where = "right of" if side > 0 else "left of"
             self.pos = (cx, top + nh / 2, top)
             print(f"bignum: head x {fx_:.0f} (half width {half:.0f}, top {head_top:.0f}); number {nw}x{nh} px at x {cx:.0f}, {where} the head")
+            lw = np.array([0.2126, 0.7152, 0.0722], np.float32)       # the small text reads as the captions do (§6):
+            ux, uy = self.upos                                         # white to ice on the footage, the ink ramp on a
+            ub = f[int(max(0, uy - self.upx / 2)):int(uy + self.upx / 2), int(max(0, ux)):int(ux + full_w)]
+            if ub.size and float(np.median(ub @ lw)) > SMALL_LIGHT:     # light wall (2026-12-10: "g a day" was faint)
+                self.ugrad, self.ushadow = fx.INK_GRAD, 0.0
+                print("bignum: the unit sits on a light wall, so it is set in ink")
+            sh_, sw_ = self.srcspr.shape[:2]
+            sy = 1462 / 1920 * H + 14 * W / 1080
+            sb = f[int(sy - sh_ / 2):int(sy + sh_ / 2), int(max(0, W / 2 - sw_ / 2)):int(W / 2 + sw_ / 2)]
+            if sb.size and float(np.median(sb @ lw)) > SMALL_LIGHT:
+                self.srcspr = text_sprite(self.src, 30 * W / 1080, (32 / 255, 43 / 255, 56 / 255), font_path=fx.find_font(), shadow=0.0)
+                print("bignum: the source line sits on a light wall, so it is set in ink")
             y0_, x0_ = int(max(0, top)), int(max(0, cx - nw / 2))
             behind = f[y0_:int(top + nh), x0_:int(cx + nw / 2)]
             lum = float(np.median(behind @ np.array([0.2126, 0.7152, 0.0722], np.float32)))
@@ -1056,7 +1071,7 @@ class BigNum:
         n = int(max(0.0, t - (a.s + 0.35)) / 0.045)
         if n > 0:
             txt = self.unit[:n]
-            spr = _word_sprite(txt, self.upx, self.ufont, fx.WHITE_GRAD, shadow=0.42)
+            spr = _word_sprite(txt, self.upx, self.ufont, self.ugrad, shadow=self.ushadow)
             ux, uy = self.upos                                       # typed on, where the layout put it
             sa = spr.copy(); sa[..., 3] *= kout
             fx.over(out, sa, ux - self.upx * 0.3, uy - spr.shape[0] / 2)
@@ -1164,7 +1179,7 @@ class IconPop:
         return pos
 
     def __call__(self, f, matte, face, t, **_):
-        a, W, H, D = self.a, self.W, self.H, self.D
+        a, W, D = self.a, self.W, self.D
         if not a.s <= t <= a.e:
             return f
         if self.geo is None:
