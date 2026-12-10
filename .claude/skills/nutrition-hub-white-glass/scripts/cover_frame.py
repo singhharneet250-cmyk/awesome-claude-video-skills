@@ -49,7 +49,6 @@ HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
 sys.path.insert(0, str(HERE))
 import bg_drama  # noqa: E402
-import encode  # noqa: E402
 import fx  # noqa: E402
 import person_matte as pm  # noqa: E402
 from person_cutout import guided  # noqa: E402

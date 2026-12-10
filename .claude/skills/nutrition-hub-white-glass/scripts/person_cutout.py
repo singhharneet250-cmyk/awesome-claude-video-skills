@@ -121,7 +121,6 @@ class Guide:
         name = sess.get_inputs()[0].name
         mean, std = np.array([0.485, 0.456, 0.406], np.float32), np.array([0.229, 0.224, 0.225], np.float32)
         keys = []
-        total = None
         for i, f in enumerate(frames(video, 540, 960, rate, grade)):
             if i % self.step:
                 continue

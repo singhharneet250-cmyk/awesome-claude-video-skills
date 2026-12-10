@@ -17,7 +17,7 @@ gently, so the voice still sounds like the person in the room:
     python3 voice.py take.mp4 ab.wav --ab 0-10       # before then after, level-matched, to listen to
 
 Run it before timeline.py (the cleaned file becomes the source) or on the finished reel before sfx.py.
-Needs ffmpeg, numpy and soundfile.
+Needs ffmpeg and numpy.
 """
 import argparse
 import subprocess
@@ -25,11 +25,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-
-try:
-    import soundfile as sf
-except ImportError:
-    sys.exit("voice.py needs soundfile: pip install soundfile")
 
 SR = 48000
 
@@ -47,7 +42,6 @@ def measure(x):
     n = len(x) // win
     rms = np.sqrt((x[: n * win].reshape(n, win) ** 2).mean(1) + 1e-12)
     db = 20 * np.log10(rms)
-    speech = db > np.percentile(db, 60)
     noise_db, speech_db = float(np.percentile(db, 10)), float(np.percentile(db, 90))
     seg = 4096
     frames = x[: (len(x) // seg) * seg].reshape(-1, seg)
