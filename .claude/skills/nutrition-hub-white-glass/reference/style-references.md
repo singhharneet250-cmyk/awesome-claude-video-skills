@@ -571,6 +571,170 @@ about 11 dB under the voice (rough: the pauses are short) at about 117 BPM. Ther
 - *Default:* a lead-in in Inter Medium and the punch word in Inter ExtraBold capitals, in the ink gradient, with the ghost-then-ink fill on the word, in the top band.
 - *Needs the owner's OK:* a condensed italic punch word (Bebas-style) on every line. Today Bebas is one slam word about every 5 s and never in captions.
 
+## R25: "learn filmmaking in 60 seconds", five types of cuts (added 2026-12-10)
+
+A creator's Hinglish explainer, episode 5 of a series, that teaches five cuts and does each one inside the reel. It is
+another creator's reel, so it is not stored here.
+
+**Format.** 88 s, 720×1280 at 24 fps, −14.1 LUFS (LRA 4.5). 41 cuts: average shot 2.09 s, median 1.52 s, shortest
+0.04 s, longest 6.25 s. A montage at 76.5–80.6 s cuts about every 0.4 s.
+
+**Story.**
+1. Hook (0–1.4 s): "If you want to master filmmaking", a grid of set photos behind the head (a matte).
+2. Promise (1.5–5.1 s): "5 types of cuts", with tiles 01–05.
+3. Series card (5.1–8.8 s): "Episode 5 / in 60 seconds / with me", stacked titles around the head.
+4. From about 10 s a round 01:00 timer runs down in the top-left corner.
+5. Each cut: a "NUMBER N" slam, a one-line definition, then the cut done in the reel. Action cut on a coffee sip;
+   insert to a ticking clock; J/L cut on a dark timeline card (V1/A1 tracks, a playhead) with film clips and "you hear
+   it / then you see it" pills; match cut mug to mug; jump cuts in slow-motion food shots (a powder burst, a wok).
+6. A montage of client logos, then "comment CUTS" to book a call, then a sign-off with a Follow button and cursor.
+
+**Layout.** A split stack most of the way: the example on top, the presenter below, a small dark pill caption on the
+seam. Captions are small dark pills in Roman Hinglish.
+
+### Useful, ranked (verdict · how we build it)
+
+1. **Show it while you say it.** Every idea is done on screen as it is named. · Use: for supplements, the scoop, the
+   label line or the pour plays while the line is said. Plan it in the beat chart; nothing new to build.
+2. **Split Stack.** · Built: `broll.py` `"layout": "split"`: the example on top, the face below (same take, never
+   zoomed), a porcelain seam. The face stays on, so it may run up to 8 s and sit in the hook (§4 F).
+3. **J-cut and L-cut sound.** · Built: `"nat"`, `"j"`, `"l"` on a b-roll entry, mixed by `sfx.py --broll`; tested to
+   the frame with a tone (§7b in `footage-editing.md`). Needs clips with clean sound or the store's room sound (shot 22).
+4. **Numbered progress** (tiles 01–05, "NUMBER N"). · Built: **List Tracker** (`motion-kit.html?scene=tracker`): glass
+   tiles, the current one Logo Red, red checks on the done ones, the name in a glass pill. For list reels ("5
+   supplements", "3 label mistakes"), placed from `freespace.py` (`top=`), not over the mic.
+5. **A countdown series** ("in 60 seconds"). · Built: **Countdown Chip** (`?scene=countdown`): a glass chip with a Logo
+   Red ring and mm:ss. Offer as a format: "Supplements in 60 seconds, Episode N" (owner's OK first).
+6. **The five cuts as craft.** · Written: `footage-editing.md` §5b, with shots 19–22 in `broll-shot-list.md` (a powder
+   burst in slow motion, a sip filmed wide and close, a match pair, room sound).
+7. **Pace for list reels.** · Target: something changes (a cut, a b-roll, an overlay) every 1.5–2.5 s in a list reel;
+   talking reels keep the R19–R23 targets.
+8. **"Comment KEYWORD" ending.** · Already built (`cta`, R18).
+
+### First left out, then built as options on the owner's ask
+
+The study first left these out, each for a written rule. The owner asked for them (2026-12-10: "Also add these skills and
+we will mold it accordingly our demands"), so each is now an option, never a default, shaped to keep the fixed rules:
+
+- **The client-logo montage** → **Logo Montage** (`?scene=logos`): only brands the store really stocks, from their own
+  logo files, never altered or bent by the glass; the label says "Brands we stock", never "trusted by".
+- **The Follow button and cursor** → **Follow Button** (`?scene=follow`): our own Logo Red pill and pointer, not a copy
+  of an app's controls or icons.
+- **Condensed yellow type and black pills** → **Number Slam** (`?scene=number&color=yellow`) and **Black Pills**
+  captions (`captions.py --style pill`). Logo Red stays the house colour.
+- **The dark editor card** → **Timeline Card** (`?scene=tracks&theme=dark`; glass by default).
+- **Film clips** → **In Action** (`?scene=inaction`): the label and pills over a Split Stack, with the owner's own clips.
+  Other people's footage still needs their permission.
+- **Shots of 0.04 s** → **Flick** (`"flick": true`): one frame up to 1 s, at most 3 a second (photosensitivity,
+  WCAG 2.3.1), so it never becomes a flash.
+
+### Open questions for the owner (from R25)
+
+- A series format: "Supplements in 60 seconds, Episode N", with the Countdown Chip and the List Tracker?
+- Split Stack: offer it on every explainer beat, or only when asked?
+- Film 20 s of the store's room sound once, for J-cuts and L-cuts?
+
+## R26: an AI filmmaking workshop promo (added 2026-12-10)
+
+Another creator's 47 s English promo for a two-day filmmaking workshop; not stored here.
+
+**Format.** 47.5 s, 720×1280 at 25 fps, −14.3 LUFS. A talking head at a desk, cut on about every line (shots 2.5–5 s),
+then a fast montage at 40–44 s (a cut every 0.4–0.6 s). Story: hook question (0–6 s), the problem (6–13 s), the answer
+(13–26 s), who I am with numbers (26–34 s), the offer over event footage (34–44 s), the call to action (44–47 s).
+
+**What it does, and what we built** (all 2026-12-10):
+
+| R26 | Ours |
+|---|---|
+| Big words behind the head in sky-blue condensed caps, fading into a pale stage | **Sky Type** (owner's ask: "Adopt the colour grading of the typography"), on the behind-the-head word, the Frame Escape word and every template's display words: look.md §3 |
+| The speaker in a rounded card under the title, head out of its top | Frame Escape, already ours (`fx.py escape --word`) |
+| Small black-on-white caption boxes, one to three words | **Paper Pills** (`captions.py --style paper`), ink on porcelain |
+| "Creative Direction / Story Telling / Execution" pills dropping in one by one | Steps and chips, already ours |
+| The frame blurs through a cut (PRE-PRODUCTION) | **Focus Pull** (`"transition": "focus"`) |
+| "DEVANG SINGH / DIRECTOR → CO-FOUNDER": the role line swaps | **Name Title** (`motion-kit.html?scene=name`) |
+| "15" and "600+" counting up over dark footage | Number Slam `count=1`, with a source line (or "[SOURCE NEEDED]") |
+| A phone with the brand's grid, client logos on tiles | Phone Mockup, Logo Montage, already ours |
+| "2-DAY HYBRID FILMMAKING [Workshop]" stacking over the event footage | **Event Title** (`scene=event`), over the event footage the owner uploads (decision 23) |
+| Three event clips one above the other | **Triple Stack** (`"layout": "stack"`) |
+| "REGISTER NOW" red button tapped by a cursor | Follow Button with `label=` and `done=` (e.g. "Visit the store") |
+| A 3D film camera on white | Product Hero 3D, with the real product |
+
+**Left out:** the pixel-block dissolve at 7 s (a glitch, banned in motion.md); AI-generated clips of people (AI b-roll
+needs the owner's OK and never shows real people, decision 10); the client logos as an endorsement (Logo Montage says
+"Brands we stock", only brands the store sells).
+
+## Deep research: R25 and R26 measured frame by frame (2026-12-10)
+
+Owner: "Deep research the videos", "Also deep research the behind the head and frames transitions". Every frame of both
+reels was scored for change, motion (optical flow), luma, saturation and contrast; every cut was matched to the sound
+under it (onsets, beats, percussive energy) and looked at as a strip of the frames around it.
+
+**Pace and sound (measured)**
+
+| | R25 (5 types of cuts) | R26 (workshop promo) |
+|---|---|---|
+| Length, frame rate | 87.7 s, 24 fps | 47.5 s, 25 fps |
+| Cuts, average shot | 39 cuts, 2.19 s (median 1.5 s) | 25 cuts, 1.82 s |
+| Cuts with a sound on them | 38 of 39 | 21 of 25 (24 of 25 on an onset) |
+| Music tempo | 136 BPM | 112 BPM |
+| Loudness | -14.1 LUFS, LRA 4.5 | -14.3 LUFS, LRA 3.1 |
+| Words a second | 3.61 | 3.09 |
+| First cut | 1.54 s (after the photo frames) | 6.64 s (after the behind-the-head hook) |
+| Montage before the end | 12 cuts in 4.1 s (76.5–80.6 s) | 9 cuts in 3.7 s (40.6–44.3 s), then the call to action |
+
+What it teaches: a cut every 2 s or less on a talking reel, a sound on almost every cut, and a short burst of quick
+shots just before the call to action. The Director's report now prints these as tips (direction.md).
+
+**Transitions (what each cut actually is)**
+
+- R26: exposure flash-in at 22.6, 34.0 and 40.6 s (the new shot starts bright and settles in about 6 frames, no white
+  frame); blur-in at 15.3 and 29.2 s (our Focus Pull); one blue light leak at 26.4 s; a pixel-block dissolve at 6.6 s;
+  an object sliding in on the white stage at 12.8 s; stacks inside the montage.
+- R25: a whip blur at 20.9 s; threshold strobe flicker at 10.5 and 34.4 s (over 3 flashes a second, fails WCAG 2.3.1);
+  splits; a match cut on the mug at 54.6 s; a countdown ring; the J-cut timeline card.
+
+**Grade (measured on the frames)**
+
+- R25: warm (highlights R +30, B -38), saturation 139, contrast 153.
+- R26: low-key, neutral highlights, contrast 225, saturation 70, median luma 42.
+- Our red-wall sample for scale: median luma 19, contrast 80, saturation 172. It is already dark and saturated, so the
+  Low-Key Grade only suits a brighter take (`check` warns).
+
+**Type (measured)**
+
+- R26 headlines span about 81 % of the frame width, top near 0.10H; the name line is about 194 px tall on 1280; the
+  REGISTER pill 108 px tall. Type enters with a soft left-to-right wipe in about 0.24 s, a brush swipe with a red pill,
+  or word by word with the speech; the role line swaps hard.
+- R25 is yellow condensed caps with a soft black shadow; "EPISODE 5" has a 93 px cap height at 0.20H.
+
+**Behind the head and the frames (frame by frame)**
+
+- R26 opening (0–6.6 s): the full frame shrinks to a rounded card on a white stage in about 0.25 s, the head rises over
+  the card's top edge, and the word behind the head changes on the beat: AI → can Generate → AD FILMS (posters fan out
+  behind) → CINEMATIC (bars grow) → BIG BRANDS WANT?. It leaves by a flash and the pixel dissolve to full screen.
+- R26 later: full-frame big type behind the head ("AI-GENERATED", "AI SLOP") with no card; a film strip behind the
+  speaker at chin level at 12.0 s.
+- R25 opening (0–1.5 s): white frame cards pop in behind the head, and each fills with its photo about 2 frames later.
+  "THIS IS / EPISODE 5" and "LEARN FILMMAKING / IN 60 SECONDS" sit behind the cap; the word lands about 0.08 s after
+  the cut.
+- R26 phone: a light-blue flash, then the phone scales up from about 40 % with a scrolling feed.
+
+**What we built from it** (all options, none a default; 2026-12-10)
+
+| Learned | Ours |
+|---|---|
+| Exposure flash-in | **Flash In** (`"transition": "flashin"`), at most one flash every 0.34 s |
+| Blue light leak | **Light Leak** (`"transition": "leak"`, `"leak_color"` red, sky or ice) |
+| Soft left-to-right type wipe | **Wipe Reveal** (`?scene=event&enter=wipe`, also on `name`) |
+| Low-key grade | **Low-Key Grade** (`"grade": "lowkey"`) |
+| Words swapping behind the head | **Behind Sequence** (`fx.py escape --seq`, also `behind`) |
+| Photo cards and film strip behind the speaker | **Photo Frames** (`fx.py frames --layout grid`, or `strip`) |
+| A sound on every cut, pace, montage burst | sounds on both cuts of every b-roll (`sfx.py`), three Director tips |
+| Two words overlapping in the role swap | fixed in Name Title: the old word leaves before the new one lands |
+
+**Left out:** the pixel-block dissolve and the threshold strobe (glitch and flashing; the strobe fails WCAG), brand
+logos as an endorsement, and AI-generated clips of people.
+
 ## R2 and R3 revisited: transitions, captions, movement (2026-11-30)
 
 The owner sent R2 and R3 again. They are the same files: 26.4 s and 26.7 s, 720×1280, 30 fps. This pass looked frame by

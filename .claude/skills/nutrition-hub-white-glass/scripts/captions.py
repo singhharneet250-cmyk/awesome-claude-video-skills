@@ -36,7 +36,9 @@ STYLE_FILE = SKILL / "reference" / "captions.ass"
 BLUR = r"{\blur6}"              # softens the shadow border; the words themselves stay sharp
 ORANGE = r"{\c&H0402D3&}"
 RESET = r"{\r\blur6}"          # back to the style colour; {\r} also clears blur, so re-apply it
-STYLES = {"footage": "NH-Caption", "ink": "NH-Caption-Ink", "strong": "NH-Caption-Strong"}
+STYLES = {"footage": "NH-Caption", "ink": "NH-Caption-Ink", "strong": "NH-Caption-Strong", "pill": "NH-Caption-Pill",
+          "paper": "NH-Caption-Paper"}   # Paper Pills (R26, 2026-12-10): ink words on a porcelain box, the key word Logo Red
+PILL_KEY = "#FFD400"   # Black Pills (R25, owner 2026-12-10 "add these skills"): white words on a black box, the key word yellow
 # vertical position: event MarginV (distance from the frame bottom to the caption bottom, on 1920)
 POSITIONS = {"bottom": 520,   # §6 default: text bottom at y 1400 (73%)
              "mic": 731,      # R6 desk/mic shoots: caption centred about 58%, above a bottom blur band
@@ -145,8 +147,10 @@ def words_from_srt(text: str):
                      "(expected '00:00:01,000 --> 00:00:02,500').")
         tokens = " ".join(lines[timing + 1:]).split()
         pos = None
-        if tokens and re.fullmatch(r"\{(\w+)\}", tokens[0]):   # {top} / {low} / ...: this cue's own position
-            pos = tokens.pop(0)[1:-1]
+        tag = re.match(r"\{(\w+)\}(.*)", tokens[0]) if tokens else None   # {top} / {low} / ...: this cue's own
+        if tag:                                                # position, with or without a space after it (2026-12-10)
+            pos = tag.group(1)
+            tokens[0:1] = [tag.group(2)] if tag.group(2) else []
             if pos not in POSITIONS:
                 sys.exit(f"Unknown caption position {{{pos}}} in the .srt (use {', '.join(sorted(POSITIONS))}).")
         if not tokens:
@@ -305,7 +309,9 @@ def ass_escape(s: str) -> str:
 BANDS = 6
 RAMPS = {"footage": ("#FFFFFF", "#FFFFFF", "#D6E3F2"),          # white to cool ice
          "strong": ("#FFFFFF", "#FFFFFF", "#D6E3F2"),
-         "ink": ("#46668C", "#202B38", "#121922")}             # = the ink type gradient
+         "ink": ("#46668C", "#202B38", "#121922"),             # = the ink type gradient
+         "pill": ("#FFFFFF", "#FFFFFF", "#FFFFFF"),            # Black Pills: flat white on the box
+         "paper": ("#2E3B4A", "#202B38", "#121922")}           # Paper Pills: the ink ramp on the porcelain box
 # Looks (owner, 2026-11-28: a reference's grading on the glass cards and captions; "use both and ask which one before
 # final rendering"). Over footage the words run white -> warm paper instead of white -> ice; aura-rose also sets the key
 # word to the reference's rose. Captions on light walls (ink) keep their colours in every look.
@@ -357,6 +363,8 @@ def gradient_events(start, end, style_name, margin_v, text, top, line_h, n_lines
         bc, kc = ass_colour(ramp_at(base, k)), ass_colour(ramp_at(key, k))
         t = text.replace(ORANGE, "{\\c" + kc + "}")
         t = re.sub(r"\{\\r\\blur6", lambda m: "{\\r\\blur6\\1c" + bc, t)
+        if style_name in (STYLES["pill"], STYLES["paper"]):    # Black and Paper Pills: the box is the legibility, no blur
+            t = t.replace("\\blur6", "")                     # (it softened the box and the words; 2026-12-10)
         pin = "" if "\\pos(" in t else "\\an2\\pos(540," + str(1920 - margin_v) + ")"
         out.append(f"Dialogue: {i},{start},{end},{style_name},,0,0,{margin_v},,"
                    + "{" + pin + "\\clip(0," + str(edges[i]) + ",1080," + str(edges[i + 1]) + ")\\1c" + bc + "}" + t)
@@ -421,7 +429,7 @@ def main():
     ap.add_argument("--look", choices=sorted(LOOKS), default="liquid",
                     help="liquid (default): white -> ice; aura-rose: white -> warm paper, rose key word (reference A); aura-red: white -> warm paper, Logo Red key word")
     ap.add_argument("--style", choices=sorted(STYLES), default=None,
-                    help="footage: white words with a soft shadow (default); strong: white with a stronger shadow for busy light-and-dark backgrounds; ink: dark words for light walls and the white stage")
+                    help="footage: white words with a soft shadow (default); strong: white with a stronger shadow for busy light-and-dark backgrounds; ink: dark words for light walls and the white stage; pill: Black Pills (R25), white words on a black box, the key word yellow (--accent changes it); paper: Paper Pills (R26), ink words on a porcelain box, the key word Logo Red")
     ap.add_argument("--match", metavar="VIDEO", help="match the caption colours to this video: base white/ink from its caption zone, key-word colour from its own strongest colour (scripts/caption_colors.py)")
     ap.add_argument("--accent", metavar="#RRGGBB", help="key-word colour (overrides --match); default Logo Red: #FC2B16 over footage, #D30204 on light walls")
     ap.add_argument("--position", choices=sorted(POSITIONS) + ["auto"], default="bottom",
@@ -486,6 +494,8 @@ def main():
             acc = scheme["accent_deep"] if style == "ink" else scheme["accent_bright"]
         else:
             acc = "#D30204" if style == "ink" else "#FC2B16"
+        if style == "pill" and not args.accent:
+            acc = PILL_KEY
         return style, acc.upper()
 
     keywords = {" ".join(k.replace("\xa0", " ").split()).lower() for k in args.keywords.split(",") if k.strip()}
@@ -497,7 +507,7 @@ def main():
 
     events, srt_blocks, highlighted = [], [], 0
     own_schemes = {}
-    used = {"footage": 0, "ink": 0, "strong": 0}; accents = set(); placed = []
+    used = {"footage": 0, "ink": 0, "strong": 0, "pill": 0, "paper": 0}; accents = set(); placed = []
     for n, (start, end, cap) in enumerate(caps, 1):
         tokens = [w["text"] for w in cap]
         span = key_span(tokens, keywords)
@@ -535,7 +545,8 @@ def main():
         else:
             text = render_ass_text(tokens, span)
         if args.flat:
-            events.append(f"Dialogue: 0,{ass_time(s)},{ass_time(e)},{STYLES[style]},,0,0,{margin_v},,{text}")
+            flat = text.replace("\\blur6", "") if style in ("pill", "paper") else text   # Black Pills: no blur on the box
+            events.append(f"Dialogue: 0,{ass_time(s)},{ass_time(e)},{STYLES[style]},,0,0,{margin_v},,{flat}")
         else:                                   # the caption's text box, top to bottom, for the gradient strips
             if slot:
                 n_lines, fs_ = len(slot["lines"]), slot["fs"]
@@ -545,8 +556,8 @@ def main():
                 top = 1920 - margin_v - n_lines * fs_ * 1.2
             events += gradient_events(ass_time(s), ass_time(e), STYLES[style], margin_v, text,
                                       top, fs_ * 1.2, n_lines,
-                                      LOOK["base"] if LOOK and style != "ink" else RAMPS[style],
-                                      key_ramp(LOOK["accent"] if LOOK and LOOK["accent"] and style != "ink" and not args.accent else acc))
+                                      LOOK["base"] if LOOK and style not in ("ink", "pill", "paper") else RAMPS[style],
+                                      key_ramp(LOOK["accent"] if LOOK and LOOK["accent"] and style not in ("ink", "pill", "paper") and not args.accent else acc))
         srt_blocks.append(f"{n}\n{srt_stamp(s)} --> {srt_stamp(e)}\n" + "\n".join(" ".join(l) for l in wrap(tokens)))
 
     args.out.write_text(style_header() + "\n".join(events) + "\n", encoding="utf-8")

@@ -128,6 +128,19 @@ Headlines are short, sentence case and end in a full stop ("Creatine, explained 
   ("33 g" stays an Inter data metric).
 - In one frame, use either the slam word or the red serif accent as the red focal point, not both.
 
+**Sky Type** *(R26, the owner's ask, 2026-12-10: "Adopt the colour grading of the typography used in the video. Behind
+the head and other", "Typography")*: R26's display type, measured from its frames.
+- **Face:** condensed capitals in Bebas Neue (R26's face is a Bebas-style condensed sans); names lean (italic).
+- **Grade:** a diagonal sky gradient, deep sky on the left (#3896DE), sky (#5AB4E7), a pale glint band (#BEE6F8),
+  bright sky (#70C4EE) and pale sky on the right (#96D6F3). Behind the head the word's lower part also fades into the room.
+- **Kept:** the red accent word (one red focal point) stays Logo Red, now in Bebas; captions stay Inter Bold; small text,
+  pills and the logo are untouched.
+- **Switch:** `"type": "sky"` in edit.json (every template, plus `"color": "sky"` on the behind and escape words), or
+  `?type=sky` on any template URL (assets/gradients.js does it), or `fx.py behind|escape --color sky`.
+- **Reads best** over mid and dark footage, as in R26. On the white stage the glint is soft; keep big sizes there.
+- It sets aside the brand ink/red type grade for the video it's used on (decision 22). Whether it becomes the default
+  for every video is the owner's call.
+
 **Font pairing library** *(owner's references, 2026-12-03: "Add these typography and fonts style in your memory")*:
 `reference/typography-pairings.md`. It holds the owner's pairing chart: ✓ serif + sans, serif + script, sans + sans,
 sans + script and sans + serif; ✗ script + script and serif + serif. It also holds the rules the good pairings share

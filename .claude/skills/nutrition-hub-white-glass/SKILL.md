@@ -62,6 +62,9 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
    **Ask before adding an end card or the logo to an edit** *(owner, 2026-11-27: "Remove end card and logo", "Ask
    before add this for future use")*: plan edits without them, and offer them as a question.
 2. **Background**: keep the real background; remove it (§4 N) only when the owner asks for that video.
+   **Next video: the ink studio** *(owner, 2026-12-10, "10" on the background options sheet)*: the speaker cut out onto
+   the product posts' deep ink with a cool spotlight and faint stripes (`person_cutout.py --bg ink`, or `fx.py bgswap
+   --bg ink` for a few seconds). Use it on the next video; after that, ask whether it stays.
 3. **Glass**: clear Liquid Glass (strength 0.9), liquid edge, glossy highlights, every card a lens (about 1.14×),
    tinted soft rose to cool ice, brand ink text, no drop shadows and no glow beside words (§2, §4 A). This is the
    `liquid` look; the owner can pick another look per video (decision 13).
@@ -231,6 +234,21 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       nothing paid or credit-spending without the OK (10); privacy, the installed skills and `main` only on a yes (12);
       the plan before a final video render, and no full-film render the owner didn't ask for (9).
 
+23. **Ask for the real b-roll a video needs** *(2026-12-10: "If a video demands b roll videos of events or other
+    possible things then ask me to upload the relevant videos for better outcome")*. When the talk names something the
+    viewer should see and its footage isn't here, ask the owner to upload it. That covers an event (a store event, a
+    camp, a marathon, a seminar, a competition), a place, a customer or trainer moment, an activity (a workout, a pour,
+    a meal) or a product in use.
+    - Read the transcript for these moments while writing edit.json. Put each in as a b-roll entry with `"need"` (what
+      to film or find) in place of a file. `timeline.py plan` lists them first in the question card ("Upload b-roll"),
+      the check gives a WARN, the stills keep the speaker on screen there, and `timeline.py render` waits for the
+      upload (drop the entry to cut without it). `broll.py --spec` skips them with a note.
+    - Ask for the original camera files (not WhatsApp copies), vertical, 6-8 s each, named by what they show
+      (`reference/broll-shot-list.md`), and people only with their consent.
+    - Ask in the same question card as the other plan questions; don't stop the plan for it. Offer a stand-in beside
+      it: a motion-kit beat, a shot already in the store library, or no cutaway. AI b-roll or stock only with the OK
+      (decision 10).
+
 ## Current defaults (one row per default)
 
 What every edit uses unless the owner says otherwise. When the owner picks an upgrade (decision 15), change its row
@@ -239,7 +257,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Part | Current default | Since | Rule |
 |---|---|---|---|
 | End card and logo | left out; offered as a question | 2026-11-27 | 1 |
-| Background | the real one; removed only on the owner's ask | 2026-11-25 | 2 |
+| Background | the real one; removed only on the owner's ask (next video: the ink studio, `--bg ink`, owner 2026-12-10) | 2026-11-25 | 2 |
 | Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow | 2026-11-26 | 3, §4 A |
 | Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
@@ -256,6 +274,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Export | 1080x1920 30 fps, CRF 2 master + `-CRF12.mp4` copy (the one sent), AAC 320k, -14 LUFS | 2026-12-03 | 8, §7 |
 | Publishing images | cover 2160x3840, carousel 2160x2700, thumbnail 3840x2160 JPG under 2 MB | 2026-12-03 | 16 |
 | Product image | the frame-escape post, 2160x2700 | 2026-12-04 | 21 |
+| B-roll the talk needs | asked for: `"need"` entries, first question in the plan card | 2026-12-10 | 23 |
 | Owner's asks and upgrades | an ask overrides a default for that job; every plan carries an **Upgrade (recommended)** beside **Current** | 2026-12-10 | 22 |
 
 ## Standard workflow (every reel from footage)
@@ -266,10 +285,12 @@ here and add the dated line under decision 15; "only this video" changes neither
 3. **Words:** word timings from a local transcription (§10, `language="hi"` for Punjabi talks), rewritten in Roman
    script; `{top}`/`{low}` on each .srt cue where the frame is clean (decision 6).
 4. **edit.json:** the take and every track (b-roll, overlays, captions, moves, SFX, music, look); card places from
-   `freespace.py` (decisions 18, 19). Use effects by the owner's names (`reference/effect-names.md`).
+   `freespace.py` (decisions 18, 19). Use effects by the owner's names (`reference/effect-names.md`). Each moment
+   that needs footage you don't have (an event, a place, an activity) goes in as a `"need"` b-roll entry (decision 23).
 5. **Plan:** `python3 scripts/timeline.py plan edit.json --stills`. Fix every FAIL and Director's fix, then run it again.
 6. **Ask once:** show the files `edit.plan.md` lists (beat chart, timeline drawing, stills, look sheet) and ask all of
-   its questions in one question card: the look, voice A or B (send the A/B sound check), end card or logo, and any
+   its questions in one question card: b-roll to upload (decision 23), the look, voice A or B (send the A/B sound
+   check), end card or logo, and any
    **Upgrade** beside **Current**. Say how long the render will take.
 7. **Render on the OK only:** `python3 scripts/timeline.py render edit.json` writes the CRF 2 master and the
    `-CRF12.mp4` copy and runs `qa.py`. Send the CRF 12 copy; keep the master.

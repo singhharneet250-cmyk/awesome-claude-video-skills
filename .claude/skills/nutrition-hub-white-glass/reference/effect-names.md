@@ -26,6 +26,8 @@ footage, is kept out of this public repo).
 | Word Orbit | Word chips circle at chin level, passing behind the head | `fx.py orbit --words … --tilt 65` |
 | Frame Escape (Frame Break) | The picture shrinks into a frame; the head breaks out over its top edge, hands out of its sides | `fx.py escape --top -0.6` (edge at eye level: the real break; the old default 0.35 sits below the chin), `--stage blur` keeps your room, `--word HEALTH --word-at 4.3` a big red word behind the head |
 | Word Behind | One huge word slams in behind your head on the real background (a hook) | `fx.py behind --word SALARY` (white; `--color red`), needs a matte |
+| Behind Sequence | A new big word behind the head on each spoken phrase, each landing in 0.22 s with a hit (R26's opening: AI → Generate → AD FILMS → CINEMATIC → BIG BRANDS, a word every 1.0-1.6 s; deep research 2026-12-10) | `fx.py escape\|behind --seq "PROTEIN@0.8\|DAILY@2.0\|GOALS@3.2"` (times in the video); edit.json effect `"seq"` |
+| Photo Frames | Your own photos behind the speaker: `grid` = up to 6 white-framed photos around and above the head, each a white card first, then the photo (R25's opening); `strip` = an ink film strip with sprocket holes at chin level, photos in black and white, sliding in and drifting (R26 at 11 s) (2026-12-10) | `fx.py frames --images a.jpg,b.jpg,c.jpg --layout grid\|strip`, needs a matte; a shutter (grid) or whoosh (strip) |
 | Depth Scatter | One big word behind the top of the head, one in front on the chest | `fx.py scatter` (`--word-at` lands the second word on its spoken word; `--matte matte.mp4` from `person_cutout.py --matte-out` for a clean outline) |
 | Sticky Text | A sticker that follows the speaker | `fx.py sticky` |
 | Slide Aside and Back | You slide over (0.4 s, motion blur), the room carries on and frosts on the open side, and one big word rises in there on its spoken word; it can switch to a second word; then you slide back (R3 "WEIGHT TRAINING", owner's OK 2026-12-03) | `"moves": [{"move": "aside", "start": 25.2, "end": 28.75, "words": [{"text": "Weight\|training", "at": 25.4}]}]` (`slide.py --aside`); `side`, `shift` (0.32), `dur` (0.4), `y`; inside one take |
@@ -52,6 +54,13 @@ footage, is kept out of this public repo).
 | Soft Dissolve | A 0.25 s dissolve | `broll.py --transition soft` |
 | Before + After | A light bar wipes from before to after (edits and products only) | `fx.py wipe` |
 | Watch the Line | Before + After in R18's attention style: the line keeps swinging with a glass handle, labels and a headline pill on top | `fx.py wipe --mode line --words "Before,After" --text "Same reel. Watch the line."` |
+| Flick | A 1-frame (up to 1 s) shot of a photo or clip in a quick montage, with a dry shutter click; at most 3 a second (photosensitivity) (R25, on the owner's ask, 2026-12-10) | b-roll entry `"flick": true` |
+| Triple Stack | Two or three clips one above the other with porcelain seams, for an event montage (R26, 2026-12-10) | b-roll entry `"layout": "stack"`, `"files": [a, b, c]` (`"seam"` 4) |
+| Focus Pull | The frame defocuses into the cut and sharpens out of it over 0.5 s, with a soft air whoosh (R26, 2026-12-10) | b-roll `"transition": "focus"`, or `broll.py --transition focus` |
+| Flash In | The new shot opens over-exposed and settles in 0.24 s, an impact on the cut (R26's 22.6, 34.0 and 40.6 s cuts; an option only on the owner's pick: motion.md bans flashes by default; under 3 a second) | b-roll `"transition": "flashin"` |
+| Light Leak | A soft colour flare sweeps left to right across the cut in 0.5 s, a whoosh riding it (R26 at 26.4 s; an option only on the owner's pick) | b-roll `"transition": "leak"`, `"leak_color": "red"` (Logo Red highlight), `"sky"` (with Sky Type) or `"ice"` |
+| Split Stack | The example on top, you below, a thin porcelain seam between: the face stays on screen while the example plays (R25, 2026-12-10) | b-roll entry `"layout": "split"` (`"share"` 0.5, `"face"` 0.33, `"seam"` 4) in `broll.py` or `edit.json` |
+| J-Cut / L-Cut Sound | A b-roll clip's own sound under your voice, starting before its picture (J: hear it first) or ringing on after the cut back to you (L) (R25, 2026-12-10) | b-roll entry `"nat": -16, "j": 0.5, "l": 0.6`; `sfx.py --broll plan.json` mixes it |
 | Whip Slide | The take pushes off sideways and the next one pushes in, with real motion blur, in 6 frames (0.2 s), on a join between two takes; a swish on it (R3, owner's OK 2026-12-03) | `"moves": [{"move": "whip", "at": 6.2, "dir": "left"}]` (`slide.py --whip 6.2`); it finds the exact join within 4 frames |
 | Pull-back Reveal | The picture pulls back (keeping its 9:16 shape) into an editing screen | `fx.py pullback` (`--text "Remember: not every supplement"` puts the spoken line in the editor's title bar; `--items` + `--list-title` set the numbered side list, e.g. the reel's chapters) |
 
@@ -61,6 +70,11 @@ footage, is kept out of this public repo).
 |---|---|---|
 | Matched Captions | Bare words, coloured to suit the video | `captions.py --match` |
 | Serif Accent | One italic serif word per caption | `captions.py --serif-words` |
+| Wipe Reveal | A headline wipes on left to right behind a soft edge in 0.26 s a line (R26's "BIG BRANDS", measured 2026-12-10) | `?enter=wipe` on `scene=event` and `scene=name` |
+| Low-Key Grade | R26's grade: deep blacks, clean neutral highlights, high contrast, saturation down a fifth, mids a touch warm; for a bright, evenly lit take (the rule check warns on a dark one) | `"grade": "lowkey"` in edit.json (b-roll follows; stills keep their label colours) |
+| Sky Type | R26's display type: condensed Bebas capitals in a diagonal sky-blue grade with a pale glint, names in italic, the word behind the head fading at its foot; the red accent word stays red (owner's ask, 2026-12-10) | `"type": "sky"` in edit.json, `?type=sky` on a template, `fx.py behind\|escape --color sky` (look.md §3) |
+| Paper Pills | Ink words on a porcelain box, the key word Logo Red: R26's white caption boxes in the brand (2026-12-10) | `captions.py --style paper` (`"style": "paper"` in edit.json) |
+| Black Pills | White words on a black box, the key word yellow (R25; an option on the owner's ask, 2026-12-10) | `captions.py --style pill` (`--accent` changes the key colour) |
 | Lockup Captions | A small lead-in line over one big punch word or two, above the head; the punch shows as a ghost and fills on its word (R3, R21, R24; 2026-11-30) | `"lockups"` in `edit.json` → `templates/lockup-captions.html` |
 | Bottom Blur Band | The bottom of the frame softly blurs, only when needed | `bottom_blur.py --plan` |
 | Background Drama | The room behind the speaker goes darker, deeper red and more contrasty, falling off to the edges like a spotlight; the person keeps the studio grade (owner, 2026-12-03: Medium) | `"bg_grade": "medium"` (`bg_drama.py`, levels medium, strong, max) |
@@ -77,7 +91,7 @@ footage, is kept out of this public repo).
 | End Card | The original logo, contact details and call to action | `templates/reel-9x16.html --from 8.15` |
 | Protein Film | A protein or enzyme from a real structure (GPU computer) | `molecular-film` skill |
 
-## Motion kit (from R8–R24)
+## Motion kit (from R8–R26)
 
 One template, `templates/motion-kit.html?scene=NAME`. Ask for them by name, for example: *"Word Wheel landing on
 Creatine at 8 s, then Toggle List over me: Seal intact, Batch code scanned."* Full-screen beats are cut in like
@@ -115,6 +129,15 @@ b-roll (`"template"` in `edit.json`); overlays sit over the speaker in real liqu
 | Icon Row | `icons` | Real photos in round frames on glass tiles pop in one by one on their words, each with a name and an amount; a source pill under the row (from R21 and R24's icon chips, 2026-11-30) | `items=Tuna\|≈ 750 g;…`, `imgs` (absolute paths), `times`, `source`, `size`, `top` (the row's top edge, share of the height); add `"beats"` (the same times) to the overlay so each pop counts as a new picture |
 | Card Fan | `fan` | Real photos on glass cards deal out in a fan from behind your head (from R23, 2026-11-30) | `imgs`, `labels`, `at`, `spread` (degrees), `radius`, `pivot`; give the overlay `"behind": "matte.mp4"` |
 | Glass Halo | `halo` | A tall clear glass tile rises from behind you, with a lead-in line and a punch word that fills on its word (from R20, 2026-11-30) | `lead`, `punch`, `fill`, `at`, `w`, `h`, `y`; give the overlay `"behind": "matte.mp4"` |
+| List Tracker | `tracker` | Over footage: numbered glass tiles 01–0n land in a row; the current one fills Logo Red with a white numeral, the ones before get a small red check; the item's name in a glass pill, a bare kicker above (from R25, 2026-12-10) | `n` (tiles, 2–8), `at` (the current item, 1–n), `on` (seconds: when its tile turns red), `name`, `kicker`, `top` (the chest line from `freespace.py`; the block shrinks to end by y 1500) |
+| Countdown Chip | `countdown` | Over footage: a round glass chip with a Logo Red ring that runs down and mm:ss in the middle, the numerals red for the last 5 s; tick, tock on the last seconds and a soft ding-dong at 00:00, then it holds 00:00 for 0.7 s (from R25, 2026-12-10) | `from` (seconds), `dur`, `x`, `y` (kept under the top 250 px), `size` (140), `tick` (last seconds that tick, 3; 0 = none) |
+| Number Slam | `number` | Over footage: a small "Number" kicker, a huge condensed numeral with "/ 5", the title on a pill; Logo Red on glass, or `color=yellow` for R25's yellow on a black pill (on the owner's ask, 2026-12-10). `count=1` counts the numeral up (R26's "15 years", "600+"), and a stat then needs `source=` or it reads "Source: [SOURCE NEEDED]" | `n`, `of`, `title`, `kicker`, `color` (red, yellow), `y` (top, kept under 250 px), `dur`, `count`, `source` |
+| Event Title | `event` | Over event footage the owner uploads (decision 23): lines stack one by one in Anton, the first small, the last Logo Red on the stage (white to ice over footage), then a red pill (R26's "2-DAY HYBRID FILMMAKING [Workshop]", 2026-12-10) | `lines` (`a\|b\|c`, up to 4), `pill`, `align` (left, center), `y` |
+| Name Title | `name` | The name big in Anton, the role line under it rolling through its words in Montserrat tracked capitals (R26's "DEVANG SINGH / DIRECTOR → CO-FOUNDER", 2026-12-10) | `name`, `roles` (comma list), `every` (s per role), `y` |
+| Follow Button | `follow` | Over footage: the handle and a Logo Red "Follow" pill; a pointer taps it and it turns into a glass "Following" pill with a red check. Our own button, never a copy of an app's (R25, 2026-12-10) | `handle`, `line` (a bare line above), `label`, `done`, `at` (the tap), `y` |
+| In Action | `inaction` | Over a Split Stack: an "In action" chip over the example and timed pills on the seam ("You hear it", "Then you see it"); `style=dark` for black pills. Your own clips only (R25, 2026-12-10) | `label`, `pills` (`a\|b`), `times`, `y`, `seam`, `style`, `dur` |
+| Timeline Card | `tracks` | Full screen: an editing timeline drawn big (V1 you, the clip, you; A1 your voice; A2 the clip's sound early or late), a playhead sweeps, the title names the cut; glass, or `theme=dark` for R25's dark editor (2026-12-10) | `mode` (j, l, jl), `title` (`*part*` in red), `theme`, `labels`, `dur` |
+| Logo Montage | `logos` | Full screen: brand logos cut in one by one on a glass tile, then all in a grid, a tap on each. Only brands you stock, their own files, never altered; label "Brands we stock", never an endorsement (R25, 2026-12-10) | `imgs` (absolute paths), `each` (s, 0.25 at least), `label`, `grid` |
 | Selection Frame | `select` | Full screen: a clear box with Logo Red corner handles closes onto the real product photo, a red scan line passes, then the box lifts into a glass title card; label facts under the product (from R24, 2026-11-30) | `img`, `kicker`, `title`, `chips` (label facts only), `at` |
 
 For a TV or laptop screen, render any scene at 16:9 with `--size 1920x1080`.
@@ -170,6 +193,7 @@ glass; full-screen beats are cut in like b-roll.
 | Screen Insert | A beat or clip playing on a real TV, laptop or monitor in your footage | `screen_insert.py plate.mp4 beat.mp4 out.mp4` (`--detect dark`, `--corners`, `--track`) |
 | Motion Blur | Real motion blur on rendered graphics (4 sub-frames, 180° shutter) | `render.cjs --blur 4`, or `"motion_blur": 4` in `edit.json` |
 | Remove Background | Only when asked (off by default, owner 2026-11-26): you on the Liquid Glass stage (or a blur, white, or your own picture or clip), no room behind | `person_cutout.py take.mp4 out.mp4 --matte-out matte.mp4` |
+| Ink Studio | You cut out onto the product posts' deep ink, a cool spotlight behind the head, faint stripes (owner's pick for the next video, 2026-12-10) | `person_cutout.py take.mp4 out.mp4 --bg ink`; a few seconds only: `fx.py bgswap --bg ink` |
 | Clear Voice | Clearer, natural voice: less mud, more presence, light denoise | `voice.py take.mp4 clean.mp4` (`--ab 0-10` to compare) |
 | Word Bridge | A word stays on screen across a cut (R8's match cut) | a Tracking Reveal or a caption that spans the b-roll cut |
 | Frost Wipe | A soft white band sweeps across a cut with a snow gust (the winter film's transition) | `templates/winter-wellness.html` |
@@ -182,7 +206,9 @@ Sound effect names: **boom** (a dramatic opening hit on the first frame, 2026-11
 **glass** (end-card logo). More of the kit (2026-12-04): **tap**, **type**, **notify**, **scroll** (phone and UI);
 **fact**, **myth**, **stamp**, **count** (verdicts and numbers); **shutter** (freeze frame, before-and-after);
 **drop**, **sparkle** (liquid glass, shine); **fizz**, **rattle**, **lid** (the product); **reverse**, **impact**,
-**heartbeat** (big moments). Run with `sfx.py`.
+**heartbeat** (big moments). For the R25 tools (2026-12-10): **split** (a Split Stack opens; `"v": 1` closes),
+**check** (a check mark), **clock** (a countdown's last seconds), **timeup** (00:00). R26 (2026-12-10): a Focus Pull
+takes a soft **whoosh** 0.2 s before the cut, a Triple Stack a **split**. Run with `sfx.py`.
 
 ## Colour schemes
 
@@ -211,7 +237,7 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 | Cover 4K | The reel cover rebuilt from the camera original at 2160x3840 with the reel's look, then its 4:5 slide 1 (`cover_frame.py frame / render / crop`) |
 | Publishing Pack | The carousel (2160x2700), YouTube thumbnail (3840x2160) and post-text draft after every reel (`pack.py draft`, then `pack.py build`) |
 | Product Frame Escape | The house product image (2026-12-04): the real product breaking out of a white-rimmed ink card, the name huge and red behind the lid, a centre blur behind the ingredients line, the logo and contact plate (`product_frame.py make`, decision 21) |
-| Reference Study | A reference reel studied frame by frame (captions, transitions, movement, sound), saved as an R-number in the reference library (`reference/style-references.md`, R1–R24) |
+| Reference Study | A reference reel studied frame by frame (captions, transitions, movement, sound), saved as an R-number in the reference library (`reference/style-references.md`, R1–R26) |
 | Deep Research | Reference reels checked against the web and published research: what is proven, what is folklore (the `deep-research` skill) |
 
 ## Connected skills and apps

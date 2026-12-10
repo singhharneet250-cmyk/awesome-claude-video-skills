@@ -66,8 +66,12 @@
   const rgba = (r, g, b, a) => `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${a})`;
   function fillGrad(c) {
     const { r, g, b, a } = c;
-    if (r === 240 && g === 120 && b === 43) return ORANGE_FILL;                                                            // brand orange
-    if (r === 32 && g === 43 && b === 56) return INK_FILL;                                            // brand ink
+    // brand red (and the old orange) and brand ink keep their own ramps; a see-through fill keeps its alpha (2026-12-10 fix:
+    // rgba(32, 43, 56, .06) track backgrounds were turned into the solid ink ramp)
+    if ((r === 240 && g === 120 && b === 43) || (r === 211 && g === 2 && b === 4))
+      return a >= 1 ? ORANGE_FILL : `linear-gradient(150deg, ${rgba(252, 43, 22, a)} 0%, ${rgba(211, 2, 4, a)} 58%, ${rgba(148, 1, 2, a)} 100%)`;
+    if (r === 32 && g === 43 && b === 56)
+      return a >= 1 ? INK_FILL : `linear-gradient(150deg, ${rgba(70, 102, 140, a)} 0%, ${rgba(32, 43, 56, a)} 60%, ${rgba(18, 25, 34, a)} 100%)`;
     if (r > 245 && g > 245 && b > 245)                                                                // white: to ice
       return `linear-gradient(150deg, ${rgba(255, 255, 255, a)} 0%, ${rgba(255, 255, 255, a)} 40%, ${rgba(234, 240, 247, a)} 100%)`;
     const L = (k) => rgba(r + (255 - r) * k, g + (255 - g) * k, b + (255 - b) * k, a), D = (k) => rgba(r * (1 - k), g * (1 - k), b * (1 - k), a);
@@ -113,7 +117,37 @@
       }
     }
   };
-  window.__nhGrad = (root = document.body) => { typeGrad(root); fills(root); svgs(root); };
+  /* Sky Type (R26, owner 2026-12-10: "Adopt the colour grading of the typography used in the video. Behind the head and
+   * other", "Typography"): with ?type=sky in the page URL, every display word (Anton or Bebas, or 800+ weight, at 7.2%
+   * of the frame width or more) is set in Bebas Neue (R26's condensed face) and filled with R26's sky diagonal: deep sky
+   * left, a pale glint band, bright sky right (measured from its frames). The red accent word and text on a pill or chip
+   * stay as they are; small text, captions and the logo are never touched. */
+  const SKY_ON = /[?&]type=sky(&|$)/.test(location.search);
+  const SKY = "linear-gradient(100deg, #3896DE 0%, #5AB4E7 40%, #BEE6F8 58%, #70C4EE 72%, #96D6F3 100%)";
+  const RED_RX = /211, 2, 4|252, 43, 22|242, 58, 36|196, 2, 5|148, 1, 2/;
+  const skyType = (root) => {
+    if (!SKY_ON) return;
+    const big = window.innerWidth * 0.072;
+    for (const el of root.querySelectorAll("*")) {
+      if (el.dataset.nhSky === "0" || !ownText(el) || el.closest("svg")) continue;
+      if (el.dataset.nhSky !== "1") {
+        const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize), cond = /Anton|Bebas/.test(cs.fontFamily);
+        const disp = cond ? fs >= big * 0.7 : fs >= big && parseFloat(cs.fontWeight) >= 800;
+        const force = !!el.closest("[data-sky]");                       // a title or stat the scene marks as sky
+        const accent = !force && (RED_RX.test(cs.color) || RED_RX.test(cs.backgroundImage));
+        const onPill = cs.backgroundColor !== "rgba(0, 0, 0, 0)" || (cs.backgroundImage !== "none" && cs.webkitBackgroundClip !== "text" && !el.dataset.nhG);
+        if (disp && !onPill && /Anton/.test(cs.fontFamily)) el.style.fontFamily = '"Bebas Neue", "Anton", sans-serif';   // the red word too
+        el.dataset.nhSky = disp && !accent && !onPill ? "1" : "0";
+        if (el.dataset.nhSky === "0") continue;
+      }
+      if (el.style.backgroundImage !== SKY) {
+        el.style.backgroundImage = SKY; el.style.backgroundSize = "100% 100%"; el.style.backgroundRepeat = "no-repeat";
+        el.style.backgroundOrigin = "border-box"; el.style.webkitBackgroundClip = "text"; el.style.backgroundClip = "text";
+        el.style.webkitTextFillColor = "transparent";
+      }
+    }
+  };
+  window.__nhGrad = (root = document.body) => { typeGrad(root); fills(root); svgs(root); skyType(root); };
   if (typeof window.__seek === "function" && !window.__seek.nhGrad) {
     const seek = window.__seek;
     window.__seek = (t) => { const r = seek(t); window.__nhGrad(); return r; };

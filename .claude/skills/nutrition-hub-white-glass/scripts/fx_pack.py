@@ -12,7 +12,7 @@ look. Run them through fx.py, which follows the head (motion_track.py) and suppl
   scatter    depth scatter: one big word behind the speaker's head, one in front; the letters fly in from
              scattered depths and fly apart at the end   fx.py scatter in.mp4 out.mp4 --at 5-7.5 --words "Label,first"
   bgswap     green screen without a green screen: the room behind the speaker becomes a clip, an image,
-             the ice-mist stage or a soft blur     fx.py bgswap in.mp4 out.mp4 --at 2-5 --matte wall --bg broll/shelf.mp4
+             the ice-mist stage, the ink studio (--bg ink) or a soft blur     fx.py bgswap in.mp4 out.mp4 --at 2-5 --matte wall --bg broll/shelf.mp4
 
 Rules (SKILL.md §4 K): before + after only for edits, grades or product comparisons, never body or
 health results; scatter words are two short words or phrases (16 letters at most); green screen backgrounds are your own,
@@ -391,7 +391,7 @@ class Scatter:
 class BgSwap:
     def __init__(self, a, W, H, fh_px, info):
         self.a, self.W, self.H = a, W, H
-        self.kind = "stage" if a.bg in (None, "stage") else "blur" if a.bg == "blur" else "file"
+        self.kind = "stage" if a.bg in (None, "stage") else a.bg if a.bg in ("blur", "ink") else "file"
         self.img = self.reader = None
         if self.kind == "file":
             p = Path(a.bg)
@@ -405,6 +405,9 @@ class BgSwap:
                 self.reader = fx.frames(p, {**bi, "w": W, "h": H, "rate": info["rate"], "fps": info["fps"]}, 0, bi["dur"])
         g = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
         self.stage = np.repeat(fx.WHITE * (1 - g) + fx.ICE * g, W, 1)
+        if self.kind == "ink":                    # the ink studio (owner's pick, 2026-12-10), as person_cutout.py --bg ink
+            import person_cutout
+            self.stage = person_cutout.ink_studio(W, H) / 255
 
     def _cover(self, im):
         h, w = im.shape[:2]
@@ -418,7 +421,7 @@ class BgSwap:
         k = fx.envelope(t, a.s, a.e)
         if k <= 0:
             return f
-        if self.kind == "stage":
+        if self.kind in ("stage", "ink"):
             bg = self.stage
         elif self.kind == "blur":
             small = cv2.resize(f, (self.W // 8, self.H // 8), interpolation=cv2.INTER_AREA)
@@ -474,6 +477,92 @@ class Radio:
         return out
 
 
+class PhotoFrames:
+    """Photo Frames (R25's opening and R26's film strip, deep research 2026-12-10): real photos framed behind the speaker.
+    --layout grid (R25 0.0-1.5 s): up to 6 photos in white frames around and above the head; each pops as a white card,
+    then its photo shows two frames later, 0.07 s apart; the head stays in front through the matte.
+    --layout strip (R26 11.0-12.7 s): an ink film strip with sprocket holes at shoulder height, the photos in black and
+    white, sliding in from the left in 0.2 s and drifting slowly; the speaker stays in front.
+    --images a.jpg,b.jpg,... (the owner's own photos: the store, products, events; never other people's work)."""
+    def __init__(self, a, W, H, fh_px):
+        from PIL import Image, ImageOps
+        paths = [x.strip() for x in (a.images or "").split(",") if x.strip()]
+        if not paths:
+            sys.exit("frames needs --images a.jpg,b.jpg,... (2-6 of the owner's own photos)")
+        self.a, self.W, self.H, self.fh = a, W, H, fh_px
+        self.layout = getattr(a, "layout", None) or "grid"
+        self.cards = []
+        if self.layout == "grid":
+            fw = int(0.23 * W); fhh = int(fw * 4 / 3); bd = max(4, int(0.012 * W))
+            for pth in paths[:6]:
+                im = ImageOps.fit(Image.open(pth).convert("RGB"), (fw - 2 * bd, fhh - 2 * bd), Image.LANCZOS)
+                card = np.ones((fhh, fw, 4), np.float32)
+                card[bd:fhh - bd, bd:fw - bd, :3] = np.asarray(im, np.float32) / 255
+                self.cards.append(card)
+        else:
+            sh = int(0.15 * H); cw = int(sh * 0.82 * 4 / 3); hole = max(4, int(sh * 0.07))
+            tiles = []
+            for pth in paths:
+                im = ImageOps.fit(ImageOps.grayscale(Image.open(pth)).convert("RGB"), (cw - 2 * hole, int(sh * 0.68)), Image.LANCZOS)
+                tiles.append(np.asarray(im, np.float32) / 255)
+            reps = int(np.ceil(2.4 * W / cw / len(tiles))) + 1
+            strip = np.zeros((sh, cw * len(tiles) * reps, 4), np.float32)
+            strip[..., :3] = np.array([0.043, 0.067, 0.094], np.float32)   # brand ink
+            strip[..., 3] = 1
+            for j in range(len(tiles) * reps):
+                y0 = (sh - tiles[0].shape[0]) // 2; x0 = j * cw + hole
+                strip[y0:y0 + tiles[0].shape[0], x0:x0 + tiles[0].shape[1], :3] = tiles[j % len(tiles)]
+            for x in range(hole, strip.shape[1], int(hole * 2.6)):       # sprocket holes, porcelain
+                for y in (int(hole * 0.6), sh - int(hole * 1.6)):
+                    strip[y:y + hole, x:x + int(hole * 1.3), :3] = 0.98
+            self.strip = strip
+
+    def __call__(self, f, matte, face, t, **_):
+        a, W, H = self.a, self.W, self.H
+        if not a.s <= t <= a.e:
+            return f
+        out_k = 1 - fx.ease_in(min(1.0, max(0.0, (t - (a.e - 0.25)) / 0.25)))
+        canvas = np.zeros((H, W, 4), np.float32)
+        if self.layout == "grid":
+            fhh, fw = self.cards[0].shape[:2]
+            slots = [(0.20, 0.205), (0.50, 0.175), (0.80, 0.205), (0.18, 0.44), (0.82, 0.44), (0.50, 0.40)]
+            for i, card in enumerate(self.cards):
+                t0 = a.s + 0.07 * i
+                q = fx.ease_out(min(1.0, max(0.0, (t - t0) / 0.18)))
+                if q <= 0:
+                    continue
+                c = card.copy()
+                ph = min(1.0, max(0.0, (t - t0 - 0.06) / 0.08))           # R25: a white card first, the photo two frames later
+                c[..., :3] = c[..., :3] * ph + (1 - ph)
+                sc = 0.86 + 0.14 * q
+                c = cv2.resize(c, (max(1, int(fw * sc)), max(1, int(fhh * sc))), interpolation=cv2.INTER_AREA)
+                cx, cy = slots[i][0] * W, max(0.10 * H + fhh / 2, slots[i][1] * H)
+                x0, y0 = int(cx - c.shape[1] / 2), int(cy - c.shape[0] / 2)
+                xa, ya, xb, yb = max(0, x0), max(0, y0), min(W, x0 + c.shape[1]), min(H, y0 + c.shape[0])
+                if xb > xa and yb > ya:
+                    reg = c[ya - y0:yb - y0, xa - x0:xb - x0].copy(); reg[..., 3] *= q
+                    al = reg[..., 3:4]
+                    canvas[ya:yb, xa:xb, :3] = canvas[ya:yb, xa:xb, :3] * (1 - al) + reg[..., :3] * al
+                    canvas[ya:yb, xa:xb, 3:4] = np.maximum(canvas[ya:yb, xa:xb, 3:4], al)
+        else:
+            sh = self.strip.shape[0]
+            q = fx.ease_out(min(1.0, max(0.0, (t - a.s) / 0.2)))
+            off = int((1 - q) * W + 0.04 * W * (t - a.s))              # slides in from the left, then drifts
+            # R26 12.0 s: the strip runs at chin level, the head in front and the strip showing either side of the neck
+            y0 = int(max(0.12 * H, min(0.72 * H - sh, face["chin"] * H - 0.15 * self.fh - sh / 2)))
+            seg = self.strip[:, off % (self.strip.shape[1] - W): off % (self.strip.shape[1] - W) + W] if q >= 1 else None
+            if seg is None:
+                lead = int(q * W)
+                seg = np.zeros((sh, W, 4), np.float32)
+                seg[:, W - lead:] = self.strip[:, :lead] if lead > 0 else seg[:, W - lead:]
+            canvas[y0:y0 + sh] = seg
+        al = canvas[..., 3:4] * out_k
+        out = f * (1 - al) + canvas[..., :3] * al
+        m = matte[..., None]
+        return out * (1 - m) + f * m                                    # the speaker in front of the frames
+
+
 EFFECTS = {"sticky": Sticky, "wipe": Wipe, "pullback": Pullback, "scatter": Scatter, "bgswap": BgSwap}
 EFFECTS["radio"] = Radio
+EFFECTS["frames"] = PhotoFrames
 NEEDS_INFO = {"wipe", "pullback", "bgswap"}

@@ -7,8 +7,12 @@ and a mixer that places them on a video, under the voice (SKILL.md §5 Sound).
     python3 sfx.py final.mp4 out.mp4 --cues hook.sfx.json
     python3 sfx.py final.mp4 out.mp4 --cues callout.sfx.json@1 --cues endcard.sfx.json@11.6   # FILE@START in this video
 
-    # b-roll: a swish into each dip to white, a soft whoosh into each dissolve (plain cuts stay silent)
+    # b-roll: a swish into each dip to white, a soft whoosh into each dissolve, split in and out on a Split Stack
+    # (plain cuts stay silent)
     python3 sfx.py final.mp4 out.mp4 --broll broll_plan.json
+    # J-cut and L-cut (R25, 2026-12-10): a b-roll entry with "nat": -16 brings in the clip's own sound, 16 dB under the
+    # voice; "j": 0.4 starts it 0.4 s before the picture (you hear it first), "l": 0.5 lets it linger 0.5 s after the
+    # cut back (the sound spills over). In edit.json these go on the b-roll entry; timeline.py passes them through.
 
     # by hand: TIME=SOUND, optionally @GAIN in dB
     python3 sfx.py final.mp4 out.mp4 --at 4.9=thud --at 6.5=tick --at 8.2=glass@-2
@@ -49,6 +53,13 @@ More of the kit (owner, 2026-12-04: "Add more sfx"):
 Drums (owner, 2026-12-06: "USE INTENSE BACKGROUND AND DRUMS"):
   drum      a taiko drum hit on a slam word                  6 dB under
   drums     a taiko fill (ta-ka-DUM) landing on the cue      7 dB under
+
+For the R25 tools (owner, 2026-12-10: "Add sounds in your skills"):
+  split     a Split Stack opens (falling air, a soft seat);  13 dB under (sfx.py --broll adds it on every split,
+            "v": 1 closes it (rising air)                      and the close 4 dB lighter)
+  check     a check mark draws on: a pen stroke, a glass ring 15 dB under (a run steps up)
+  clock     a countdown's last seconds: tick, tock ("v")      17 dB under
+  timeup    the countdown reaches zero: a soft ding-dong      12 dB under
 
 Levels follow the voice: each sound's loudest 400 ms is set relative to the voice's integrated
 loudness (BS.1770 K-weighted). With a voice, the mix is mastered to -14 LUFS, true peak -2 (headroom so
@@ -514,6 +525,51 @@ def s_drums(v=0):
     return fades(out, fin=0.0005, fout=0.2)
 
 
+# 2026-12-10, "Add sounds in your skills": sounds for the R25 tools (Split Stack, List Tracker, Countdown Chip)
+def s_split(v=0):
+    """Split Stack: v 0 = the example drops into the top half (falling air, a soft seat on the seam);
+    v 1 = it lifts away (rising air, lighter)."""
+    if v % 2 == 0:
+        out = air(0.62, 0.30, 5200, 1500, 900, 0.8, 131, rise=2.6, tail=0.07, width=0.25)
+        t = tvec(0.32)
+        seat = (np.sin(2 * np.pi * 118 * t) * np.exp(-t / 0.05) + 0.4 * np.sin(2 * np.pi * 236 * t) * np.exp(-t / 0.03)) * np.minimum(1, t / 0.003)
+        put(out, seat, 0.30, 0.0, 0.55)
+        put(out, mallet(tvec(0.32), 1760.0, 0.05), 0.30, 0.1, 0.12)
+    else:
+        out = air(0.62, 0.30, 1100, 3800, 6000, 0.8, 137, rise=2.0, tail=0.09, width=0.25) * 0.8
+    return fades(out, fout=0.05)
+
+
+def s_check(v=0):
+    """A check mark draws on: a quick pen stroke, then a small glass ring (a run steps up)."""
+    k = 2 ** ((v % 4) / 12 * 2)
+    out = np.zeros((len(tvec(0.5)), 2))
+    t = tvec(0.07)
+    stroke = shaped_noise(0.07, lambda s: 3000 + 60000 * s, 0.5, 141) * np.sin(np.pi * t / 0.07) ** 2
+    put(out, stroke, 0.0, -0.1, 0.35)
+    put(out, mallet(tvec(0.44), 2093.0 * k, 0.09), 0.06, 0.05, 1.0)
+    put(out, mallet(tvec(0.40), 3136.0 * k, 0.06), 0.095, 0.15, 0.45)
+    return fades(out, fout=0.06)
+
+
+def s_clock(v=0):
+    """A clock tick (v even) or tock (v odd): a dry wooden click with a short body, for a countdown's last seconds."""
+    t = tvec(0.09)
+    f = 1250.0 if v % 2 == 0 else 930.0
+    click = shaped_noise(0.09, lambda s: 2600, 0.45, 151 + v % 2) * np.exp(-t / 0.004)
+    body = (np.sin(2 * np.pi * f * t) * np.exp(-t / 0.014) + 0.3 * np.sin(2 * np.pi * 2.7 * f * t) * np.exp(-t / 0.006))
+    m = (0.9 * click + body) * np.minimum(1, t / 0.0003)
+    return fades(pan(m, 0.08 if v % 2 == 0 else -0.08), fin=0.0002, fout=0.01)
+
+
+def s_timeup(v=0):
+    """The countdown reaches zero: two soft glass bell notes, ding-dong (G, then E flat), never an alarm."""
+    out = np.zeros((len(tvec(1.4)), 2))
+    put(out, bell(tvec(1.4), 1568.0, 0.42), 0.0, -0.15, 1.0)
+    put(out, bell(tvec(1.22), 1244.5, 0.6), 0.18, 0.15, 0.9)
+    return fades(out, fout=0.1)
+
+
 KIT = {   # name: (synth, hit time in the sound, dB relative to the voice, use)
     "boom": (s_boom, 0.0, -5, "a dramatic opening hit on the first frame"),
     "thud": (s_thud, 0.0, -6, "a slam word lands"),
@@ -543,9 +599,14 @@ KIT = {   # name: (synth, hit time in the sound, dB relative to the voice, use)
     "lid": (s_lid, 0.36, -12, "a tub lid twisting open (the pop lands on the cue)"),
     "drum": (s_drum, 0.0, -6, "a taiko drum hit on a slam word"),
     "drums": (s_drums, 0.25, -7, "a taiko fill (ta-ka-DUM) that lands on the cue"),
+    # 2026-12-10, "Add sounds in your skills"
+    "split": (s_split, 0.30, -13, "a Split Stack opens (v 1: closes)"),
+    "check": (s_check, 0.06, -15, "a check mark draws on (List Tracker, Follow)"),
+    "clock": (s_clock, 0.0, -17, "a countdown's last seconds (tick, tock)"),
+    "timeup": (s_timeup, 0.0, -12, "the countdown reaches zero (ding-dong)"),
 }
 LEADS = {"riser", "reverse", "count", "lid"}     # sounds that build up to their cue: a hit may share it
-RUNS = {"tick", "tap", "drop"}                   # a run of these within 1 s steps in pitch
+RUNS = {"tick", "tap", "drop", "check"}                   # a run of these within 1 s steps in pitch
 
 
 # ---------------------------------------------------------------- loudness (ITU-R BS.1770)
@@ -641,13 +702,65 @@ def broll_cues(plan):
     out, cuts = [], 0
     for c in plan:
         tr = c.get("transition", "cut")
-        if tr in ("white", "flash"):
+        if c.get("layout") == "split":   # Split Stack: the example drops in, then lifts away
+            out.append({"t": float(c["start"]), "sfx": "split", "gain": 0, "what": f"Split Stack opens: {Path(c['file']).name}"})
+            out.append({"t": float(c["end"]), "sfx": "split", "v": 1, "gain": -4, "what": "Split Stack closes"})
+        elif c.get("layout") == "stack":   # Triple Stack (R26): the panels land together
+            out.append({"t": float(c["start"]), "sfx": "split", "gain": -2, "what": f"Triple Stack: {len(c.get('files', []))} clips"})
+            if tr == "focus":
+                out.append({"t": float(c["start"]) - 0.2, "sfx": "whoosh", "gain": -6, "what": "focus pull"})
+        elif c.get("flick"):   # a 1-frame flick: a dry shutter click
+            out.append({"t": float(c["start"]), "sfx": "shutter", "gain": -6, "what": f"flick: {Path(c['file']).name}"})
+        elif tr in ("white", "flash"):
             out.append({"t": float(c["start"]), "sfx": "swish", "gain": 0, "what": f"dip to white into {Path(c['file']).name}"})
+            out.append({"t": float(c["end"]), "sfx": "swish", "gain": -6, "what": "dip to white: back to the speaker"})   # R25/R26: a sound on every cut
         elif tr == "soft":
             out.append({"t": float(c["start"]), "sfx": "whoosh", "gain": -3, "what": f"dissolve into {Path(c['file']).name}"})
+        elif tr == "focus":   # Focus Pull (R26): a soft air move through the defocus
+            out.append({"t": float(c["start"]) - 0.2, "sfx": "whoosh", "gain": -6, "what": f"focus pull into {Path(c['file']).name}"})
+            out.append({"t": float(c["end"]) - 0.2, "sfx": "whoosh", "gain": -9, "what": "focus pull: back to the speaker"})
+        elif tr == "flashin":   # Flash In (R26: every flash-in cut lands on a hit)
+            out.append({"t": float(c["start"]), "sfx": "impact", "gain": -4, "what": f"flash in: {Path(c['file']).name}"})
+            out.append({"t": float(c["end"]), "sfx": "impact", "gain": -8, "what": "flash in: back to the speaker"})
+        elif tr == "leak":   # Light Leak (R26): an air move rides the flare
+            out.append({"t": float(c["start"]) - 0.25, "sfx": "whoosh", "gain": -4, "what": f"light leak into {Path(c['file']).name}"})
+            out.append({"t": float(c["end"]) - 0.25, "sfx": "whoosh", "gain": -8, "what": "light leak: back to the speaker"})
         else:
             cuts += 1
     return out, cuts
+
+
+def broll_nat(plan, dur):
+    """J-cut and L-cut sound (R25, 2026-12-10): a b-roll's own sound ("nat", dB under the voice) starts "j" seconds before
+    its picture and lingers "l" seconds after the cut back. Stills, templates and slow-motion shots are skipped."""
+    out, notes = [], []
+    for c in plan:
+        if c.get("nat") is None:
+            continue
+        f = Path(c["file"]); name = f.name
+        if f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+            notes.append(f"{name}: a still or a rendered beat has no sound of its own; nat skipped"); continue
+        if abs(float(c.get("speed", 1)) - 1) > 1e-3:
+            notes.append(f"{name}: slow motion would stretch its sound; nat skipped"); continue
+        j, l = max(0.0, float(c.get("j", 0))), max(0.0, float(c.get("l", 0)))
+        s, e = float(c["start"]), float(c["end"])
+        t0 = max(0.0, s - j); lead = s - t0
+        src0 = float(c.get("in", 0)) - lead
+        pre = max(0.0, -src0)                        # the clip starts too late for the whole lead: silence first
+        length = min((e - s) + lead + l, dur - t0)
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{max(0.0, src0):.3f}", "-t", f"{max(0.05, length - pre):.3f}",
+                              "-i", str(f), "-vn", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True).stdout
+        x = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
+        if not len(x) or np.max(np.abs(x)) < 1e-4:
+            notes.append(f"{name}: the clip has no sound; nat skipped"); continue
+        x = np.concatenate([np.zeros((int(round(pre * SR)), 2)), x])
+        tt = np.arange(len(x)) / SR
+        fin, fout = (min(lead, 0.25) if lead else 0.04), (max(0.12, 0.6 * l) if l else 0.08)
+        env = np.clip(tt / fin, 0, 1) * np.clip((len(x) / SR - tt) / fout, 0, 1)
+        x = x * (np.sin(env * np.pi / 2) ** 2)[:, None]
+        out.append({"t": t0, "x": x / 10 ** (momentary_max(x) / 20), "gain": float(c["nat"]),
+                    "what": f"{name} own sound" + (f", J-cut {lead:.2f} s" if lead else "") + (f", L-cut {l:.2f} s" if l else "")})
+    return out, notes
 
 
 def place(cues, dur):
@@ -668,7 +781,7 @@ def place(cues, dur):
             run = (run if kept[i - 1]["sfx"] == c["sfx"] else 0) + 1
         else:
             run = 0
-        c["variant"] = run if c["sfx"] in RUNS else 0
+        c["variant"] = run if c["sfx"] in RUNS else int(c.get("v", 0))   # "v": a sound's own variant (split 1 = close)
     beats = sum(1 for i, c in enumerate(kept) if i == 0 or c["t"] - kept[i - 1]["t"] > 0.6)   # a run of ticks is one beat
     if dur and beats / dur > MAX_RATE:
         notes.append(f"{beats} sound beats in {dur:.1f} s: keep SFX for structure (slams, dips, pills, logo), not every word")
@@ -739,12 +852,20 @@ def main():
             if "t" not in c or "sfx" not in c:
                 sys.exit(f"{f}: each cue needs t and sfx: {c}")
             cues.append({"t": float(c["t"]) + off, "sfx": c["sfx"], "gain": float(c.get("gain", 0)), "what": c.get("what", "")})
+    nat = []
     if a.broll:
-        found, cuts = broll_cues(load_json(a.broll, "b-roll plan"))
+        plan = load_json(a.broll, "b-roll plan")
+        found, cuts = broll_cues(plan)
         cues += found
+        nat, nat_notes = broll_nat(plan, dur)
+        for n in nat_notes:
+            print("note: " + n)
+        cuts = sum(1 for c in plan if c.get("transition", "cut") not in ("white", "flash", "soft", "focus", "flashin", "leak") and c.get("nat") is None
+                   and c.get("layout") not in ("split", "stack") and not c.get("flick"))
         if cuts:
-            print(f"note: {cuts} plain cut{'s' if cuts > 1 else ''} into b-roll left silent (natural cutaways); add one with --at if needed")
-    if not cues:
+            print(f"note: {cuts} plain cut{'s' if cuts > 1 else ''} into b-roll left silent (natural cutaways); add one with --at, "
+                  'or give the entry "nat" (with "j"/"l") for its own sound')
+    if not cues and not nat:
         sys.exit("No sounds to place. Give --cues, --broll or --at.")
     kept, notes = place(cues, dur)
     for n in notes:
@@ -753,14 +874,21 @@ def main():
     base = read_audio(a.video, dur, has_audio)
     voice = integrated(base) if has_audio else None
     ref = voice if voice is not None else SILENT_REF
-    print(f"{len(kept)} sound{'s' if len(kept) != 1 else ''} on {Path(a.video).name} ({dur:.2f} s), "
+    print(f"{len(kept)} sound{'s' if len(kept) != 1 else ''}" + (f" and {len(nat)} b-roll sound{'s' if len(nat) != 1 else ''}" if nat else "")
+          + f" on {Path(a.video).name} ({dur:.2f} s), "
           + (f"voice at {voice:.1f} LUFS" if voice is not None else f"no voice: sounds set against {SILENT_REF:g} LUFS, not mastered"))
     for c in kept:
         print(f"  {c['t']:6.2f}  {c['sfx']:9s} {KIT[c['sfx']][2] + c.get('gain', 0) + a.level:+.0f} dB  {c.get('what', '')}")
+    for c in nat:
+        print(f"  {c['t']:6.2f}  {'nat':9s} {c['gain'] + a.level:+.0f} dB  {c['what']}")
     if a.dry_run:
         return
 
     out = mix(base, kept, ref, a.level)
+    for c in nat:                                       # the b-rolls' own sound, under the voice
+        start = int(round(c["t"] * SR)); x = c["x"] * 10 ** ((ref + c["gain"] + a.level) / 20)
+        end = min(len(out), start + len(x))
+        out[start:end] += x[:end - start]
     master = voice is not None and not a.no_master
     if not master and np.max(np.abs(out)) > 0.89:        # keep a little headroom without a mastering pass
         out *= 0.89 / np.max(np.abs(out))

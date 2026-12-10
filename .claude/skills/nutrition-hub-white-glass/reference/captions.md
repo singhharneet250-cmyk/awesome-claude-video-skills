@@ -8,6 +8,13 @@
   - **Light walls and the white stage:** graphite ink words with a soft white glow. Use ink only
     where everything behind the words is light; over dark clothing or busy footage, use white.
   - **Busy light-and-dark backgrounds:** white words with a stronger shadow.
+  - **Black Pills** *(R25, an option on the owner's ask, 2026-12-10)*: `--style pill` (`"style": "pill"` in
+    edit.json): white Inter Bold on a black box, the key word yellow (`--accent "#D30204"` for Logo Red). It sets aside
+    the bare-caption default for that video only; the owner decides if it ever becomes the default.
+  - **Paper Pills** *(R26, 2026-12-10)*: `--style paper`: ink Inter Bold on a porcelain box, the key word Logo Red. The
+    brand version of R26's white caption boxes; it reads on busy or dark footage where bare white words fight the
+    background. Like Black Pills, an option per video. Both boxes take no blur, and `{top}`/`{low}` can sit right
+    against the first word (`{top}Five cuts`; fixed 2026-12-10, it used to print "(top)").
 - **Caption colours follow the video** (the owner's call, 2026-11-25). Always build captions with
   `--match <the video they go on>` (`scripts/caption_colors.py` does the analysis):
   - **Base:** read from the caption zone about twice a second. White for dark or mid footage,

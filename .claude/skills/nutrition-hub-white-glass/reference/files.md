@@ -7,6 +7,7 @@ SKILL.md                       this guide
 reference/*.md                 §1-§7, §9, §10, this list and decisions 16 and 21 in full (the router in SKILL.md)
 assets/logo/nutrition-hub-logo.png   ORIGINAL logo (never modify)
 assets/brand.css               tokens, components and motion primitives
+assets/gradients.js            brand gradients on type, fills and icons, added to every page by render.cjs; ?type=sky = Sky Type (R26)
 templates/reel-9x16.html       full branded reel (edit the SCENE object)
 templates/cover-9x16.html      reel cover: a still from the reel + its title in the lockup style (lead + 1-2 big lines);
                                ?pair=sans (the owner's cover default since 2026-12-03): Anton slam + Montserrat tracked line,
@@ -20,9 +21,9 @@ templates/chat-takeover.html   chat sequence overlay (R4): ?layout=top (above th
 templates/headline-wall.html   R7: real headlines on porcelain cards pop in around the speaker
 templates/phone-mockup.html    R7: a porcelain phone swings in beside the head with a real screenshot or photo
 templates/ui-world.html        R7: glass UI cards act out a task (prompt, progress, filmstrip, preview)
-templates/motion-kit.html      R8–R18 + tested films: 21 motion-kit beats and overlays by name (?scene=), springs, carried red dot
+templates/motion-kit.html      R8–R26 + tested films: the motion-kit beats and overlays by name (?scene=; R25–R26 added tracker, countdown, number, follow, inaction, tracks, logos, event, name), springs, carried red dot
 templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): tilt, flip, phone, fold, stack, carousel, bars, prism (§4 P)
-assets/fonts/                  Instrument Serif Italic + Bebas Neue (SIL OFL 1.1), with licences and SOURCE.md
+assets/fonts/                  Instrument Serif Italic, Bebas Neue, Anton, Montserrat (SIL OFL 1.1), with licences and SOURCE.md
 templates/molecule-3d.html     realistic 3D molecule (ceramic + frosted glass, studio light, real-camera blur)
 templates/product-hero-3d.html real product photo in a 3D studio (shadow, reflection, parallax)
 templates/winter-wellness.html 48 s 3D science reel (owner brief 2026-11-26): snow, generic softgels/tablets/powder, bone,
@@ -32,16 +33,18 @@ assets/molecules/              computed conformers of 17 supplement molecules (+
 assets/vendor/three/           three.js r170 (MIT), vendored
 scripts/make_molecule.py       SMILES → verified 3D molecule JSON (needs RDKit)
 scripts/render.cjs             HTML → MP4 / ProRes 4444 / VP9-alpha / PNG (Playwright + ffmpeg); --blur motion blur; real-glass passes
-scripts/captions.py            word timings / SRT → Liquid Glass .ass captions (+ .srt sidecar)
+scripts/captions.py            word timings / SRT → Liquid Glass .ass captions (+ .srt sidecar); --style pill (Black Pills) or paper (Paper Pills)
 scripts/caption_colors.py      reads a video and picks caption colours to match it (used by captions.py --match)
 scripts/bottom_blur.py         R6 bottom blur band for footage: progressive blur + dark or light fade (--auto follows the person)
-scripts/broll.py               b-roll cutaways over a talking head: on spoken words or set times; cut, white dip or dissolve
-scripts/sfx.py                 original SFX kit (25 synthesised sounds) + mixer: cue sheets, b-roll plans, levels under the voice, -14 LUFS master
+scripts/broll.py               b-roll cutaways over a talking head: on spoken words or set times; cut, white dip, dissolve or Focus Pull (R26); Split Stack (R25), Triple Stack (R26), flicks; "need" entries ask the owner for footage (decision 23)
+scripts/sfx.py                 original SFX kit (31 synthesised sounds) + mixer: cue sheets, b-roll plans, levels under the voice, b-roll J/L-cut sound (R25), -14 LUFS master
 scripts/score.py               original music made in code (no licence): 120 BPM pad, FM pluck arpeggio, bells, sub pulse, swells on cuts;
                                --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build)
 scripts/bg_drama.py            Background Drama: the room behind the speaker deeper and richer, the person untouched (medium | strong | max)
-scripts/fx.py                  person-aware effects: orbit (spheres or word chips around the head) and frame escape, plus the pack below
-scripts/fx_pack.py             R7 pack for fx.py: sticky text, before + after wipe, pull-back reveal, depth scatter, green screen
+scripts/fx.py                  person-aware effects: orbit (spheres or word chips around the head) and frame escape, plus the pack below;
+                               --seq "WORD@t|WORD@t" swaps the word behind the head (Behind Sequence, escape and behind)
+scripts/fx_pack.py             R7 pack for fx.py: sticky text, before + after wipe, pull-back reveal, depth scatter, green screen,
+                               Photo Frames (frames --images a,b,c --layout grid|strip: photo cards or a film strip behind the speaker)
 scripts/person_matte.py        person mattes for fx.py: head shape from the face track, plain-wall key, or a matte video
 scripts/motion_track.py        head (full frame rate) and hand tracking, gesture / hands-up / head-move moments, --preview
 scripts/timeline.py            one edit.json timeline for the whole edit: check (rules + drawing), edit (drag-and-trim page), render (every step,
@@ -56,7 +59,7 @@ scripts/layout_plan.py         picks the vacant slot around the person for each 
 scripts/qa.py                  automated delivery QA (specs, loudness, logo hash, hues, frozen stretches, contact sheet)
 scripts/glass.py               real glass over footage: refraction, dispersion, frost, porcelain tint, rim light under each panel
 scripts/screen_insert.py       put a beat on a real screen in footage (auto-detect, --corners, --track, glare and glow)
-scripts/person_cutout.py       remove the background: MODNet every frame + BiRefNet-lite keyframe guide; stage, blur, picture or clip
+scripts/person_cutout.py       remove the background: MODNet every frame + BiRefNet-lite keyframe guide; stage, ink studio, blur, white, picture or clip; edge clean-up
 scripts/voice.py               clear, natural voice: measured mud cut, presence and air lifts, light denoise, de-esser, compression
 scripts/voicefx.py             voice throws: a ducked plate tail (and echo on the hook word) on 2-4 key words; the voice stays dry
 scripts/freespace.py           the chest line, the free (calm) side under it and whether the bottom blur is needed, per card window

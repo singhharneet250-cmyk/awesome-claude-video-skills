@@ -145,6 +145,27 @@ python3 $SK/scripts/broll.py graded.mp4 cut.mp4 --at 3.2-5.0=broll/shelf-pan-01.
   - `"speed": 0.5` plays a 60 fps pour in slow motion.
   - `"x"`/`"y"` (0–1) move the crop.
   - `"grade": false` keeps a label close-up untouched.
+  - `"layout": "split"` makes it a **Split Stack** (R25): the example on top, the face below (`"share"`, `"face"`,
+    `"seam"`; SKILL.md §4 F).
+  - `"flick": true` makes it a 1-frame-to-1 s flick (at most 3 a second), for a quick montage.
+  - `"layout": "stack"` with `"files": [a, b, c]` stacks 2-3 clips (Triple Stack, R26); `"transition": "focus"` is the
+    Focus Pull (R26).
+  - `"transition": "flashin"` is the **Flash In** (R26): the first 0.24 s of the b-roll start over-exposed and settle
+    (no white frame, no strobe; flashes at least 0.34 s apart). `"transition": "leak"` is the **Light Leak**: a soft
+    flare drifts left to right across the cut for 0.5 s, `"leak_color": "red" | "sky" | "ice"`. Both set aside §5's
+    no-flash, no-light-leak default, so they go in only on the owner's pick; `timeline.py check` warns on each.
+  - `"grade": "lowkey"` is the **Low-Key Grade** (R26): deeper shadows, neutral highlights, saturation 0.82. On the
+    take it goes in `edit.json` as `"grade": "lowkey"`; footage b-roll inherits it, stills keep their label colours.
+    `check` warns when the take is already dark (median luma under 30).
+  - `"need": "what to film"` in place of a file asks the owner for the footage (decision 23): skipped until it arrives.
+  - `"nat": -16`, `"j": 0.5`, `"l": 0.6` give it its own sound with a J-cut and an L-cut; `sfx.py --broll` mixes it
+    (§7b).
+
+```bash
+# Split Stack: the tub on top while the face keeps talking below (tested on the work-stress take, 2026-12-10)
+echo '[{"start": 0.4, "end": 3.8, "file": "muscle-pro-cutout.png", "layout": "split", "share": 0.46}]' > split.json
+python3 $SK/scripts/broll.py graded.mp4 cut.mp4 --spec split.json
+```
 - **Check first:** `--dry-run` prints the placements and any rule notes without rendering.
 - **Keyword mode:**
   - It uses each mapped file once, on the next time its word is spoken.
@@ -293,6 +314,7 @@ python3 $SK/scripts/screen_insert.py store-tv.mp4 beat.mp4 tv.mp4 --at 0.5
 ```bash
 python3 $SK/scripts/person_cutout.py take.mp4 --preview cut.png --at 12        # check one moment first
 python3 $SK/scripts/person_cutout.py take.mp4 nobg.mp4 --matte-out matte.mp4    # you on the Liquid Glass stage
+python3 $SK/scripts/person_cutout.py take.mp4 nobg.mp4 --bg ink                 # the ink studio (next video, 2026-12-10)
 python3 $SK/scripts/voice.py take.mp4 voice.wav                                  # clear, natural voice
 ffmpeg -i nobg.mp4 -i voice.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest take_src.mp4
 ```
@@ -343,6 +365,19 @@ translucent `BorderStyle=3` box stripes wherever a colour change splits the line
 - Pair each with `acrossfade=d=<same>` on the audio.
 - Both inputs need the same size, fps, pixel format and SAR, so normalise with `fps=30,format=yuv420p,setsar=1`.
 
+## 5b. Five cuts and when to use them (R25, 2026-12-10)
+
+Learned from R25 (`reference/style-references.md`). Plan them in the beat chart; most need the shot filmed for them
+(`reference/broll-shot-list.md` 19–22).
+
+| Cut | What it is | Nutrition Hub use | How |
+|---|---|---|---|
+| Action cut | Cut in the middle of a movement, from a wide to a close view of the same action; the eye follows the motion, so the cut hides | The scoop lifts in the wide, the powder falls in the close; the shaker lifts, the sip lands close | Film the action twice (wide, close); cut on the movement, about 2 frames into it |
+| Insert (cutaway) | A short close-up of a detail inside the scene, then back | The label line being read, the scoop in the tub, the gram scale | `broll.py` as usual, 1–4 s |
+| J-cut / L-cut | The next shot's sound starts before its picture (J), or the last shot's sound rings on after the cut (L) | Hear the shaker rattle, then see it; the pour keeps sounding as the face returns | `"nat"`, `"j"`, `"l"` on the b-roll entry (§2b, §7b) |
+| Match cut | Two shots with the same shape or movement in the same spot of the frame | Round scoop → round tub lid; the shaker at the counter → the same shaker at the gym; a dal bowl → a scoop of whey (protein from food → from powder) | Frame both so the shape sits at the same x, y; once a reel, on a topic turn |
+| Jump cut | Pauses cut out of one take with the same framing; keeps a talk quick | Every talking take (pauses out, as on the creatine re-cut) | Plain cuts inside a topic; the Whip Slide only on 2–3 topic joins (decision 14) |
+
 ## 6. End card with the original logo
 
 ```bash
@@ -392,6 +427,9 @@ python3 $SK/scripts/sfx.py final.mp4 final_sfx.mp4 --at 4.9=thud --at 6.5=tick  
 - **Several renders:** `--cues FILE@START` can be given several times. START is where that render begins
   in this video (0 when left out).
 - **Check first:** `--dry-run` prints every sound with its level and why it is there.
+- **A b-roll's own sound** *(R25, 2026-12-10)*: an entry in the `--broll` plan with `"nat"` (dB under the voice) brings
+  in the clip's sound, from `"j"` s before its picture to `"l"` s after the cut back. Tested with a 1 kHz tone on a red
+  clip at 3.0–5.0 s, `nat -10`, `j 0.5`, `l 0.6`: the tone rose from 2.5 s, held to 5.4 s and was gone by 5.6 s.
 - **Adjust:** `--level -3` makes every sound quieter. `--kit DIR` exports the kit as WAV files (with
   `kit.json` of hit times) for CapCut or Premiere.
 - **Tested:**

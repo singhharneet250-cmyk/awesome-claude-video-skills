@@ -69,6 +69,9 @@ Scores the plan out of 100 and lists fixes with timestamps:
 | Sound beats | 2–5 per 10 s, none closer than 0.15 s |
 | Caption cover | captions or lockups on screen for ≥ 55 % of the reel |
 | Call to action | a CTA card or end card in the last 4 s |
+| Cut pace (tip) | a cut every 4 s or less (R25 every 2.2 s, R26 every 1.8 s; measured 2026-12-10) |
+| A sound on every cut (tip) | every b-roll cut has a transition sound or an sfx cue (R25 97 %, R26 84 %) |
+| Montage burst (tip) | 3+ quick shots (0.35-0.5 s) in the last 8 s before the CTA (R25 12 in 4.1 s, R26 9 in 3.7 s) |
 | Rule check | `timeline.py check` has no FAIL |
 
-Run it after every plan change; show the owner the report with the beat chart.
+Tips print as TIP and don't change the score. Run it after every plan change; show the owner the report with the beat chart.

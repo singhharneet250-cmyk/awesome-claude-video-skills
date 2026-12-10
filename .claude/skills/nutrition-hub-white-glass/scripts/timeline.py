@@ -30,7 +30,10 @@ edit.json (paths are relative to the file; every track is optional):
                                            person matte, otherwise it is made once in timeline_work/ (about 20 min)
   "words": "words.json",                   word timings, for captions and b-roll on words
   "broll":    [{"start": 3.2, "end": 5.0, "file": "broll/shelf-pan-01.mp4", "transition": "white"},
-               {"start": 8.0, "end": 11.2, "template": "motion-kit.html?scene=wheel&pick=Creatine"}],   a motion-kit beat
+               {"start": 8.0, "end": 11.2, "template": "motion-kit.html?scene=wheel&pick=Creatine"},   a motion-kit beat
+               {"start": 14, "end": 17, "need": "the store's protein-day event, crowd at the counter"}],   footage to
+                                           ask the owner for (decision 23): a WARN and the first plan question; the
+                                           speaker stays on screen there, and the final render waits for the upload
   "effects":  [{"effect": "orbit", "start": 6, "end": 9.5, "words": "Whey,Creatine"},
                {"effect": "escape", "start": 1, "end": 4, "matte": "wall"}],
   "moves":    [{"move": "whip", "at": 6.236, "dir": "left"},                      Whip Slide on a cut (slide.py)
@@ -49,6 +52,8 @@ edit.json (paths are relative to the file; every track is optional):
   "motion_blur": 4,                        sub-frames per frame for rendered graphics (render.cjs --blur); 1 = off
   "continues": true,                       this edit is a middle part of a longer reel: the 1.5 s hook rule is skipped
   "look": "aura-red"                       glass cards and captions: liquid (default), aura-rose or aura-red; ask the owner
+  "type": "sky"                            Sky Type (R26): display words in Bebas with R26's sky-blue diagonal grade, in every
+                                           template and behind the head (owner, 2026-12-10); leave out for the brand type
                                            with `timeline.py looks edit.json` before the final render
 }
 Commands: check (rules + timeline drawing), beats (the beat chart to show the owner before every render), looks (the
@@ -74,6 +79,18 @@ PY = sys.executable
 sys.path.insert(0, str(HERE))
 import encode  # noqa: E402  (high-quality encodes: WORK between steps, FINAL for delivery)
 GRADE = "eq=brightness=0.02:contrast=0.96:saturation=0.92,colorbalance=rh=-0.01:bh=0.015"
+# R26 low-key (measured 2026-12-10 on the R26 reel: deep blacks, clean neutral highlights, contrast p90-p10 225 of 255,
+# saturation about half of R25's, mids a touch warm): an option, "grade": "lowkey". It suits a bright, evenly lit take;
+# a dark take (median luma under 30) only gets darker, so check() warns there.
+LOWKEY = ("curves=master='0/0 0.10/0.04 0.30/0.22 0.60/0.62 0.85/0.90 1/1',eq=saturation=0.82,"
+          "colorbalance=rm=0.012:bm=-0.010:rh=-0.006:bh=0.008")
+TR_SOUND = {"white": "swish", "flash": "swish", "soft": "whoosh", "focus": "whoosh", "flashin": "impact", "leak": "whoosh"}
+
+
+def grade_vf(e):
+    """The take's grade: the soft studio grade (default), the R26 low-key option, or none ("grade": false)."""
+    g = e.get("grade", True)
+    return LOWKEY if g == "lowkey" else (GRADE if g else "")
 TONEMAP = "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,"
 HOOK, MIN_SHOT, MAX_SHOT, MIN_GAP, FX_MIN = 1.5, 1.0, 4.0, 1.0, 1.55
 EFFECTS = ("orbit", "escape", "behind", "sticky", "wipe", "pullback", "scatter", "bgswap", "radio")   # fx.py (§4 G, H, K)
@@ -160,7 +177,16 @@ def load(path):
     base = path.parent
     e["_base"], e["_path"] = base, path
     e["_src"] = (base / e["source"]).resolve()
+    # "need": a shot this video asks for that isn't here yet, such as an event, a place or an activity (decision 23,
+    # owner 2026-12-10: "ask me to upload the relevant videos"). It stays out of the cut until the owner uploads it.
+    e["_needs"] = [b for b in e.get("broll", []) if b.get("need") and not b.get("file") and not b.get("template")]
+    e["broll"] = [b for b in e.get("broll", []) if b not in e["_needs"]]
     for b in e.get("broll", []):
+        if b.get("layout") == "stack":          # Triple Stack (R26): "files" holds 2-3 clips, the first stands in as "file"
+            if not 2 <= len(b.get("files") or []) <= 3:
+                die(f"b-roll at {b.get('start')} s: a stack takes \"files\" with 2 or 3 clips.")
+            b["files"] = [str((base / f).resolve()) for f in b["files"]]
+            b["file"] = b["files"][0]
         if b.get("template"):
             b["_file"] = None                   # rendered by timeline.py render / export
         elif b.get("file"):
@@ -169,6 +195,15 @@ def load(path):
             die(f"b-roll at {b.get('start')} s needs a \"file\" or a \"template\" (a motion-kit beat).")
     if e.get("words"):
         e["_words"] = (base / e["words"]).resolve()
+    if e.get("type") == "sky":      # Sky Type (R26, owner 2026-12-10): every template's display words, and the words
+        def sky(u):                 # behind the head and in a Frame Escape, take R26's sky-blue grade and Bebas face
+            return u if "type=" in u else u + ("&" if "?" in u else "?") + "type=sky"
+        for item in e.get("overlays", []) + [b for b in e.get("broll", []) if b.get("template")] + \
+                [x for x in (e.get("endcard"), e.get("hook")) if isinstance(x, dict) and x.get("template")]:
+            item["template"] = sky(item["template"])
+        for f in e.get("effects", []):
+            if f.get("effect") in ("behind", "escape") and not f.get("color"):
+                f["color"] = "sky"
     return e
 
 
@@ -182,6 +217,25 @@ def check(e, motion=False):
 
     if e.get("look", "liquid") not in LOOKS:
         bad("FAIL", f"look \"{e.get('look')}\": use one of {', '.join(LOOKS)} (timeline.py looks edit.json shows them)")
+    for b in e.get("_needs", []):
+        bad("WARN", f"b-roll {b['start']:.2f}-{b['end']:.2f}: needs footage from the owner: {b['need']} (ask them to "
+                    f"upload it; until then the speaker stays on screen; decision 23)")
+    for b in e.get("broll", []):
+        if b.get("transition") in ("flashin", "leak"):
+            bad("WARN", f"b-roll {b['start']:.2f}: {'Flash In' if b['transition'] == 'flashin' else 'Light Leak'} is an R26 option that "
+                        "sets aside §5's no-flash / no-light-leak default: keep it only on the owner's pick")
+    if e.get("grade") == "lowkey" and Path(e.get("_src", "")).is_file():
+        try:
+            import numpy as np
+            sp_ = encode.probe(e["_src"])
+            lum = [np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{sp_['dur'] * k:.2f}", "-i", e["_src"], "-frames:v", "1",
+                                                 "-vf", "scale=90:160,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout,
+                                  np.uint8).mean() for k in (0.25, 0.5, 0.75)]
+            if lum and min(lum) < 30:
+                bad("WARN", f"grade lowkey on a dark take (median luma {min(lum):.0f} of 255): the R26 low-key grade only darkens it; "
+                            "keep the soft studio grade, or light the take brighter")
+        except Exception:
+            pass
     br = sorted(e.get("broll", []), key=lambda b: b["start"])
     for i, b in enumerate(br):
         tag = f"b-roll {b['start']:.2f}-{b['end']:.2f} ({bname(b)})"
@@ -189,17 +243,23 @@ def check(e, motion=False):
             b["_dur"] = page_duration(b["template"])
             if b["end"] - b["start"] > b["_dur"] + 0.05:
                 bad("WARN", f"{tag}: the beat lasts {b['_dur']:.2f} s, so its last frame holds; shorten the slot or add &hold=")
-        elif not Path(b["_file"]).is_file():
-            bad("FAIL", f"{tag}: file not found")
-        if b["start"] < HOOK and not e.get("continues"):   # "continues": true = a middle part of a longer reel (no hook here)
+        elif not all(Path(f).is_file() for f in b.get("files") or [b["_file"]]):
+            bad("FAIL", f"{tag}: file not found" + (" (one of the stack's files)" if b.get("files") else ""))
+        split = b.get("layout") == "split"   # Split Stack (R25): the face stays on screen below the example
+        if b["start"] < HOOK and not e.get("continues") and not split:   # "continues": true = a middle part of a longer reel (no hook here)
             bad("FAIL", f"{tag}: inside the {HOOK:g} s hook, which shows the speaker")
-        if not MIN_SHOT <= b["end"] - b["start"] <= MAX_SHOT:
-            bad("WARN" if b["end"] - b["start"] > MAX_SHOT else "FAIL", f"{tag}: {b['end'] - b['start']:.2f} s (shots are 1-4 s)")
+        top = 8.0 if split else MAX_SHOT
+        flick = bool(b.get("flick"))          # R25 flicks: one frame to 1 s, at most 3 a second (WCAG 2.3.1)
+        if flick:
+            if sum(1 for o in br[:i] if o.get("flick") and b["start"] - 1.0 < o["start"] <= b["start"]) >= 3:
+                bad("FAIL", f"{tag}: a 4th flick within 1 s (at most 3 a second, photosensitivity)")
+        elif not MIN_SHOT <= b["end"] - b["start"] <= top:
+            bad("WARN" if b["end"] - b["start"] > top else "FAIL", f"{tag}: {b['end'] - b['start']:.2f} s (shots are 1-{top:g} s)")
         if b["end"] > D:
             bad("FAIL", f"{tag}: ends after the take ({D:.2f} s)")
-        if i and b["start"] - br[i - 1]["end"] < MIN_GAP:
+        if i and b["start"] - br[i - 1]["end"] < (0 if split or flick or br[i - 1].get("layout") == "split" or br[i - 1].get("flick") else MIN_GAP):
             bad("FAIL", f"{tag}: less than {MIN_GAP:g} s of the speaker after the previous shot")
-    share = sum(b["end"] - b["start"] for b in br) / D if D else 0
+    share = sum(b["end"] - b["start"] for b in br if b.get("layout") != "split") / D if D else 0
     if share > 0.45:
         bad("WARN", f"b-roll covers {share:.0%} of the take (keep it under about 45%)")
     seen = {}
@@ -408,7 +468,7 @@ def draw(e, D, br, ov, moments, out):
         cap = e.get("captions", {})
         d.text((X(0) + 6, y + 4), f"captions · {cap.get('position', 'auto')}" + (" · blur band when needed" if cap.get("blur") else ""), font=f12, fill=slate)
     sfx_marks = [(s["t"], s["sfx"]) for s in e.get("sfx", [])] + \
-                [(b["start"], "swish") for b in br if b.get("transition") in ("white", "flash")] + \
+                [(b["start"], TR_SOUND[b["transition"]]) for b in br if b.get("transition") in TR_SOUND] + \
                 [(f["start"] + 0.25, "whoosh") for f in e.get("effects", []) if f["effect"] != "radio"] + \
                 [s for m in e.get("moves", []) if m.get("move") in MOVES for s in move_info(m)["sounds"]]
     for t, name in sorted(sfx_marks):
@@ -465,7 +525,7 @@ def reframe(e, info, work):
     cur = work / "01_graded.mp4"
     sp = encode.probe(e["_src"])
     vf = (TONEMAP if info["hdr"] else "") + encode.scale(1080, 1920, sp["w"], sp["h"]) + ",fps=30," + \
-        (GRADE + "," if e.get("grade", True) else "") + (e["correct"] + "," if e.get("correct") else "") + "setsar=1"
+        (grade_vf(e) + "," if grade_vf(e) else "") + (e["correct"] + "," if e.get("correct") else "") + "setsar=1"
     run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", e["_src"], "-vf", vf, *encode.WORK,
          *(encode.AUDIO if info["audio"] else []), cur], "reframe and grade")
     if e.get("bg_grade"):
@@ -651,7 +711,7 @@ def export(e, render_media=True):
     kit = work / "sfx_kit"
     run([PY, HERE / "sfx.py", "--kit", kit], "export the SFX kit")
     meta = json.loads((kit / "kit.json").read_text())
-    cues = [(s["t"], s["sfx"]) for s in e.get("sfx", [])] + [(b["start"], "swish") for b in e.get("broll", []) if b.get("transition") in ("white", "flash")]
+    cues = [(s["t"], s["sfx"]) for s in e.get("sfx", [])] + [(b["start"], TR_SOUND[b["transition"]]) for b in e.get("broll", []) if b.get("transition") in TR_SOUND]
     for i, b in enumerate(e.get("broll", [])):
         j = media(work, "beat", b["template"], ".sfx.json", blur) if b.get("template") else None
         if j and j.is_file():
@@ -702,9 +762,11 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "icons": "Icon Row", "fan": "Card Fan", "halo": "Glass Halo", "select": "Selection Frame", "lockup-captions": "Lockup Captions",
          "headline-wall": "Headline Wall", "chat-takeover": "Chat Takeover", "phone-mockup": "Phone Mockup", "hook-slam": "Slam Hook",
          "ui-world": "UI World", "overlay-callout": "Data Callout", "reel-9x16": "End Card", "molecule-3d": "3D Molecule",
-         "product-hero-3d": "Product Hero", "orbit": "Orbit", "escape": "Frame Escape", "behind": "Word Behind", "radio": "Radio Hook", "sticky": "Sticky Text",
+         "product-hero-3d": "Product Hero", "orbit": "Orbit", "escape": "Frame Escape", "behind": "Word Behind", "frames": "Photo Frames", "radio": "Radio Hook", "sticky": "Sticky Text",
          "wipe": "Before + After", "pullback": "Pull-back Reveal", "scatter": "Depth Scatter", "bgswap": "Green Screen",
-         "bracket": "Bracket Open", "camera-captions": "3D Camera Captions"}
+         "bracket": "Bracket Open", "camera-captions": "3D Camera Captions",
+         "tracker": "List Tracker", "countdown": "Countdown Chip", "number": "Number Slam", "follow": "Follow Button",   # R25, R26
+         "inaction": "In Action", "tracks": "Timeline Card", "logos": "Logo Montage", "event": "Event Title", "name": "Name Title"}
 
 
 def page_info(template):
@@ -743,7 +805,7 @@ def describe(template):
     if P.get("scene") == "bracket":
         return name, f"{name}: {P.get('num', '')} {P.get('unit', '')}".rstrip() + (f", {P['kicker']}" if P.get("kicker") else "")
     bits = []
-    for k in ("pick", "value", "title", "label", "text", "slam1", "line1", "message", "items", "words", "cards", "kicker", "punch", "labels"):
+    for k in ("pick", "value", "title", "label", "text", "lines", "name", "slam1", "line1", "message", "items", "words", "cards", "kicker", "punch", "labels"):
         v = P.get(k)
         if not v or (k == "words" and "pick" in P) or (k == "pick" and v.strip().isdigit()):
             continue
@@ -772,14 +834,27 @@ def beats(e):
             pi = page_info(b["template"]); name = describe(b["template"])[1]
             sounds += [(b["start"] + c["t"], c["sfx"]) for c in pi["s"] if c["t"] <= b["end"] - b["start"]]
         else:
-            name = "B-roll: " + Path(b["file"]).name
+            name = ({"split": "Split Stack: ", "stack": "Triple Stack: "}.get(b.get("layout"), "B-roll: ")
+                    + " + ".join(Path(f).name for f in b.get("files") or [b["file"]]))
         if b.get("transition") in ("white", "flash"):
             sounds.append((b["start"], "swish"))
+        elif b.get("transition") == "focus":
+            sounds.append((b["start"], "whoosh"))
+        elif b.get("transition") == "flashin":
+            sounds += [(b["start"], "impact"), (b["end"], "impact")]
+        elif b.get("transition") == "leak":
+            sounds += [(b["start"] - 0.25, "whoosh"), (b["end"] - 0.25, "whoosh")]
+        if b.get("transition") in ("flashin", "leak"):
+            name += " (" + {"flashin": "Flash In", "leak": "Light Leak " + b.get("leak_color", "red")}[b["transition"]] + ")"
         rows.append((b["start"], b["end"], "B-roll", name))
-    fx_sound = {"sticky": ("pop", 0.12), "wipe": ("swish", 0.8), "behind": ("thud", 0.18)}
+    for b in e.get("_needs", []):                               # decision 23: footage to ask the owner for
+        rows.append((b["start"], b["end"], "B-roll", "UPLOAD NEEDED: " + b["need"]))
+    fx_sound = {"sticky": ("pop", 0.12), "wipe": ("swish", 0.8), "behind": ("thud", 0.18), "frames": ("shutter", 0.04)}
     for f in e.get("effects", []):
-        words = (f.get("words") or f.get("word") or f.get("text") or "").replace(",", " / ")
+        seq_ = [x.rpartition("@") for x in str(f.get("seq", "")).split("|") if "@" in x]   # R26 word sequence behind the head
+        words = (f.get("words") or f.get("word") or f.get("text") or " / ".join(w for w, _, _ in seq_)).replace(",", " / ")
         rows.append((f["start"], f["end"], "Effect", NAMES.get(f["effect"], f["effect"]) + (f": {words}" if words else "")))
+        sounds += [(float(at) + 0.12, f.get("word_sfx", "thud")) for _, _, at in seq_]
         snd, dt = fx_sound.get(f["effect"], ("whoosh", 0.25))
         if f["effect"] != "radio":                          # Radio Hook: silent; the drum and the score's punch open it
             sounds.append((f["start"] + dt, snd))
@@ -905,7 +980,7 @@ def looks(e, at=None, cap_at=None):
     work.mkdir(exist_ok=True)
     sp = encode.probe(e["_src"])
     vf = (TONEMAP if info["hdr"] else "") + encode.scale(1080, 1920, sp["w"], sp["h"]) + \
-        ("," + GRADE if e.get("grade", True) else "") + ("," + e["correct"] if e.get("correct") else "") + ",setsar=1"
+        ("," + grade_vf(e) if grade_vf(e) else "") + ("," + e["correct"] if e.get("correct") else "") + ",setsar=1"
 
     def graded(t, out):
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-ss", f"{t:.3f}", "-i", e["_src"], "-vf", vf, "-frames:v", "1", out],
@@ -1002,6 +1077,10 @@ def render(e, preview=False):
     if preview:
         os.environ["NH_PREVIEW"] = "1"                       # every script it runs encodes fast (encode.py)
         encode.WORK = encode.PREVIEW_WORK
+    if e.get("_needs") and not preview:                       # decision 23: never a final cut with a shot missing
+        die("These b-roll shots still need the owner's footage (decision 23): "
+            + "; ".join(f"{b['start']:.1f}-{b['end']:.1f} s {b['need']}" for b in e["_needs"])
+            + ". Ask for the upload, or drop the entries to cut without them.")
     D, info, issues, png = check(e)
     for lvl, msg in issues:
         print(f"{lvl}  {msg}")
@@ -1021,7 +1100,9 @@ def render(e, preview=False):
                     cues.append((beat.with_suffix(".sfx.json"), b["start"] - float(b.get("in", 0))))
         spec = work / "broll.json"
         spec.write_text(json.dumps([{k: v for k, v in b.items() if not k.startswith("_") and k != "template"} | {"file": b["_file"]}
-                                    | ({"grade": False} if b.get("template") else {}) for b in e["broll"]]))
+                                    | ({"grade": False} if b.get("template") else {})
+                                    | ({"grade": "lowkey"} if e.get("grade") == "lowkey" and not b.get("template") and "grade" not in b else {})
+                                    for b in e["broll"]]))
         nxt = work / "02_broll.mp4"
         run([PY, HERE / "broll.py", cur, nxt, "--spec", spec, "--plan-out", work / "broll_plan.json",
              *(["--hold-start", "0"] if e.get("continues") else [])], "b-roll cutaways")   # a middle part has no hook
@@ -1029,11 +1110,13 @@ def render(e, preview=False):
     for i, f in enumerate(sorted(e.get("effects", []), key=lambda f: f["start"])):
         nxt = work / f"03_fx{i}_{f['effect']}.mp4"
         cmd = [PY, HERE / "fx.py", f["effect"], cur, nxt, "--at", f"{f['start']}-{f['end']}"]
-        for k in ("words", "matte", "tilt", "spheres", "radius", "stage", "text", "badge", "anchor", "bg", "before", "mode", "top", "word", "word_at", "word_sfx", "bars", "color", "items", "list_title"):
+        for k in ("words", "matte", "tilt", "spheres", "radius", "stage", "text", "badge", "anchor", "bg", "before", "mode", "top", "word", "word_at", "word_sfx", "seq", "bars", "color", "items", "list_title", "images", "layout"):
             if k in f:
                 v = f[k]
                 if k in ("matte", "bg", "before") and v not in ("wall", "head", "stage", "blur"):
                     v = str((base / v).resolve())
+                if k == "images":                                   # Photo Frames: each photo next to edit.json
+                    v = ",".join(str((base / x.strip()).resolve()) for x in (v if isinstance(v, list) else str(v).split(",")))
                 cmd += [f"--{k.replace('_', '-')}", str(v)]
         if f["effect"] == "wipe" and "before" not in f:          # before = the same reframe without the grade
             raw = work / "00_ungraded.mp4"
@@ -1283,6 +1366,8 @@ def direct(e):
             sounds += [(b["start"] + c["t"], c["sfx"]) for c in page_info(b["template"])["s"] if c["t"] <= b["end"] - b["start"]]
         elif b.get("transition") in ("white", "flash"):
             sounds.append((b["start"], "swish"))
+        if not b.get("template") and b.get("transition") in TR_SOUND and b.get("transition") != "soft":   # both cuts carry the sound
+            sounds += [(b["start"], TR_SOUND[b["transition"]]), (b["end"], TR_SOUND[b["transition"]])]
     sounds += [(f["start"] + 0.2, "fx") for f in fx]
     mv = [move_info(m) for m in e.get("moves", []) if m.get("move") in MOVES]
     sounds += [s for mi in mv for s in mi["sounds"]]
@@ -1306,12 +1391,13 @@ def direct(e):
         a = max(a, last); cover += max(0.0, b - a); last = max(last, b)
     groups = [s for i, s in enumerate(sounds) if i == 0 or s[0] - sounds[i - 1][0] > 0.6]
     rate = len(groups) / D * 10 if D else 0
-    cta = bool(e.get("endcard")) or any(("scene=cta" in o["template"] or "chat-takeover" in o["template"]) and o["start"] + o.get("_dur", 0) >= D - 4 for o in ov)
+    cta = bool(e.get("endcard")) or any(("scene=cta" in o["template"] or "scene=follow" in o["template"] or "chat-takeover" in o["template"])
+                                        and o["start"] + o.get("_dur", 0) >= D - 4 for o in ov)
     rows, score = [], 100
     def item(ok, what, detail, fix, w):
         nonlocal score
         score -= 0 if ok else w
-        rows.append(("PASS" if ok else "IMPROVE", what, detail, "" if ok else fix))
+        rows.append(("PASS" if ok else ("TIP" if w == 0 else "IMPROVE"), what, detail, "" if ok else fix))
     first = next((x for x in pics if x > 0.05), D)
     item(any(s[0] <= 0.1 for s in sounds), "Hook sound on frame 0", ", ".join(f"{s[1]} {s[0]:.2f}s" for s in sounds if s[0] <= 0.5) or "none",
          "add \"sfx\": [{\"t\": 0.0, \"sfx\": \"boom\"}] (and a riser + thud on the hook word)", 10)
@@ -1333,6 +1419,20 @@ def direct(e):
     item(cover / D >= 0.55 if D else False, "Words on screen: captions and word cards (target 55 %)", f"{cover / D:.0%}" if D else "0%",
          "add lockup captions on the spoken lines without a card", 10)
     item(cta, "Call to action in the last 4 s", "yes" if cta else "none", "end on the Follow card or an end card", 10)
+    # measured on R25 and R26 (2026-12-10): a cut every 2.2 s and 1.8 s, a sound on 38 of 39 and 21 of 25 cuts, and a burst of
+    # 9-12 shots (0.34-0.41 s each) in the 4 s before the call to action. Tips only: they don't change the score.
+    real = [b for b in br if not b.get("template")]
+    ncut = sum(2 for b in real) + len(e.get("cuts", [])) + sum(1 for m in e.get("moves", []) if m.get("move") == "whip")
+    asl = D / (ncut + 1) if D else 0
+    item(asl <= 4.0, "Cut pace (R25 a cut every 2.2 s, R26 every 1.8 s)", f"a cut every {asl:.1f} s ({ncut} cuts)",
+         "add b-roll cutaways on the nouns the talk names (decision 23 asks for the footage)", 0)
+    cut_ts = [x for b in real for x in (b["start"], b["end"])]
+    silent = [x for x in cut_ts if not any(abs(x - s[0]) <= 0.2 for s in sounds)]
+    item(not silent, "A sound on every cut (R25 97 %, R26 84 %)", f"{len(cut_ts) - len(silent)} of {len(cut_ts)} cuts",
+         "give the silent cuts a transition with a sound (focus, white, flashin) or an sfx cue: " + ", ".join(f"{x:.1f}" for x in silent[:6]), 0)
+    burst = [b for b in real if b["end"] - b["start"] <= 0.6 and D - 8 <= b["start"] <= D]
+    item(len(burst) >= 3 or not real, "Montage burst before the call to action (R25, R26: 9-12 shots in 4 s)",
+         f"{len(burst)} quick shots in the last 8 s", "cut 4-8 shots of 0.35-0.5 s on the beat just before the CTA (a stack for 2-3 of them)", 0)
     fails = [m for l, m in issues if l == "FAIL"]
     item(not fails, "Rule check (timeline.py check)", "no FAIL" if not fails else f"{len(fails)} FAIL", "fix the FAIL lines first", 5)
     md = [f"# Director's report: {e.get('out', e['_path'].stem)} ({D:.1f} s) · score {score}/100", "",
@@ -1420,7 +1520,9 @@ def plan(e, motion=False, with_looks=True, stills=False):
     nf, nw = sum(1 for l, _ in issues if l == "FAIL"), sum(1 for l, _ in issues if l == "WARN")
     look = LOOKS.get(e.get("look", "liquid"))
     show = [p for p in (bpng, png, still_png, look_png) if p]
-    q = [f"**Look** for the glass cards and captions: {', '.join(f'{i + 1} {v}' for i, v in enumerate(LOOKS.values()))}"
+    q = ([f"**Upload b-roll** (decision 23): " + "; ".join(f"{b['start']:.1f}-{b['end']:.1f} s {b['need']}"
+          for b in e["_needs"]) + ". Original camera files, vertical, 6-8 s each, people only with consent"]
+         if e.get("_needs") else []) + [f"**Look** for the glass cards and captions: {', '.join(f'{i + 1} {v}' for i, v in enumerate(LOOKS.values()))}"
          f" (now: {look}; decision 13)" + (f", see {Path(look_png).name}" if look_png else ""),
          "**Voice**: A clean, or B reverb throws on 2-4 key words (name the words; send both as a sound check; decision 20)",
          ("**End card** is in the edit: keep it?" if e.get("endcard") else

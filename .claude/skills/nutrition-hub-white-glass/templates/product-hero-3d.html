@@ -145,6 +145,9 @@ try {
     stage.camera.lookAt(target);
   }
 
+  // sounds (2026-12-10): a whoosh as the product reveals, a sparkle on its glint, a tick on each label chip
+  window.__sfx = [{ t: 0.12, sfx: "whoosh", gain: -3, what: "product reveal" }, { t: 0.9, sfx: "sparkle", gain: -3, what: "glint" },
+    ...SCENE.chips.filter(Boolean).map((c, i) => ({ t: 1.16 + i * 0.18, sfx: "tick", what: "chip: " + c }))];
   window.__duration = D;
   window.__seek = (t) => {
     document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t * 1000; });

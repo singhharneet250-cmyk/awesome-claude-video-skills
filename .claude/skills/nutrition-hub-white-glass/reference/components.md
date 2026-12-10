@@ -94,6 +94,24 @@ All of these are implemented in `assets/brand.css`.
   - **Transitions:** a cut by default. Use `--transition white` (a 0.4 s dip to porcelain white, peaking on
     the cut, R5) for a change of topic, or `soft` (a 0.25 s dissolve) for calm pieces. Never zoom
     punch or glitch (§5); the one whip is the Whip Slide on a join between two takes (decision 14).
+  - **Split Stack** *(R25, 2026-12-10)*: `"layout": "split"` on an entry shows the example on top and the speaker
+    below, cropped around the face from the same take (never zoomed), with a 4 px porcelain seam. The face stays on
+    screen, so a split may run up to 8 s, may sit in the hook, and doesn't count toward the face-gap and 45 % rules.
+    `"share"` is the example's part of the height (0.35–0.65, default 0.5), `"face"` the eye line in the take (0–1,
+    default 0.33; raise it for more headroom over a turban), `"seam"` the seam in px (0 = none). It always cuts in
+    and out. Captions and bare words go on the seam or beside the head below, never over the example.
+  - **Its own sound: J-cut and L-cut** *(R25, 2026-12-10)*: `"nat": -16` brings in the clip's own sound, 16 dB under
+    the voice; `"j": 0.5` starts it that long before the picture (hear it first), `"l": 0.6` lets it ring on after the
+    cut back to the face. `sfx.py --broll plan.json` mixes it (in over up to 0.25 s, out over 0.6 × the L). Stills
+    and slow-motion clips are skipped (no usable sound). Without `"nat"` a b-roll stays silent, as before.
+  - **Flicks** *(R25, on the owner's ask, 2026-12-10)*: `"flick": true` lets a shot run from one frame to 1 s, close to
+    other shots, for a quick montage, with a dry shutter click. At most 3 start in any second (WCAG 2.3.1); `broll.py`
+    refuses a 4th and the plan check fails it.
+  - **Triple Stack** *(R26, 2026-12-10)*: `"layout": "stack", "files": [a, b, c]` puts 2 or 3 clips one above the other
+    for the shot's length, porcelain seams between them (`"seam"`, default 4 px). Made for the event footage the owner
+    uploads (decision 23): three moments of one event in one beat.
+  - **Focus Pull** *(R26, 2026-12-10)*: `"transition": "focus"` blurs a copy of the cut in and out over 0.5 s, peaking on
+    the cut, so the picture defocuses into the b-roll and sharpens out of it. Calmer than a white dip; a soft whoosh.
   - **Look:**
     - B-roll gets the same soft studio grade as the face shots, conformed to the reel's size and
       frame rate.
@@ -127,6 +145,15 @@ All of these are implemented in `assets/brand.css`.
     `--word HEALTH --word-at T` adds a big Logo Red Bebas word on the stage behind the head; `--stage blur` keeps the room.
   - **Word Behind** (`fx.py behind --word SALARY`): the hook version without a frame, a huge white word slams in behind
     the head on the real background (04 Slam, thud). Captions then go in the top band (`captions.py --position top`).
+  - **Behind Sequence** (R26 opening, 2026-12-10): `fx.py escape --seq "PROTEIN@0.9|DAILY@2.1|GOALS@3.3"` (or
+    `behind --seq`) swaps the word behind the head on the beat. The first word slams in as usual; each next word
+    slides in from the right in 0.22 s with a short blur streak, and every swap carries a thud (first -2 dB, then
+    -5 dB). Use 3-5 words that are the spoken line, and keep captions off while the words say it (decision 6).
+  - **Photo Frames** (R25 opening and R26 at 12 s, 2026-12-10): `fx.py frames --images a.jpg,b.jpg,c.jpg --layout
+    grid|strip`. `grid`: up to 6 white-rimmed photo cards pop in behind the head 0.07 s apart (a white card first,
+    the photo fills it 2 frames later, a shutter on each). `strip`: an ink film strip with porcelain sprocket holes
+    slides in at chin level and drifts, photos in grey, a whoosh. The person stays in front through the matte; the
+    photos are the owner's own (the store, products, customers who agreed).
 - **I · Chat takeover (R4, owner request 2026-11-25).** `templates/chat-takeover.html`, rendered `--transparent`.
   - The sequence: a contact list → one contact picked (the rest blur away) → a message types out with an
     red caret → the red send button → typing dots → a reply.
@@ -174,8 +201,8 @@ All of these are implemented in `assets/brand.css`.
 
   | Kind | Scenes | Use |
   |---|---|---|
-  | Full-screen beats | `wheel` (Word Wheel), `menu` (Menu Switch), `count` (Count-up Bars), `split` (Word Split), `highlight` (Highlighter Sweep), `morph` (Shape Morph), `scroll` (Big Scroll), `ring` (Text Ring), `strip` (Photo Strip), `echo` (Echo Stack), `photos` (Photo Scatter), `dots` (Dot Grid: a sourced share as 100 dots, `?value=7&of=10` or `?pct=70`, `?text=`, `?source=` required), `panels3` (Three Panels: three choices as full bands, one turns red, `?items=Word\|line;…`, `?pick=`) | Render as MP4 and cut in like b-roll: `"template"` in an `edit.json` b-roll entry, or `broll.py`. 3–4.5 s each. `--transparent` is refused (ink type never sits bare on footage). |
-  | Overlays | `toggle` (Toggle List), `prompt` (Prompt Box), `progress` (Progress Pill), `panels` (Spatial Panels), `tracking` (Tracking Reveal), `banner` (Comment Banner), `cta` (Comment CTA: a glass card, an red "Comment KEYWORD" pill and the handle, R18's ending), `lens` (Glass Lens: a round glass magnifier that glides to a spot in the footage, `?x=&y=`, `?to=`, `?label=`; give the overlay `"glass_lens": 0.35`), `dose` (Dose Picker), `dial` (Fill Dial), `week` (Week Strip) | Over the speaker with `--transparent` (real glass in the timeline), or full screen. Lower band by default, `?slot=top` for the top band, `?slot=blur` down in the bottom blur band (card between 63 % and 85 % of the height, shrunk to fit; owner 2026-12-03 "U CAN USE THE BLUR PORTIONS FOR CARDS"), `?scale=` 0.6–1.2. |
+  | Full-screen beats | `wheel` (Word Wheel), `menu` (Menu Switch), `count` (Count-up Bars), `split` (Word Split), `highlight` (Highlighter Sweep), `morph` (Shape Morph), `scroll` (Big Scroll), `ring` (Text Ring), `strip` (Photo Strip), `echo` (Echo Stack), `photos` (Photo Scatter), `dots` (Dot Grid: a sourced share as 100 dots, `?value=7&of=10` or `?pct=70`, `?text=`, `?source=` required), `panels3` (Three Panels: three choices as full bands, one turns red, `?items=Word\|line;…`, `?pick=`), `tracks` (Timeline Card, R25), `logos` (Logo Montage, R25: brands stocked only) | Render as MP4 and cut in like b-roll: `"template"` in an `edit.json` b-roll entry, or `broll.py`. 3–4.5 s each. `--transparent` is refused (ink type never sits bare on footage). |
+  | Overlays | `toggle` (Toggle List), `prompt` (Prompt Box), `progress` (Progress Pill), `panels` (Spatial Panels), `tracking` (Tracking Reveal), `banner` (Comment Banner), `cta` (Comment CTA: a glass card, an red "Comment KEYWORD" pill and the handle, R18's ending), `lens` (Glass Lens: a round glass magnifier that glides to a spot in the footage, `?x=&y=`, `?to=`, `?label=`; give the overlay `"glass_lens": 0.35`), `dose` (Dose Picker), `dial` (Fill Dial), `week` (Week Strip), `tracker` (List Tracker: numbered glass tiles, the current one Logo Red, checks on the ones before, R25), `countdown` (Countdown Chip: a glass chip with a red ring running down, mm:ss, R25), and on the owner's ask (2026-12-10, options): `number` (Number Slam), `follow` (Follow Button), `inaction` (In Action) | Over the speaker with `--transparent` (real glass in the timeline), or full screen. Lower band by default, `?slot=top` for the top band, `?slot=blur` down in the bottom blur band (card between 63 % and 85 % of the height, shrunk to fit; owner 2026-12-03 "U CAN USE THE BLUR PORTIONS FOR CARDS"), `?scale=` 0.6–1.2. |
 
   - 16:9 for a TV or laptop: `--size 1920x1080`; every scene lays itself out for landscape.
   - Honesty: `count` needs a real number and `?source=`; photos are real (`?img=`, `?imgs=`); the copy in the
@@ -194,8 +221,16 @@ All of these are implemented in `assets/brand.css`.
   Effects that need the person's outline (orbit behind the head, word behind the speaker) make a matte with
   `--matte-out` or `"matte": "head"` and never replace the background.
   `scripts/person_cutout.py take.mp4 out.mp4 --matte-out matte.mp4`
-  puts the speaker on the Liquid Glass stage (or `--bg blur|white|picture|clip`) with a soft contact shadow and a
-  light wrap. Two open models run locally, downloaded from huggingface.co on first use:
+  puts the speaker on the Liquid Glass stage (or `--bg ink|blur|white|picture|clip`) with a soft contact shadow and a
+  light wrap.
+  - `--bg ink`, the **ink studio** *(owner's pick for the next video, 2026-12-10)*: the product posts' deep ink ramp
+    (#3B5169 to #151D27, decision 21), a cool spotlight (#C4D8F2) behind the head and faint vertical stripes. White
+    captions and clear glass read best on it. `fx.py bgswap --bg ink` gives it for a few seconds only.
+  - **Clean-up** *(2026-12-10, on by default, `--no-clean` skips it; about 90 ms a frame)*: in a thin band inside the
+    outline the colour comes from just inside the person, so the old wall's light (a red rim on the turban) goes;
+    in the bottom 6 % the body runs off the frame's edge instead of stopping at a desk or chair arm under the elbow
+    (that patch is painted over from the clothes above). The `--matte-out` matte stays the raw one for `fx.py`.
+    Tested on the work-stress take at 9 s (red wall, desk corner): both flaws gone, same stills before and after. Two open models run locally, downloaded from huggingface.co on first use:
   - MODNet (Apache-2.0), every frame, for the fine edge (turban, beard, fingers), refined to the frame's own edges
     and steadied over time.
   - BiRefNet-lite (MIT), three keyframes a second, as the guide: furniture that touches the body (a counter, a

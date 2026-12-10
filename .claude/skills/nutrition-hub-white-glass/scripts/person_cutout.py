@@ -5,9 +5,13 @@ locally with onnxruntime; the model comes from huggingface.co/Xenova/modnet on f
 own edges, steadied over time, kept to where a stronger model (BiRefNet-lite, a few
 keyframes a second) sees the person so furniture never sticks to them, then the person is put on the Liquid Glass stage (or a blur, white, or your own
 image or clip) with a soft contact shadow and a light wrap so they sit in the new background instead of on it.
+Before the composite a clean-up runs (2026-12-10, --no-clean to skip): the old background's colour on the outline (a
+red wall's rim on the turban) is taken out, and the body runs off the bottom edge instead of stopping at a desk or a
+chair arm under the elbow.
 
     python3 person_cutout.py take.mp4 out.mp4                         # person on the Liquid Glass stage, 1080x1920
     python3 person_cutout.py take.mp4 out.mp4 --matte-out matte.mp4   # also write the matte (white = person) for fx.py
+    python3 person_cutout.py take.mp4 out.mp4 --bg ink                # the ink studio (owner's pick, 2026-12-10)
     python3 person_cutout.py take.mp4 out.mp4 --bg blur               # keep the room, blurred and lightened
     python3 person_cutout.py take.mp4 out.mp4 --bg /abs/store.jpg     # your own picture or clip behind you
     python3 person_cutout.py take.mp4 --preview cut.png --at 5        # one frame: matte, cut-out and result
@@ -208,7 +212,86 @@ def stage(W, H):
     return np.clip(img, 0, 255).astype(np.float32)
 
 
+def ink_studio(W, H):
+    """The ink studio (owner's pick, option 10 of the background sheet, 2026-12-10): the product posts' deep ink ramp
+    (#3B5169 to #151D27, decision 21), a cool spotlight (#C4D8F2) behind the head and faint vertical stripes.
+    White captions and clear glass read best on it."""
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    t = yy / H
+    t = t * t * (3 - 2 * t)
+    top, bot = np.array([0x3B, 0x51, 0x69], np.float32), np.array([0x15, 0x1D, 0x27], np.float32)
+    img = top * (1 - t[..., None]) + bot * t[..., None]
+    spot = np.exp(-(((xx / W - 0.5) / 0.36) ** 2 + ((yy / H - 0.28) / 0.22) ** 2))[..., None]
+    img = img + (np.array([0xC4, 0xD8, 0xF2], np.float32) - img) * 0.30 * spot
+    period = W / 28                                   # 28 thin lines across the frame
+    half = 1.4 * W / 1080
+    line = np.clip(1 - np.abs((xx % period) - period / 2) / half, 0, 1)
+    img = img * (1 + 0.07 * line[..., None])
+    return np.clip(img, 0, 255).astype(np.float32)
+
+
+def despill(f, a):
+    """The old background's light tints the outline (a red wall leaves a red rim on the turban). In a thin band inside
+    the edge, keep the frame's brightness and take the colour from just inside the person (worked out at a quarter of
+    the size: colour changes slowly, and only the band's pixels are touched)."""
+    H, W = a.shape
+    r = max(4.0, W / 110)
+    d = cv2.distanceTransform((a > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    w = np.where(a > 0.02, np.clip(1 - d / r, 0, 1), 0).astype(np.float32)
+    ys, xs = np.nonzero(w > 0)
+    if not len(ys):
+        return f
+    sw, sh = max(1, W // 4), max(1, H // 4)
+    core = cv2.resize((d > 1.3 * r).astype(np.float32), (sw, sh), interpolation=cv2.INTER_AREA)
+    cc = cv2.cvtColor(cv2.resize(np.clip(f, 0, 255).astype(np.uint8), (sw, sh), interpolation=cv2.INTER_AREA),
+                      cv2.COLOR_RGB2YCrCb)[..., 1:].astype(np.float32)
+    num = cv2.GaussianBlur(cc * core[..., None], (0, 0), 0.3 * r)
+    den = cv2.GaussianBlur(core, (0, 0), 0.3 * r)
+    inner = cv2.resize(num / np.maximum(den, 1e-4)[..., None], (W, H), interpolation=cv2.INTER_LINEAR)[ys, xs]
+    ww = (w[ys, xs] * np.clip(cv2.resize(den, (W, H), interpolation=cv2.INTER_LINEAR)[ys, xs] / 0.05, 0, 1))[:, None]
+    px = cv2.cvtColor(np.clip(f[ys, xs], 0, 255).astype(np.uint8)[:, None, :], cv2.COLOR_RGB2YCrCb)[:, 0].astype(np.float32)
+    px[:, 1:] = px[:, 1:] * (1 - ww) + inner * ww
+    out = f.astype(np.float32).copy()
+    out[ys, xs] = cv2.cvtColor(np.clip(px, 0, 255).astype(np.uint8)[:, None, :], cv2.COLOR_YCrCb2RGB)[:, 0]
+    return out
+
+
+def fill_bottom(f, a, band=0.06):
+    """The body runs off the bottom of the frame: in the bottom band, a column that is the person higher up stays the
+    person down to the edge, and what was under it (a desk or a chair arm below the elbow) is painted over from the
+    clothes above."""
+    H, W = a.shape
+    y0 = int(H * (1 - band))
+    filled = np.maximum.accumulate(a[y0:], axis=0)
+    new = (filled - a[y0:]) > 0.02
+    if not (filled - a[y0:] > 0.25).any():
+        return f, a
+    a2 = a.copy()
+    a2[y0:] = filled
+    m = np.zeros((H, W), np.uint8)
+    m[y0:][new] = 255
+    m = cv2.dilate(m, np.ones((11, 11), np.uint8))   # the soft border of the gap too, so no desk colour is left
+    y1 = max(0, y0 - int(0.04 * H))
+    cols = np.nonzero(m[y1:].any(axis=0))[0]
+    x0, x1 = max(0, cols.min() - 24), min(W, cols.max() + 25)
+    sub = np.clip(f[y1:, x0:x1], 0, 255).astype(np.uint8)
+    painted = cv2.inpaint(sub, m[y1:, x0:x1], 7, cv2.INPAINT_TELEA).astype(np.float32)
+    f2 = f.astype(np.float32).copy()
+    f2[y1:, x0:x1] = np.where(m[y1:, x0:x1, None] > 0, painted, f2[y1:, x0:x1])
+    return f2, a2
+
+
+def clean(f, a):
+    """The clean-up before the composite (2026-12-10): edge colour, then the bottom edge."""
+    f = despill(f, a)
+    return fill_bottom(f, a)
+
+
 def background(kind, W, H, rate):
+    if kind == "ink":
+        st = ink_studio(W, H)
+        while True:
+            yield st
     if kind == "stage":
         st = stage(W, H)
         while True:
@@ -218,7 +301,7 @@ def background(kind, W, H, rate):
             yield np.full((H, W, 3), 255, np.float32)
     p = Path(kind)
     if not p.is_file():
-        sys.exit(f"--bg must be stage, blur, white or a picture/clip; not found: {kind}")
+        sys.exit(f"--bg must be stage, ink, blur, white or a picture/clip; not found: {kind}")
     if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
         im = next(frames(p, W, H, rate, False)).astype(np.float32)
         while True:
@@ -246,7 +329,8 @@ def composite(fg, a, bg, shadow, wrap):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("video"); ap.add_argument("out", nargs="?")
-    ap.add_argument("--bg", default="stage", help="stage (default), blur, white, or a picture or clip")
+    ap.add_argument("--bg", default="stage", help="stage (default), ink (the ink studio), blur, white, or a picture or clip")
+    ap.add_argument("--no-clean", action="store_true", help="skip the clean-up (edge colour, body to the bottom edge)")
     ap.add_argument("--size", default="1080x1920")
     ap.add_argument("--no-grade", action="store_true")
     ap.add_argument("--shadow", type=float, default=0.16)
@@ -274,6 +358,8 @@ def main():
             if guide is not None:
                 al = guide(i0 + j, al)
             al = tidy(al)
+        if not a.no_clean:
+            f, al = clean(f, al)
         bg = next(background(a.bg if a.bg != "blur" else "white", W, H, rate)) if a.bg != "blur" else \
             cv2.GaussianBlur(f.astype(np.float32), (0, 0), W / 40) * 0.8 + 255 * 0.2
         res = composite(f, al, bg, a.shadow, a.wrap)
@@ -296,10 +382,11 @@ def main():
         if guide is not None:
             al = guide(n, al)
         al = tidy(al)
-        bg = next(bgs) if bgs is not None else cv2.GaussianBlur(f.astype(np.float32), (0, 0), W / 40) * 0.8 + 255 * 0.2
-        enc.stdin.write(composite(f, al, bg, a.shadow, a.wrap).tobytes())
         if menc:
             menc.stdin.write((al * 255).astype(np.uint8).tobytes())
+        bg = next(bgs) if bgs is not None else cv2.GaussianBlur(f.astype(np.float32), (0, 0), W / 40) * 0.8 + 255 * 0.2
+        fc, ac = (f, al) if a.no_clean else clean(f, al)
+        enc.stdin.write(composite(fc, ac, bg, a.shadow, a.wrap).tobytes())
         n += 1
         if n % int(fps * 2) == 0:
             print(f"\r{n / fps:.0f} / {info['dur']:.0f} s", end="", flush=True)
