@@ -154,6 +154,10 @@ python3 $SK/scripts/broll.py graded.mp4 cut.mp4 --at 3.2-5.0=broll/shelf-pan-01.
     (no white frame, no strobe; flashes at least 0.34 s apart). `"transition": "leak"` is the **Light Leak**: a soft
     flare drifts left to right across the cut for 0.5 s, `"leak_color": "red" | "sky" | "ice"`. Both set aside §5's
     no-flash, no-light-leak default, so they go in only on the owner's pick; `timeline.py check` warns on each.
+  - `"transition": "stripes"` is the **Stripe Wipe** (R27, 2026-12-10): diagonal Logo Red and porcelain stripes sweep in
+    from the top left, cover the frame fully for 0.12 s around the cut, scroll, and part again (0.68 s in all;
+    `"stripe_color": "red" | "ink"`), with a swish in and a lighter one out. No flash, so no warning; an option per
+    video (decision 24), never a default.
   - `"grade": "lowkey"` is the **Low-Key Grade** (R26): deeper shadows, neutral highlights, saturation 0.82. On the
     take it goes in `edit.json` as `"grade": "lowkey"`; footage b-roll inherits it, stills keep their label colours.
     `check` warns when the take is already dark (median luma under 30).

@@ -735,6 +735,221 @@ shots just before the call to action. The Director's report now prints these as 
 **Left out:** the pixel-block dissolve and the threshold strobe (glitch and flashing; the strobe fails WCAG), brand
 logos as an endorsement, and AI-generated clips of people.
 
+## R27: "76 effects in 30 seconds", effects built in code (added 2026-12-10)
+
+An effects-pack promo (the owner's upload, 2026-12-10). Studied frame by frame with the same tools as R25/R26
+(`deep.py`: cuts, beats, onsets, loudness; frame strips per panel; a label crop at every change).
+
+**Measured.**
+
+| Thing | R27 |
+|---|---|
+| Length, frame | 30.0 s, 720×1280, 30 fps (a re-encode: ask for our own camera originals as usual) |
+| Sound | music only, 123 BPM, -14.2 LUFS, LRA 1.0 (a flat, loud bed); no voice, no SFX layer |
+| Hard cuts | none: a 2×2 grid of four themed panels (pink, green-black, wine red, purple) runs all the way, the same model cut out on each |
+| Effect changes | 102 in all: each panel changes about every 1.4 s (median of the longer holds), with flurries of 0.37 s changes (30 % of the gaps); the panels are staggered, so something on screen changes about every 0.3 s. 72 of 102 changes (71 %) land on a music onset, only 17 (17 %) on the beat grid: they follow the hits in the track, not the bar |
+| Words | one line: "76 effects, 30 seconds, don't blink"; the end card "Want all 76?" and "Comment FX and I'll send the effects in your DM" |
+
+**Transitions between effects (inside a panel).**
+- A push up like a Reels swipe (pink, purple) or sideways like Stories (green, red), about 5 frames (0.17 s); the panel's
+  label moves with its picture. No fades and no flashes anywhere.
+- Effect transitions shown as effects: **Stripe Wipe** (diagonal wine and cream stripes cover, scroll about 0.7 s, then
+  part), **Venetian Blinds** (a title card whose slats open onto the person), **Paint Drip** (a wavy liquid edge rises,
+  then drains), **Pixel Reveal** (45×80 up to full size in steps), **Tile Flip**, **Ink Dissolve**, **Origami Fold**,
+  **Pull Cord** (a lamp cord turns the scene's light on) and a gift-box ribbon unwrap at the start.
+
+**UI anatomy (the small things).**
+- Rounded panels on black gutters; each panel has a segmented Stories-like progress bar, "● VIBE FX" (a red dot, mono
+  tracked capitals) and "VOL.04 — 07 / 12" with the current number bold.
+- The effect name in a condensed serif with its last word in italic (close to our Instrument Serif Italic), and the
+  category in mono red-orange capitals ("07 · PERSON · AI CUT-OUT").
+- A cream centre badge with a turning ring of words ("BUILT IN CODE · … · 422 EFFECTS") and "COMMENT / FX / to get it in
+  DM"; a handle pill and a "● 76 EFFECTS" chip.
+- End card: "Want all *76?*" over the blurred grid, a mock comment bubble ("Y · you · now · FX ♥"), the call to action
+  and the handle pill.
+- Flaw worth not copying: the numbers disagree (422 in the ring, 76 on the chip, 700+ in the post title). Every number
+  we show has one value, a unit and a source (decision 11).
+
+**Seven categories and the effect names read.** Person and AI cut-out, UI mockups, text and titles, camera and video,
+frames and transitions, decor and graphics, data and infographics.
+- *Pink panel:* Pull Cord, Fitting Room, Coupon, Lace Frame, Halftone Portrait, Stripe Wipe, Settings Toggle, Lens
+  Reflection, Share Sheet, Story Highlights, Wax Seal, Plane Window, Split Bar, Envelope, Photo Picker, Prize Rosette,
+  Paint Drip.
+- *Green panel:* Mirror Twin, Follower Counter, Text Inside Body, Icon Strike, Clone Trail, Quote Card, Versus,
+  Notification Stack, Banknote, Speed Lines, Glow Outline, Word Stamp, Sticker Outline, Polaroid, DM Chat, Reel Cascade,
+  Frame Break, a screenplay card, X-Ray Scan.
+- *Red panel:* Scratch Off, Subtitles, Thermal Vision, ASCII Body, Foil Emboss, Origami Fold, System Alert, Target Lock,
+  a film roll, Slot Machine, Gilded Frame, Rain on Glass, Tarot Card, Screenprint, Paper Tunnel, Venetian Blinds.
+- *Purple panel:* Watch Rings, Pictogram, Photo Booth, Step Out, Slide Mount, Parallax Drift, Pairing Card, Compass,
+  Blueprint, Tile Flip, Tap to Pay, Ink Dissolve, Receipt, Band Shift, Before After, Laser Grid, a meter, Pixel Reveal,
+  Anamorphic Flare.
+- Mechanics noted: Pictogram counts 4 → 70 % as the icons fill; Receipt is held up beside a raised hand with a PAID stamp;
+  Sticker Outline is a still, thick white outline; X-Ray Scan sweeps an orange line top to bottom with an outline band
+  and a HUD label; Wax Seal presses on the chest, then melts; Envelope opens and a "you're in." card slides up; Prize
+  Rosette swings; Blueprint draws a line figure with staggered callouts; Target Lock closes reticle brackets on the face;
+  Coupon is cut by scissors; Icon Strike draws a strike line over an icon.
+
+**Filter for Nutrition Hub.**
+- *Already ours:* Mirror Twin and Clone Trail (Echo Stack), Frame Break and Step Out (Frame Escape), Quote Card, DM Chat
+  (Chat Takeover), Before After, Follower Counter (Number count-up), Polaroid, Photo Booth and Reel Cascade (Photo
+  Frames), Split Bar (Count-up Bars), the sideways feed push (Whip Slide).
+- *Left out, and why:* system UI that copies a phone maker's look (Share Sheet, System Alert, Tap to Pay, Pairing Card,
+  Watch Rings, Settings Toggle: never another company's system controls); money (Banknote, Tap to Pay); glitch, flare
+  and flash looks banned by §5 (Band Shift, Pixel Reveal, Anamorphic Flare, Glow Outline); off-brand looks (Thermal
+  Vision, ASCII Body, Gilded Frame and gold foil); Tarot Card and Slot Machine (chance and fortune don't fit an
+  evidence-led brand; Word Wheel already does the reveal).
+- *Still open (ask the owner):* Envelope invite, Wax Seal or Prize Rosette, Coupon (only with a real offer), X-Ray Scan,
+  Icon Strike, Blueprint (label callouts), Venetian Blinds, Paint Drip, Pull Cord, Target Lock, a screenplay card, a
+  vertical Feed Swipe.
+
+**What we built from it** (options per video, never defaults: owner, 2026-12-10, decision 24).
+
+| Name | How | Our version |
+|---|---|---|
+| Sticker Outline | `fx.py outline --color white\|red\|sky` | a porcelain (or Logo Red, or sky) outline springs out round the speaker in 0.3 s and pulls back at the end; a pop |
+| Text Inside Body | `fx.py textbody --text "…" --word KEY` | the silhouette fills with the spoken words on ink, Anton capitals and serif italic rows drifting in turns, the key word in Logo Red; a swish |
+| Stripe Wipe | b-roll `"transition": "stripes"` | Logo Red ramp (or ink) and porcelain stripes sweep in from the top left, cover the cut fully for 0.12 s, part again (0.68 s); a swish in, a lighter one out. Drawn once per colour in numpy with smooth edges (27 s for a 13 s test, against 2.5 min with an ffmpeg expression) |
+| Pictogram | `motion-kit.html?scene=picto` | a glass card: the number counts up, 10 or 20 person icons fill in the Logo Red ramp, a tick each; the source line under it |
+| Receipt | `?scene=receipt` | a torn-edge paper receipt: serif title, items with ticks, a Logo Red total, a stamp thudding onto the header (never over a value) |
+| Comment Badge | `?scene=badge` | a porcelain disc inside a turning ink word ring, "COMMENT / word / line", an optional glass comment bubble; our call to action |
+| Series Header | `?scene=series` | the segmented progress bar, "● NUTRITION HUB", "SERIES 01 — 03 / 10", the topic with its last word in serif italic, a Logo Red category line |
+
+## R28 + R29: two agency promos, measured and made ours (added 2026-12-10)
+
+Two reels from one video agency, uploaded by the owner without notes: R28 ("Everyone can run ads, not everyone can
+build a community", 46.4 s) and R29 ("Mid brands getting all the hype", 29.1 s). Both are 720x1280 at 23.976 fps. How
+they were measured:
+- cuts, music onsets, beats and loudness with the deep pass;
+- sheets at 2 fps, then strips at 10 fps on every key effect;
+- a local transcript. R28 is English, 131 words. R29 is mostly music under on-screen words, with one short Hindi
+  skit line at the start.
+
+The owner asked for this to be added as a style "transformed into our requirements and interests". The steps are
+decision 22's adopt-and-mold.
+
+**Measured**
+
+| | R28 | R29 |
+|---|---|---|
+| Length, cuts | 46.4 s, 24 cuts; shots average 1.85 s (median 1.63, shortest 0.08) | 29.1 s, 12 cuts; shots average 2.23 s |
+| Transitions | blur 15, zoom-out 12, whip 7, flash 5, hard 3 | blur 7, zoom-out 5, zoom-in 4, whip 4, flash 3, dip to black 2 |
+| Music | 136 BPM; 18 of 24 cuts on a music onset | 152 BPM |
+| Loudness | -15.1 LUFS, LRA 4.2 | -14.1 LUFS, LRA 7.0 |
+| Talk | about 2.8 words a second; one metaphor (SIP vs F&O) carried through the reel | music-led; the on-screen words carry it |
+| Colour | one accent, an electric blue (sampled about #0E77F4), on white, black-and-white and natural rooms | the same blue |
+
+**Their effects, timed on 10 fps strips**
+- **Icon Pop:** the room washes pale over 0.3 s. A dotted arrow draws out of the head in about 0.3 s, then a blue
+  disc icon pops in about 0.2 s. Three icons, 0.5 s apart.
+- **Colour pop with a word behind:** "SIP" lands behind the head in 0.3 s, from big and blurred. The room is black and
+  white while the speaker stays in colour, and small words type on beside him.
+- **Typed word behind:** "congratulations" types on behind the head in about 0.5 s, with a cursor bar.
+- **Diagonal band:** a blue band sweeps in from the top right behind the speaker in 0.2 s. Words blur in one at a
+  time, about 0.2 s each. The key word sits in a blue pill with a small icon.
+- **Shrink to card:** one over-exposed frame, one blurred frame, then the picture shrinks into a rounded card on
+  white in 0.3 s. Italic words stack above it, each blurring in.
+- **Ribbon:** a white sticker outline appears (0.3 s). Then a thick blue ribbon grows from the bottom left in about
+  0.25 s and curves behind her to the top right, with their logo at its end.
+- **Dust:** "YOUR BRAND" holds 0.4 s, then crumbles left to right into blue particles over 0.9 s. "THAT'S A
+  PROBLEM" then lands a word at a time, spread across the frame.
+- **Spotlight:** a blue beam drops from the top in 0.3 s onto a darkened room. "Choose" fades in, then "US" lands huge
+  behind her.
+- **Side panel:** an ink panel covers half the frame behind the speaker. "We do BRANDING" types on in a condensed
+  serif at about 0.08 s a letter. The panel slides to the other side in 0.1–0.2 s for the next line, which comes with
+  a 3D folder illustration.
+- **Big number behind:** a huge "3" (and a serif "5") lands behind the head in 0.2 s, from big and blurred. "months"
+  types inside the bowl of the 3. A black flag banner on the "5" swaps "BRANDS" for "OPPORTUNITY" in one frame.
+- **Silhouette flash:** for one frame the speaker's outline is solid white, then the cut.
+
+**The filter**
+- **Made ours, as options per video** (decision 24): Colour Pop, Spotlight Beam, Ribbon Behind (ribbon and band),
+  Silhouette Flash, Dust Out, Big Number Behind and Icon Pop. See the table below.
+- **Already ours:**
+  - Word Behind with the slam (`behind`) and the Behind Sequence (`--seq`)
+  - Frame Escape and Pull-back, which cover the shrink to card
+  - Sticker Outline (R27)
+  - short captions (`captions.py`)
+- **Left out, and why:**
+  - Other brands' logos and UI: platform logos round the head, a Snapchat-style caption bar, an Instagram profile
+    mock-up. The owner's own screenshots are fine.
+  - AI 3D illustrations and chrome text: they spend credits (decision 10).
+  - Black-and-white stock collage cut-outs: rights.
+  - The electric blue: Logo Red replaces it.
+  - Over-exposed flash cuts and zoom punches: decision 14. The silhouette flash is the one flash kept, and only on a
+    pick.
+  - The flag banner: too busy at our sizes.
+  - Their typo ("Content stategy"): spell-check every word on screen.
+- **Still open:** a key word in a pill with an icon inside a caption line (Paper Pills come close). The side panel
+  and the words across the frame were built on the second pass (below).
+
+**What we built** (2026-12-10). The effects are in `fx.py` and `fx_pack.py`. Each one was tested on the owner's own
+take with a matte from `person_cutout.py --matte-out`. Each takes about 25–29 s for a 6.5 s clip on 4 cores.
+
+| Ours | From | Theirs → ours |
+|---|---|---|
+| Colour Pop (`colorpop`) | R28 "SIP" | The black-and-white room with the speaker in colour stays. It snaps in 0.15 s and back in 0.2 s. The edge is tightened so the old wall's colour doesn't rim the head. `--tone highkey` gives R28's pale room |
+| Spotlight Beam (`spotlight`) | R29 "Choose US" | Their blue beam becomes a Logo Red ramp. The room dims to ink, and the word lands white to ice behind the head |
+| Ribbon Behind (`ribbon`) | R29 ribbon, R28 band | Their blue ribbon with its logo becomes a Logo Red ramp with no logo (decision 1). It runs behind the head and shoulders so it shows on both sides, with the porcelain Sticker Outline. `--shape band` gives R28's diagonal |
+| Silhouette Flash (`silhouette`) | R29 at 24.5 s | Their white frame becomes porcelain for 0.1 s, on a cut. Used only on a pick |
+| Dust Out (`dust`) | R29 "YOUR BRAND" | Their blue dust becomes a white-to-ice Anton word (cap about 0.085H, their slam size) crumbling into Logo Red dust, above the real top of the head (turban or hair, from the matte), or behind the head when the space above is short, with the fizz sound |
+| Big Number Behind (`bignum`) | R29 "3 months" | Their blue heavy number becomes Montserrat Black in a Logo Red ramp. On a tight shot it sits beside the head; with Frame Down it stands over the head at R29's scale (a digit about 0.44H), the head hiding up to its lower 35 %. The unit types on beside the head, as written (g, mg, kcal), about 1/12 of the number, and the source line is added at the floor (rule 9). `--stroke` gives R29's outlined number (type check and second pass, 2026-12-10) |
+| Icon Pop (`iconpop`) | R28 | Their blue discs become Logo Red ramp discs with a porcelain rim and our own 8 glyphs (check, heart, drop, moon, bolt, dumbbell, leaf, clock). The arc clears the turban using the matte, and the labels are bare white at 34 px |
+| Frame Down (`--frame down`) | the owner's idea, 2026-12-10 | R29's big "3" works because their speaker is small in a wide shot, and the owner's framing is tight. The speaker scales to 0.72 toward the bottom over a clean plate of the room. The plate is the median of the uncovered room; patches seen in under 15 % of the frames are washed in from the wall's own colour, with a soft lens blur. The number or word then sits over the head. Frame Escape is the other way |
+
+**Typography, measured** (2026-12-10, the owner: "Double check the typography size and style from the suggested
+videos"). Key text moments from both reels on measured grids, as 1080x1920 pixels (cap or letter height, ascenders
+included; their frames are 720x1280, so x1.5). Each was then compared with our builds rendered on the owner's take.
+
+| Level | Theirs | Ours before | Ours now |
+|---|---|---|---|
+| Hero number | 765–926 px tall (0.40–0.48H), 70–85 % of the width; a bold grotesk; the head hides its lower 35–45 % | 311 px for "3–5" with Frame Down: the width fit ran on the padded sprite (a bug); 597 px for "3" | 413 px for "3–5" (width-bound, 0.92W), 853 px for "5" with Frame Down (0.44H); the head may hide its lower 35 % when the number is wider than the head |
+| Word behind the head | 300–380 px cap (0.16–0.20H), about 90 % of the width; heavy ultra-condensed (BRANDS, SNAPS) or a condensed serif (Viral, congratulations) | Bebas, 272–297 px cap at 92 % of the width | the same size (within 8 %); `--font anton` for their heavier stroke, `--font serif` or `serif-italic` for their serif |
+| Slam word over footage | 180–200 px cap (0.095–0.105H): DON'T, WE SOLVE!, Fast, Paid | Dust Out shrank to about 60–100 px above a tight head | Dust Out cap about 165 px (0.085H), never under 75 %; behind the head when the space is short |
+| Mid line | 105–135 px (0.055–0.07H): YOUR BRAND, THAT'S A PROBLEM, BE BETTER, GROW | none | Words Across, cap about 0.062H |
+| Lead-in line | 62–76 px (0.032–0.04H): "It builds", "High risk", "Most brands want" | Lockup Captions and captions (Inter Bold 62) | unchanged |
+| Connecting words | 34–56 px ("who really wants to", "to", "of") | captions at 62 px | unchanged: ours read better on a phone |
+| Unit | about 50–75 px ("months", typed inside the 3) | Montserrat 700, 50 px | 50–76 px, about 1/12 of the number |
+| Icon discs | 216 px (0.20W), a 20 px label inside the disc | 104–150 px, a 34 px label above | 210, 184 or 156 px for 2, 3 or 4 icons; the label stays 34 px above (rule 17: never under 30 px) |
+| Sources | none shown | 30 px | 30 px (rules 9 and 17) |
+
+Their styles, and what we took:
+- **Three families:**
+  - a heavy ultra-condensed sans for slams (Anton is ours);
+  - a bold grotesk for numbers and lines (ours are Montserrat and Inter);
+  - a high-contrast condensed serif, upright ("Viral", "Paid Promos", "BRANDING") and italic ("temporary hype",
+    "congratulations"). The upright cut, Instrument Serif Regular, was the one face we lacked. It is now bundled
+    (SIL OFL, from Google Fonts) for `--font serif` and Side Panel.
+- **Case:** slams in capitals; serif words in title or lower case, kept as written (`--font serif` keeps the case).
+- **Tracking:** tight on big words, wide word spacing on Words Across.
+- **Colour:** one accent (their blue, our Logo Red) on white or ink, and white on photos. Gradients sit only on
+  single hero words ("SIP" lilac, "GROW" white to yellow). Our type is always a ramp (decision 5).
+- **Mixed scale:** the key word is 2 to 4 times the lead-in ("It builds" against "before", "who really wants to"
+  against "GROW"). Ours is Lockup Captions.
+- **No shadows on graphic type:** the same as ours.
+
+**Double check and upgrades** (2026-12-10, the owner: "double check everything of the suggested videos and upgrades
+your skills"). A second pass over both reels against what we built:
+- **Built as options per video** (decision 24):
+  - Typed Word Behind (`behind --reveal type`, R28 "congratulations")
+  - Words Across (`across`, R29 "THAT'S A PROBLEM")
+  - Outline Number (`bignum --stroke`, R29's outlined "5")
+  - Side Panel (`panel`, R29 "We do BRANDING"; this closes that open item)
+  - `--font anton | serif | serif-italic` on the big word
+- **Fixed:**
+  - the Big Number width bug and its size
+  - Dust Out's size, and its place on a tight shot
+  - the Icon Pop disc size
+  - the unit kept off the head
+- **Already ours:**
+  - their blur cuts (15 in R28) are our Focus Pull (R26)
+  - their key-word lockups are Lockup Captions
+  - their pill key word is close to Paper Pills
+- **Still left out:**
+  - zoom-out and flash cuts (decision 14)
+  - the grunge print texture on R29's heavy words: it fights the clean Liquid Glass look
+  - the eye icon swapped in for a word ("WE [eye]"): too busy at our sizes
+  - the flag banner
+
 ## R2 and R3 revisited: transitions, captions, movement (2026-11-30)
 
 The owner sent R2 and R3 again. They are the same files: 26.4 s and 26.7 s, 720×1280, 30 fps. This pass looked frame by

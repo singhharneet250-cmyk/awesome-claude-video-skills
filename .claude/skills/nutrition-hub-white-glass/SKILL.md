@@ -226,6 +226,17 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         list it in the report. Commits still wait for the owner's "commit".
       - Companion skills' looks, fonts and moves are open: bring one in as an Upgrade when it serves the video
         (`reference/companions.md` §10).
+    - **Adopt new things and mold them into our work** *(2026-12-10: "Make yourself flexible and adopt new things and
+      mold them into our useful work")*. When a reference reel, tool, effect or idea comes in, run these steps without
+      waiting to be asked:
+      1. Measure it: frames at 10 fps, timings, type, colours and sound.
+      2. Keep what serves a nutrition reel. Say what is left out and why: other brands' logos and UI, paid or AI parts
+         without the OK, claims.
+      3. Remake it in the house look. Logo Red ramps replace their accent colour. Anton, Montserrat, Inter and
+         Instrument Serif replace their fonts. Then apply the glass, bare small text, the floor and the caption rules.
+      4. Build it and test it on the owner's own footage, and name it in `reference/effect-names.md`.
+      5. Offer it as an option per video (decision 24).
+      The R28/R29 builds are the worked example (`reference/style-references.md`, R28 + R29).
     - **Offer, don't block.** Where a default and a better idea disagree, make both (or 2-3 variants) with a
       recommendation and keep working instead of stopping. Questions go together in one question card.
     - **Stills and posts are made and shown straight away** (product images, covers, carousels, test stills, samples).
@@ -253,6 +264,25 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     R25 and R26 (`reference/style-references.md`, the deep research section) are never defaults. Offer the one or two
     that suit a video in its plan, as **Upgrade (recommended)** beside **Current** on the same still (decision 22), and
     use one only when the owner picks it for that video. A pick for one video doesn't carry over to the next.
+    The R27 builds (Sticker Outline, Text Inside Body, Stripe Wipe, Pictogram, Receipt, Comment Badge, Series Header;
+    `reference/style-references.md`, R27) are options in the same way (2026-12-10).
+    The R28/R29 builds (Colour Pop, Spotlight Beam, Ribbon Behind, Silhouette Flash, Dust Out, Big Number Behind, Icon
+    Pop; `reference/style-references.md`, R28 + R29) are options in the same way (2026-12-10). So are the second
+    pass's (2026-12-10: "double check everything of the suggested videos and upgrades your skills"): Typed Word
+    Behind (`behind --reveal type`), Words Across (`across`), Outline Number (`bignum --stroke`), Side Panel (`panel`)
+    and the big word's `--font anton | serif | serif-italic`.
+    **Type sized from the references** *(2026-12-10: "Double check the typography size and style from the suggested
+    videos")*: big numbers about 0.40-0.48H with room (Frame Down), words behind the head about 0.15H cap, slam words
+    about 0.085-0.10H cap, mid lines about 0.06H, small text never under the decision 17 sizes. The measured table is in
+    `reference/style-references.md` (R28 + R29, Typography, measured).
+    **Big numbers and words get room** *(2026-12-10: "For big numbers and words you can frame down or frame escape and
+    increase the background size for more coverage in professional settings")*. When a big number or word runs over a
+    tight talking head (the head and turban fill the top half), plan it with room made for it:
+    - **Frame Down** (`--frame down`): the speaker scales down to 0.72 toward the bottom of the frame over a clean
+      plate of their own room. The number or word then sits over the head, whole.
+    - **Frame Escape** (`escape --word`): for a word.
+    Big Number Behind lays itself out over the head when there is room and beside it when there isn't. On a tight
+    shot, its plan offers Frame Down as the Upgrade (recommended).
 
 ## Current defaults (one row per default)
 
@@ -271,6 +301,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Captions | Inter Bold 62, bare, Roman script, about 3 words, beside the head, `{top}`/`{low}` per cue, no serif words | 2026-11-27 | 6, §6 |
 | Look | asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13 |
 | Cards | below the chest, above y 1500, glass on the calm side (`freespace.py`) | 2026-12-03 | 18, 19 |
+| Big numbers and words | room made on a tight shot: Frame Down (`--frame down`) or Frame Escape | 2026-12-10 | 24 |
 | Small text | bare, no glass; sources 28 px or more, labels and notes 30 px or more | 2026-12-03 | 17 |
 | Bottom blur | only while something sits low on a busy band | 2026-12-03 | 19, §4 E |
 | Moves | Whip Slide on 2-3 topic joins, one Slide Aside and Back; no zooms, flashes or glitches | 2026-12-03 | 14, §5 |
