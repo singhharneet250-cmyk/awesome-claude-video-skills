@@ -562,7 +562,806 @@ class PhotoFrames:
         return out * (1 - m) + f * m                                    # the speaker in front of the frames
 
 
+
+class Outline:
+    """Sticker Outline (R27 "Sticker Outline", 2026-12-10): a thick porcelain outline round the speaker, like a die-cut
+    sticker, on the real background. It springs out from the body in 0.22 s (a pop), holds, and pulls back in at the end.
+    No shadow and no glow (decision 3). --color white (default) or red (Logo Red) or sky."""
+    COLORS = {"white": (1.0, 1.0, 1.0), "red": (211 / 255, 2 / 255, 4 / 255), "sky": (90 / 255, 180 / 255, 231 / 255)}
+
+    def __init__(self, a, W, H, fh_px):
+        self.a, self.W, self.H = a, W, H
+        self.r = max(4, int(0.013 * W))                         # R27: about 1.3 % of the frame width
+        self.col = np.array(self.COLORS.get(getattr(a, "color", "white"), (1.0, 1.0, 1.0)), np.float32)
+
+    def __call__(self, f, matte, face, t, **_):
+        a = self.a
+        if not a.s <= t <= a.e:
+            return f
+        x = t - a.s
+        grow = 1 - (1 + 14 * x) * np.exp(-14 * x)               # a spring: out past full, then settles
+        grow *= 1 - fx.ease_in(min(1.0, max(0.0, (t - (a.e - 0.2)) / 0.2)))
+        r = int(round(self.r * min(1.12, grow * 1.06)))
+        if r < 1:
+            return f
+        m = (matte > 0.5).astype(np.uint8)
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+        d = cv2.GaussianBlur(cv2.dilate(m, k).astype(np.float32), (3, 3), 0)
+        ring = np.clip(d - matte, 0, 1)[..., None]
+        return f * (1 - ring) + self.col * ring
+
+
+class TextBody:
+    """Text Inside Body (R27 "Text Inside Body", 2026-12-10): for a beat the speaker's outline fills with the spoken words,
+    rows of Anton capitals and Instrument Serif italics on brand ink, the key word (--word) in Logo Red, the rows drifting
+    left and right; the real background stays. --text "the line, a few words" (the words that are said then; captions stay
+    off while it runs). Keep it to 1-2 s on a hook or a key line: the face is hidden while it runs."""
+    def __init__(self, a, W, H, fh_px):
+        from PIL import Image, ImageDraw, ImageFont
+        if not a.text:
+            sys.exit('textbody needs --text "the spoken words" (and optionally --word KEY for the red word).')
+        self.a, self.W, self.H = a, W, H
+        fonts = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+        words = [w for w in a.text.replace(",", " ").split() if w]
+        key = (a.word or "").strip().upper()
+        rh = int(0.046 * H)
+        self.rows = []
+        for i in range(int(H / rh) + 2):
+            serif = i % 2 == 1
+            fnt = ImageFont.truetype(str(fonts / ("InstrumentSerif-Italic.ttf" if serif else "Anton-Regular.ttf")), int(rh * (1.02 if serif else 0.9)))
+            seq = (words[i % len(words):] + words[:i % len(words)]) * 12
+            img = Image.new("RGBA", (3 * W, rh), (0, 0, 0, 0)); d = ImageDraw.Draw(img); x = 0
+            for w in seq:
+                txt = (w.lower() if serif else w.upper())
+                red = key and w.upper().strip(".,!?") == key
+                col = (252, 43, 22, 255) if red else ((214, 227, 242, 255) if serif else (255, 255, 255, 255))
+                d.text((x, -int(rh * (0.02 if serif else 0.06))), txt, font=fnt, fill=col)
+                x += int(d.textlength(txt + "  ·  ", font=fnt))
+                if x > 3 * W:
+                    break
+            self.rows.append(np.asarray(img, np.float32) / 255)
+        self.rh = rh
+        self.ink = np.array([17, 22, 30], np.float32) / 255
+
+    def __call__(self, f, matte, face, t, **_):
+        a, W, H = self.a, self.W, self.H
+        k = fx.envelope(t, a.s, a.e)
+        if k <= 0:
+            return f
+        tex = np.zeros((H, W, 4), np.float32)
+        for i, row in enumerate(self.rows):
+            y0 = i * self.rh - self.rh // 3
+            if y0 >= H:
+                break
+            v = (0.05 if i % 2 == 0 else -0.05) * W                   # rows drift, alternate directions
+            off = int((W + v * (t - a.s)) % W)
+            seg = row[:, off:off + W]
+            ya, yb = max(0, y0), min(H, y0 + self.rh)
+            tex[ya:yb] = seg[ya - y0:yb - y0]
+        al = tex[..., 3:4]
+        inside = self.ink * (1 - al) + tex[..., :3] * al
+        m = np.clip(matte, 0, 1)[..., None] * k
+        return f * (1 - m) + inside * m
+
 EFFECTS = {"sticky": Sticky, "wipe": Wipe, "pullback": Pullback, "scatter": Scatter, "bgswap": BgSwap}
 EFFECTS["radio"] = Radio
 EFFECTS["frames"] = PhotoFrames
+EFFECTS["outline"] = Outline
+EFFECTS["textbody"] = TextBody
 NEEDS_INFO = {"wipe", "pullback", "bgswap"}
+
+
+# ---------------------------------------------------------------- R28 + R29 style, made ours (2026-12-10)
+# Two agency reels (R28 "We Shoot Vision", R29) measured at 10 fps and rebuilt in the house look: Logo Red ramps in place
+# of their electric blue, Anton / Montserrat / Inter, bare small text, no drop shadows, no other brands' logos or UI.
+# Options per video only (decision 24): offer one or two in a plan as Upgrade (recommended), use one on the owner's pick.
+LR = ((0.0, (252, 43, 22)), (0.55, (211, 2, 4)), (1.0, (148, 1, 2)))         # Logo Red ramp, top to bottom (decision 4)
+PORCELAIN = np.array([251, 251, 250], np.float32) / 255
+FONTS = SK / "assets" / "fonts"
+
+
+def _ramp(t, t0, dur):
+    return min(1.0, max(0.0, (t - t0) / dur)) if dur > 0 else float(t >= t0)
+
+
+def _vgrad(H, W, stops, y0=0, y1=None):
+    """H x W x 3 float image of a vertical gradient (brand stops), y0..y1 mapped to 0..1."""
+    y1 = H if y1 is None else y1
+    ys = np.clip((np.arange(H, dtype=np.float32) - y0) / max(1, y1 - y0), 0, 1)
+    pos = np.array([p for p, _ in stops], np.float32)
+    col = np.stack([np.interp(ys, pos, [c[k] / 255 for _, c in stops]) for k in range(3)], -1).astype(np.float32)
+    return np.broadcast_to(col[:, None, :], (H, W, 3))
+
+
+def _mont(px, weight=900):
+    from PIL import ImageFont
+    f = ImageFont.truetype(str(FONTS / "Montserrat-Variable.ttf"), int(px))
+    try:
+        f.set_variation_by_axes([weight])
+    except Exception:                                          # an older FreeType: the default weight
+        pass
+    return f
+
+
+def _word_sprite(text, px, font, stops, shadow=0.0):
+    """RGBA float sprite of a word in a vertical brand gradient, with an optional soft ink shadow (caption legibility,
+    §6; none on graphics, decision 3)."""
+    from PIL import Image, ImageDraw, ImageFilter
+    l, t, r, b = font.getbbox(text)
+    pad = int(px * 0.3)
+    w, h = r - l + 2 * pad, b - t + 2 * pad
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    if shadow:
+        sh = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).text((pad - l, pad - t + px * 0.03), text, font=font, fill=(20, 27, 36, int(255 * shadow)))
+        im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(px * 0.05)))
+    im = fx.text_grad(im, (pad - l, pad - t), text, font, anchor="la", stops=stops)
+    return np.asarray(im).astype(np.float32) / 255
+
+
+def _paste(canvas, spr, cx, cy, scale=1.0, alpha=1.0, blur=0.0):
+    """Composite an RGBA sprite centred at (cx, cy) onto a float RGB frame, scaled and blurred."""
+    if alpha <= 0 or scale <= 0.01:
+        return canvas
+    h, w = spr.shape[:2]
+    s = spr if abs(scale - 1) < 1e-3 else cv2.resize(spr, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_LINEAR)
+    if blur > 0.6:
+        s = cv2.GaussianBlur(s, (0, 0), blur)
+    if alpha < 1:
+        s = s.copy(); s[..., 3] *= alpha
+    fx.over(canvas, s, cx - s.shape[1] / 2, cy - s.shape[0] / 2)
+    return canvas
+
+
+class ColorPop:
+    """Colour Pop (R28 "SIP" and "congratulations" beats, 2026-12-10): the room turns black and white while the speaker
+    stays in full colour, in 0.15 s on a cut-like snap, and back in 0.2 s at the end. Pairs with a word behind the head
+    (run behind after it). --tone bw (default) | highkey (R28's washed-out light room, for icons or words over it).
+    Needs a matte."""
+    def __init__(self, a, W, H, fh_px):
+        self.a = a
+        self.tone = getattr(a, "tone", None) or "bw"
+        self.lum = np.array([0.2126, 0.7152, 0.0722], np.float32)
+
+    def __call__(self, f, matte, face, t, **_):
+        a = self.a
+        k = fx.ease_out(_ramp(t, a.s, 0.15)) * (1 - fx.ease_in(_ramp(t, a.e - 0.2, 0.2)))
+        if k <= 0:
+            return f
+        g = (f @ self.lum)[..., None]
+        if self.tone == "highkey":
+            room = 1 - (1 - (0.6 * g + 0.4 * f)) * 0.32            # lifted and pale: R28's faded room
+        else:
+            room = np.repeat(np.clip((g - 0.5) * 1.12 + 0.5, 0, 1), 3, -1)
+        room = f * (1 - k) + room * k
+        m = np.clip((matte - 0.25) / 0.6, 0, 1)[..., None]   # a tighter edge: the old wall's colour stays out of the rim
+        return room * (1 - m) + f * m
+
+
+class Spotlight:
+    """Spotlight Beam (R29 "Choose US", 2026-12-10): the room dims toward ink and a Logo Red beam drops from the top behind
+    the speaker in 0.3 s; --word lands huge behind the head inside it (white to ice), 0.35 s in. Use once, on a choice
+    or a call to pick something ("Choose real food"). Needs a matte."""
+    def __init__(self, a, W, H, fh_px):
+        self.a, self.W, self.H = a, W, H
+        self.grad = np.ascontiguousarray(_vgrad(H, W, LR))
+        self.cx = None
+        self.cache = {}
+
+    def __call__(self, f, matte, face, t, **_):
+        a, W, H = self.a, self.W, self.H
+        k = fx.ease_out(_ramp(t, a.s, 0.25)) * (1 - fx.ease_in(_ramp(t, a.e - 0.3, 0.3)))
+        if k <= 0:
+            return f
+        cx = face["cx"] * W
+        self.cx = cx if self.cx is None else self.cx + 0.12 * (cx - self.cx)
+        room = f * (1 - 0.72 * k) + fx.INK * (0.22 * k)
+        drop = fx.ease_out(_ramp(t, a.s + 0.05, 0.3))
+        if drop > 0:
+            yb = -0.02 * H + drop * 1.04 * H
+            tw, bw = 0.17 * W, 0.98 * W
+            wb = tw + (bw - tw) * min(1.0, (yb + 0.02 * H) / H)
+            pts = np.array([[self.cx - tw / 2, -0.02 * H], [self.cx + tw / 2, -0.02 * H],
+                            [self.cx + wb / 2, yb], [self.cx - wb / 2, yb]], np.int32)
+            m = np.zeros((H, W), np.uint8)
+            cv2.fillPoly(m, [pts], 255, lineType=cv2.LINE_AA)
+            beam = cv2.GaussianBlur(m, (0, 0), 1.2 * W / 1080).astype(np.float32)[..., None] / 255 * 0.9 * k
+            room = room * (1 - beam) + self.grad * beam
+        if a.word:
+            if "w" not in self.cache:
+                layer, alpha = fx.escape_word(a.word, face, W, H, 0.62 * H, fx.WHITE_GRAD, 0.92, getattr(a, "font", None))
+                ys, xs = np.nonzero(alpha > 0.002)
+                y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+                self.cache["w"] = (np.dstack([layer[y0:y1, x0:x1], alpha[y0:y1, x0:x1]]).astype(np.float32), (x0 + x1) / 2, (y0 + y1) / 2)
+            spr, wx, wy = self.cache["w"]
+            p = fx.ease_out(_ramp(t, a.s + 0.35, 0.28))
+            if p > 0:
+                _paste(room, spr, wx, wy, 1.3 - 0.3 * p, min(1.0, p * 2) * k, 12 * (1 - p) * W / 1080)
+        mm = matte[..., None]
+        return room * (1 - mm) + f * mm
+
+
+class Ribbon:
+    """Ribbon Behind (R29's brand ribbon, R28's diagonal band; 2026-12-10): a thick Logo Red ribbon grows along a curve
+    behind the speaker in 0.35 s, holds, and its tail leaves in the last 0.3 s. --shape ribbon (an S curve, with the
+    porcelain Sticker Outline round the speaker, as R29) | band (one straight diagonal band from the top right, as R28,
+    no outline). The logo is never put on it (decision 1). Needs a matte."""
+    PATHS = {"ribbon": [(-0.15, 0.52), (0.30, 0.02), (0.62, 0.62), (1.18, 0.06)],      # behind the head: seen on both sides
+             "band": [(1.22, -0.06), (0.47, 0.42), (0.47, 0.42), (-0.28, 0.90)]}
+
+    def __init__(self, a, W, H, fh_px):
+        self.a, self.W, self.H = a, W, H
+        self.shape = getattr(a, "shape", None) or "ribbon"
+        p = np.array(self.PATHS[self.shape], np.float32) * [W, H]
+        u = np.linspace(0, 1, 240, dtype=np.float32)[:, None]
+        self.pts = ((1 - u) ** 3 * p[0] + 3 * (1 - u) ** 2 * u * p[1] + 3 * (1 - u) * u ** 2 * p[2] + u ** 3 * p[3]).astype(np.int32)
+        self.th = int((0.15 if self.shape == "ribbon" else 0.24) * W)
+        self.grad = np.ascontiguousarray(_vgrad(H, W, LR))
+        self.outline = Outline(a, W, H, fh_px) if self.shape == "ribbon" else None
+
+    def __call__(self, f, matte, face, t, **_):
+        a, W, H = self.a, self.W, self.H
+        if not a.s <= t <= a.e:
+            return f
+        n = len(self.pts)
+        head = fx.ease_out(_ramp(t, a.s + 0.08, 0.35))
+        tail = fx.ease_in(_ramp(t, a.e - 0.3, 0.3))
+        i0, i1 = int(tail * (n - 1)), max(2, int(head * n))
+        out = f
+        if i1 - i0 >= 2:
+            m = np.zeros((H, W), np.uint8)
+            cv2.polylines(m, [self.pts[i0:i1]], False, 255, thickness=self.th, lineType=cv2.LINE_AA)
+            al = m.astype(np.float32)[..., None] / 255 * 0.96
+            out = f * (1 - al) + self.grad * al
+            mm = matte[..., None]
+            out = out * (1 - mm) + f * mm
+        return self.outline(out, matte, face, t) if self.outline else out
+
+
+class Silhouette:
+    """Silhouette Flash (R29, 24.5 s, 2026-12-10): for 0.1 s the speaker's outline fills solid porcelain, then the edit
+    cuts on. It sits at the end of --at (or at --word-at), so put the end on a cut. A flash, so an option only on the
+    owner's pick and once a reel at most (decision 14 keeps flashes off by default). Needs a matte."""
+    def __init__(self, a, W, H, fh_px):
+        self.a = a
+        self.t0 = a.word_at if a.word_at is not None else a.e - 0.1
+
+    def __call__(self, f, matte, face, t, **_):
+        if not self.t0 - 1e-3 <= t <= self.t0 + 0.1:
+            return f
+        k = 0.85 if t < self.t0 + 0.03 else 1.0
+        m = matte[..., None] * k
+        return f * (1 - m) + PORCELAIN * m
+
+
+class Dust:
+    """Dust Out (R29 "YOUR BRAND", 2026-12-10): a word above the speaker's head (Anton, white to ice, the caption shadow)
+    pops in, holds, then crumbles left to right into Logo Red dust that drifts up and right and fades (about 1.4 s).
+    --word "JUNK FOOD" (two words at most); --word-at when it starts to crumble (default: 40 % into --at). For a word
+    being let go of: a myth, a habit, an excuse."""
+    def __init__(self, a, W, H, fh_px):
+        from PIL import ImageFont
+        if not a.word:
+            sys.exit('dust needs --word "WORD" (one or two short words).')
+        self.a, self.W, self.H = a, W, H
+        px = 0.098 * H                                          # cap about 0.085H: R29 "WE SOLVE!" 0.105H, "DON'T" 0.096H
+        font = ImageFont.truetype(str(FONTS / "Anton-Regular.ttf"), int(px))
+        spr = _word_sprite(a.word.upper(), px, font, fx.WHITE_GRAD, shadow=0.38)
+        if spr.shape[1] > 0.88 * W:
+            sc = 0.88 * W / spr.shape[1]
+            spr = cv2.resize(spr, (int(spr.shape[1] * sc), int(spr.shape[0] * sc)), interpolation=cv2.INTER_AREA)
+        self.spr = spr
+        self.td = a.word_at if a.word_at is not None else a.s + max(0.6, 0.4 * (a.e - a.s))
+        rng = np.random.default_rng(7)
+        h, w = spr.shape[:2]
+        noise = cv2.GaussianBlur(rng.random((h, w)).astype(np.float32), (0, 0), 3) * 0.16
+        self.rel = self.td + 0.75 * (np.arange(w, dtype=np.float32)[None, :] / w) + noise          # when each pixel goes
+        ys, xs = np.nonzero(spr[::2, ::2, 3] > 0.45)
+        ys, xs = ys * 2, xs * 2
+        self.p = {"x": xs.astype(np.float32), "y": ys.astype(np.float32), "r": self.rel[ys, xs],
+                  "vx": (0.10 + 0.20 * rng.random(len(xs))).astype(np.float32) * W,
+                  "vy": -(0.04 + 0.16 * rng.random(len(xs))).astype(np.float32) * H,
+                  "ph": (rng.random(len(xs)) * 6.28).astype(np.float32)}
+        self.pos, self.behind = None, False
+
+    def __call__(self, f, matte, face, t, **_):
+        a, W, H = self.a, self.W, self.H
+        if not a.s <= t <= a.e:
+            return f
+        h, w = self.spr.shape[:2]
+        if self.pos is None:                                   # above the head (turban or hair from the matte), held still
+            cx = min(max(face["cx"] * W, 0.06 * W + w / 2), 0.94 * W - w / 2)
+            top = face["top"] * H - 0.6 * face["fh"] * H
+            if matte is not None:
+                col = matte[: int(face["chin"] * H), int(max(0, cx - 0.25 * face["fw"] * W)):int(min(W, cx + 0.25 * face["fw"] * W))]
+                rows = np.nonzero(col.max(axis=1) > 0.5)[0]
+                if len(rows):
+                    top = min(top, float(rows.min()))
+            room = top - 0.02 * H - 0.075 * H
+            self.behind = room < 0.75 * h                       # too little room: the head covers its foot (behind the matte)
+            if room < h:                                        # shrink to fit the space above the head (not under 75 %)
+                sc = max(0.75, room / h)
+                self.spr = cv2.resize(self.spr, (int(w * sc), int(h * sc)), interpolation=cv2.INTER_AREA)
+                self.rel = cv2.resize(self.rel, (int(w * sc), int(h * sc)), interpolation=cv2.INTER_NEAREST)
+                for kk in ("x", "y"):
+                    self.p[kk] = self.p[kk] * sc
+                h, w = self.spr.shape[:2]
+            if self.behind:
+                print("note: little room above the head; Dust Out passes behind it. Add --frame down for room.")
+            self.pos = (cx - w / 2, max(0.075 * H, top - 0.02 * H - h))
+        x0, y0 = self.pos
+        pin = fx.ease_out(_ramp(t, a.s, 0.2)) * (1 - fx.ease_in(_ramp(t, a.e - 0.25, 0.25)))
+        out = f.copy()
+        keep = self.spr.copy()
+        keep[..., 3] *= (self.rel > t) * pin
+        fx.over(out, keep, x0, y0)
+        if self.behind and matte is not None:                  # the speaker in front of the word (the dust flies over)
+            mm = matte[..., None]
+            out = out * (1 - mm) + f * mm
+        p = self.p
+        dt = t - p["r"]
+        live = (dt > 0) & (dt < 0.8)
+        if live.any():
+            d = dt[live]
+            px = x0 + p["x"][live] + p["vx"][live] * d + 0.12 * W * d * d + 6 * np.sin(p["ph"][live] + 9 * d) * W / 1080
+            py = y0 + p["y"][live] + p["vy"][live] * d
+            ok = (px >= 0) & (px < W - 2) & (py >= 0) & (py < H - 2)
+            px, py, d = px[ok].astype(np.int32), py[ok].astype(np.int32), d[ok]
+            u = np.clip(d / 0.8, 0, 1)[:, None]
+            c0, c1, c2 = np.array([1.0, 1.0, 1.0]), np.array([252, 43, 22]) / 255, np.array([211, 2, 4]) / 255
+            col = np.where(u < 0.35, c0 + (c1 - c0) * (u / 0.35), c1 + (c2 - c1) * ((u - 0.35) / 0.65)).astype(np.float32)
+            al = ((1 - u[:, 0]) ** 1.1 * pin).astype(np.float32)
+            layer = np.zeros((H, W, 3), np.float32); amap = np.zeros((H, W), np.float32)
+            for dy in (0, 1):
+                for dx in (0, 1):
+                    layer[py + dy, px + dx] = col; amap[py + dy, px + dx] = al
+            out = out * (1 - amap[..., None]) + layer * amap[..., None]
+        return out
+
+
+class BigNum:
+    """Big Number Behind (R29 "3 months", "5"; 2026-12-10): one huge number behind the speaker's head in a Logo Red ramp
+    (Montserrat Black), landing in 0.28 s from 1.35x with blur clearing; its unit types on beside the head (--text, white
+    Montserrat capitals) and the source line sits bare at the floor (--source, decision 17; rule 9: every number has a
+    unit and a source). --word "3" --text "G A DAY" --source "Source: ISSN position stand, 2017". --color white for
+    white to ice. Needs a matte."""
+    def __init__(self, a, W, H, fh_px):
+        if not a.word or not a.text:
+            sys.exit('bignum needs --word "25" (the number) and --text "G PROTEIN" (its unit): every number has a unit.')
+        self.a, self.W, self.H, self.fh = a, W, H, fh_px
+        if not getattr(a, "source", None):
+            print("note: bignum has no --source; showing \"Source: [SOURCE NEEDED]\" (every number needs a source)")
+        self.src = getattr(a, "source", None) or "Source: [SOURCE NEEDED]"
+        stops = fx.WHITE_GRAD if a.color == "white" else (fx.SKY_GRAD if a.color == "sky" else LR)
+        px = 0.62 * H                                            # a digit about 0.38H tall: R28 "SIP" 0.40H, R29 "3" 0.48H
+        if getattr(a, "stroke", False):                           # R29's outlined "5": a stroke, no fill (Montserrat 800)
+            num = _outline_sprite(a.word, px, _mont(px, 800), stops if a.color else LR, max(6, int(0.014 * H)))
+        else:
+            num = _word_sprite(a.word, px, _mont(px, 900), stops)
+        ys, xs = np.nonzero(num[..., 3] > 0.01)
+        num = num[ys.min():ys.max() + 1, xs.min():xs.max() + 1]      # trim the padding first, then fit the width
+        if num.shape[1] > 0.92 * W:                                  # (fitting it padded shrank "3–5" to 747 px, 2026-12-10)
+            sc = 0.92 * W / num.shape[1]
+            num = cv2.resize(num, (int(num.shape[1] * sc), int(num.shape[0] * sc)), interpolation=cv2.INTER_AREA)
+        self.num = num
+        upx = min(max(0.085 * num.shape[0], 50 * W / 1080), 76 * W / 1080)   # the unit about 1/12 of the number (R29 "months")
+        self.unit = a.text.strip()                               # as written: units keep their case (g, mg, kcal)
+        self.ufont = _mont(upx, 700)
+        self.upx = upx
+        self.srcspr = text_sprite(self.src, 30 * W / 1080, (1.0, 1.0, 1.0), font_path=fx.find_font(), shadow=0.45)
+        self.pos = None
+
+    def __call__(self, f, matte, face, t, **_):
+        a, W, H = self.a, self.W, self.H
+        if not a.s <= t <= a.e:
+            return f
+        kout = 1 - fx.ease_in(_ramp(t, a.e - 0.3, 0.3))
+        nh, nw = self.num.shape[:2]
+        if self.pos is None:                                     # over the head (room above) or beside it
+            fx_, chin = face["cx"] * W, face["chin"] * H
+            head_top, half = face["top"] * H - 0.6 * face["fh"] * H, 0.8 * face["fw"] * W
+            band = matte[: int(chin), int(max(0, fx_ - 0.25 * face["fw"] * W)):int(min(W, fx_ + 0.25 * face["fw"] * W))]
+            rows = np.nonzero(band.max(axis=1) > 0.5)[0]
+            if len(rows):
+                head_top = float(rows.min())
+                xs = np.nonzero(matte[int((head_top + chin) / 2)] > 0.5)[0]
+                if len(xs):
+                    half = (xs.max() - xs.min()) / 2
+            r_room, l_room = 0.97 * W - (fx_ + half), (fx_ - half) - 0.03 * W
+            side = 1 if r_room >= l_room else -1                     # the roomier side
+            full_w = self.ufont.getlength(self.unit) + self.upx * 0.6
+            cover = 0.35 if nw >= 1.6 * 2 * half else 0.2           # the head may hide its lower 35 % when the number is
+            nh_fit = (head_top - 0.07 * H) / (1 - cover)              # wider than the head on both sides (R29 "3": about 40 %)
+            if nh_fit >= 0.6 * nh:                                    # room above (a wide shot, or Frame Down)
+                sc = min(1.0, nh_fit / nh, 0.92 * W / nw)
+                if sc < 1:
+                    self.num = cv2.resize(self.num, (int(nw * sc), int(nh * sc)), interpolation=cv2.INTER_AREA)
+                    nh, nw = self.num.shape[:2]
+                cx = min(max(fx_, 0.03 * W + nw / 2), 0.97 * W - nw / 2)
+                top = head_top + cover * nh - nh
+                ux = fx_ + half + 0.03 * W if side > 0 else fx_ - half - 0.03 * W - full_w
+                self.upos = (min(max(ux, 0.04 * W), 0.96 * W - full_w), head_top + 0.5 * cover * nh + 0.03 * H)
+                where = "over"
+            else:
+                room = max(r_room, l_room)
+                if room < 0.78 * nw:                                 # shrink to show about 78 % of it (not under 62 %)
+                    sc = max(0.62, room / (0.78 * nw))
+                    self.num = cv2.resize(self.num, (int(nw * sc), int(nh * sc)), interpolation=cv2.INTER_AREA)
+                    nh, nw = self.num.shape[:2]
+                    if room < 0.6 * nw:
+                        print("note: little room beside the head; the number overlaps it a lot. Add --frame down for room.")
+                cx = fx_ + side * (half + 0.28 * nw)
+                cx = min(max(cx, 0.03 * W + nw / 2), 0.97 * W - nw / 2)
+                top = max(0.085 * H, head_top - 0.02 * H)
+                ux = cx - full_w / 2                                 # under the number, kept off the head
+                ux = min(ux, fx_ - half - 0.02 * W - full_w) if side < 0 else max(ux, fx_ + half + 0.02 * W)
+                self.upos = (min(max(ux, 0.05 * W), 0.95 * W - full_w), top + nh + 0.03 * H)
+                where = "right of" if side > 0 else "left of"
+            self.pos = (cx, top + nh / 2, top)
+            print(f"bignum: head x {fx_:.0f} (half width {half:.0f}, top {head_top:.0f}); number {nw}x{nh} px at x {cx:.0f}, {where} the head")
+        cx, cy, top = self.pos
+        p = 1 - (1 - _ramp(t, a.s, 0.28)) ** 5
+        room = _paste(f.copy(), self.num, cx, cy, 1.35 - 0.35 * p, min(1.0, _ramp(t, a.s, 0.15)) * kout, 16 * (1 - p) * W / 1080)
+        mm = matte[..., None]
+        out = room * (1 - mm) + f * mm                           # the speaker in front of the number
+        n = int(max(0.0, t - (a.s + 0.35)) / 0.045)
+        if n > 0:
+            txt = self.unit[:n]
+            spr = _word_sprite(txt, self.upx, self.ufont, fx.WHITE_GRAD, shadow=0.42)
+            ux, uy = self.upos                                       # typed on, where the layout put it
+            sa = spr.copy(); sa[..., 3] *= kout
+            fx.over(out, sa, ux - self.upx * 0.3, uy - spr.shape[0] / 2)
+        sa = _ramp(t, a.s + 0.35, 0.2) * kout
+        if sa > 0:
+            s = self.srcspr.copy(); s[..., 3] *= sa
+            fx.over(out, s, W / 2 - s.shape[1] / 2, 1462 / 1920 * H + 14 * W / 1080 - s.shape[0] / 2)
+        return out
+
+
+def _icon(name, D):
+    """A Logo Red disc (ramp top to bottom, thin porcelain rim) with a white glyph: our own simple icons, never another
+    brand's. Names: check, heart, drop, moon, bolt, dumbbell, leaf, clock."""
+    from PIL import Image, ImageDraw
+    S = 4 * D
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    disc = Image.new("L", (S, S), 0); ImageDraw.Draw(disc).ellipse((0, 0, S - 1, S - 1), fill=255)
+    g = (np.asarray(_vgrad(S, S, LR)) * 255).astype(np.uint8)
+    im.paste(Image.fromarray(g, "RGB"), (0, 0), disc)
+    d = ImageDraw.Draw(im)
+    d.ellipse((S * 0.02, S * 0.02, S * 0.98, S * 0.98), outline=(251, 251, 250, 255), width=int(S * 0.035))
+    c, u, wht = S / 2, S / 100, (255, 255, 255, 255)
+    lw = int(7 * u)
+    if name == "heart":
+        tt = np.linspace(0, 2 * np.pi, 120)
+        pts = [(c + 1.55 * u * 16 * np.sin(x) ** 3, c + 2 * u - 1.55 * u * (13 * np.cos(x) - 5 * np.cos(2 * x) - 2 * np.cos(3 * x) - np.cos(4 * x))) for x in tt]
+        d.polygon(pts, fill=wht)
+    elif name == "drop":
+        d.ellipse((c - 20 * u, c - 4 * u, c + 20 * u, c + 36 * u), fill=wht)
+        d.polygon([(c, c - 36 * u), (c - 18.5 * u, c + 8 * u), (c + 18.5 * u, c + 8 * u)], fill=wht)
+    elif name == "moon":
+        m = Image.new("L", (S, S), 0); md = ImageDraw.Draw(m)
+        md.ellipse((c - 28 * u, c - 28 * u, c + 28 * u, c + 28 * u), fill=255)
+        md.ellipse((c - 14 * u, c - 38 * u, c + 38 * u, c + 14 * u), fill=0)
+        im.paste(Image.new("RGBA", (S, S), wht), (0, 0), m)
+    elif name == "bolt":
+        d.polygon([(c + 6 * u, c - 38 * u), (c - 22 * u, c + 6 * u), (c - 2 * u, c + 6 * u), (c - 8 * u, c + 38 * u),
+                   (c + 22 * u, c - 8 * u), (c + 2 * u, c - 8 * u)], fill=wht)
+    elif name == "dumbbell":
+        d.rectangle((c - 26 * u, c - 4 * u, c + 26 * u, c + 4 * u), fill=wht)
+        for sgn in (-1, 1):
+            d.rounded_rectangle((c + sgn * 26 * u - 6 * u, c - 22 * u, c + sgn * 26 * u + 6 * u, c + 22 * u), radius=3 * u, fill=wht)
+            d.rounded_rectangle((c + sgn * 38 * u - 4 * u, c - 14 * u, c + sgn * 38 * u + 4 * u, c + 14 * u), radius=2 * u, fill=wht)
+    elif name == "leaf":
+        lf = Image.new("L", (S, S), 0); ld = ImageDraw.Draw(lf)
+        ld.ellipse((c - 18 * u, c - 34 * u, c + 18 * u, c + 34 * u), fill=255)
+        lf = lf.rotate(-40, resample=Image.BICUBIC, center=(c, c))
+        im.paste(Image.new("RGBA", (S, S), wht), (0, 0), lf)
+        d.line([(c - 24 * u, c + 28 * u), (c + 16 * u, c - 20 * u)], fill=(211, 2, 4, 255), width=int(4 * u))
+    elif name == "clock":
+        d.ellipse((c - 30 * u, c - 30 * u, c + 30 * u, c + 30 * u), outline=wht, width=lw)
+        d.line([(c, c), (c, c - 19 * u)], fill=wht, width=lw); d.line([(c, c), (c + 14 * u, c + 8 * u)], fill=wht, width=lw)
+    else:                                                        # check
+        d.line([(c - 24 * u, c + 2 * u), (c - 7 * u, c + 19 * u), (c + 26 * u, c - 18 * u)], fill=wht, width=int(9 * u), joint="curve")
+    return np.asarray(im.resize((D, D), Image.LANCZOS)).astype(np.float32) / 255
+
+
+class IconPop:
+    """Icon Pop (R28 "memorable / searchable / shareable", 2026-12-10): 2-4 Logo Red icon discs pop out of the speaker's
+    head one by one along dotted white arrows (the arrow draws in 0.28 s, the disc springs in 0.25 s, its word fades in
+    above it), staggered 0.4 s; all fold back in the last 0.3 s. --words "Sleep,Water,Protein" (one word each)
+    --icons "moon,drop,dumbbell" (check, heart, drop, moon, bolt, dumbbell, leaf, clock). With --matte FILE the arc
+    clears the turban or hair; with the default head shape it sits a little lower."""
+    GUESS = {"sleep": "moon", "rest": "moon", "water": "drop", "hydration": "drop", "protein": "dumbbell", "gym": "dumbbell",
+             "workout": "dumbbell", "training": "dumbbell", "heart": "heart", "energy": "bolt", "fibre": "leaf",
+             "fiber": "leaf", "veg": "leaf", "greens": "leaf", "time": "clock", "timing": "clock"}
+
+    def __init__(self, a, W, H, fh_px):
+        words = [w.strip() for w in (a.words or "").split(",") if w.strip()]
+        if not 2 <= len(words) <= 4:
+            sys.exit('iconpop needs --words with 2 to 4 short words, e.g. "Sleep,Water,Protein".')
+        icons = [x.strip() for x in (getattr(a, "icons", None) or "").split(",") if x.strip()]
+        icons = (icons + [self.GUESS.get(w.lower(), "check") for w in words[len(icons):]])[:len(words)]
+        self.a, self.W, self.H = a, W, H
+        self.D = int({2: 210, 3: 184, 4: 156}[len(words)] * W / 1080)   # R28's discs are 216 px (0.20W) for two; was
+        self.icons = [_icon(n, self.D) for n in icons]                    # 104-150 px, too small (type check, 2026-12-10)
+        self.labels = [text_sprite(w, 34 * W / 1080, (1.0, 1.0, 1.0), font_path=fx.find_font(), shadow=0.45) for w in words]
+        self.geo = None
+
+    def _layout(self, matte, face):
+        W, H, D = self.W, self.H, self.D
+        cx, chin = face["cx"] * W, face["chin"] * H
+        col = matte[: int(chin), int(max(0, cx - 0.2 * face["fw"] * W)):int(min(W, cx + 0.2 * face["fw"] * W))]
+        rows = np.nonzero(col.max(axis=1) > 0.5)[0]
+        top = float(rows.min()) if len(rows) else face["top"] * H - 0.3 * face["fh"] * H
+        mid = (top + chin) / 2
+        row = matte[int(mid)]
+        xs = np.nonzero(row > 0.5)[0]
+        half = (xs.max() - xs.min()) / 2 if len(xs) else 0.75 * face["fw"] * W
+        hy = (chin - top) / 2
+        n = len(self.icons)
+        angs = {2: (-140, -40), 3: (-155, -90, -25), 4: (-165, -118, -62, -15)}[n]
+        pos = []
+        for ang in angs:
+            th = np.radians(ang)
+            dx, dy = np.cos(th), np.sin(th)
+            ex, ey = cx + dx * (half + 10), mid + dy * (hy + 10)                        # on the head's edge
+            px = cx + dx * (half + 0.95 * D + 20 * W / 1080)
+            py = mid + dy * (hy + 0.85 * D + 36 * W / 1080)
+            px = min(max(px, D / 2 + 0.05 * W), W - D / 2 - 0.05 * W)
+            py = max(py, 0.085 * H + D / 2 + 46 * W / 1080)
+            pos.append(((ex, ey), (px, py)))
+        return pos
+
+    def __call__(self, f, matte, face, t, **_):
+        a, W, H, D = self.a, self.W, self.H, self.D
+        if not a.s <= t <= a.e:
+            return f
+        if self.geo is None:
+            self.geo = self._layout(matte, face)
+        kout = 1 - fx.ease_in(_ramp(t, a.e - 0.3, 0.3))
+        out = f.copy()
+        r = 3.4 * W / 1080
+        for i, ((ex, ey), (px, py)) in enumerate(self.geo):
+            ti = a.s + 0.15 + 0.4 * i
+            ar = fx.ease_out(_ramp(t, ti, 0.28)) * kout
+            if ar <= 0:
+                continue
+            vx, vy = px - ex, py - ey
+            L = float(np.hypot(vx, vy)); ux, uy = vx / L, vy / L
+            Lend = max(0.0, L - D / 2 - 12 * W / 1080)
+            n = int(Lend * ar / (13 * W / 1080))
+            for j in range(1, n + 1):
+                q = j * 13 * W / 1080
+                cv2.circle(out, (int(ex + ux * q), int(ey + uy * q)), int(round(r)), (1.0, 1.0, 1.0), -1, cv2.LINE_AA)
+            if ar > 0.98:                                       # a small arrowhead at the disc
+                tip = np.array([ex + ux * Lend, ey + uy * Lend]); nx, ny = -uy, ux; s = 9 * W / 1080
+                tri = np.array([tip + [ux * s, uy * s], tip - [ux * s, uy * s] + [nx * s, ny * s], tip - [ux * s, uy * s] - [nx * s, ny * s]], np.int32)
+                cv2.fillPoly(out, [tri], (1.0, 1.0, 1.0), cv2.LINE_AA)
+            x = _ramp(t, ti + 0.22, 0.25)
+            if x > 0:
+                c1 = 1.70158; sc = (1 + (c1 + 1) * (x - 1) ** 3 + c1 * (x - 1) ** 2) * kout
+                _paste(out, self.icons[i], px, py, max(0.01, sc), min(1.0, x * 3))
+            la = _ramp(t, ti + 0.35, 0.15) * kout
+            if la > 0:
+                lb = self.labels[i]
+                _paste(out, lb, px, py - D / 2 - lb.shape[0] / 2 + 6 * W / 1080, 1.0, la)
+        return out
+
+
+EFFECTS.update({"colorpop": ColorPop, "spotlight": Spotlight, "ribbon": Ribbon, "silhouette": Silhouette,
+                "dust": Dust, "bignum": BigNum, "iconpop": IconPop})
+
+
+# ---------------------------------------------------------------- R28 + R29 double check (2026-12-10)
+# The second pass over both reels ("double check everything of the suggested videos and upgrade your skills"): three
+# of the open items, made ours. Options per video (decision 24), like the rest of this section.
+def _outline_sprite(text, px, font, stops, sw):
+    """RGBA float sprite of a word drawn as a stroke only (R29's outlined "5"), the stroke in a vertical brand ramp."""
+    from PIL import Image, ImageDraw
+    l, t, r, b = font.getbbox(text)
+    pad = int(px * 0.1) + sw
+    w, h = r - l + 2 * pad, b - t + 2 * pad
+    outer, inner = Image.new("L", (w, h), 0), Image.new("L", (w, h), 0)
+    ImageDraw.Draw(outer).text((pad - l, pad - t), text, font=font, fill=255, stroke_width=sw, stroke_fill=255)
+    ImageDraw.Draw(inner).text((pad - l, pad - t), text, font=font, fill=255)
+    ring = np.clip(np.asarray(outer, np.float32) - np.asarray(inner, np.float32), 0, 255) / 255
+    rgb = np.array(_vgrad(h, w, stops), np.float32)
+    return np.dstack([rgb, ring]).astype(np.float32)
+
+
+def _type_cut(spr, frac):
+    """The sprite with only its left share frac visible (typing, letter by letter when frac comes from _cuts)."""
+    out = spr.copy()
+    out[:, int(spr.shape[1] * frac):, 3] = 0
+    return out
+
+
+def _cuts(text, font):
+    total = max(1.0, font.getlength(text))
+    return [font.getlength(text[:i + 1]) / total for i in range(len(text))]
+
+
+def _head_top(matte, face, W, H):
+    """The top of the head (turban or hair) from the matte, else from the face track."""
+    cx, chin = face["cx"] * W, face["chin"] * H
+    top = face["top"] * H - 0.6 * face["fh"] * H
+    if matte is not None:
+        col = matte[: int(chin), int(max(0, cx - 0.25 * face["fw"] * W)):int(min(W, cx + 0.25 * face["fw"] * W))]
+        rows = np.nonzero(col.max(axis=1) > 0.5)[0]
+        if len(rows):
+            top = min(top, float(rows.min()))
+    return top
+
+
+class Across:
+    """Words Across (R29 "THAT'S   A   PROBLEM", 2026-12-10): 2-4 heavy words land one at a time, spread across the
+    frame on one line above the head, 0.22 s apart, each from 1.25x with blur clearing; the last word (the key) in a Logo
+    Red ramp, the others white to ice (--color white: all white, for a red wall). --words "THAT'S,A,PROBLEM". On a tight shot with no room above the head the
+    line passes behind it (add --frame down for room)."""
+    def __init__(self, a, W, H, fh_px):
+        from PIL import ImageFont
+        words = [w.strip().upper() for w in (a.words or "").split(",") if w.strip()]
+        if not 2 <= len(words) <= 4:
+            sys.exit('across needs --words with 2 to 4 words, e.g. "THAT\'S,A,PROBLEM".')
+        self.a, self.W, self.H = a, W, H
+        px = 0.072 * H                                          # cap about 0.062H (theirs 0.055H)
+        font = ImageFont.truetype(str(FONTS / "Anton-Regular.ttf"), int(px))
+        sprs = []
+        for i, w in enumerate(words):
+            key = i == len(words) - 1 and a.color != "white"          # --color white: a white key word on a red wall
+            sp = _word_sprite(w, px, font, LR if key else fx.WHITE_GRAD, shadow=0.0)
+            ys, xs = np.nonzero(sp[..., 3] > 0.01)
+            sprs.append(sp[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+        total = sum(sp.shape[1] for sp in sprs)
+        min_gap = 0.045 * W
+        if total + min_gap * (len(sprs) - 1) > 0.88 * W:            # too long: shrink to fit
+            sc = (0.88 * W - min_gap * (len(sprs) - 1)) / total
+            sprs = [cv2.resize(sp, (max(1, int(sp.shape[1] * sc)), max(1, int(sp.shape[0] * sc))), interpolation=cv2.INTER_AREA) for sp in sprs]
+            total = sum(sp.shape[1] for sp in sprs)
+        self.sprs = sprs
+        self.gap = (0.88 * W - total) / (len(sprs) - 1)           # justified across the frame, like theirs
+        self.pos, self.behind = None, False
+        self.times = [a.s + 0.12 + 0.22 * i for i in range(len(sprs))]
+
+    def __call__(self, f, matte, face, t, **_):
+        a, W, H = self.a, self.W, self.H
+        if not a.s <= t <= a.e:
+            return f
+        if self.pos is None:
+            h = max(sp.shape[0] for sp in self.sprs)
+            top = _head_top(matte, face, W, H)
+            y = top - 0.03 * H - h
+            self.behind = y < 0.075 * H
+            if self.behind:
+                print("note: little room above the head; Words Across pass behind it. Add --frame down for room.")
+            y = max(0.075 * H, y)
+            xs, x = [], 0.06 * W
+            for sp in self.sprs:
+                xs.append(x + sp.shape[1] / 2); x += sp.shape[1] + self.gap
+            self.pos = (xs, y + h / 2)
+        xs, cy = self.pos
+        kout = 1 - fx.ease_in(_ramp(t, a.e - 0.25, 0.25))
+        out = f.copy()
+        for sp, x, t0 in zip(self.sprs, xs, self.times):
+            p = 1 - (1 - _ramp(t, t0, 0.2)) ** 4
+            if p <= 0:
+                continue
+            _paste(out, sp, x, cy, 1.25 - 0.25 * p, min(1.0, _ramp(t, t0, 0.1)) * kout, 10 * (1 - p) * W / 1080)
+        if self.behind and matte is not None:
+            mm = matte[..., None]
+            out = out * (1 - mm) + f * mm
+        return out
+
+
+class SidePanel:
+    """Side Panel (R29 "We do BRANDING" / "Content strategy", 2026-12-10): an ink panel slides in behind the speaker over
+    the half of the frame away from the face (0.2 s), a small bare line types on (Inter Bold 46 px), then the big line
+    types on in Instrument Serif (upright; --font serif-italic for the italic), white to ice, a letter every 0.06 s. The
+    words fill the panel's free column beside the head (measured on the matte), wrapping a word a line and shrinking to
+    fit. A second pair after ";" slides the panel across to the other side (0.18 s) for the next line.
+    --text "We do|BRANDING" or "We do|BRANDING;Our|strategy"; --word-at when the second pair starts (default: halfway).
+    Needs a matte; the real room stays on the other half. On a tight shot add --frame down for a wider column."""
+    def __init__(self, a, W, H, fh_px):
+        pairs = [p.split("|") for p in (a.text or "").split(";") if p.strip()]
+        if not pairs or len(pairs) > 2 or any(len(p) != 2 for p in pairs):
+            sys.exit('panel needs --text "small line|BIG LINE" (one or two pairs, ";" between them).')
+        self.a, self.W, self.H = a, W, H
+        self.pairs = [(sm.strip(), bg.strip()) for sm, bg in pairs]
+        bold = fx.find_font().replace("SemiBold", "Bold")
+        self.small_path = bold if Path(bold).is_file() else fx.find_font()
+        self.serif = str(fx.word_face(getattr(a, "font", None) or "serif")[0])   # upright Instrument Serif (their BRANDING)
+        self.t2 = a.word_at if a.word_at is not None else (a.s + (a.e - a.s) / 2 if len(pairs) == 2 else None)
+        self.side, self.items = None, []
+        rgb_top, rgb_bot = (34, 45, 59), (16, 22, 30)              # ink ramp, top to bottom (no blue cast)
+        g = np.linspace(0, 1, H, dtype=np.float32)[:, None]
+        self.panel_rgb = (np.array(rgb_top, np.float32) * (1 - g) + np.array(rgb_bot, np.float32) * g) / 255
+
+    def _build(self, small, big, col):
+        """Sprites for one pair, fitted to a column col px wide: the big line a word a line when needed, then shrunk."""
+        from PIL import ImageFont
+        W, H = self.W, self.H
+        spx = 46 * W / 1080
+        sf = ImageFont.truetype(self.small_path, int(spx))
+        if sf.getlength(small) > col:
+            spx = max(34 * W / 1080, spx * col / sf.getlength(small)); sf = ImageFont.truetype(self.small_path, int(spx))
+        bpx = 0.085 * H
+        bf = ImageFont.truetype(self.serif, int(bpx))
+        lines = [big]
+        if bf.getlength(big) > col and " " in big:
+            lines = big.split()
+        widest = max(bf.getlength(l) for l in lines)
+        if widest > col:
+            bpx = max(0.035 * H, bpx * col / widest); bf = ImageFont.truetype(self.serif, int(bpx))
+            if bpx <= 0.045 * H:
+                print("note: little room beside the head for the panel's words; add --frame down for room.")
+        def trim(sp):                                             # the ink only, left and right (no side padding)
+            c = np.nonzero(sp[..., 3].max(0) > 0.01)[0]
+            return sp[:, max(0, c.min() - 2):c.max() + 2]
+        return {"small": trim(_word_sprite(small, spx, sf, fx.WHITE_GRAD)), "small_cuts": _cuts(small, sf),
+                "big": [trim(_word_sprite(l, bpx, bf, fx.WHITE_GRAD)) for l in lines],
+                "big_cuts": [_cuts(l, bf) for l in lines], "n_small": len(small), "n_big": [len(l) for l in lines]}
+
+    def _x0(self, side, k):
+        W = self.W                                                # the panel's left edge for side -1 (left) / +1 (right)
+        pw = 0.5 * W
+        return (-pw + pw * k) if side < 0 else (W - pw * k)
+
+    def __call__(self, f, matte, face, t, **_):
+        a, W, H = self.a, self.W, self.H
+        if not a.s <= t <= a.e:
+            return f
+        if self.side is None:                                     # the layout, once: the side away from the face; the
+            self.side = 1 if face["cx"] < 0.5 else -1             # words over the head when they fit there (a wide shot
+            top = _head_top(matte, face, W, H)                    # or Frame Down), else in the free column beside it
+            full = {1: (0.55 * W, 0.95 * W), -1: (0.05 * W, 0.45 * W)}
+            bh = lambda it: it["small"].shape[0] * 0.85 + sum(b.shape[0] * 0.78 for b in it["big"])
+            for i, (sm, bg) in enumerate(self.pairs):
+                sd = self.side if i == 0 else -self.side
+                it = self._build(sm, bg, 0.40 * W)
+                if top - 0.03 * H - bh(it) >= 0.12 * H:
+                    it["x0"], it["ty"] = full[sd][0], top - 0.03 * H - bh(it)
+                else:
+                    ty = max(0.12 * H, top)
+                    band = matte[int(ty):int(min(H, ty + bh(it)))] > 0.5
+                    cols = np.nonzero(band.any(axis=0))[0]
+                    p_l, p_r = (cols.min(), cols.max()) if len(cols) else (0.4 * W, 0.6 * W)
+                    x0, x1 = (max(0.55 * W, p_r + 0.04 * W), 0.95 * W) if sd > 0 else (0.05 * W, min(0.45 * W, p_l - 0.04 * W))
+                    it = self._build(sm, bg, max(0.12 * W, x1 - x0))
+                    it["x0"], it["ty"] = x0, ty
+                self.items.append(it)
+        kin = fx.ease_out(_ramp(t, a.s, 0.2)) * (1 - fx.ease_in(_ramp(t, a.e - 0.2, 0.2)))
+        idx, side = 0, self.side
+        x0 = self._x0(side, kin)
+        if self.t2 is not None and t >= self.t2:                  # slide across for the second pair
+            idx = 1
+            m = fx.ease_out(_ramp(t, self.t2, 0.18))
+            x0 = self._x0(side, kin) * (1 - m) + self._x0(-side, kin) * m
+            side = -side
+        pw = int(0.5 * W)
+        xa, xb = int(max(0, x0)), int(min(W, x0 + pw))
+        out = f.copy()
+        if xb > xa:
+            out[:, xa:xb] = self.panel_rgb[:, None, :] * 0.96 + out[:, xa:xb] * 0.04
+        it = self.items[idx]
+        t0 = (self.t2 + 0.2) if idx == 1 else (a.s + 0.25)
+        n = int((t - t0) / 0.035) + 1 if t >= t0 else 0
+        tx = it["x0"] + (x0 - self._x0(side, 1.0))                # the words ride in with the panel
+        y = it["ty"]
+        if n > 0:
+            ss = it["small"]
+            fx.over(out, _type_cut(ss, 1.0 if n >= it["n_small"] else it["small_cuts"][n - 1]), tx, y)
+            y += ss.shape[0] * 0.85
+        tb = t0 + it["n_small"] * 0.035 + 0.1
+        done = 0
+        for spr, cuts, nl in zip(it["big"], it["big_cuts"], it["n_big"]):
+            nb = int((t - tb) / 0.06) + 1 - done if t >= tb else 0
+            if nb > 0:
+                fx.over(out, _type_cut(spr, 1.0 if nb >= nl else cuts[nb - 1]), tx, y)
+            done += nl
+            y += spr.shape[0] * 0.78
+        mm = matte[..., None]
+        return out * (1 - mm) + f * mm                            # the speaker in front of the panel
+
+
+EFFECTS.update({"across": Across, "panel": SidePanel})
+

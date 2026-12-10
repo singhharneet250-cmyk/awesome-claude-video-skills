@@ -15,13 +15,16 @@ away to the b-roll and back (SKILL.md section 4 F, reference/footage-editing.md 
     python3 broll.py graded.mp4 out.mp4 --spec broll.json
 
 Options:
-  --transition cut|white|soft|focus|flashin|leak
+  --transition cut|white|soft|focus|flashin|leak|stripes
                                 cut (default); white = 0.4 s dip to porcelain white into the b-roll
                                 and back (R5); soft = 0.25 s dissolve; focus = R26 Focus Pull.
                                 R26 options, only on the owner's pick (§5 bans flashes and light leaks by
                                 default): flashin = the new shot opens over-exposed and settles in 0.24 s;
                                 leak = a soft colour flare sweeps across the cut (0.5 s; "leak_color":
                                 red | sky | ice). A spec entry can set its own.
+                                R27 option (owner's pick per video, decision 24): stripes = Stripe Wipe,
+                                diagonal Logo Red and porcelain stripes sweep in, scroll over the cut and
+                                part again (0.68 s; "stripe_color": red | ink).
   --len 2.2                     keyword mode: shot length in seconds (cut back at the nearest pause)
   --lead 0.1                    keyword mode: start this long before the word
   --hold-start 1.5              keep the face on screen for the hook (no b-roll before this)
@@ -56,6 +59,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 GRADE = "eq=brightness=0.02:contrast=0.96:saturation=0.92,colorbalance=rh=-0.01:bh=0.015"
@@ -75,6 +79,8 @@ FOCUS_PULL = 0.5     # R26 Focus Pull: the frame defocuses into the cut and shar
 FLASH_IN = 0.24      # R26 Flash In (measured: the new shot opens over-exposed and settles in 4-6 frames at 25 fps)
 LEAK = 0.5           # R26 Light Leak (measured 26.44 s: a blue flare crosses the cut in about 0.5 s)
 LEAK_COLORS = {"red": (252, 96, 64), "sky": (90, 180, 231), "ice": (214, 232, 246)}   # brand: Logo Red highlight, Sky Type, ice
+STRIPES = 0.68       # R27 Stripe Wipe (measured: the stripes cover, scroll and part in about 0.7 s): full cover 0.28-0.40 s
+STRIPE_SETS = {"red": ((252, 43, 22), (148, 1, 2)), "ink": ((58, 72, 90), (24, 31, 41))}   # top-to-bottom ramps; porcelain between
 
 
 def is_split(c):
@@ -264,13 +270,50 @@ def broll_chain(k, c, src, W, H, fps, transition, src_fps):
     return f"[{k}:v]" + ",".join(f) + f"[b{k}]"
 
 
+def stripe_clip(W, H, fps, col, path):
+    """Stripe Wipe (R27): diagonal stripes, one band in the colour ramp and one porcelain, sweep in from the top left
+    (0.16 s per point, staggered 0.12 s across the frame), cover the whole frame from 0.28 to 0.40 s while they scroll,
+    then part the same way. Anti-aliased edges; written once as an RGBA clip (qtrle) for every cut in that colour."""
+    import numpy as np
+    (r1, g1, b1), (r2, g2, b2) = STRIPE_SETS[col]
+    P = max(24.0, round(W * 0.085))
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32) + 0.5
+    u, fy = x + y, (y / H)[..., None]
+    lag = 0.12 * u / (W + H)
+    red = np.array([r1, g1, b1], np.float32) + np.array([r2 - r1, g2 - g1, b2 - b1], np.float32) * fy
+    por = np.array([251, 251, 250], np.float32) + np.array([-19, -13, -6], np.float32) * fy
+    ease = lambda v: 1 - (1 - np.clip(v, 0, 1)) ** 2
+    n = int(np.ceil(STRIPES * fps)) + 1
+    cmd = ["ffmpeg", "-y", "-nostdin", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", f"{fps:.5f}",
+           "-i", "-", "-c:v", "qtrle", "-pix_fmt", "argb", str(path)]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for i in range(n):
+        T = i / fps
+        w = P * (ease((T - lag) / 0.16) - ease((T - 0.40 - lag) / 0.16))
+        m = np.mod(u + W * 0.9 * T, 2 * P)
+        a = np.mod(m + P, 2 * P) - P                      # position from the start of the coloured band, -P..P
+        b = m - P                                         # position from the start of the porcelain band
+        on = np.clip(w, 0, 1)
+        cr = np.clip(np.minimum(a, w - a) / 1.4142 + 0.5, 0, 1) * on
+        cp = np.clip(np.minimum(b, w - b) / 1.4142 + 0.5, 0, 1) * on
+        al = np.clip(cr + cp, 0, 1)
+        rgb = (cr[..., None] * red + cp[..., None] * por) / np.maximum(al, 1e-4)[..., None]
+        frame = np.dstack([np.clip(rgb, 0, 255), al[..., None] * 255]).astype(np.uint8)
+        proc.stdin.write(frame.tobytes())
+    proc.stdin.close()
+    if proc.wait():
+        sys.exit("ffmpeg failed while drawing the Stripe Wipe")
+
+
 def build(aroll, out, cuts, default_transition, crf):
     A = probe(aroll)
     W, H, fps = A["w"] - A["w"] % 2, A["h"] - A["h"] % 2, A["rate"]   # exact rate, e.g. 30000/1001
     inputs = ["-i", str(aroll)]
     graph = [f"[0:v]fps={fps},format=yuv420p,setsar=1[v0]"]
-    last, dips, pulls, flashes, leaks = "v0", [], [], [], []
+    last, dips, pulls, flashes, leaks, stripes = "v0", [], [], [], [], []
     n_in = 0
+    tmpd = tempfile.TemporaryDirectory(prefix="broll_")
+    tmp = tmpd.name
 
     def add_input(c, f):
         nonlocal n_in
@@ -309,6 +352,8 @@ def build(aroll, out, cuts, default_transition, crf):
                 flashes += [c["start"], c["end"]]
             elif t == "leak":
                 leaks += [(c["start"], c.get("leak_color", "red")), (c["end"], c.get("leak_color", "red"))]
+            elif t == "stripes":
+                stripes += [(c["start"], c.get("stripe_color", "red")), (c["end"], c.get("stripe_color", "red"))]
             continue
         i = add_input(c, c["file"])
         if is_split(c):   # Split Stack: the example on top, the speaker (cropped around the face) below
@@ -321,7 +366,7 @@ def build(aroll, out, cuts, default_transition, crf):
             graph.append(f"[sn{k}]drawbox=x=0:y={top - seam // 2}:w={W}:h={seam}:color={PORCELAIN}:t=fill:{on}[v{k}]"
                          if seam > 0 else f"[sn{k}]null[v{k}]")
         else:
-            graph.append(broll_chain(i, c, src, W, H, fps, "cut" if t in ("focus", "flashin", "leak") else t, A["fps"]).replace(f"[b{i}]", f"[b{k}]"))
+            graph.append(broll_chain(i, c, src, W, H, fps, "cut" if t in ("focus", "flashin", "leak", "stripes") else t, A["fps"]).replace(f"[b{i}]", f"[b{k}]"))
             graph.append(f"[{last}][b{k}]overlay=0:0:eof_action=pass:{on}[v{k}]")
         last = f"v{k}"
         if t == "white" and not is_split(c):
@@ -332,6 +377,8 @@ def build(aroll, out, cuts, default_transition, crf):
             flashes += [c["start"], c["end"]]
         elif t == "leak":
             leaks += [(c["start"], c.get("leak_color", "red")), (c["end"], c.get("leak_color", "red"))]
+        elif t == "stripes":
+            stripes += [(c["start"], c.get("stripe_color", "red")), (c["end"], c.get("stripe_color", "red"))]
     flashes = [x for i, x in enumerate(sorted(flashes)) if i == 0 or x - sorted(flashes)[i - 1] >= 0.34]   # WCAG 2.3.1: under 3 a second
     for j, at in enumerate(flashes):   # Flash In (R26): the incoming picture opens over-exposed and settles
         graph.append(f"[{last}]split[xa{j}][xb{j}];[xb{j}]trim=start={at:.3f}:end={at + FLASH_IN:.3f},setpts=PTS-STARTPTS,"
@@ -352,6 +399,18 @@ def build(aroll, out, cuts, default_transition, crf):
                      f"setpts=PTS+{s0:.3f}/TB[lc{j}];[lc{j}][lk{j}]blend=all_mode=screen,format=yuv420p[ld{j}];"
                      f"[la{j}][ld{j}]overlay=0:0:eof_action=pass:enable='between(t,{s0:.3f},{s0 + LEAK:.3f})'[lo{j}]")
         last = f"lo{j}"
+    made = {}
+    for j, (at, col) in enumerate(stripes):   # Stripe Wipe (R27): drawn once per colour, laid over each cut
+        col = col if col in STRIPE_SETS else "red"
+        if col not in made:
+            made[col] = str(Path(tmp) / f"stripes_{col}.mov")
+            stripe_clip(W, H, A["fps"], col, made[col])
+        s0 = max(0.0, at - STRIPES / 2)
+        inputs.extend(["-i", made[col]])
+        n_in += 1
+        graph.append(f"[{n_in}:v]format=yuva420p,setpts=PTS+{s0:.3f}/TB[sw{j}]")
+        graph.append(f"[{last}][sw{j}]overlay=0:0:eof_action=pass:enable='between(t,{s0:.3f},{s0 + STRIPES:.3f})'[so{j}]")
+        last = f"so{j}"
     for j, at in enumerate(pulls):   # Focus Pull (R26): a blurred copy of the cut fades in and out, peaking on the cut
         h = FOCUS_PULL / 2
         s = max(0.0, at - h)
@@ -372,6 +431,7 @@ def build(aroll, out, cuts, default_transition, crf):
            "-map", f"[{last}]", "-map", "0:a?", "-c:v", "libx264", "-crf", str(crf), "-preset", "fast",
            "-pix_fmt", "yuv420p", "-r", str(fps), "-c:a", "copy", "-t", f"{A['dur']:.3f}", "-movflags", "+faststart", str(out)]
     r = run(cmd)
+    tmpd.cleanup()
     if r.returncode:
         sys.exit("ffmpeg failed:\n" + r.stderr[-2000:])
 
@@ -383,7 +443,7 @@ def main():
     ap.add_argument("--spec")
     ap.add_argument("--words"); ap.add_argument("--map", action="append", default=[], metavar="WORD=FILE")
     ap.add_argument("--len", type=float, default=2.2); ap.add_argument("--lead", type=float, default=0.1)
-    ap.add_argument("--transition", choices=["cut", "white", "flash", "soft", "focus", "flashin", "leak"], default="cut")
+    ap.add_argument("--transition", choices=["cut", "white", "flash", "soft", "focus", "flashin", "leak", "stripes"], default="cut")
     ap.add_argument("--hold-start", type=float, default=1.5)
     ap.add_argument("--crf", type=int, default=4, help="4 = the WORK quality (encode.py deliver makes the final)")
     ap.add_argument("--plan-out"); ap.add_argument("--dry-run", action="store_true")

@@ -84,7 +84,7 @@ GRADE = "eq=brightness=0.02:contrast=0.96:saturation=0.92,colorbalance=rh=-0.01:
 # a dark take (median luma under 30) only gets darker, so check() warns there.
 LOWKEY = ("curves=master='0/0 0.10/0.04 0.30/0.22 0.60/0.62 0.85/0.90 1/1',eq=saturation=0.82,"
           "colorbalance=rm=0.012:bm=-0.010:rh=-0.006:bh=0.008")
-TR_SOUND = {"white": "swish", "flash": "swish", "soft": "whoosh", "focus": "whoosh", "flashin": "impact", "leak": "whoosh"}
+TR_SOUND = {"white": "swish", "flash": "swish", "soft": "whoosh", "focus": "whoosh", "flashin": "impact", "leak": "whoosh", "stripes": "swish"}
 
 
 def grade_vf(e):
@@ -93,7 +93,11 @@ def grade_vf(e):
     return LOWKEY if g == "lowkey" else (GRADE if g else "")
 TONEMAP = "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,"
 HOOK, MIN_SHOT, MAX_SHOT, MIN_GAP, FX_MIN = 1.5, 1.0, 4.0, 1.0, 1.55
-EFFECTS = ("orbit", "escape", "behind", "sticky", "wipe", "pullback", "scatter", "bgswap", "radio")   # fx.py (§4 G, H, K)
+EFFECTS = ("orbit", "escape", "behind", "sticky", "wipe", "pullback", "scatter", "bgswap", "radio",   # fx.py (§4 G, H, K)
+           "frames", "outline", "textbody",                                                      # R25, R27 options
+           "colorpop", "spotlight", "ribbon", "silhouette", "dust", "bignum", "iconpop",           # R28/R29 options (2026-12-10)
+           "across", "panel")
+NEEDS_MATTE = ("escape", "bgswap", "behind", "frames", "outline", "textbody", "colorpop", "spotlight", "ribbon", "silhouette", "bignum", "panel")
 RHYTHM_GAP = 6.0     # measured: the references change the picture every 1-2.5 s (motion pieces), 4-6 s (talking heads)
 MOVES = {"whip": "Whip Slide", "aside": "Slide Aside and Back"}   # slide.py (owner's OK, 2026-12-03)
 
@@ -271,8 +275,21 @@ def check(e, motion=False):
             bad("FAIL", f"{tag}: needs at least {FX_MIN} s inside the take")
         if any(b["start"] < f["end"] and f["start"] < b["end"] for b in br):
             bad("FAIL", f"{tag}: overlaps b-roll; effects follow the speaker, who isn't on screen then")
-        if f.get("effect") in ("escape", "bgswap", "behind") and f.get("matte") in (None, "head"):
+        if f.get("effect") in NEEDS_MATTE and f.get("matte") in (None, "head"):
             bad("FAIL", f"{tag}: needs \"matte\": \"wall\" or a cut-out / matte video")
+        if f.get("effect") == "bignum" and not (f.get("word") and f.get("text")):
+            bad("FAIL", f"{tag}: a big number needs \"word\" (the number) and \"text\" (its unit)")
+        if f.get("effect") == "bignum" and not f.get("source"):
+            bad("FAIL", f"{tag}: a big number needs \"source\" (rule 9: every number has a source)")
+        if f.get("effect") == "dust" and not f.get("word"):
+            bad("FAIL", f"{tag}: Dust Out needs \"word\"")
+        if f.get("effect") == "iconpop" and not 2 <= len([w for w in str(f.get("words", "")).split(",") if w.strip()]) <= 4:
+            bad("FAIL", f"{tag}: Icon Pop needs 2-4 \"words\", e.g. \"Sleep,Water,Protein\"")
+        if f.get("effect") == "across" and not 2 <= len([w for w in str(f.get("words", "")).split(",") if w.strip()]) <= 4:
+            bad("FAIL", f"{tag}: Words Across needs 2-4 \"words\", e.g. \"THAT'S,A,MYTH\"")
+        if f.get("effect") == "panel" and not all(len(p.split("|")) == 2 for p in str(f.get("text", "")).split(";") if p.strip()) or \
+                f.get("effect") == "panel" and not f.get("text"):
+            bad("FAIL", f"{tag}: Side Panel needs \"text\": \"small line|BIG LINE\" (one or two pairs, \";\" between)")
         if f.get("effect") == "sticky" and not f.get("text"):
             bad("FAIL", f"{tag}: a sticker needs \"text\"")
         if f.get("effect") == "scatter" and len([w for w in str(f.get("words", "")).split(",") if w.strip()]) != 2:
@@ -764,6 +781,10 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "ui-world": "UI World", "overlay-callout": "Data Callout", "reel-9x16": "End Card", "molecule-3d": "3D Molecule",
          "product-hero-3d": "Product Hero", "orbit": "Orbit", "escape": "Frame Escape", "behind": "Word Behind", "frames": "Photo Frames", "radio": "Radio Hook", "sticky": "Sticky Text",
          "wipe": "Before + After", "pullback": "Pull-back Reveal", "scatter": "Depth Scatter", "bgswap": "Green Screen",
+         "outline": "Sticker Outline", "textbody": "Text Inside Body",                                       # R27
+         "colorpop": "Colour Pop", "spotlight": "Spotlight Beam", "ribbon": "Ribbon Behind", "silhouette": "Silhouette Flash",
+         "dust": "Dust Out", "bignum": "Big Number Behind", "iconpop": "Icon Pop",                            # R28/R29
+         "across": "Words Across", "panel": "Side Panel",
          "bracket": "Bracket Open", "camera-captions": "3D Camera Captions",
          "tracker": "List Tracker", "countdown": "Countdown Chip", "number": "Number Slam", "follow": "Follow Button",   # R25, R26
          "inaction": "In Action", "tracks": "Timeline Card", "logos": "Logo Montage", "event": "Event Title", "name": "Name Title"}
@@ -844,22 +865,38 @@ def beats(e):
             sounds += [(b["start"], "impact"), (b["end"], "impact")]
         elif b.get("transition") == "leak":
             sounds += [(b["start"] - 0.25, "whoosh"), (b["end"] - 0.25, "whoosh")]
-        if b.get("transition") in ("flashin", "leak"):
-            name += " (" + {"flashin": "Flash In", "leak": "Light Leak " + b.get("leak_color", "red")}[b["transition"]] + ")"
+        elif b.get("transition") == "stripes":
+            sounds += [(b["start"] - 0.3, "swish"), (b["end"] - 0.3, "swish")]
+        if b.get("transition") in ("flashin", "leak", "stripes"):
+            name += " (" + {"flashin": "Flash In", "leak": "Light Leak " + b.get("leak_color", "red"),
+                            "stripes": "Stripe Wipe " + b.get("stripe_color", "red")}[b["transition"]] + ")"
         rows.append((b["start"], b["end"], "B-roll", name))
     for b in e.get("_needs", []):                               # decision 23: footage to ask the owner for
         rows.append((b["start"], b["end"], "B-roll", "UPLOAD NEEDED: " + b["need"]))
-    fx_sound = {"sticky": ("pop", 0.12), "wipe": ("swish", 0.8), "behind": ("thud", 0.18), "frames": ("shutter", 0.04)}
+    fx_sound = {"sticky": ("pop", 0.12), "wipe": ("swish", 0.8), "behind": ("thud", 0.18), "frames": ("shutter", 0.04),
+                "outline": ("pop", 0.06), "textbody": ("swish", 0.02), "colorpop": ("thud", 0.02), "spotlight": ("swish", 0.1),
+                "ribbon": ("swish", 0.12), "bignum": ("impact", 0.04), "dust": ("pop", 0.02), "iconpop": ("pop", 0.37),
+                "across": ("tap", 0.14), "panel": ("whoosh", 0.02)}
     for f in e.get("effects", []):
         seq_ = [x.rpartition("@") for x in str(f.get("seq", "")).split("|") if "@" in x]   # R26 word sequence behind the head
         words = (f.get("words") or f.get("word") or f.get("text") or " / ".join(w for w, _, _ in seq_)).replace(",", " / ")
-        rows.append((f["start"], f["end"], "Effect", NAMES.get(f["effect"], f["effect"]) + (f": {words}" if words else "")))
+        nm = ("Typed Word Behind" if f["effect"] == "behind" and f.get("reveal") == "type" else
+              "Outline Number" if f["effect"] == "bignum" and f.get("stroke") else NAMES.get(f["effect"], f["effect"]))
+        nm += f" ({f['font'].replace('-', ' ').title()})" if f.get("font") else ""
+        rows.append((f["start"], f["end"], "Effect", nm + (" + Frame Down" if f.get("frame") == "down" else "")
+                     + (f": {words}" if words else "")))
         sounds += [(float(at) + 0.12, f.get("word_sfx", "thud")) for _, _, at in seq_]
         snd, dt = fx_sound.get(f["effect"], ("whoosh", 0.25))
+        if f["effect"] == "silhouette":                     # the flash sits on the cut at the end
+            snd, dt = "whoosh", (float(f["word_at"]) if f.get("word_at") is not None else f["end"] - 0.1) - f["start"]
         if f["effect"] != "radio":                          # Radio Hook: silent; the drum and the score's punch open it
             sounds.append((f["start"] + dt, snd))
-        if f.get("word_at") is not None:
-            sounds.append((float(f["word_at"]) + 0.12, f.get("word_sfx", "thud")))
+        if f["effect"] == "behind" and f.get("reveal") == "type":      # Typed Word Behind: typing, not a slam
+            sounds[-1] = (f["start"] + 0.02, "type")
+        if f.get("word_at") is not None and f["effect"] != "silhouette":
+            at_ = float(f["word_at"])                          # what happens on word_at depends on the effect
+            sounds += ([(at_, "whoosh"), (at_ + 0.2, "type")] if f["effect"] == "panel" else
+                       [(at_, "fizz")] if f["effect"] == "dust" else [(at_ + 0.12, f.get("word_sfx", "thud"))])
     for m in e.get("moves", []):
         if m.get("move") in MOVES:
             mi = move_info(m)
@@ -1110,9 +1147,13 @@ def render(e, preview=False):
     for i, f in enumerate(sorted(e.get("effects", []), key=lambda f: f["start"])):
         nxt = work / f"03_fx{i}_{f['effect']}.mp4"
         cmd = [PY, HERE / "fx.py", f["effect"], cur, nxt, "--at", f"{f['start']}-{f['end']}"]
-        for k in ("words", "matte", "tilt", "spheres", "radius", "stage", "text", "badge", "anchor", "bg", "before", "mode", "top", "word", "word_at", "word_sfx", "seq", "bars", "color", "items", "list_title", "images", "layout"):
+        for k in ("words", "matte", "tilt", "spheres", "radius", "stage", "text", "badge", "anchor", "bg", "before", "mode", "top", "word", "word_at", "word_sfx", "seq", "bars", "color", "items", "list_title", "images", "layout",
+                  "tone", "shape", "source", "icons", "frame", "scale", "font", "reveal", "stroke"):
             if k in f:
                 v = f[k]
+                if k == "stroke":                                  # an on/off flag (Outline Number)
+                    cmd += ["--stroke"] if v else []
+                    continue
                 if k in ("matte", "bg", "before") and v not in ("wall", "head", "stage", "blur"):
                     v = str((base / v).resolve())
                 if k == "images":                                   # Photo Frames: each photo next to edit.json
@@ -1429,7 +1470,7 @@ def direct(e):
     cut_ts = [x for b in real for x in (b["start"], b["end"])]
     silent = [x for x in cut_ts if not any(abs(x - s[0]) <= 0.2 for s in sounds)]
     item(not silent, "A sound on every cut (R25 97 %, R26 84 %)", f"{len(cut_ts) - len(silent)} of {len(cut_ts)} cuts",
-         "give the silent cuts a transition with a sound (focus, white, flashin) or an sfx cue: " + ", ".join(f"{x:.1f}" for x in silent[:6]), 0)
+         "give the silent cuts a transition with a sound (focus, white, flashin, stripes) or an sfx cue: " + ", ".join(f"{x:.1f}" for x in silent[:6]), 0)
     burst = [b for b in real if b["end"] - b["start"] <= 0.6 and D - 8 <= b["start"] <= D]
     item(len(burst) >= 3 or not real, "Montage burst before the call to action (R25, R26: 9-12 shots in 4 s)",
          f"{len(burst)} quick shots in the last 8 s", "cut 4-8 shots of 0.35-0.5 s on the beat just before the CTA (a stack for 2-3 of them)", 0)

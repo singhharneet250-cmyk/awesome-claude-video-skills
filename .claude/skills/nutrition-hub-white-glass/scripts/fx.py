@@ -21,7 +21,9 @@ speaker's head and hands stay outside it, as if stepping out of the frame.
 
 MORE (the R7 pack, fx_pack.py): sticky, wipe (before + after), pullback, scatter (depth scatter), bgswap
 (green screen without a green screen), radio (Radio Hook: the hook narrowed and muted while the voice plays through a
-small speaker, opening at --word-at; 2026-12-06). See fx_pack.py for each one's options and rules.
+small speaker, opening at --word-at; 2026-12-06); R27 outline, textbody; the R28/R29 options (2026-12-10): colorpop,
+spotlight, ribbon, silhouette, dust, bignum (--stroke), iconpop, across, panel; behind --reveal type and --font
+anton|serif|serif-italic (second pass, 2026-12-10). See fx_pack.py for each one's options and rules.
 
 All follow the head at the full frame rate (motion_track.py), so nods and leans are followed; with the
 head matte, detected hands pass in front of orbit spheres (--no-hands to switch off).
@@ -51,6 +53,8 @@ ICE = np.array([0xEA, 0xF0, 0xF6], np.float32) / 255
 INK = np.array([0x20, 0x2B, 0x38], np.float32) / 255
 ORANGE = np.array([0xD3, 0x02, 0x04], np.float32) / 255   # Logo Red (owner, 2026-11-27); the name stays for compatibility
 IN_S, OUT_S = 0.6, 0.45
+R28_MATTE = ("colorpop", "spotlight", "ribbon", "silhouette", "bignum", "panel")   # R28/R29 options (2026-12-10) that need a real outline
+STEADY = ("bignum", "dust", "spotlight", "iconpop", "across", "panel")                        # held still on the median face of the window
 
 
 # ---------------------------------------------------------------- video io
@@ -401,11 +405,14 @@ def behind_frame(frame_f, matte, face, t, a, W, H, cache):
     if word is None:
         return frame_f
     if ("sprite", word) not in cache:
-        layer, alpha = escape_word(word, face, W, H, 0.62 * H, {"red": ORANGE_GRAD, "sky": SKY_GRAD}.get(a.color, WHITE_GRAD), 0.92)
+        layer, alpha = escape_word(word, face, W, H, 0.62 * H, {"red": ORANGE_GRAD, "sky": SKY_GRAD}.get(a.color, WHITE_GRAD), 0.92,
+                                   getattr(a, "font", None))
         ys, xs = np.nonzero(alpha > 0.002)
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         cache[("sprite", word)] = (np.dstack([layer[y0:y1, x0:x1], alpha[y0:y1, x0:x1]]), (x0 + x1) / 2, (y0 + y1) / 2)
     spr, cx, cy = cache[("sprite", word)]
+    if getattr(a, "reveal", None) == "type":                  # R28 "congratulations": types on in place with a cursor
+        return typed_behind(frame_f, matte, spr, cx, cy, word, t, w0, k, a, W, H, cache)
     first = w0 <= a.s + 1e-6
     p = min(max((t - w0) / (0.32 if first else 0.22), 0.0), 1.0)
     p = 1 - (1 - p) ** 5                                      # expo-out: settles exactly at 1
@@ -426,6 +433,44 @@ def behind_frame(frame_f, matte, face, t, a, W, H, cache):
     out = frame_f * (1 - al) + canvas[..., :3] * al
     m = matte[..., None]
     return out * (1 - m) + frame_f * m                       # the speaker in front of the word
+
+
+TYPE_S = 0.035                                               # a letter every 0.035 s (R28: 15 letters in about 0.5 s)
+
+
+def typed_behind(frame_f, matte, spr, cx, cy, word, t, w0, k, a, W, H, cache):
+    """Typed Word Behind (behind --reveal type; R28 "congratulations", 2026-12-10): the big word types on behind the
+    head a letter at a time, a Logo Red cursor bar riding its edge, which blinks twice and goes. No slam, no blur."""
+    from PIL import ImageFont
+    if ("cuts", word) not in cache:                           # each letter's right edge, as a share of the word's advance
+        ff, keep_case = word_face(getattr(a, "font", None))
+        f = ImageFont.truetype(str(ff), 200)
+        up = word if keep_case else word.upper(); total = f.getlength(up)
+        cache[("cuts", word)] = [f.getlength(up[:i + 1]) / total for i in range(len(up))]
+    cuts = cache[("cuts", word)]
+    n = int((t - w0) / TYPE_S) + 1 if t >= w0 else 0
+    if n <= 0:
+        return frame_f
+    h, w = spr.shape[:2]
+    edge = int(w * (cuts[min(n, len(cuts)) - 1] if n < len(cuts) else 1.0))
+    canvas = np.zeros((H, W, 4), np.float32)
+    X0, Y0 = int(cx - w / 2), int(cy - h / 2)
+    vis = spr[:, :edge]
+    xa, ya, xb, yb = max(0, X0), max(0, Y0), min(W, X0 + edge), min(H, Y0 + h)
+    if xb > xa and yb > ya:
+        canvas[ya:yb, xa:xb] = vis[ya - Y0:yb - Y0, xa - X0:xb - X0]
+    done = w0 + len(cuts) * TYPE_S
+    if t < done or (t - done) < 0.5 and int((t - done) / 0.125) % 2 == 0:   # the cursor: at the edge, then blinks twice
+        cw, gap = max(3, int(0.011 * W)), int(0.012 * W)
+        x0c, x1c = min(W - 1, X0 + edge + gap), min(W, X0 + edge + gap + cw)
+        y0c, y1c = max(0, int(Y0 + 0.06 * h)), min(H, int(Y0 + 0.94 * h))
+        if x1c > x0c and y1c > y0c:
+            canvas[y0c:y1c, x0c:x1c, :3] = np.array([211, 2, 4], np.float32) / 255
+            canvas[y0c:y1c, x0c:x1c, 3] = 1.0
+    al = canvas[..., 3:4] * k
+    out = frame_f * (1 - al) + canvas[..., :3] * al
+    m = matte[..., None]
+    return out * (1 - m) + frame_f * m
 
 
 def parse_seq(txt):
@@ -450,13 +495,25 @@ def seq_now(a, t, default_at):
     return cur[-1][0], cur[-1][1], seq[i - 1][0] if i > 0 else None
 
 
-def escape_word(word, face, W, H, top_t, stops=None, width=0.84):
+FONT_FILES = {"bebas": "BebasNeue-Regular.ttf", "anton": "Anton-Regular.ttf",           # the big word's face (--font)
+              "serif": "InstrumentSerif-Regular.ttf", "serif-italic": "InstrumentSerif-Italic.ttf"}
+
+
+def word_face(font):
+    """(font file, keep the case as written) for --font: the serifs keep "Viral"-style case, the sans are capitals."""
+    return HERE.parent / "assets" / "fonts" / FONT_FILES.get(font or "bebas", FONT_FILES["bebas"]), font in ("serif", "serif-italic")
+
+
+def escape_word(word, face, W, H, top_t, stops=None, width=0.84, font=None):
     """The frame break's word: Bebas Neue capitals in the Logo Red gradient, as wide as the stage allows, sitting
-    just above the frame so the head that breaks out of the frame covers its lower part (owner, 2026-11-27)."""
+    just above the frame so the head that breaks out of the frame covers its lower part (owner, 2026-11-27).
+    font="anton": the heavier condensed face of R29's BRANDS / SNAPS / DON'T, the same height at the same width with
+    a thicker stroke that survives the head covering it (an option per video, type check 2026-12-10).
+    font="serif" / "serif-italic": Instrument Serif, the case as written, about R28's "Viral" (cap 0.15H)."""
     from PIL import Image, ImageFont
-    bebas = HERE.parent / "assets" / "fonts" / "BebasNeue-Regular.ttf"
-    word = word.upper()
-    size = int(0.36 * H)
+    bebas, keep_case = word_face(font)
+    word = word if keep_case else word.upper()
+    size = int((0.22 if keep_case else 0.36) * H)
     font = ImageFont.truetype(str(bebas), size)
     while size > 40 and font.getbbox(word)[2] - font.getbbox(word)[0] > width * W:
         size = int(size * 0.94); font = ImageFont.truetype(str(bebas), size)
@@ -492,7 +549,8 @@ def escape_frame(frame_f, matte, face, t, a, W, H, stage_cache):
     word, w0, prev = seq_now(a, t, a.word_at if a.word_at is not None else a.s + 0.6)
     if word and t >= w0:                               # a big word on the stage, behind the frame and the head
         if ("word", word) not in stage_cache:          # (--seq: a new word on each spoken phrase, R26 2026-12-10)
-            stage_cache[("word", word)] = escape_word(word, face, W, H, top_t, SKY_GRAD if a.color == "sky" else None)
+            stage_cache[("word", word)] = escape_word(word, face, W, H, top_t, SKY_GRAD if a.color == "sky" else None,
+                                                      font=getattr(a, "font", None))
         layer, alpha = stage_cache[("word", word)]
         seqd = bool(getattr(a, "seq_list", None))
         q = min(max((t - w0) / (0.22 if seqd else 0.35), 0.0), 1.0)
@@ -521,6 +579,85 @@ def escape_frame(frame_f, matte, face, t, a, W, H, stage_cache):
     return out * (1 - pop) + frame_f * pop
 
 
+FRAME_DOWN_OK = ("behind", "bignum", "spotlight", "dust", "colorpop", "ribbon", "iconpop", "outline", "across", "panel")
+FD_IN = 0.35                                               # Frame Down: the move takes 0.35 s each way, outside --at
+
+
+def clean_plate(video, info, fm, s, e, W, H):
+    """Frame Down's room without the speaker (owner, 2026-12-10: "frame down ... increase the background size for more
+    coverage"): the median of the room where the speaker isn't, over up to 40 frames from 4 s before to 4 s after the
+    effect (half size; a patch counts only when it was seen in 15 % of them, so a turban edge seen once can't leave a
+    ghost). What the speaker never uncovers is filled from the room around it at 1/16 size, so it comes back as a smooth
+    wash of the wall's own colour; then a soft lens blur over the whole plate reads as depth of field."""
+    s2, e2 = max(0.0, s - 4.0), min(info["dur"], e + 4.0)
+    n_win = max(1, int((e2 - s2) * info["fps"]))
+    step = max(1, n_win // 40)
+    w2, h2 = W // 2, H // 2
+    r = max(3, int(7 * W / 1080)) | 1
+    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+    stack = []
+    for i, (k, t, fr) in enumerate(frames(video, info, s2, e2)):
+        if i % step:
+            continue
+        m = cv2.resize(fm(k), (w2, h2), interpolation=cv2.INTER_AREA)
+        bg = cv2.dilate((m > 0.03).astype(np.uint8), ker) == 0
+        sm = cv2.resize(fr, (w2, h2), interpolation=cv2.INTER_AREA).astype(np.float16)
+        sm[~bg] = np.nan
+        stack.append(sm)
+    st = np.stack(stack)
+    seen = np.isfinite(st[..., 0]).sum(0)
+    with np.errstate(all="ignore"):
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            plate = np.nanmedian(st.astype(np.float32), axis=0)
+    del st
+    ok = seen >= max(2, int(0.15 * len(stack)))
+    plate = np.where(ok[..., None], np.nan_to_num(plate), 0).astype(np.float32)
+    hole = (~ok).astype(np.uint8)
+    if hole.any():
+        q = (max(8, W // 16), max(8, H // 16))
+        small = cv2.resize(np.clip(plate, 0, 255).astype(np.uint8), q, interpolation=cv2.INTER_AREA)
+        okq = cv2.resize(ok.astype(np.float32), q, interpolation=cv2.INTER_AREA)
+        hq = (okq < 0.98).astype(np.uint8) * 255                 # a cell counts only when it is fully seen
+        fill = cv2.inpaint(small, hq, 5, cv2.INPAINT_TELEA)
+        fill = cv2.GaussianBlur(fill, (0, 0), 1.5)
+        fill = cv2.resize(fill, (w2, h2), interpolation=cv2.INTER_CUBIC).astype(np.float32)
+        hm = cv2.GaussianBlur(hole.astype(np.float32), (0, 0), 8 * W / 1080)
+        hm = np.maximum(hm, hole.astype(np.float32))[..., None]
+        plate = plate * (1 - hm) + fill * hm
+    plate = cv2.resize(plate, (W, H), interpolation=cv2.INTER_CUBIC) / 255
+    plate = cv2.GaussianBlur(plate, (0, 0), 2.5 * W / 1080)
+    y = np.clip((np.arange(H, dtype=np.float32) / H - 0.5) / 0.5, 0, 1)
+    floor = 1 - 0.85 * y * y * (3 - 2 * y)                   # the lower room falls to a studio-dark floor, where the
+    return np.clip(plate * floor[:, None, None], 0, 1).astype(np.float32)   # body's cut-off sides melt in
+
+
+_FD_EDGE = {}
+
+
+def frame_down(f, matte, face, sc, ax, W, H, plate):
+    """The speaker scaled to sc about (ax, H), the bottom of the frame, over the clean plate; the matte and the face
+    move with them, so the effect lays out around the smaller speaker."""
+    M = np.float32([[sc, 0, (1 - sc) * ax], [0, sc, (1 - sc) * H]])
+    person = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    if (W, H) not in _FD_EDGE:                             # the old frame's side edges fade out (the bottom stays)
+        x = np.arange(W, dtype=np.float32)
+        r = np.clip(np.minimum(x, W - 1 - x) / (0.09 * W), 0, 1)
+        _FD_EDGE[(W, H)] = np.broadcast_to((r * r * (3 - 2 * r))[None, :], (H, W)).astype(np.float32)
+    mt = cv2.warpAffine(matte * _FD_EDGE[(W, H)], M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    out = plate * (1 - mt[..., None]) + person * mt[..., None]
+    fc = dict(face)
+    fc["cx"] = (face["cx"] * W * sc + (1 - sc) * ax) / W
+    for kk in ("top", "chin"):
+        if kk in face:
+            fc[kk] = (face[kk] * H * sc + (1 - sc) * H) / H
+    for kk in ("fh", "fw"):
+        if kk in face:
+            fc[kk] = face[kk] * sc
+    return out, mt, fc
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     import fx_pack
@@ -537,7 +674,7 @@ def main():
     ap.add_argument("--top", type=float, default=0.35,
                     help="escape: the frame's top edge, in face heights below the chin; -0.6 puts it at eye level, so the "
                          "head breaks out over the edge (the frame break)")
-    ap.add_argument("--word", help="escape: one big word (Bebas, Logo Red) on the stage behind the head, e.g. HEALTH")
+    ap.add_argument("--word", help="escape: one big word (Bebas, Logo Red) on the stage behind the head, e.g. HEALTH; textbody: the key word drawn in Logo Red")
     ap.add_argument("--bars", type=float, default=None, help="radio: the ink bars' height, a fraction of the frame (0.09)")
     ap.add_argument("--word-sfx", default="thud", help="escape: the word's sound from the sfx.py kit (thud; drum or drums, owner 2026-12-06)")
     ap.add_argument("--images", default=None, help="frames: the owner's photos, comma separated (2-6 for grid)")
@@ -546,15 +683,28 @@ def main():
     ap.add_argument("--seq", default=None, help="escape, behind: a sequence of words behind the head, each from its time in "
                     "the video, e.g. \"AI@2.0|AD FILMS@3.3|CINEMATIC@4.6\" (R26, 2026-12-10); replaces --word")
     ap.add_argument("--word-at", type=float, default=None, help="escape: when the word appears (default: 0.6 s into the effect); scatter: when the second word lands")
-    ap.add_argument("--color", choices=["white", "red", "sky"], default="white",
+    ap.add_argument("--color", choices=["white", "red", "sky"], default=None,
                     help="behind: the word's colour; sky = Sky Type (R26's sky-blue diagonal grade, also for escape's --word)")
-    ap.add_argument("--text", help="sticky: the sticker's words"); ap.add_argument("--badge", help="sticky: a short number or tag in a red badge")
+    ap.add_argument("--text", help="sticky: the sticker's words; textbody: the spoken words that fill the outline"); ap.add_argument("--badge", help="sticky: a short number or tag in a red badge")
     ap.add_argument("--items", help="pullback: the editor's side list, comma separated, numbered 01, 02... (default: an edit checklist)")
     ap.add_argument("--list-title", help="pullback: the side list's heading (default CHECKLIST; e.g. \"IN THIS REEL\")")
     ap.add_argument("--anchor", choices=["chest", "head", "hand"], default="chest", help="sticky: what it sticks to")
     ap.add_argument("--mode", choices=["sweep", "line"], default="sweep",
                     help="wipe: sweep (one light bar) or line (R18's attention style: a moving divider with a glass handle)")
     ap.add_argument("--before", help="wipe: the same take before the edit"); ap.add_argument("--bg", help="bgswap: a clip, an image, stage, ink (the ink studio) or blur")
+    ap.add_argument("--tone", choices=["bw", "highkey"], help="colorpop: bw (the room black and white, default) or highkey (washed light)")
+    ap.add_argument("--shape", choices=["ribbon", "band"], help="ribbon: ribbon (an S curve + Sticker Outline, default) or band (a diagonal band)")
+    ap.add_argument("--source", help="bignum: the source line under the number, e.g. \"Source: ISSN position stand, 2017\"")
+    ap.add_argument("--frame", choices=["down"], help="Frame Down (big numbers and words): the speaker scales down toward the "
+                    "bottom over a clean plate of the room, so the number or word has room; 0.35 s before --at and back after it")
+    ap.add_argument("--scale", type=float, default=0.72, help="Frame Down: the speaker's size (0.6-0.9; default 0.72)")
+    ap.add_argument("--stroke", action="store_true", help="bignum: the number as an outline only (R29's outlined 5)")
+    ap.add_argument("--reveal", choices=["slam", "type"], default=None,
+                    help="behind: slam (default, lands big to small) or type (R28: types on with a Logo Red cursor)")
+    ap.add_argument("--font", choices=["bebas", "anton", "serif", "serif-italic"], default=None,
+                    help="behind, escape, spotlight: the big word's face; bebas (default), anton (heavier, R29's BRANDS) or "
+                         "serif / serif-italic (Instrument Serif, the case as written, R28's Viral); panel: the big line (serif)")
+    ap.add_argument("--icons", help="iconpop: one icon per word: check, heart, drop, moon, bolt, dumbbell, leaf, clock")
     a = ap.parse_args()
     try:
         a.s, a.e = (float(x) for x in a.at.split("-"))
@@ -567,16 +717,23 @@ def main():
         sys.exit(f"--at {a.at}: give the effect at least {IN_S + OUT_S + 0.5:.2f} s (in, hold, out).")
     if not 0 <= a.tilt <= 85:
         sys.exit("--tilt must be 0 to 85 degrees.")
-    matte_src = a.matte or ("head" if a.effect in ("orbit", "scatter") else None)
+    matte_src = a.matte or ("head" if a.effect in ("orbit", "scatter", "iconpop", "dust", "across") else None)
     a.seq_list = parse_seq(a.seq) if getattr(a, "seq", None) else []
     if a.seq_list and not all(a.s <= at < a.e for _, at in a.seq_list):
         sys.exit(f"--seq: every word's time must sit inside --at {a.at}")
+    if a.frame and a.effect not in FRAME_DOWN_OK:
+        sys.exit(f"--frame down works with {', '.join(FRAME_DOWN_OK)} (the escape has its own frame).")
+    if a.frame and not 0.6 <= a.scale <= 0.9:
+        sys.exit("--scale: 0.6 to 0.9.")
+    if a.effect in ("behind", "escape") and a.word and any(ch.isdigit() for ch in a.word):
+        print("note: a number needs a unit and a source on screen (rule 9): bignum carries both (--text, --source); "
+              "add --frame down for room round the head")
     if a.effect == "behind" and not (a.word or a.seq_list):
         sys.exit("behind needs --word (one short word, e.g. SALARY) or --seq.")
-    if a.effect in ("escape", "bgswap", "behind", "frames") and matte_src in (None, "head"):
+    if (a.effect in ("escape", "bgswap", "behind", "frames", "outline", "textbody", *R28_MATTE) or a.frame) and matte_src in (None, "head"):
         sys.exit(f"The {a.effect} needs a real outline of the speaker: --matte wall (plain wall behind them) "
                  "or --matte FILE (a cut-out or matte video from ghost-editor, CapCut or Runway).")
-    needs_matte = a.effect in ("orbit", "escape", "scatter", "bgswap", "behind", "frames")
+    needs_matte = a.effect in ("orbit", "escape", "scatter", "bgswap", "behind", "frames", "outline", "textbody", "iconpop", "dust", "across", *R28_MATTE)
 
     import person_matte as pm
     W, H = info["w"], info["h"]
@@ -603,7 +760,7 @@ def main():
     import motion_track
     tracker = motion_track.MotionTracker(info["fps"])     # head at the full frame rate, and the hands
     steady = None
-    if a.effect in ("escape", "behind", "scatter"):         # the frame and the words hold still: the median face in the window
+    if a.effect in ("escape", "behind", "scatter", *STEADY):   # the frame and the words hold still: the median face in the window
         tt = np.asarray(faces.t, dtype=float); sel = (tt >= a.s - 0.5) & (tt <= a.e + 0.5)
         if not sel.any():
             sel = np.ones(len(tt), bool)
@@ -616,11 +773,23 @@ def main():
         cls = fx_pack.EFFECTS[a.effect]
         pack = cls(a, W, H, fh_px, info) if a.effect in fx_pack.NEEDS_INFO else cls(a, W, H, fh_px)
     stage_cache, wall_q, tracked = {}, None, 0
+    plate, fd_s, fd_e, fd_ax, fd_first, steady_fd = None, a.s, a.e, W / 2, True, None
+    if a.frame:                                              # Frame Down: the room without the speaker, and the anchor
+        if fm is None:
+            sys.exit("--frame down needs a matte video (--matte FILE): the plain-wall key can't rebuild the room.")
+        fd_s, fd_e = max(0.0, a.s - FD_IN), min(info["dur"], a.e + FD_IN)
+        plate = clean_plate(a.video, info, pm.FileMatte(matte_src, W, H, info["frames"]), a.s, a.e, W, H)
+        tt = np.asarray(faces.t, dtype=float); sel = (tt >= a.s) & (tt <= a.e)
+        fd_ax = float(np.median(faces.v["cx"][sel] if sel.any() else faces.v["cx"])) * W
     with Writer(a.out, info, a.video) as wr:
         for k, t, frame in frames(a.video, info):
             head, hands, hand_mask = tracker.update(frame)
-            if not a.s <= t <= a.e:
+            if not fd_s <= t <= fd_e:
                 wr.write(frame); continue
+            if a.frame and not a.s <= t <= a.e:              # Frame Down moving in or out, the effect not yet on
+                fk = ease_out(min(1.0, (t - fd_s) / FD_IN)) if t < a.s else 1 - ease_in(min(1.0, (t - a.e) / FD_IN))
+                fr, _, _ = frame_down(frame.astype(np.float32) / 255, fm(k), faces.at(t), 1 - (1 - a.scale) * fk, fd_ax, W, H, plate)
+                wr.write(np.clip(fr * 255 + 0.5, 0, 255).astype(np.uint8)); continue
             face = head or faces.at(t)
             if steady is not None and abs(face["cx"] - steady["cx"]) > 0.6 * steady["fw"] or steady is not None and abs(face["top"] - steady["top"]) > 0.6 * steady["fh"]:
                 face = steady                               # the tracker jumped to something else (a print, a hand): stay on the face
@@ -632,12 +801,18 @@ def main():
                 hm = cv2.GaussianBlur(cv2.resize(hand_mask, (W, H), interpolation=cv2.INTER_LINEAR), (0, 0), 3 * W / 1080)
                 matte = np.maximum(matte, hm)                   # hands pass in front of the spheres
             f = frame.astype(np.float32) / 255
+            if a.frame:                                          # Frame Down: held at --scale for the whole effect
+                if fd_first and steady is not None:              # lay the effect out for the smaller speaker
+                    _, _, steady_fd = frame_down(f, matte, steady, a.scale, fd_ax, W, H, plate)
+                fd_first = False
+                f, matte, face = frame_down(f, matte, face, a.scale, fd_ax, W, H, plate)
             if pack is not None:
-                res = pack(f, matte, steady if a.effect == "scatter" else face, t, hands=hands)
+                st_ = steady_fd if a.frame and steady_fd is not None else steady
+                res = pack(f, matte, st_ if a.effect in ("scatter", *STEADY) else face, t, hands=hands)
             elif a.effect == "orbit":
                 res = orbit_frame(f, matte, face, t, a, sprites, W, H)
             else:
-                res = (behind_frame if a.effect == "behind" else escape_frame)(f, matte, steady or face, t, a, W, H, stage_cache)
+                res = (behind_frame if a.effect == "behind" else escape_frame)(f, matte, (steady_fd if a.frame and steady_fd is not None else steady) or face, t, a, W, H, stage_cache)
             wr.write(np.clip(res * 255 + 0.5, 0, 255).astype(np.uint8))
     if wall_q is not None and wall_q > 12:
         print(f"note: the wall isn't very plain (ΔE {wall_q:.0f}); check the outline, or use a matte file")
@@ -645,8 +820,36 @@ def main():
     if tracked < 0.8 * n_win:
         print(f"note: the head was tracked in {tracked / n_win:.0%} of the effect's frames; the rest use the slower face track")
     sound = {"sticky": ("pop", 0.12, 0), "wipe": ("swish", 0.8, -2), "behind": ("thud", 0.18, 0),
-             "frames": ("shutter", 0.04, -2) if getattr(a, "layout", "grid") == "grid" else ("whoosh", 0.05, -3)}.get(a.effect, ("whoosh", 0.25, -3))
+             "frames": ("shutter", 0.04, -2) if getattr(a, "layout", "grid") == "grid" else ("whoosh", 0.05, -3),
+             "outline": ("pop", 0.06, -2), "textbody": ("swish", 0.02, -3),
+             "colorpop": ("thud", 0.02, -5), "spotlight": ("swish", 0.1, -3), "ribbon": ("swish", 0.12, -3),
+             "bignum": ("impact", 0.04, -2), "dust": ("pop", 0.02, -6), "panel": ("whoosh", 0.02, -4),
+             "across": ("tap", 0.14, -4)}.get(a.effect, ("whoosh", 0.25, -3))
+    if a.effect == "behind" and getattr(a, "reveal", None) == "type":
+        sound = ("type", 0.02, -3)                           # typing, not a slam
     cues = [] if a.effect == "radio" else [{"t": round(a.s + sound[1], 3), "sfx": sound[0], "gain": sound[2], "what": f"{a.effect} in"}]
+    if a.frame:                                              # Frame Down: a soft move out, and back
+        cues += [{"t": round(fd_s + 0.12, 3), "sfx": "whoosh", "gain": -7, "what": "frame down"},
+                 {"t": round(a.e + 0.12, 3), "sfx": "whoosh", "gain": -9, "what": "frame back"}]
+    if a.effect == "silhouette":                            # the flash, on its cut: no move sound before it
+        cues = [{"t": round(pack.t0, 3), "sfx": "whoosh", "gain": -3, "what": "silhouette flash"}]
+    if a.effect == "dust":                                   # the word crumbles: the fizz of a tablet dissolving
+        cues.append({"t": round(pack.td, 3), "sfx": "fizz", "gain": 2, "what": f"dust {a.word}"})
+    if a.effect == "spotlight" and a.word:
+        cues.append({"t": round(a.s + 0.4, 3), "sfx": "thud", "gain": -2, "what": f"word {a.word}"})
+    if a.effect == "bignum":
+        cues.append({"t": round(a.s + 0.4, 3), "sfx": "type", "gain": -4, "what": f"unit {a.text}"})
+    if a.effect == "across":                                 # each word on a tap, the key word on a thud
+        cues = [{"t": round(t0 + 0.02, 3), "sfx": "thud" if i == len(pack.times) - 1 else "tap",
+                 "gain": -2 if i == len(pack.times) - 1 else -4, "what": f"word {i + 1}"} for i, t0 in enumerate(pack.times)]
+    if a.effect == "panel":                                  # typing on each pair; a whoosh when the panel slides across
+        cues.append({"t": round(a.s + 0.25, 3), "sfx": "type", "gain": -4, "what": "panel words"})
+        if pack.t2 is not None:
+            cues += [{"t": round(pack.t2, 3), "sfx": "whoosh", "gain": -5, "what": "panel across"},
+                     {"t": round(pack.t2 + 0.2, 3), "sfx": "type", "gain": -4, "what": "panel words 2"}]
+    if a.effect == "iconpop":
+        cues = [{"t": round(a.s + 0.15 + 0.4 * i + 0.22, 3), "sfx": "pop", "gain": -2 - i, "what": f"icon {i + 1}"}
+                for i in range(len(pack.icons))]
     if a.effect == "scatter" and a.word_at is not None:    # the second word lands on its own spoken word
         cues.append({"t": round(a.word_at, 3), "sfx": "thud", "gain": -4, "what": "scatter second word"})
     for i, (w_, at_) in enumerate(a.seq_list if a.effect in ("escape", "behind") else []):   # each word of a --seq lands on a hit

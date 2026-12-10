@@ -725,6 +725,9 @@ def broll_cues(plan):
         elif tr == "leak":   # Light Leak (R26): an air move rides the flare
             out.append({"t": float(c["start"]) - 0.25, "sfx": "whoosh", "gain": -4, "what": f"light leak into {Path(c['file']).name}"})
             out.append({"t": float(c["end"]) - 0.25, "sfx": "whoosh", "gain": -8, "what": "light leak: back to the speaker"})
+        elif tr == "stripes":   # Stripe Wipe (R27): a swish as the stripes sweep in, a lighter one as they part
+            out.append({"t": float(c["start"]) - 0.3, "sfx": "swish", "gain": -3, "what": f"stripe wipe into {Path(c['file']).name}"})
+            out.append({"t": float(c["end"]) - 0.3, "sfx": "swish", "gain": -7, "what": "stripe wipe: back to the speaker"})
         else:
             cuts += 1
     return out, cuts
@@ -860,7 +863,7 @@ def main():
         nat, nat_notes = broll_nat(plan, dur)
         for n in nat_notes:
             print("note: " + n)
-        cuts = sum(1 for c in plan if c.get("transition", "cut") not in ("white", "flash", "soft", "focus", "flashin", "leak") and c.get("nat") is None
+        cuts = sum(1 for c in plan if c.get("transition", "cut") not in ("white", "flash", "soft", "focus", "flashin", "leak", "stripes") and c.get("nat") is None
                    and c.get("layout") not in ("split", "stack") and not c.get("flick"))
         if cuts:
             print(f"note: {cuts} plain cut{'s' if cuts > 1 else ''} into b-roll left silent (natural cutaways); add one with --at, "

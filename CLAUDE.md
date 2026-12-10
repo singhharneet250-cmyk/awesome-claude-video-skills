@@ -85,6 +85,13 @@ other skill, plugin or default. In short:
 - Upgrade yourself without being asked. Every plan carries an **Upgrade (recommended)** beside **Current**, and the
   owner's OK takes the recommended one unless they pick Current. Improve the skills and tools while working, and
   test each change on the same stills. Date it in the docs and list it in the report; commit only on "commit".
+- Adopt new things and mold them into our work (owner, 2026-12-10: "Make yourself flexible and adopt new things and
+  mold them into our useful work"). For each new reference or tool:
+  - Measure it.
+  - Keep what serves us.
+  - Remake it in the house look: Logo Red, our fonts, the glass and our rules.
+  - Test it on the owner's footage.
+  - Offer it as an option per video (the skill's decision 22).
 - Offer, don't block: make 2-3 variants with a recommendation and keep going. Stills and posts are made and shown
   straight away; plan-first is for video renders.
 - The **Fixed** rules above never bend.

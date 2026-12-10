@@ -21,7 +21,7 @@ templates/chat-takeover.html   chat sequence overlay (R4): ?layout=top (above th
 templates/headline-wall.html   R7: real headlines on porcelain cards pop in around the speaker
 templates/phone-mockup.html    R7: a porcelain phone swings in beside the head with a real screenshot or photo
 templates/ui-world.html        R7: glass UI cards act out a task (prompt, progress, filmstrip, preview)
-templates/motion-kit.html      R8–R26 + tested films: the motion-kit beats and overlays by name (?scene=; R25–R26 added tracker, countdown, number, follow, inaction, tracks, logos, event, name), springs, carried red dot
+templates/motion-kit.html      R8–R27 + tested films: the motion-kit beats and overlays by name (?scene=; R25–R26 added tracker, countdown, number, follow, inaction, tracks, logos, event, name; R27 picto, receipt, badge, series), springs, carried red dot
 templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): tilt, flip, phone, fold, stack, carousel, bars, prism (§4 P)
 assets/fonts/                  Instrument Serif Italic, Bebas Neue, Anton, Montserrat (SIL OFL 1.1), with licences and SOURCE.md
 templates/molecule-3d.html     realistic 3D molecule (ceramic + frosted glass, studio light, real-camera blur)
@@ -43,8 +43,17 @@ scripts/score.py               original music made in code (no licence): 120 BPM
 scripts/bg_drama.py            Background Drama: the room behind the speaker deeper and richer, the person untouched (medium | strong | max)
 scripts/fx.py                  person-aware effects: orbit (spheres or word chips around the head) and frame escape, plus the pack below;
                                --seq "WORD@t|WORD@t" swaps the word behind the head (Behind Sequence, escape and behind)
+                               --frame down (2026-12-10): the speaker scales down over a clean plate of the room
+                               (clean_plate: median of the uncovered room, gaps washed in) so big numbers and words have room
+                               --font bebas|anton|serif|serif-italic and --reveal type (Typed Word Behind) on the big word (2026-12-10)
 scripts/fx_pack.py             R7 pack for fx.py: sticky text, before + after wipe, pull-back reveal, depth scatter, green screen,
                                Photo Frames (frames --images a,b,c --layout grid|strip: photo cards or a film strip behind the speaker)
+                               R27 (2026-12-10): Sticker Outline (outline --color white|red|sky) and Text Inside Body
+                               (textbody --text "..." --word KEY: the silhouette filled with the spoken words)
+                               R28/R29 (2026-12-10): Colour Pop (colorpop --tone bw|highkey), Spotlight Beam (spotlight),
+                               Ribbon Behind (ribbon --shape ribbon|band), Silhouette Flash (silhouette), Dust Out (dust),
+                               Big Number Behind (bignum --word --text --source [--stroke]), Icon Pop (iconpop --words --icons),
+                               Words Across (across --words), Side Panel (panel --text "small|BIG;small|BIG")
 scripts/person_matte.py        person mattes for fx.py: head shape from the face track, plain-wall key, or a matte video
 scripts/motion_track.py        head (full frame rate) and hand tracking, gesture / hands-up / head-move moments, --preview
 scripts/timeline.py            one edit.json timeline for the whole edit: check (rules + drawing), edit (drag-and-trim page), render (every step,
