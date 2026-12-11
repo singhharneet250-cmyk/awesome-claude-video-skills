@@ -362,6 +362,9 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - **Sets aside, for that video only:** "caption font stays Inter Bold" (decision 6). A serif caption face also sets
       aside "no serif words in captions", so it is used only when the owner picks it (`check` warns). Small text stays
       bare (decision 17) in any face.
+    - **Next video: Inter Display** *(owner, 2026-12-11: "Use Inter Display for the next video")*. A one-off: set
+      `"font": "inter-display"` in the next video's edit.json (cards and captions). After that video, delete this
+      line; Inter is the default again.
 
 ## Current defaults (one row per default)
 
