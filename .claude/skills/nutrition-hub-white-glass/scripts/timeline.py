@@ -99,15 +99,18 @@ EFFECTS = ("orbit", "escape", "behind", "sticky", "wipe", "pullback", "scatter",
            "across", "panel")
 NEEDS_MATTE = ("escape", "bgswap", "behind", "frames", "outline", "textbody", "colorpop", "spotlight", "ribbon", "silhouette", "bignum", "panel")
 RHYTHM_GAP = 6.0     # measured: the references change the picture every 1-2.5 s (motion pieces), 4-6 s (talking heads)
-MOVES = {"whip": "Whip Slide", "aside": "Slide Aside and Back"}   # slide.py (owner's OK, 2026-12-03)
+MOVES = {"whip": "Whip Slide", "aside": "Slide Aside and Back",    # slide.py (owner's OK, 2026-12-03)
+         "glitch": "Glitch Cut", "flash": "Light Wipe"}             # R30 Glass UI style (owner, 2026-12-11)
+CUT_MOVES = {"whip": (6, -0.1, "swish"), "glitch": (8, 0.0, "glitch"), "flash": (5, -0.12, "swish")}   # frames, sound offset, sound
 
 
 def move_info(m):
     """What a footage move adds: its span, its new pictures, its sounds (as slide.py cues them) and its words on screen."""
-    if m.get("move") == "whip":
-        at, n = float(m["at"]), int(m.get("frames", 6)) / 30
-        return {"name": MOVES["whip"], "span": (at - n / 2, at + n / 2), "pics": [at], "sounds": [(at - 0.1, "swish")],
-                "words": [], "label": MOVES["whip"] + f" ({m.get('dir', 'left')})"}
+    if m.get("move") in CUT_MOVES:
+        f0, off, snd = CUT_MOVES[m["move"]]
+        at, n = float(m["at"]), int(m.get("frames", f0)) / 30
+        return {"name": MOVES[m["move"]], "span": (at - n / 2, at + n / 2), "pics": [at], "sounds": [(at + off, snd)],
+                "words": [], "label": MOVES[m["move"]] + (f" ({m.get('dir', 'left')})" if m["move"] == "whip" else "")}
     s, en, dur = float(m["start"]), float(m["end"]), float(m.get("dur", 0.4))
     ws = sorted(m.get("words", []), key=lambda w: float(w["at"]))
     text = " / ".join(str(w["text"]).replace("|", " ").upper() for w in ws)
@@ -328,19 +331,22 @@ def check(e, motion=False):
             bad("WARN" if st else "FAIL", f"overlays overlap{' (stacked on purpose: check on the stills that they never touch)' if st else ''}: "
                 f"{a[2][:60]} until {a[1]:.2f} s and {b[2][:60]} from {b[0]:.2f} s")
     cuts, spans, mpics = [float(x) for x in e.get("cuts", [])], [], set()
+    for kind, most in (("glitch", 2), ("flash", 1)):                # R30 used 2 Glitch Cuts and 1 Light Wipe in 56 s
+        if sum(1 for m in e.get("moves", []) if m.get("move") == kind) > most:
+            bad("WARN", f"more than {most} {MOVES[kind]}{'s' if most > 1 else ''} in one reel (Glass UI style, decision 25)")
     for m in e.get("moves", []):
-        if m.get("move") not in MOVES or ("at" not in m if m.get("move") == "whip" else not {"start", "end"} <= set(m)):
-            bad("FAIL", f"move {m}: use {{\"move\": \"whip\", \"at\": t}} or {{\"move\": \"aside\", \"start\": a, \"end\": b, \"words\": [...]}}")
+        if m.get("move") not in MOVES or ("at" not in m if m.get("move") in CUT_MOVES else not {"start", "end"} <= set(m)):
+            bad("FAIL", f"move {m}: use {{\"move\": \"whip\" (or \"glitch\", \"flash\"), \"at\": t}} or {{\"move\": \"aside\", \"start\": a, \"end\": b, \"words\": [...]}}")
             continue
         mi = move_info(m); a, b = mi["span"]; tag = f"{mi['name']} {a:.2f}-{b:.2f}"
         mpics |= set(mi["pics"])
         if a < 0 or b > D:
             bad("FAIL", f"{tag}: outside the take (0-{D:.2f} s)")
-        if m["move"] == "whip":
-            if not 4 <= int(m.get("frames", 6)) <= 8:
+        if m["move"] in CUT_MOVES:
+            if m["move"] == "whip" and not 4 <= int(m.get("frames", 6)) <= 8:
                 bad("WARN", f"{tag}: a whip slide takes 4-8 frames (R3: 4-6)")
             if not cuts or min(abs(c - float(m["at"])) for c in cuts) > 0.1:
-                bad("WARN", f"{tag}: a whip slide belongs on a join between two takes (list it in \"cuts\"); here it moves one shot")
+                bad("WARN", f"{tag}: a {mi['name'].lower()} belongs on a join between two takes (list it in \"cuts\"); here it moves one shot")
         else:
             dur, words = float(m.get("dur", 0.4)), m.get("words", [])
             if not words:
@@ -598,12 +604,23 @@ def look_css(look):
     return SK / "assets" / "looks" / f"{look}.css" if look and look != "liquid" else None
 
 
+GLASS_UI = {"strength": 0.9, "tint": 0, "lens": 0.12}   # Glass UI (R30): the clear glass the owner picked (2026-12-11)
+
+
 def glass_args(o, look):
     """glass.py options for an overlay: its own strength and lens, and clear glass under an aura look (the look's
-    colour layer tints it, and its words are white)."""
-    return [*(["--strength", str(o["glass_strength"])] if "glass_strength" in o else []),
-            *(["--lens", str(o["glass_lens"])] if "glass_lens" in o else []),
-            *(["--grad", "0", "--tint", "0"] if look_css(look) else [])]
+    colour layer tints it, and its words are white). The Glass UI scenes (glass-ui.html, R30) have white words on
+    clear glass: strength 0.9, no tint, no warm-to-cool gradient, the house lens 0.12 (owner, 2026-12-11, "I like top
+    portion glass setting" on the 0.9 / 0.7 sheet; it replaced the 70 % glass, strength 0.7 with a 30 % white tint, set
+    earlier the same day). Per overlay: "glass_strength", "glass_tint" (0.3 = the 70 % look), "glass_lens" (0.2 bends
+    more) and "glass_white_words": true (a dark dimming layer behind white words over light footage)."""
+    gui = Path(str(o.get("template", "")).split("?")[0]).name == "glass-ui.html"
+    strength = o.get("glass_strength", GLASS_UI["strength"] if gui else None)
+    tint = o.get("glass_tint", GLASS_UI["tint"] if gui else None)
+    return [*(["--strength", str(strength)] if strength is not None else []),
+            *(["--lens", str(o.get("glass_lens", GLASS_UI["lens"]))] if "glass_lens" in o or gui else []),
+            *(["--tint", str(tint), "--grad", "0"] if tint is not None else ["--grad", "0", "--tint", "0"] if look_css(look) else []),
+            *(["--white-words"] if o.get("glass_white_words") else [])]
 
 
 def caption_cmd(e, cur, ass, work, look=None):
@@ -799,6 +816,10 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "inaction": "In Action", "tracks": "Timeline Card", "logos": "Logo Montage", "event": "Event Title", "name": "Name Title"}
 
 
+GUI_NAMES = {"stack": "Glass Stack", "hook": "Hook Pill", "fill": "Fill Card", "connect": "Connect Card", "cta": "Comment Pill",
+             "word": "Sand Word", "float": "Icon Float", "notify": "Notify Stack"}
+
+
 def page_info(template):
     """A template's length and its own sound cues (window.__sfx), read headless in one go (for the beat chart)."""
     page, _, query = template.partition("?")
@@ -822,6 +843,11 @@ def describe(template):
     P = dict(parse_qsl(q, keep_blank_values=True))
     base = page.replace(".html", "")
     name = NAMES.get(P.get("scene", ""), NAMES.get(base, base))
+    if base == "glass-ui":                                          # the Glass UI style (R30, decision 25)
+        name = GUI_NAMES.get(P.get("scene", "stack"), "Glass UI")
+        if P.get("items"):                                          # "icon:colour:Words" -> the words
+            P["items"] = ", ".join(i.split(":")[-1] for i in P["items"].split(","))
+        P.setdefault("text", P.get("word") or P.get("label") or P.get("icons", "").replace(",", ", "))
     if P.get("scene") == "cta" and P.get("pill", "").lower().startswith("follow"):
         name = "Follow Tap"
     if base == "camera-captions" and P.get("data"):            # the words in 3D: its groups, or the ring's phrases
@@ -1322,7 +1348,7 @@ def music_plan(e, T):
     if "cuts" in m:
         cuts = [float(c) for c in m["cuts"]]
     else:
-        pts = [(float(v["at"]), 0) for v in e.get("moves", []) if v.get("move") == "whip"]
+        pts = [(float(v["at"]), 0) for v in e.get("moves", []) if v.get("move") in CUT_MOVES]
         pts += [(float(b["start"]), 1) for b in e.get("broll", [])]
         pts += [(float(o["start"]), 2) for o in ov]
         pts += [(float(c["start"]), 2) for c in (e.get("lockups") or {}).get("cues", [])]
@@ -1477,7 +1503,7 @@ def direct(e):
     # measured on R25 and R26 (2026-12-10): a cut every 2.2 s and 1.8 s, a sound on 38 of 39 and 21 of 25 cuts, and a burst of
     # 9-12 shots (0.34-0.41 s each) in the 4 s before the call to action. Tips only: they don't change the score.
     real = [b for b in br if not b.get("template")]
-    ncut = sum(2 for b in real) + len(e.get("cuts", [])) + sum(1 for m in e.get("moves", []) if m.get("move") == "whip")
+    ncut = sum(2 for b in real) + len(e.get("cuts", [])) + sum(1 for m in e.get("moves", []) if m.get("move") in CUT_MOVES)
     asl = D / (ncut + 1) if D else 0
     item(asl <= 4.0, "Cut pace (R25 a cut every 2.2 s, R26 every 1.8 s)", f"a cut every {asl:.1f} s ({ncut} cuts)",
          "add b-roll cutaways on the nouns the talk names (decision 23 asks for the footage)", 0)

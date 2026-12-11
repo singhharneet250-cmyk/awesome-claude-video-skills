@@ -23,6 +23,8 @@ templates/phone-mockup.html    R7: a porcelain phone swings in beside the head w
 templates/ui-world.html        R7: glass UI cards act out a task (prompt, progress, filmstrip, preview)
 templates/motion-kit.html      R8–R27 + tested films: the motion-kit beats and overlays by name (?scene=; R25–R26 added tracker, countdown, number, follow, inaction, tracks, logos, event, name; R27 picto, receipt, badge, series), springs, carried red dot
 templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): tilt, flip, phone, fold, stack, carousel, bars, prism (§4 P)
+templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene=): stack, hook, fill, connect, cta, word, float, notify;
+                               white words, coloured icon tiles, Island Pop entries. A "+" in a ?param= is written %2B
 assets/fonts/                  Instrument Serif Italic, Bebas Neue, Anton, Montserrat (SIL OFL 1.1), with licences and SOURCE.md
 templates/molecule-3d.html     realistic 3D molecule (ceramic + frosted glass, studio light, real-camera blur)
 templates/product-hero-3d.html real product photo in a 3D studio (shadow, reflection, parallax)
@@ -31,6 +33,7 @@ templates/winter-wellness.html 48 s 3D science reel (owner brief 2026-11-26): sn
 assets/wg3d.js                 the 3D studio: PBR materials, light, shadow catcher, camera, builders
 assets/molecules/              computed conformers of 17 supplement molecules (+ library.json of verified SMILES)
 assets/vendor/three/           three.js r170 (MIT), vendored
+assets/vendor/lucide/          Lucide icons 1.48.0 (ISC): window.LUCIDE, 1,854 icons, used by glass-ui.html
 scripts/make_molecule.py       SMILES → verified 3D molecule JSON (needs RDKit)
 scripts/render.cjs             HTML → MP4 / ProRes 4444 / VP9-alpha / PNG (Playwright + ffmpeg); --blur motion blur; real-glass passes
 scripts/captions.py            word timings / SRT → Liquid Glass .ass captions (+ .srt sidecar); --style pill (Black Pills) or paper (Paper Pills)

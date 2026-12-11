@@ -24,7 +24,9 @@
   the owner's ask 2026-12-10) is not a flash frame: at most 3 a second (WCAG 2.3.1), and `broll.py` refuses a 4th.
   **Flash In** and **Light Leak** (R26, deep research 2026-12-10: `"transition": "flashin"` / `"leak"`) are options that set
   this ban aside only when the owner picks them for a video: one soft flash per cut, never two within 0.34 s, and the
-  rule check warns while they are in the plan. The 04 Slam is a *type* entrance only:
+  rule check warns while they are in the plan. The **Glass UI style** (decision 25, 2026-12-11) sets it aside for the
+  videos that use it: at most 2 **Glitch Cuts** and 1 **Light Wipe** a reel, on joins only (`slide.py`, `"move":
+  "glitch"` / `"flash"`), with the Glitch Cut's own short sound. The 04 Slam is a *type* entrance only:
   never on the logo, cards, captions or footage.
 - **Pacing for high-retention reels** *(derived)*:
   - The hook headline is readable by 0.6 s.
@@ -118,6 +120,7 @@
   - **Level:** each sound is set against the voice's measured loudness (above), and the mix is mastered to
     −14 LUFS. Music, when there is any, sits 18–22 dB under the voice, so SFX sit above the music.
   - **Banned:** cartoon boings, "vine boom" bass drops, record scratches, cash registers, glitch
-    stutters, laugh tracks, camera-shutter clicks, and any sound on every word.
+    stutters (the Glitch Cut's own 0.3 s sound in the Glass UI style is the exception, decision 25), laugh tracks,
+    camera-shutter clicks, and any sound on every word.
   - **Other libraries:** Epidemic Sound SFX only when the owner has a commercial plan that covers the
     business account. Keep the same placement and level rules.

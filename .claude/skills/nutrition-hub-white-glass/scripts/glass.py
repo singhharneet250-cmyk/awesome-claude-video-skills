@@ -35,6 +35,8 @@ Options (sizes are for a 1080 px wide frame and scale with it):
                   (light tints of the brand red and ice; 0 = plain porcelain white)
   --gloss 1.0     the polished-glass highlights: a soft sheen across the face toward the light, a bloom on the key
                   highlight, a fainter line on the far rim (light caught inside the slab) and fresnel on every edge
+  --white-words   white words on the glass (glass-ui.html, R30): over dark footage the tint is white light (the
+                  reference's look); over light footage it becomes a dark dimming layer so the words still read
   --variant clear  clear (strength 0.9, the house default) or regular (strength 0.4, frosted), after Apple's Liquid
                   Glass variants. Clear glass keeps the brand's ink text (owner's choice): its legibility layer is a
                   light porcelain one, where iOS puts a dark dimming layer under white text. No glow or shadow
@@ -102,7 +104,9 @@ class Glass:
         self.grad = grad                                 # gradient tint: 0 = plain white
         self.lens = lens                                 # magnification in the middle: 1 / (1 - lens)
         self.gloss, self.liquid = gloss, liquid          # liquid: how far the rounded edge bends the picture (0 = none)
-        self.t_smooth = None
+        self.t_smooth = {}                                     # per panel (in reading order)
+        self.white_words = False                               # white words on the glass: dim instead of whiten on light footage
+        self.dim = {}
         self.W = None
 
     # gradient glass (owner, 2026-11-26): the tint runs from a warm peach at the lit corner, through white, to a cool
@@ -122,9 +126,22 @@ class Glass:
         return white + (col - white) * self.grad
 
     def apply(self, base, mask):
-        """base: HxWx3 uint8 footage; mask: HxW float 0-1 (the glass panels). Returns the footage with glass."""
+        """base: HxWx3 uint8 footage; mask: HxW float 0-1 (the glass panels). Returns the footage with glass.
+        Each separate panel is its own piece of glass (R30 check, 2026-12-11): its own materialize, lens centre and
+        light, so in a stack that comes in pill by pill, a pill still being born is not drawn at full glass, and the
+        lens of one pill does not pull toward the middle of the whole stack."""
         if mask.max() < 0.02:
             return base
+        n, lab = cv2.connectedComponents((mask > 0.02).astype(np.uint8))
+        if n <= 2:
+            return self.panel(base, mask, base.copy(), 0)
+        res = base.copy()
+        for i in range(1, n):
+            res = self.panel(base, np.where(lab == i, mask, 0).astype(np.float32), res, i - 1)
+        return res
+
+    def panel(self, base, mask, res, pid):
+        """One panel's glass, bent from the plain footage (base) and laid into res."""
         H, W = mask.shape
         ys, xs = np.nonzero(mask > 0.02)
         pad = int(self.rim * 2 + self.frost * 3 + 8)
@@ -172,14 +189,22 @@ class Glass:
         lum = float((out[..., 0] * 0.2126 + out[..., 1] * 0.7152 + out[..., 2] * 0.0722)[m > 0.5].mean() / 255) if (m > 0.5).any() else 1.0
         if self.tint == "auto":
             t = float(np.clip((self.target - lum) / max(1e-3, 1 - lum), self.tmin, 0.9))   # light enough that ink text reads
-            self.t_smooth = t if self.t_smooth is None else self.t_smooth + 0.12 * (t - self.t_smooth)   # no flicker
-            t = self.t_smooth * k
+            prev = self.t_smooth.get(pid)
+            self.t_smooth[pid] = t if prev is None else prev + 0.12 * (t - prev)                   # no flicker
+            t = self.t_smooth[pid] * k
             if self.lens >= 0.25:                                # a magnifier carries no text: show what it magnifies
                 t = min(t, 0.12 * k)
         else:
             t = float(self.tint) * k
         tmap = t * (0.42 + 0.58 * u)                             # the rim stays clearer, so the bent picture shows there
         col = self.tint_field(inside, L, x1 - x0, y1 - y0)
+        if self.white_words:
+            # white words (Glass UI, R30): the tint layer is white light over dark footage, as on the reference, but over
+            # light footage it turns into a dark dimming layer, as Apple puts under the clear glass, so the words read
+            w = float(np.clip((lum - 0.42) / 0.2, 0, 1))
+            prev = self.dim.get(pid)
+            self.dim[pid] = w if prev is None else prev + 0.15 * (w - prev)
+            col = col + (np.array([22, 22, 26], np.float32) - col) * self.dim[pid]
         out = out * (1 - tmap[..., None]) + col * tmap[..., None]
         if self.grad > 0:                                        # tinted glass filters the light it lets through
             out = out * (1 - 0.55 * k * (1 - col / 255))
@@ -216,9 +241,8 @@ class Glass:
         out = out * (1 - shade[..., None])
         out = out + (255 - out) * np.clip(sheen + fres, 0, 1)[..., None]
         out = out + (255 - out) * np.clip(key + bloom + back, 0, 1)[..., None]
-        res = base.copy()
         a = np.clip(m * 3, 0, 1)[..., None]                       # the shape is there at once; the glass itself grows in
-        res[y0:y1, x0:x1] = np.clip(src * (1 - a) + out * a, 0, 255).astype(np.uint8)
+        res[y0:y1, x0:x1] = np.clip(res[y0:y1, x0:x1].astype(np.float32) * (1 - a) + out * a, 0, 255).astype(np.uint8)
         return res
 
 
@@ -245,6 +269,7 @@ def main():
     ap.add_argument("--liquid", type=float, default=1.0, help="how far the thick rounded edge bends the picture (0 = flat slab)")
     ap.add_argument("--gloss", type=float, default=1.0, help="sheen, bloom, far-edge and fresnel highlights (0 = rim light only)")
     ap.add_argument("--variant", choices=["clear", "regular"], default="clear")
+    ap.add_argument("--white-words", action="store_true", help="white words on the glass (Glass UI): the tint dims instead of whitening over light footage")
     ap.add_argument("--compare", metavar="FLAT.mov", help="write a side-by-side: this flat-glass overlay left, real glass right")
     a = ap.parse_args()
     if a.tint != "auto":
@@ -257,6 +282,7 @@ def main():
     W, H = bi["w"], bi["h"]
     strength = a.strength if a.strength is not None else (0.9 if a.variant == "clear" else 0.4)
     glass = Glass(W / 1080, a.frost, a.tint, a.rim, a.ior, a.dispersion, a.light, strength, a.gloss, a.liquid, a.grad, a.lens)
+    glass.white_words = a.white_words
     start = int(round(a.at * bi["fps"]))
     content = frames(a.content, W, H, "rgba", bi["rate"])
     mask = frames(a.mask, W, H, "rgba", bi["rate"])
