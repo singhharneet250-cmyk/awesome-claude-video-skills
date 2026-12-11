@@ -36,7 +36,8 @@
       caption whole; the look sheet always shows it whole.
     - **Lead line:** a connector word that starts a caption (te, ki, par, fir, ate, and, but, so...) goes small on its
       own line above it, starting where the first word starts, its letters typed in: Inter SemiBold 40 at 85 % white
-      (`"lead": "sans"`, the default). At most 2 words, 2 words always stay below, never on two captions in a row.
+      (`"lead": "sans"`, the default; the owner picked it, option A, over the serif lead on 2026-12-11). At most 2
+      words, 2 words always stay below, never on two captions in a row.
       `"lead": "serif"` is R30's own (Instrument Serif): it sets aside "no serif words in captions" (decision 6), so
       only on the owner's pick. `"lead": "none"` turns it off. Check on the stills that the lead clears the head.
 - **Caption colours follow the video** (the owner's call, 2026-11-25). Always build captions with
