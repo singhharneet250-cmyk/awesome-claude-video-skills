@@ -207,6 +207,11 @@ app-style icon tiles in the reference's own colours (green, blue, purple, sky; a
 asked before every video, with the style sheet (`timeline.py styles`; owner, 2026-12-11: "make it flexible. ask me the
 style then render video"; decision 25). When the owner picks it, it sets aside three house defaults: ink words on the
 glass, brand-only gradients on icons, and the ban on glitches and flashes (§5). Ask for it as "Glass UI style", or by the names below.
+In the Glass UI style every other glass goes Glass UI too (owner, 2026-12-11: "Also make every previously glass house
+style into new glass ui", "Also the 3d ui", "Also for motion kits as well as in b rolls"). Motion-kit and 3D UI
+overlays, chat and callouts take the **Glass UI skin** (clear glass, white words). Full-screen beats in the b-roll
+track sit in the **Glass UI Room**: the speaker's own room at that moment, blurred and dimmed, with clear glass and white
+words. `"beat_room": "ink"` gives the dark ink studio instead; `"room": "stage"` keeps one beat on the white stage.
 
 | Name | Scene | What it is | Main parameters |
 |---|---|---|---|

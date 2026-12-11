@@ -1,0 +1,42 @@
+/* Glass UI room (owner, 2026-12-11: "Also for motion kits as well as in b rolls"). A full-screen beat (a template in
+   the b-roll track: motion-kit, ui-3d and the rest) under the Glass UI style is drawn over the speaker's own room: the
+   take's frame at that moment, blurred and dimmed (timeline.py adds it as the stage background), so the real background
+   stays (decision 2) and the glass is clear with white words, as over the talking head. Added after glass-ui.css. */
+:root { --nh-room: 1; }   /* read by assets/gradients.js */
+.nh-stage {
+  --nh-ink: #FFFFFF; --nh-slate: rgba(255, 255, 255, .84); --nh-mist: rgba(255, 255, 255, .70);
+  --nh-hairline: rgba(255, 255, 255, .22);
+  --nh-glass-fill: linear-gradient(160deg, rgba(255, 255, 255, .17) 0%, rgba(255, 255, 255, .07) 100%);
+  --nh-glass-rim: linear-gradient(135deg, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, .45) 30%, rgba(255, 255, 255, .18) 60%, rgba(255, 255, 255, .6) 100%);
+  color: #FFFFFF;
+}
+.nh-orb { display: none !important; }
+.nh-glass { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .55), inset 0 -1.5px 0 rgba(255, 255, 255, .22) !important; }
+/* ink, slate and mist words set inline by the templates (INK #202B38, SLATE #596879, MIST #8290A0) turn white */
+.nh-stage [style^="color: rgb(32, 43, 56)"], .nh-stage [style*=" color: rgb(32, 43, 56)"] { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; }
+.nh-stage [style^="color: rgb(89, 104, 121)"], .nh-stage [style*=" color: rgb(89, 104, 121)"] { color: rgba(255, 255, 255, .84) !important; -webkit-text-fill-color: rgba(255, 255, 255, .84) !important; }
+.nh-stage [style^="color: rgb(130, 144, 160)"], .nh-stage [style*=" color: rgb(130, 144, 160)"] { color: rgba(255, 255, 255, .70) !important; -webkit-text-fill-color: rgba(255, 255, 255, .70) !important; }
+/* Logo Red words, light on the dark room (the "light" shade from the H; owner, 2026-12-10: light on a dark or red room) */
+.nh-stage { --nh-orange-text: #FC472D; }
+.nh-stage [style^="color: rgb(211, 2, 4)"], .nh-stage [style*=" color: rgb(211, 2, 4)"],
+.nh-stage [style^="color: rgb(196, 2, 5)"], .nh-stage [style*=" color: rgb(196, 2, 5)"] { color: #FC472D !important; -webkit-text-fill-color: #FC472D !important; }
+.nh-stage svg .mk-ink, .nh-stage svg [fill="#202B38"] { fill: #FFFFFF !important; }
+/* a white or ice surface that holds words (a chip, a lane, a menu row, a band) turns to clear glass; bare knobs stay white */
+.nh-stage .nh-chip { background: rgba(255, 255, 255, .16) !important; border-color: rgba(255, 255, 255, .40) !important; box-shadow: none !important; }
+.nh-stage [style*="background: rgb(255, 255, 255)"]:has([style*="color: rgb(32, 43, 56)"]),
+.nh-stage [style*="background-color: rgb(255, 255, 255)"]:has([style*="color: rgb(32, 43, 56)"]),
+.nh-stage [style*="background-color: rgb(234, 240, 246)"]:has([style*="color: rgb(32, 43, 56)"]),
+.nh-stage [style*="background-color: rgb(220, 229, 238)"]:has([style*="color: rgb(32, 43, 56)"]),
+.nh-stage [style*="background: rgb(255, 255, 255)"][style*="color: rgb(32, 43, 56)"],
+.nh-stage [style*="background: rgb(234, 240, 246)"][style*="color: rgb(32, 43, 56)"],
+.nh-stage [style*="background-color: rgb(234, 240, 246)"][style*="color: rgb(32, 43, 56)"],
+.nh-stage [style*="background: rgb(220, 229, 238)"][style*="color: rgb(32, 43, 56)"],
+.nh-stage [style*="background-color: rgb(220, 229, 238)"][style*="color: rgb(32, 43, 56)"],
+.nh-stage [style*="background: rgb(234, 240, 246)"]:has([style*="color: rgb(32, 43, 56)"]),
+.nh-stage [style*="background: rgb(220, 229, 238)"]:has([style*="color: rgb(32, 43, 56)"]) { background: rgba(255, 255, 255, .14) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22) !important; }
+/* Panels in Three: three clear glass bands, each a step clearer, so they still read as three */
+.nh-stage .mk-band[style*="background: rgb(255, 255, 255)"], .nh-stage .mk-band[style*="background-color: rgb(255, 255, 255)"] { background: rgba(255, 255, 255, .16) !important; }
+.nh-stage .mk-band[style*="background: rgb(234, 240, 246)"], .nh-stage .mk-band[style*="background-color: rgb(234, 240, 246)"] { background: rgba(255, 255, 255, .09) !important; }
+.nh-stage .mk-band[style*="background: rgb(220, 229, 238)"], .nh-stage .mk-band[style*="background-color: rgb(220, 229, 238)"] { background: rgba(255, 255, 255, .03) !important; }
+.u3-slab { background: linear-gradient(135deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .10) 100%) !important; }
+.u3-floor { opacity: .25; }

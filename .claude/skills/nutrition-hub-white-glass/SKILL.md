@@ -325,8 +325,18 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       first, with Glass UI as the recommended pick. Next it asks **For studio quality**: what the owner can send,
       checked on the take (the original camera file when the copy is small or low bit rate, cleaner sound, missing
       b-roll). `timeline.py render` stops until `"style"` is set: `"glass-ui"` or `"house"`.
-    - With Glass UI, the hook, cards, lists and call to action use `glass-ui.html` scenes. Beats with no Glass UI scene
-      (a word wheel, a dose picker, 3D, product films) keep their own templates.
+    - With Glass UI, the hook, cards, lists and call to action use `glass-ui.html` scenes where one fits.
+    - **Every glass in the reel goes Glass UI** *(owner, 2026-12-11: "Also make every previously glass house style into
+      new glass ui", "Also the 3d ui", "Also for motion kits as well as in b rolls")*. Under `"style": "glass-ui"`:
+      - **Overlays:** every other card keeps its own template and takes the Glass UI skin (`assets/looks/glass-ui.css`):
+        clear glass 0.9 with no tint, white words. That covers the motion kit, the 3D UI (the 3D Phone's screen turns
+        to dark glass), chat and the data callout. `timeline.py` adds the skin by itself.
+      - **Full-screen beats** in the b-roll track (motion kit, 3D UI) are drawn in the **Glass UI room**
+        (`assets/looks/glass-ui-room.css`): the speaker's own room at that moment, blurred and dimmed, so the real
+        background stays (decision 2). Clear glass, white words, red words in the light red.
+      - **Options:** `"beat_room": "ink"` in edit.json (the dark ink studio), or `"room": "stage"` on one beat (the
+        white stage).
+      - An aura look (`aura-rose`, `aura-red`) still wins over the skin when the owner picks one (decision 13).
 
 ## Current defaults (one row per default)
 
@@ -338,7 +348,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | End card and logo | left out; offered as a question | 2026-11-27 | 1 |
 | Background | the real one; removed only on the owner's ask (next video: the ink studio, `--bg ink`, owner 2026-12-10) | 2026-11-25 | 2 |
 | Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow; Glass UI: clear 0.9, no tint, white words | 2026-12-11 | 3, 25, §4 A |
-| Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
+| Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
 | Type | Inter; accents Instrument Serif Italic and Bebas Neue | 2026-11-25 | §3 |

@@ -1,0 +1,33 @@
+/* Glass UI skin (owner, 2026-12-11: "Also make every previously glass house style into new glass ui"): every house glass card
+   (motion-kit, overlay-callout, ui-world, chat-takeover and the rest) in the Glass UI look of R30. The real glass comes from
+   glass.py run clear (strength 0.9, no tint, no gradient, lens 0.12); no colour layer under it, and every word on the glass
+   turns white. Logo Red stays on the switches and bars. Used by timeline.py when edit.json has "style": "glass-ui" (and the
+   look is liquid); glass-ui.html's own scenes don't take it. */
+.nh-glass, .nh-glass * { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; }
+.nh-glass .nh-kicker { color: rgba(255, 255, 255, .78) !important; -webkit-text-fill-color: rgba(255, 255, 255, .78) !important; }
+/* Toggle List switches (rows carry .mk-toggle), as in the aura looks: a see-through track, a white knob, Logo Red when on */
+.mk-card.nh-glass > .mk-toggle > div:first-child { font-weight: 600 !important; }
+.mk-card.nh-glass > .mk-toggle > div:nth-child(2) { background: rgba(255, 255, 255, .20) !important; }
+.mk-card.nh-glass > .mk-toggle > div:nth-child(2) > div:nth-child(1) { background: linear-gradient(135deg, #FC2B16, #D30204 55%, #A80103) !important; }
+.mk-card.nh-glass > .mk-toggle > div:nth-child(2) > div:nth-child(2) { background: linear-gradient(180deg, #FFFFFF, #EDEFF3) !important; box-shadow: none !important; }
+/* light boxes and chips inside a card: see-through, so the white words on them read */
+.nh-glass .mk-light { background: rgba(255, 255, 255, .16) !important; }
+.nh-glass .nh-chip { background: rgba(255, 255, 255, .18) !important; border-color: rgba(255, 255, 255, .40) !important; box-shadow: none !important; }
+/* Chat Takeover (chat-takeover.html): its rows, bubbles and message box are white boxes; see-through here so the white words read,
+   the sent bubble in Logo Red (skin sheet on the owner's frame, 2026-12-11) */
+.nh-glass .row, .nh-glass .bubble.reply, .nh-glass .input, .nh-glass .label, .nh-glass .avatar {
+  background: rgba(255, 255, 255, .16) !important; border-color: rgba(255, 255, 255, .34) !important; box-shadow: none !important; }
+.nh-glass .bubble.sent { background: linear-gradient(135deg, rgba(252, 43, 22, .85), rgba(168, 1, 3, .85)) !important; }
+.nh-glass .dots i { background: rgba(255, 255, 255, .7) !important; }
+.nh-glass .input .ph, .nh-glass .preview, .nh-glass .meta { color: rgba(255, 255, 255, .72) !important; -webkit-text-fill-color: rgba(255, 255, 255, .72) !important; }
+/* words that sit over a card but outside it (class mk-onglass: Bracket Open's number, kicker and source) turn white too (2026-12-11) */
+.mk-onglass, .mk-onglass * { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; }
+.mk-onglass.nh-kicker { color: rgba(255, 255, 255, .80) !important; -webkit-text-fill-color: rgba(255, 255, 255, .80) !important; }
+/* 3D Phone (ui-3d.html): under Glass UI its screen turns to dark glass, rows and the banner to clear glass, words white */
+.u3-screen { background: linear-gradient(180deg, #1B232D 0%, #0E1319 100%) !important; }
+.u3-screen .u3-row { background: rgba(255, 255, 255, .11) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16) !important; }
+.u3-screen .u3-ban { background: linear-gradient(160deg, rgba(62, 70, 82, .97), rgba(40, 47, 57, .97)) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18) !important; }
+.u3-screen .u3-icon { background: linear-gradient(160deg, rgba(255, 255, 255, .30), rgba(255, 255, 255, .12)) !important; }
+.u3-screen [style^="color: rgb(32, 43, 56)"], .u3-screen [style*=" color: rgb(32, 43, 56)"] { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; }
+.u3-screen [style^="color: rgb(89, 104, 121)"], .u3-screen [style*=" color: rgb(89, 104, 121)"] { color: rgba(255, 255, 255, .72) !important; -webkit-text-fill-color: rgba(255, 255, 255, .72) !important; }
+.u3-screen [style^="color: rgb(211, 2, 4)"], .u3-screen [style*=" color: rgb(211, 2, 4)"] { color: #FC472D !important; -webkit-text-fill-color: #FC472D !important; }
