@@ -15,6 +15,30 @@
     brand version of R26's white caption boxes; it reads on busy or dark footage where bare white words fight the
     background. Like Black Pills, an option per video. Both boxes take no blur, and `{top}`/`{low}` can sit right
     against the first word (`{top}Five cuts`; fixed 2026-12-10, it used to print "(top)").
+  - **Another font** *(owner, 2026-12-11: "Make it flexible for different fonts use"; decision 26)*: `--font KEY`
+    (`"font"` or `"captions": {"font"}` in edit.json) sets every caption style in a face from `assets/fonts/fonts.json`.
+    libass sizes a face by its line box (win ascent + descent), so each face is measured (`scripts/fonts.py`) and set at
+    the size that looks like Inter 62: Inter Display 63, Outfit 69, Anton 71, Montserrat 82, Plus Jakarta Sans 84,
+    Poppins 91. Line breaks (`LINE_CHARS`), the caption fitter (`layout_plan.py` CHAR_W and sizes), the Glass UI
+    tracking and the lead line's place follow the face. Faces with a tall line box (Poppins, Plus Jakarta Sans) set
+    their two lines a little further apart. Inter's output is unchanged byte for byte.
+  - **Glass UI captions** *(owner, 2026-12-11: "Also make the captions match Glass UI"; decision 25)*: `--style glass`,
+    added by `timeline.py` itself when `"style": "glass-ui"` and the look is `liquid` (an aura look keeps its own
+    caption colours, as its cards keep their skin). Still bare words in Inter Bold 62 with the house shadow, beside the
+    head, `{top}`/`{low}` as always. What changes, after R30's caption (16.5–19 s):
+    - **Colour:** near-flat white (white to #EEF2F6), like the untinted glass; the key word **light red #FC472D**
+      (Logo Red lifted for a dark room, the red of the Glass UI room; R30's gold is never used). On a light wall the
+      words go ink, the key word Logo Red.
+    - **Type:** tracked tight (`\fsp-1.5` at 62 px, set inline: libass ignores the style's Spacing field), the font
+      unchanged.
+    - **Typed in as spoken:** each word fades in over 90 ms from 30 ms before it is said. Hidden words keep their place,
+      so the line never shifts while it builds. `"type_on": false` in `"captions"` (or `--no-type-on`) shows each
+      caption whole; the look sheet always shows it whole.
+    - **Lead line:** a connector word that starts a caption (te, ki, par, fir, ate, and, but, so...) goes small on its
+      own line above it, starting where the first word starts, its letters typed in: Inter SemiBold 40 at 85 % white
+      (`"lead": "sans"`, the default). At most 2 words, 2 words always stay below, never on two captions in a row.
+      `"lead": "serif"` is R30's own (Instrument Serif): it sets aside "no serif words in captions" (decision 6), so
+      only on the owner's pick. `"lead": "none"` turns it off. Check on the stills that the lead clears the head.
 - **Caption colours follow the video** (the owner's call, 2026-11-25). Always build captions with
   `--match <the video they go on>` (`scripts/caption_colors.py` does the analysis):
   - **Base:** read from the caption zone about twice a second. White for dark or mid footage,

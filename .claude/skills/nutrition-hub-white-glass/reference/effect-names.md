@@ -212,6 +212,8 @@ style into new glass ui", "Also the 3d ui", "Also for motion kits as well as in 
 overlays, chat and callouts take the **Glass UI skin** (clear glass, white words). Full-screen beats in the b-roll
 track sit in the **Glass UI Room**: the speaker's own room at that moment, blurred and dimmed, with clear glass and white
 words. `"beat_room": "ink"` gives the dark ink studio instead; `"room": "stage"` keeps one beat on the white stage.
+The captions go Glass UI as well: the **Type-On Caption** below (owner, 2026-12-11: "Also make the captions match
+Glass UI").
 
 | Name | Scene | What it is | Main parameters |
 |---|---|---|---|
@@ -225,6 +227,7 @@ words. `"beat_room": "ink"` gives the dark ink studio instead; `"room": "stage"`
 | Icon Float | `float` | Dark tiles with red icons floating around the head; pair it with Word Behind for the reference's hook | `icons`, `pos=x:y,…` (shares of the frame) |
 | Notify Stack | `notify` | Colourful notification pills (orange, purple, indigo, teal) stack and recentre, on our own wood-and-cutting-mat desk (`bg=mat`) or over a top-down shot | `items=icon:colour:Words,…`, `at`, `bg` |
 | Bottom Shade | `shade=1` | The reference's dark floor: the lowest fifth of the frame darkens while the scene is on | on any scene |
+| Type-On Caption | (captions) | The Glass UI caption: bare white Inter Bold tracked tight, each word typed in as it is spoken, the key word light red #FC472D, a connector word small on a lead line above with its letters typed in (§6) | `captions.py --style glass`, automatic under `"style": "glass-ui"`; `"lead": "sans"\|"serif"\|"none"`, `"type_on": false` |
 
 ## Glass, screens and finish
 

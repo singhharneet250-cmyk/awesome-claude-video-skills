@@ -12,10 +12,14 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
   its main words, the caption that starts in it and its position, and its sound cues (template ticks and whooshes
   included), then the rule check. Show it before every render (decision 9).
 - `python3 scripts/timeline.py plan edit.json --stills` *(2026-12-05, the one command for every plan)* runs check,
-  beats, direct and looks in one go; `--stills` adds a fast preview render and one still per beat with the safe
-  floor (y 1500) drawn, `--motion` the gesture track, `--no-looks` skips the look sheet. It writes `edit.plan.md`:
-  a one-line summary, the files to show the owner, what to fix first (rule FAILs and the Director's fixes) and the
-  questions to ask in one question card (look, voice A/B, end card or logo, upgrades). It exits 1 on a rule FAIL.
+  beats, direct, the style and look sheets and a compact font sheet in one go; `--stills` adds a fast preview render
+  and one still per beat with the safe floor (y 1500) drawn, `--motion` the gesture track, `--no-looks` skips the
+  sheets. It writes `edit.plan.md`: a one-line summary, the files to show the owner, what to fix first (rule FAILs and
+  the Director's fixes) and the questions to ask in one question card (style, studio quality, look, font, voice A/B,
+  end card or logo, upgrades). It exits 1 on a rule FAIL.
+- `python3 scripts/timeline.py fonts edit.json` *(2026-12-11, decision 26)* writes `edit.fonts.png`: the first glass
+  card and a caption from this video in every face of `assets/fonts/fonts.json` (`--fonts inter,poppins` for some),
+  about 80 s. Set `"font"` (cards and captions) or `"captions": {"font"}` (captions only) to the owner's pick.
 - `python3 scripts/timeline.py edit edit.json --motion` writes `edit.editor.html`, a drag-and-trim timeline the
   owner edits **before the final render**:
   - Clips move and trim, and each clip's content (which b-roll, orbit words, which sound) can change, but only

@@ -23,7 +23,12 @@ other skill, plugin or default. In short:
 5. Captions in Roman script (Roman Punjabi for the owner's talks), short, beside the head, never over a card. Use them
    wisely: never repeat a word that is big on screen (hand over to it), place each line where the frame is clean
    ({top}/{low} per .srt cue), read top to bottom, and check every position on preview stills; caption font is
-   Inter Bold with no serif words by default (owner, 2026-11-27; open to upgrades, below).
+   Inter Bold with no serif words by default (owner, 2026-11-27; open to upgrades, below). Fonts are flexible per video
+   (owner, 2026-12-11: "Make it flexible for different fonts use"; the skill's decision 26): `"font"` in edit.json
+   picks another free face from `assets/fonts/fonts.json` for the cards and captions, sized to look like Inter, and the
+   plan asks it with a font sheet; Inter stays the default. In Glass UI the captions go Glass UI too: flat white,
+   typed in word by word as spoken, the key word light red #FC472D, a small Inter lead line for a connector word
+   (owner, 2026-12-11: "Also make the captions match Glass UI").
 6. Voice clear and natural (`voice.py` on every take). For every reel, always ask: clean, or reverb throws on 2-4 key
    words (`voicefx.py`), with an A/B sound check (owner, 2026-12-03; never reverb on the whole voice). Output full HD at maximum quality, the biggest clean file
    platforms accept (`encode.py`: CRF 2, AAC 320k), -14 LUFS; ask for the original camera file. Every reel comes in two versions (owner,
@@ -58,11 +63,11 @@ other skill, plugin or default. In short:
   router table. The rest is in its `reference/` files, word for word. Read only the file the task needs, and in a big
   file only the part you need (`grep -n`, then those lines). Don't re-read what is already in the conversation.
 - Plan every reel with one command, `timeline.py plan edit.json --stills`. It runs the rule check and timeline
-  drawing, the beat chart, the Director's report, the style sheet, the look sheet and a still per beat, then writes
-  `edit.plan.md`.
+  drawing, the beat chart, the Director's report, the style sheet, the look sheet, the font sheet and a still per
+  beat, then writes `edit.plan.md`.
 - Ask the owner all the plan questions together in one question card: the style (Glass UI or House, with the style
-  sheet), what to send for studio quality, the look, voice A or B, end card or logo, and any upgrades. Render only
-  after the OK.
+  sheet), what to send for studio quality, the look, the font (with the font sheet), voice A or B, end card or logo,
+  and any upgrades. Render only after the OK.
 
 **Flexible for upgrades** (owner, 2026-12-03: "Make my rules flexible for upgrades"). The rules are of two kinds:
 

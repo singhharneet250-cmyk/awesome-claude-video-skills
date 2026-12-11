@@ -47,7 +47,7 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | A product image or post | `reference/product-images.md` (decision 21 in full) |
 | Hook, retention, the Director's report | `reference/direction.md` |
 | A style from the owner's reference reels | `reference/style-references.md` |
-| A font pairing or font upgrade | `reference/typography-pairings.md` |
+| A font pairing or font upgrade, or another font for a video | `reference/typography-pairings.md`, decision 26 (`assets/fonts/fonts.json`) |
 | Tested ffmpeg recipes for footage | `reference/footage-editing.md` |
 | What to film for b-roll | `reference/broll-shot-list.md` |
 | Blender, OpenChatCut, ghost-editor | `reference/blender-mcp.md`, `reference/openchatcut.md`, `reference/ghost-editor.md` |
@@ -88,8 +88,9 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
    (`{top}` / `{low}` per .srt cue, §6), the screen reads top to bottom, and every position is checked on preview
    stills against the face, hands, big words, cards and prints on clothes before the render.
    **Caption font stays Inter Bold** *(owner, 2026-11-27: "Don't change the font style for the caption")*: no serif
-   accent words in captions. When the key word's red sits on a red wall (contrast under 3:1), keep the red key word
-   and use the stronger shadow (`--style strong`, `"style": "strong"` in edit.json) so a dark halo lifts it.
+   accent words in captions. Since 2026-12-11 another face can be picked per video (decision 26); Inter stays the
+   default. When the key word's red sits on a red wall (contrast under 3:1), keep the red key word and use the stronger
+   shadow (`--style strong`, `"style": "strong"` in edit.json) so a dark halo lifts it.
 7. **Voice**: clear and natural (`voice.py`), never processed until it sounds robotic.
 8. **Quality**: full HD at maximum quality, the biggest clean file the platforms accept (`encode.py`: CRF 4 steps,
    CRF 2 delivery, AAC 320k; owner 2026-11-27 "export size as maximum as possible"), -14 LUFS; ask for the original
@@ -336,7 +337,30 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         background stays (decision 2). Clear glass, white words, red words in the light red.
       - **Options:** `"beat_room": "ink"` in edit.json (the dark ink studio), or `"room": "stage"` on one beat (the
         white stage).
+      - **Captions** *(owner, 2026-12-11: "Also make the captions match Glass UI")*: `timeline.py` adds
+        `captions.py --style glass`. Still bare Inter Bold beside the head with the house shadow, now flat white and
+        tracked tight, the key word light red #FC472D, each word typed in as it is spoken, and a small Inter lead line for
+        a connector word (`"lead": "serif"` is R30's own serif, on the owner's pick only; `"none"` turns it off). §6.
       - An aura look (`aura-rose`, `aura-red`) still wins over the skin when the owner picks one (decision 13).
+26. **Fonts per video** *(2026-12-11: "Make it flexible for different fonts use")*. Inter stays the default, and each
+    video can take another free face for its cards and captions. The faces are listed in `assets/fonts/fonts.json`
+    (`python3 scripts/fonts.py` prints them with their measures). All are SIL OFL, free for business use, and bundled,
+    except Inter and Inter Display, which come with the system.
+    - **The faces:** Inter, Inter Display (the recommended upgrade: Inter's own display cut, crisper at caption and card
+      sizes), Poppins, Outfit, Plus Jakarta Sans and Montserrat for cards and captions. Anton and Bebas Neue are for
+      captions only (loud display faces), and so is Instrument Serif (one weight).
+    - **In edit.json:** `"font": KEY` sets the cards and the captions; `"captions": {"font": KEY}` sets the captions
+      alone. `captions.py --font` and `render.cjs --font` do it by hand.
+    - **Sized to look like Inter:** each face is measured (cap height and x-height), so a caption looks as big as Inter
+      62 (Poppins 91 px, Anton 71 px, because libass sizes a face by its line box). Line breaks, the caption fitter and
+      the lead line follow the face's own widths. Cards keep their CSS sizes, and a face whose letters crowd at the
+      house's tight tracking gets some back (`"track"`: Outfit, Poppins).
+    - **Asked in the plan:** `timeline.py plan` adds a compact font sheet (the font now, Inter Display and Poppins on
+      the video's own frame) and a **Font** question: Current beside Upgrade (recommended). `timeline.py fonts
+      edit.json` shows every face (about 80 s).
+    - **Sets aside, for that video only:** "caption font stays Inter Bold" (decision 6). A serif caption face also sets
+      aside "no serif words in captions", so it is used only when the owner picks it (`check` warns). Small text stays
+      bare (decision 17) in any face.
 
 ## Current defaults (one row per default)
 
@@ -351,10 +375,10 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
-| Type | Inter; accents Instrument Serif Italic and Bebas Neue | 2026-11-25 | §3 |
+| Type | Inter; accents Instrument Serif Italic and Bebas Neue; another free face per video (`"font"`, asked in the plan) | 2026-11-25; 2026-12-11 | §3, 26 |
 | Big type, ribbons, beams | the white scheme at 70 %: white words and beam; numbers, key words and ribbons in a red from the logo's H, light on a dark or red room, deep on a light one (`--red`, `--opacity`); Glass Type an option | 2026-12-10 | 15 |
 | Cover type | Anton slam + Montserrat tracked line (`cover-9x16.html?pair=sans`), no "!" badge | 2026-12-03 | 15 |
-| Captions | Inter Bold 62, bare, Roman script, about 3 words, beside the head, `{top}`/`{low}` per cue, no serif words | 2026-11-27 | 6, §6 |
+| Captions | Inter Bold 62 (or the video's `"font"`, sized to look the same), bare, Roman script, about 3 words, beside the head, `{top}`/`{low}` per cue, no serif words; in Glass UI: flat white, typed in as spoken, light red key word, an Inter lead line | 2026-11-27; 2026-12-11 | 6, 25, 26, §6 |
 | Look | asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13 |
 | Cards | below the chest, above y 1500, glass on the calm side (`freespace.py`) | 2026-12-03 | 18, 19 |
 | Big numbers and words | room made on a tight shot: Frame Down (`--frame down`) or Frame Escape | 2026-12-10 | 24 |
@@ -380,11 +404,10 @@ here and add the dated line under decision 15; "only this video" changes neither
    `freespace.py` (decisions 18, 19). Use effects by the owner's names (`reference/effect-names.md`). Each moment
    that needs footage you don't have (an event, a place, an activity) goes in as a `"need"` b-roll entry (decision 23).
 5. **Plan:** `python3 scripts/timeline.py plan edit.json --stills`. Fix every FAIL and Director's fix, then run it again.
-6. **Ask once:** show the files `edit.plan.md` lists (beat chart, timeline drawing, stills, style sheet, look sheet)
-   and ask all of its questions in one question card: the style (Glass UI or House, decision 25), what to send for
-   studio quality, b-roll to upload (decision 23), the look, voice A or B (send the A/B sound check), end card or
-   logo, and any
-   **Upgrade** beside **Current**. Say how long the render will take.
+6. **Ask once:** show the files `edit.plan.md` lists (beat chart, timeline drawing, stills, style sheet, look sheet,
+   font sheet) and ask all of its questions in one question card: the style (Glass UI or House, decision 25), what to
+   send for studio quality, b-roll to upload (decision 23), the look, the font (decision 26), voice A or B (send the
+   A/B sound check), end card or logo, and any **Upgrade** beside **Current**. Say how long the render will take.
 7. **Render on the OK only:** `python3 scripts/timeline.py render edit.json` writes the CRF 2 master and the
    `-CRF12.mp4` copy and runs `qa.py`. Send the CRF 12 copy; keep the master.
 8. **Publishing pack** (decision 16, `reference/publishing-pack.md`).

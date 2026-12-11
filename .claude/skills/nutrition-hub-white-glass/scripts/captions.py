@@ -23,6 +23,8 @@ Rules applied (SKILL.md section 6):
     --keywords; if neither is present the caption stays one colour (never a random word)
   - bare words, no box or pill: white with a soft shadow over footage (default), or ink with a
     soft white glow on light walls (--style ink); styles copied from reference/captions.ass
+  - Glass UI captions (--style glass, decision 25, R30): white words tracked tight, the key word light red, each word
+    typed in as it is spoken (--type-on), and an optional small lead line for a connector word (--lead sans|serif)
 """
 import argparse
 import json
@@ -37,7 +39,21 @@ BLUR = r"{\blur6}"              # softens the shadow border; the words themselve
 ORANGE = r"{\c&H0402D3&}"
 RESET = r"{\r\blur6}"          # back to the style colour; {\r} also clears blur, so re-apply it
 STYLES = {"footage": "NH-Caption", "ink": "NH-Caption-Ink", "strong": "NH-Caption-Strong", "pill": "NH-Caption-Pill",
-          "paper": "NH-Caption-Paper"}   # Paper Pills (R26, 2026-12-10): ink words on a porcelain box, the key word Logo Red
+          "paper": "NH-Caption-Paper",   # Paper Pills (R26, 2026-12-10): ink words on a porcelain box, the key word Logo Red
+          "glass": "NH-Caption-Glass"}   # Glass UI (R30, 2026-12-11): white, tight, typed in word by word, light red key word
+GLASS_KEY = "#FC472D"  # the light red of the Glass UI room (glass-ui-room.css): Logo Red lifted for a dim room; never gold
+# Type-on (Glass UI): each word fades in over TYPE_MS from TYPE_LEAD ms before it is spoken; hidden words keep their
+# place, so the line never shifts while it builds.
+TYPE_MS, TYPE_LEAD = 90, 30
+GLASS_FSP = -1.5       # Glass UI tracking at fs 62, set inline (\fsp): libass ignores the style's Spacing field
+# Lead line (R30's small "and honestly" above the caption): a connector word at the start of a caption goes small on its
+# own line above the main words. sans = Inter SemiBold 40 at 85 %, serif = Instrument Serif 48 (R30's own; it sets
+# aside "no serif words in captions", decision 6, so only on the owner's pick).
+LEAD_WORDS = {"and", "but", "so", "because", "honestly", "actually", "basically", "also", "then", "now",
+              "te", "par", "pr", "ki", "ke", "ta", "tan", "taan", "vi", "fir", "phir", "aur", "lekin", "kyunki", "kyonki",
+              "matlab", "agar", "jado", "jadon", "jab", "toh", "to", "ya", "ate", "ja"}
+LEADS = {"sans": (r"\fnInter SemiBold\b0\i0\fs40", "26"),       # (font tags, fill alpha: 26 = 85 % white)
+         "serif": (r"\fnInstrument Serif\b0\i0\fs48", "14")}
 PILL_KEY = "#FFD400"   # Black Pills (R25, owner 2026-12-10 "add these skills"): white words on a black box, the key word yellow
 # vertical position: event MarginV (distance from the frame bottom to the caption bottom, on 1920)
 POSITIONS = {"bottom": 520,   # §6 default: text bottom at y 1400 (73%)
@@ -53,6 +69,9 @@ SERIF_WORDS = set()
 
 LINE_CHARS = 28
 MAX_CHARS = 2 * LINE_CHARS
+# The caption font (owner, 2026-12-11: "Make it flexible for different fonts use"): --font KEY from assets/fonts/fonts.json
+# sets these; Inter keeps every number here, so its output is unchanged. BASE_FS is the size that looks like Inter 62.
+FONT, MEAS, BASE_FS = None, {"scale": 1.0, "char_w": 0.56, "em": 2048 / 2478, "cap_top": 0.24, "bottom": 0.24}, 62
 MIN_DUR, MAX_DUR = 1.0, 3.0
 PAUSE_BREAK = 0.35   # a gap this long between words starts a new caption
 BRIDGE_GAP = 0.30    # a gap this short between captions is bridged (no flicker)
@@ -311,7 +330,8 @@ RAMPS = {"footage": ("#FFFFFF", "#FFFFFF", "#D6E3F2"),          # white to cool 
          "strong": ("#FFFFFF", "#FFFFFF", "#D6E3F2"),
          "ink": ("#46668C", "#202B38", "#121922"),             # = the ink type gradient
          "pill": ("#FFFFFF", "#FFFFFF", "#FFFFFF"),            # Black Pills: flat white on the box
-         "paper": ("#2E3B4A", "#202B38", "#121922")}           # Paper Pills: the ink ramp on the porcelain box
+         "paper": ("#2E3B4A", "#202B38", "#121922"),           # Paper Pills: the ink ramp on the porcelain box
+         "glass": ("#FFFFFF", "#FFFFFF", "#EEF2F6")}           # Glass UI: near-flat white, as the untinted glass
 # Looks (owner, 2026-11-28: a reference's grading on the glass cards and captions; "use both and ask which one before
 # final rendering"). Over footage the words run white -> warm paper instead of white -> ice; aura-rose also sets the key
 # word to the reference's rose. Captions on light walls (ink) keep their colours in every look.
@@ -371,29 +391,64 @@ def gradient_events(start, end, style_name, margin_v, text, top, line_h, n_lines
     return out
 
 
-def render_ass_text(tokens, span, lines=None, fs=62):
+def type_tag(ms, alphas, fill="00"):
+    """Override tags that hide a word, then fade it in from ms (relative to the caption start) to its style alphas."""
+    t0 = max(0, round(ms) - TYPE_LEAD)
+    oa, ba = alphas
+    return (f"\\1a&HFF&\\3a&HFF&\\4a&HFF&\\t({t0},{t0 + TYPE_MS},"
+            f"\\1a&H{fill}&\\3a&H{oa}&\\4a&H{ba}&)")
+
+
+def style_alphas():
+    """{style name: (outline alpha, shadow alpha)} from reference/captions.ass, for the type-on fade's end values."""
+    out = {}
+    for line in STYLE_FILE.read_text(encoding="utf-8").splitlines():
+        if line.startswith("Style:"):
+            f = [x.strip() for x in line[6:].split(",")]
+            out[f[0]] = (f[5][2:4], f[6][2:4])          # OutlineColour, BackColour: &HAA...
+    return out
+
+
+def line_width(text, fs, spacing=-1.5):
+    """Width in pixels of one caption line as libass draws it (the caption font, Inter Bold by default; libass sizes a
+    font so its win ascent + descent fill fs: 2478 units for Inter's 2048 em), or None when the font file isn't found."""
+    if "file" not in MEAS:
+        from fonts import metrics
+        MEAS.update(metrics(FONT["key"] if FONT else None))
+    if not MEAS["file"]:
+        return None
+    from PIL import ImageFont
+    return ImageFont.truetype(MEAS["file"], fs * MEAS["em"]).getlength(text) + spacing * len(text)
+
+
+def render_ass_text(tokens, span, lines=None, fs=62, times=None, alphas=None, fsp=0.0):
+    """times: per token, ms after the caption start when it is spoken (type-on); alphas: the style's (outline, shadow);
+    fsp: letter spacing in pixels at fs 62 (Glass UI), kept after every {\\r}."""
     lines = lines or wrap(tokens)
-    reset = RESET if fs == 62 else RESET[:-1] + f"\\fs{fs}}}"
-    serif = SERIF if fs == 62 else SERIF.replace("\\fs80", f"\\fs{round(fs * 1.3)}")
+    sp = f"\\fsp{fsp * fs / 62:g}" if fsp else ""
+    reset = (RESET if fs == BASE_FS else RESET[:-1] + f"\\fs{fs}}}")[:-1] + sp + "}"
+    ifs = fs / MEAS["scale"]                    # the Inter size this matches: the serif accent is sized against Inter
+    serif = SERIF if ifs == 62 else SERIF.replace("\\fs80", f"\\fs{round(ifs * 1.3)}")
     out_lines, idx, serif_used = [], 0, False
     for line in lines:
         parts = []
         for t in line:
             word = ass_escape(t)
+            typed = "{" + type_tag(times[idx], alphas) + "}" if times else ""
             if span and idx == span[0]:
                 word = ORANGE + word
             if span and idx == span[1] - 1:
                 core = word.rstrip(".,!?;:\"')”’")
-                word = core + reset + word[len(core):]
+                word = core + (reset[:-1] + typed[1:] if typed else reset) + word[len(core):]   # {\r} clears the fade too
             elif not (span and span[0] <= idx < span[1]) and not serif_used and \
                     t.lower().strip(".,!?;:\"'()”’") in SERIF_WORDS:
                 core = word.rstrip(".,!?;:\"')”’")
-                word = serif + core + reset + word[len(core):]
+                word = serif + core + (reset[:-1] + typed[1:] if typed else reset) + word[len(core):]
                 serif_used = True
-            parts.append(word)
+            parts.append(typed + word)
             idx += 1
         out_lines.append(" ".join(parts))
-    return (BLUR if fs == 62 else BLUR[:-1] + f"\\fs{fs}}}") + r"\N".join(out_lines)
+    return (BLUR if fs == BASE_FS else BLUR[:-1] + f"\\fs{fs}}}")[:-1] + sp + "}" + r"\N".join(out_lines)
 
 
 def ass_time(t: float) -> str:
@@ -415,6 +470,16 @@ def srt_stamp(t: float) -> str:
 def style_header() -> str:
     text = STYLE_FILE.read_text(encoding="utf-8")
     head = text.split("[Events]")[0].rstrip()
+    if FONT and FONT["key"] != "inter":         # every style in the chosen font, sized to look like Inter's
+        out = []
+        for line in head.splitlines():
+            if line.startswith("Style:"):
+                f = line[6:].split(",")
+                f[1], f[2] = FONT["caption"], str(round(float(f[2]) * MEAS["scale"]))
+                f[7] = "-1" if FONT["bold"] else "0"
+                line = "Style:" + ",".join(f)
+            out.append(line)
+        head = "\n".join(out)
     return head + "\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
 
 
@@ -444,10 +509,33 @@ def main():
                     help="short captions of 1-3 words on the voice (R5/R6 style); pairs well with --position auto, mic or chest")
     ap.add_argument("--serif-words", default="",
                     help="comma-separated words to set in Instrument Serif Italic in the caption colour (R6 typeface accent, at most one per caption)")
+    ap.add_argument("--type-on", action=argparse.BooleanOptionalAction, default=None,
+                    help="type each word in as it is spoken (default: on with --style glass, off otherwise)")
+    ap.add_argument("--font", default=None, metavar="KEY",
+                    help="caption font from assets/fonts/fonts.json (python3 scripts/fonts.py lists them): inter (default), "
+                         "inter-display, poppins, outfit, plus-jakarta, montserrat, anton, bebas, instrument-serif; sized to "
+                         "look like Inter 62")
+    ap.add_argument("--lead", choices=["none", "sans", "serif"], default="none",
+                    help="a connector word that starts a caption (and, but, te, ki, par, fir...) goes small on its own line "
+                         "above it, as in R30: sans = Inter SemiBold (default look), serif = Instrument Serif (R30's own)")
     args = ap.parse_args()
+    type_on = args.type_on if args.type_on is not None else args.style == "glass"
+    alphas_of = style_alphas()
     LOOK = LOOKS[args.look]
 
-    global ORANGE, SERIF_WORDS
+    global ORANGE, SERIF_WORDS, FONT, BASE_FS, LINE_CHARS, GLASS_FSP
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import fonts
+    import layout_plan
+    FONT = fonts.get(args.font)
+    if FONT["key"] != "inter":
+        MEAS.update(fonts.metrics(FONT["key"]))
+        BASE_FS = round(62 * MEAS["scale"])
+        LINE_CHARS = round(28 * 0.56 * 62 / (MEAS["char_w"] * BASE_FS))   # the same line width as Inter's 28
+        GLASS_FSP = FONT["glass_fsp"]
+        layout_plan.CHAR_W, layout_plan.FS_MAX, layout_plan.FS_MIN = MEAS["char_w"], BASE_FS, round(46 * MEAS["scale"])
+        LEADS["sans"] = ((rf"\fn{FONT['lead']}\b0\i0\fs{round(40 * MEAS['scale'])}" if FONT["lead"] else LEADS["sans"][0]),
+                         LEADS["sans"][1])
     SERIF_WORDS = {w.strip().lower() for w in args.serif_words.split(",") if w.strip()}
     for flag, val in (("--accent", args.accent),):
         if val and not re.fullmatch(r"#[0-9A-Fa-f]{6}", val):
@@ -476,7 +564,11 @@ def main():
 
     def pick(start, end):
         """(style key, key-word colour) for one caption."""
-        if args.style:
+        if args.style == "glass":               # Glass UI: white words, but ink where the wall behind is light
+            light = scheme is not None and (scheme["base"] == "ink" or
+                                            (scheme["base"] == "mixed" and is_light_at(scheme, start, end)))
+            style = "ink" if light else "glass"
+        elif args.style:
             style = args.style
         elif scheme is None:
             style = "footage"
@@ -496,6 +588,8 @@ def main():
             acc = "#D30204" if style == "ink" else "#FC2B16"
         if style == "pill" and not args.accent:
             acc = PILL_KEY
+        if style == "glass" and not args.accent:
+            acc = GLASS_KEY
         return style, acc.upper()
 
     keywords = {" ".join(k.replace("\xa0", " ").split()).lower() for k in args.keywords.split(",") if k.strip()}
@@ -507,8 +601,17 @@ def main():
 
     events, srt_blocks, highlighted = [], [], 0
     own_schemes = {}
-    used = {"footage": 0, "ink": 0, "strong": 0, "pill": 0, "paper": 0}; accents = set(); placed = []
+    used = {k: 0 for k in STYLES}; accents = set(); placed = []; leads, prev_lead = 0, False
     for n, (start, end, cap) in enumerate(caps, 1):
+        full = [w["text"] for w in cap]
+        # Lead line (R30): up to 2 connector words that start the caption go small above it, while 2 or more words stay
+        # in the caption; never on two captions in a row
+        k = 0
+        if args.lead != "none" and not prev_lead:
+            while k < 2 and len(cap) - (k + 1) >= 2 and full[k].strip(".,!?;:\"'()“”’").lower() in LEAD_WORDS:
+                k += 1
+        lead, cap = cap[:k], cap[k:]
+        prev_lead = bool(lead); leads += bool(lead)
         tokens = [w["text"] for w in cap]
         span = key_span(tokens, keywords)
         highlighted += bool(span)
@@ -526,6 +629,8 @@ def main():
                     (sc["accent_deep"] if style == "ink" else sc["accent_bright"])
                 acc = acc.upper()
         slot = person.place(tokens, s, e) if person and not own else None
+        if slot and args.style == "glass" and slot["light"]:
+            style, acc = "ink", (args.accent or "#D30204").upper()      # Glass UI white words would vanish on a light wall
         if slot and not args.style:
             # the slot's own background decides the word colour: ink on light, strong shadow on busy
             style = "ink" if slot["light"] else "strong" if slot["busy"] else "footage"
@@ -539,35 +644,57 @@ def main():
         used[style] += 1
         if span: accents.add(acc)
         margin_v = POSITIONS.get(own or args.position, POSITIONS["bottom"])
+        alphas = alphas_of[STYLES[style]] if type_on else None
+        fsp = GLASS_FSP if style == "glass" else 0.0
+        times = [(w["start"] - start) * 1000 for w in cap] if type_on else None
         if slot:
-            text = "{\\an5\\pos(" + f"{slot['x']},{slot['y']}" + ")}" + render_ass_text(tokens, span, slot["lines"], slot["fs"])
+            text = "{\\an5\\pos(" + f"{slot['x']},{slot['y']}" + ")}" + render_ass_text(tokens, span, slot["lines"], slot["fs"], times, alphas, fsp)
             placed.append(slot)
+            n_lines, fs_ = len(slot["lines"]), slot["fs"]
+            top = slot["y"] - n_lines * fs_ * 1.2 / 2
         else:
-            text = render_ass_text(tokens, span)
+            text = render_ass_text(tokens, span, times=times, alphas=alphas, fsp=fsp)
+            n_lines, fs_ = len(wrap(tokens)), BASE_FS
+            top = 1920 - margin_v - n_lines * fs_ * 1.2
+        if lead:                                # the small lead line, its letters typed in while it is spoken (R30)
+            font, fill = LEADS[args.lead]
+            lfs = round(int(font.rsplit("fs", 1)[1]) * fs_ / BASE_FS)
+            own_lead = FONT["key"] != "inter" and args.lead == "sans" and FONT["lead"]
+            lm = MEAS if own_lead else {"bottom": 0.24}          # the lead's own font: Inter SemiBold or the caption font's
+            font = font.rsplit("fs", 1)[0] + f"fs{lfs}"
+            chars = ass_escape(" ".join(w["text"] for w in lead))
+            t0, t1 = (lead[0]["start"] - start) * 1000, (lead[-1]["end"] - start) * 1000
+            body = "".join("{" + type_tag(t0 + (t1 - t0) * i / len(chars), alphas, fill) + "}" + ch
+                           for i, ch in enumerate(chars)) if type_on else "{\\1a&H" + fill + "&}" + chars
+            y = round(top + MEAS["cap_top"] * fs_ - 18 * fs_ / BASE_FS + lm["bottom"] * lfs)   # baseline 18 px above the cap height
+            cx = slot["x"] if slot else 540
+            w = line_width(" ".join((slot["lines"] if slot else wrap(tokens))[0]), fs_, fsp * fs_ / 62)
+            pin = f"\\an1\\pos({round(cx - w / 2)},{y})" if w else f"\\an2\\pos({cx},{y})"   # starts where the first word does
+            events.append(f"Dialogue: 20,{ass_time(s)},{ass_time(e)},{STYLES[style]},,0,0,0,,"
+                          + "{" + pin + "\\blur6" + font + "}" + body)
         if args.flat:
             flat = text.replace("\\blur6", "") if style in ("pill", "paper") else text   # Black Pills: no blur on the box
             events.append(f"Dialogue: 0,{ass_time(s)},{ass_time(e)},{STYLES[style]},,0,0,{margin_v},,{flat}")
         else:                                   # the caption's text box, top to bottom, for the gradient strips
-            if slot:
-                n_lines, fs_ = len(slot["lines"]), slot["fs"]
-                top = slot["y"] - n_lines * fs_ * 1.2 / 2
-            else:
-                n_lines, fs_ = len(wrap(tokens)), 62
-                top = 1920 - margin_v - n_lines * fs_ * 1.2
             events += gradient_events(ass_time(s), ass_time(e), STYLES[style], margin_v, text,
                                       top, fs_ * 1.2, n_lines,
                                       LOOK["base"] if LOOK and style not in ("ink", "pill", "paper") else RAMPS[style],
                                       key_ramp(LOOK["accent"] if LOOK and LOOK["accent"] and style not in ("ink", "pill", "paper") and not args.accent else acc))
-        srt_blocks.append(f"{n}\n{srt_stamp(s)} --> {srt_stamp(e)}\n" + "\n".join(" ".join(l) for l in wrap(tokens)))
+        srt_blocks.append(f"{n}\n{srt_stamp(s)} --> {srt_stamp(e)}\n" + "\n".join(" ".join(l) for l in wrap(full)))
 
     args.out.write_text(style_header() + "\n".join(events) + "\n", encoding="utf-8")
     if args.srt:
         args.srt.write_text("\n\n".join(srt_blocks) + "\n", encoding="utf-8")
 
+    if type_on or leads:
+        print("  Glass UI: " + ", ".join(x for x in ("words typed in as spoken" if type_on else "",
+                                                     f"{leads} lead line(s) ({args.lead})" if leads else "") if x))
     longest = max((len(" ".join(w["text"] for w in c)) for _, _, c in caps), default=0)
     durs = [e - s for s, e, _ in caps]
-    print(f"{len(caps)} captions → {args.out}" + (f" and {args.srt}" if args.srt else ""))
-    print(f"  colours: {used['footage']} white, {used['strong']} white with a strong shadow, {used['ink']} ink; key word {', '.join(sorted(accents)) or '-'}"
+    print(f"{len(caps)} captions → {args.out}" + (f" and {args.srt}" if args.srt else "")
+          + (f" (font {FONT['name']} {BASE_FS} px, sized to look like Inter 62)" if FONT["key"] != "inter" else ""))
+    print(f"  colours: {used['footage']} white, {used['strong']} white with a strong shadow, {used['ink']} ink"
+          + (f", {used['glass']} Glass UI white" if used["glass"] else "") + f"; key word {', '.join(sorted(accents)) or '-'}"
           + (f" (matched to {Path(args.match).name}: {scheme['source']})" if scheme else ""))
     if placed:
         from collections import Counter

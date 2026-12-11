@@ -1,0 +1,69 @@
+{
+  "_about": [
+    "The fonts a video can use (owner, 2026-12-11: \"Make it flexible for different fonts use\"). Every one is free for",
+    "business use (SIL OFL 1.1, the licence files beside them) and bundled here, except Inter and Inter Display, which",
+    "come with the system (/usr/share/fonts/opentype/inter). In edit.json: \"font\": KEY sets the cards and the captions,",
+    "\"captions\": {\"font\": KEY} the captions only. captions.py --font KEY; render.cjs --font KEY; timeline.py fonts",
+    "makes the sheet of them on the video's own frame. Fields: caption = the libass family of the bold face and bold =",
+    "whether libass sets Bold on it; lead = the semibold family for the lead line (null: Inter SemiBold); measure = the",
+    "file captions.py measures; css = the family name cards use; cards = false keeps the cards in Inter (a display face",
+    "is for big words, not small labels); track = em given back to the cards' tight tracking (set for Inter, -.03em) where",
+    "the face's letters sit closer; glass_fsp = the Glass UI caption tracking in px at 62 px."
+  ],
+  "default": "inter",
+  "recommended": "inter-display",
+  "fonts": {
+    "inter": {
+      "name": "Inter", "kind": "sans", "caption": "Inter", "bold": true, "lead": "Inter SemiBold",
+      "measure": "system:Inter:bold", "css": "Inter", "cards": true, "glass_fsp": -1.5,
+      "note": "the house face since 2026-11-25"
+    },
+    "inter-display": {
+      "name": "Inter Display", "kind": "sans", "caption": "Inter Display", "bold": true, "lead": "Inter Display SemiBold",
+      "measure": "system:Inter Display:bold", "css": "Inter Display", "cards": true, "track": 0.01, "glass_fsp": -0.5,
+      "note": "Inter's own display cut: tighter and crisper at caption and card sizes, the closest to R30's SF Pro Display"
+    },
+    "poppins": {
+      "name": "Poppins", "kind": "sans", "caption": "Poppins", "bold": true, "lead": "Poppins SemiBold",
+      "measure": "Poppins-Bold.ttf", "css": "Poppins", "cards": true, "track": 0.015, "glass_fsp": -1.0,
+      "files": ["Poppins-Regular.ttf", "Poppins-Medium.ttf", "Poppins-SemiBold.ttf", "Poppins-Bold.ttf", "Poppins-ExtraBold.ttf"],
+      "note": "round geometric, the most used face in Indian reels; wide, so captions wrap sooner"
+    },
+    "outfit": {
+      "name": "Outfit", "kind": "sans", "caption": "Outfit", "bold": true, "lead": "Outfit SemiBold",
+      "measure": "Outfit-Bold.ttf", "css": "Outfit", "cards": true, "track": 0.02, "glass_fsp": -1.0,
+      "files": ["Outfit-Variable.ttf", "Outfit-SemiBold.ttf", "Outfit-Bold.ttf"],
+      "note": "clean geometric, modern app look (the owner's chart lists it as a quiet partner sans)"
+    },
+    "plus-jakarta": {
+      "name": "Plus Jakarta Sans", "kind": "sans", "caption": "Plus Jakarta Sans", "bold": true, "lead": "Plus Jakarta Sans SemiBold",
+      "measure": "PlusJakartaSans-Bold.ttf", "css": "Plus Jakarta Sans", "cards": true, "track": 0.01, "glass_fsp": -1.0,
+      "files": ["PlusJakartaSans-Variable.ttf", "PlusJakartaSans-SemiBold.ttf", "PlusJakartaSans-Bold.ttf"],
+      "note": "friendly modern grotesk, slightly narrow, calm"
+    },
+    "montserrat": {
+      "name": "Montserrat", "kind": "sans", "caption": "Montserrat", "bold": true, "lead": "Montserrat SemiBold",
+      "measure": "Montserrat-Bold.ttf", "css": "Montserrat", "cards": true, "glass_fsp": -1.5,
+      "files": ["Montserrat-Variable.ttf", "Montserrat-SemiBold.ttf", "Montserrat-Bold.ttf"],
+      "note": "wide geometric, already the covers' quiet line (2026-12-03)"
+    },
+    "anton": {
+      "name": "Anton", "kind": "display", "caption": "Anton", "bold": false, "lead": null,
+      "measure": "Anton-Regular.ttf", "css": "Anton", "cards": false, "glass_fsp": 0.5,
+      "files": ["Anton-Regular.ttf"],
+      "note": "condensed heavy, loud; captions only, the cards keep Inter"
+    },
+    "bebas": {
+      "name": "Bebas Neue", "kind": "display", "caption": "Bebas Neue", "bold": false, "lead": null,
+      "measure": "BebasNeue-Regular.ttf", "css": "Bebas Neue", "cards": false, "glass_fsp": 1.0,
+      "files": ["BebasNeue-Regular.ttf"],
+      "note": "condensed capitals only; captions only, the cards keep Inter"
+    },
+    "instrument-serif": {
+      "name": "Instrument Serif", "kind": "serif", "caption": "Instrument Serif", "bold": false, "lead": null,
+      "measure": "InstrumentSerif-Regular.ttf", "css": "Instrument Serif", "cards": false, "glass_fsp": 0.0,
+      "files": ["InstrumentSerif-Regular.ttf", "InstrumentSerif-Italic.ttf"],
+      "note": "editorial serif, one weight; captions only (the cards' bold words would be a fake bold); sets aside 'no serif words in captions' (decision 6), so only on the owner's pick"
+    }
+  }
+}

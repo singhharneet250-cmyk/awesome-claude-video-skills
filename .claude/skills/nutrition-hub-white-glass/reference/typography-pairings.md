@@ -12,7 +12,9 @@ Giaza + Beautifully Delicious, Agrandir + Helvetica). Its fonts are in the table
 line: monospace (Fira Code), typewriter (True Typewriter) and a script set under a heavy serif (Giaza).
 
 **The house faces are the default** (SKILL.md §3; CLAUDE.md decision 5): Inter for everything; Instrument Serif Italic for one
-accent word; Bebas Neue for the slam word; captions in Inter Bold with no serif words.
+accent word; Bebas Neue for the slam word; captions in Inter Bold with no serif words. Since 2026-12-11 a video can
+take another free face for its cards and captions (decision 26, `assets/fonts/fonts.json`, `timeline.py fonts`); a
+face from this file joins that list once it is bundled, checked free for business use and measured by `fonts.py`.
 
 What follows is a library of upgrades (SKILL.md decision 15, owner 2026-12-03: "Make my rules flexible for upgrades").
 Offer a pairing from it on a cover, title card, thumbnail or end-card line as **Upgrade** next to **Current**, on the same

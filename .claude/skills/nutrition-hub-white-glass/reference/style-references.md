@@ -1025,6 +1025,12 @@ logos and the brands it shows are never used.
   s.182 covers imitation currency); Inter instead of SF Pro; no other brands' logos.
 - **Left out:** the split screen (it needs a second shot; ask for it per video) and the white UI card (our Liquid
   Glass cards already do that job).
+- **Caption** (16.5–19 s, measured 2026-12-11; built on the owner's ask "Also make the captions match Glass UI"):
+  - **Theirs:** a small serif lead line ("and honestly") typed in letter by letter; then two lines of tight white sans
+    built word by word as spoken, left-aligned at mic height; the last word warm gold; a faint shadow, no box.
+  - **Ours:** the Type-On Caption (`captions.py --style glass`, §6). It keeps Inter Bold, the 3-word captions and our
+    placement beside the head (centred, not left-aligned). The key word is light red #FC472D, never gold. The lead
+    line is in Inter SemiBold, with R30's serif as an option.
 
 ## R2 and R3 revisited: transitions, captions, movement (2026-11-30)
 
