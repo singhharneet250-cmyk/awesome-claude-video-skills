@@ -5,6 +5,9 @@
 ;   NH-Caption      white words for footage (the default)
 ;   NH-Caption-Strong  white words with a stronger shadow, for busy light-and-dark backgrounds
 ;   NH-Caption-Ink  graphite ink words for light walls and the white stage
+;   NH-Caption-Glass  Glass UI (R30, decision 25): white words tracked tight (-1.5; captions.py also sets it inline,
+;                     \fsp-1.5, as libass ignores this Spacing field), the house shadow; captions.py
+;                     types the words in as they are spoken and sets the key word in light red #FC472D
 ; The key word goes signal orange: {\c&H0402D3&}word{\r\blur6}. {\r} returns to the style's own
 ; colour, and \blur6 must follow it because {\r} also clears the blur.
 ; Colours are &HAABBGGRR (AA 00 = opaque, FF = clear): white = &H00FFFFFF, ink #202B38 = &H00382B20,
@@ -20,6 +23,7 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
 Style: NH-Caption,Inter,62,&H00FFFFFF,&H000402D3,&H9918110B,&HB018110B,-1,0,0,0,100,100,0,0,1,4,2,2,110,110,520,1
 Style: NH-Caption-Strong,Inter,62,&H00FFFFFF,&H000402D3,&H5518110B,&H8018110B,-1,0,0,0,100,100,0,0,1,6,3,2,110,110,520,1
 Style: NH-Caption-Ink,Inter,62,&H00382B20,&H000402D3,&H55FFFFFF,&HFFFFFFFF,-1,0,0,0,100,100,0,0,1,5,0,2,110,110,520,1
+Style: NH-Caption-Glass,Inter,62,&H00FFFFFF,&H000402D3,&H9918110B,&HB018110B,-1,0,0,0,100,100,-1.5,0,1,4,2,2,110,110,520,1
 Style: NH-Caption-Pill,Inter,56,&H00FFFFFF,&H000402D3,&H1A000000,&H1A000000,-1,0,0,0,100,100,0,0,3,16,0,2,110,110,520,1
 Style: NH-Caption-Paper,Inter,56,&H00382B20,&H000402D3,&H06FAFBFB,&H06FAFBFB,-1,0,0,0,100,100,0,0,3,16,0,2,110,110,520,1
 

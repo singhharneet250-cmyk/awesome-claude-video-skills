@@ -37,6 +37,7 @@ FW, FH = 1080, 1920                      # output canvas
 AW, AH = 360, 640                        # analysis size
 SAFE_L, SAFE_T, SAFE_R, SAFE_B = 72, 250, 1008, 1500
 CHAR_W, LINE_H = 0.56, 1.22              # Inter Bold: average advance per em, line height per em
+FS_MAX, FS_MIN = 62, 46                  # caption sizes tried; captions.py --font sets all three for another face
 PREF = {"left": 0.0, "right": 0.0, "top": 0.3, "chest": 0.8, "bottom": 1.0}
 BLUR_COST, CALM, KEEP, LINE_COST = 1.5, 4.0, 1.0, 0.35
 
@@ -71,9 +72,10 @@ def wrap_to(tokens, max_chars):
     return lines
 
 
-def fit(tokens, w, h, fs_max=62, fs_min=46, max_lines=3):
+def fit(tokens, w, h, fs_max=None, fs_min=None, max_lines=3):
     if w <= 0 or h <= 0:
         return None
+    fs_max, fs_min = fs_max or FS_MAX, fs_min or FS_MIN
     for fs in range(fs_max, fs_min - 1, -2):
         mc = int(w / (CHAR_W * fs))
         if mc < max(len(t) for t in tokens):

@@ -21,6 +21,7 @@
  *          moves, nothing changes on still frames. 3-4 is plenty; render time grows n times. Default 1 (off).
  *          --duration <s> (default: page's window.__duration minus --from)
  *          --logo <path>  (original logo file, if not at assets/logo/)  --crf 4
+ *          --font <key>   the cards' font from assets/fonts/fonts.json (python3 scripts/fonts.py lists them; default Inter)
  *
  * The page must expose window.__seek(t) and window.__duration (see templates/).
  * Video renders also write <out>.sfx.json, the sound-effect cue sheet for scripts/sfx.py (SKILL.md §5).
@@ -68,8 +69,54 @@ async function main() {
   const browser = await chromium.launch({ args: ["--allow-file-access-from-files", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   page.on("console", (m) => { if (m.type() === "error") console.error("[page]", m.text()); });
+  // --font KEY (owner, 2026-12-11: "Make it flexible for different fonts use"): the cards' words in another free font
+  // from assets/fonts/fonts.json. It is set before the page builds (window.__nhFontReady), so the templates measure
+  // their text in it; --nh-font is overridden with !important, so it also wins over ?pair=sans.
+  if (o.font && o.font !== "inter") {
+    const reg = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "assets", "fonts", "fonts.json"), "utf8"));
+    const F = reg.fonts[o.font];
+    if (!F) { await browser.close(); throw new Error(`unknown --font ${o.font}: use one of ${Object.keys(reg.fonts).join(", ")}`); }
+    if (!F.cards) console.warn(`--font ${o.font} is for captions only (${F.note}); the cards stay in Inter`);
+    else {
+      const files = F.files || [];
+      const variable = files.some((f) => /-Variable\.ttf$/.test(f));
+      const faces = files.filter((f) => !variable || /-(Variable|Italic)\.ttf$/.test(f)).map((f) => {
+        const k = f.replace(/\.ttf$/, "").split("-").pop();
+        const weight = { Variable: "100 900", Regular: "400", Italic: "400", Medium: "500", SemiBold: "600", Bold: "700", ExtraBold: "800" }[k] || "400";
+        return [pathToFileURL(path.join(__dirname, "..", "assets", "fonts", f)).href, weight, k === "Italic" ? "italic" : "normal"];
+      });
+      await page.addInitScript(({ fam, faces, plain, track }) => {
+        window.__nhFont = fam; window.__nhTrack = track;
+        window.__nhFontReady = Promise.all(faces.map(([url, weight, style]) => {
+          const ff = new FontFace(fam, `url("${url}")`, { weight, style }); document.fonts.add(ff); return ff.load().catch(() => null);
+        })).then(() => null);
+        // Inter's stylistic sets (ss01, cv11) would switch on another face's alternate letters: plain letters for it
+        const css = `:root { --nh-font: "${fam}", "Inter", ui-sans-serif, system-ui, sans-serif !important; }` +
+          (plain ? " *, *::before, *::after { font-feature-settings: normal !important; }" : "");
+        const add = () => { const st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st); };
+        if (document.documentElement) add();
+        else new MutationObserver((_, ob) => { if (document.documentElement) { ob.disconnect(); add(); } }).observe(document, { childList: true });
+        // the templates' tight tracking is set for Inter (-.03em): a face whose letters sit closer gets "track" em back,
+        // never past 0, on every inline negative letter-spacing (tracked capitals, positive, are left as they are)
+        if (track) {
+          const fix = (el) => {
+            const ls = el.style && el.style.letterSpacing;
+            if (!ls || ls === el.__nhLs) return;
+            const m = /^(-[\d.]+)em$/.exec(ls);
+            if (!m) return;
+            el.__nhLs = `${Math.min(0, parseFloat(m[1]) + track).toFixed(4)}em`;
+            el.style.letterSpacing = el.__nhLs;
+          };
+          new MutationObserver((ms) => { for (const m of ms) {
+            if (m.type === "attributes") fix(m.target);
+            else m.addedNodes.forEach((n) => { if (n.nodeType === 1) { fix(n); n.querySelectorAll("[style]").forEach(fix); } });
+          } }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] });
+        }
+      }, { fam: F.css, faces, plain: !/^Inter/.test(F.css), track: F.track || 0 });
+    }
+  }
   await page.goto(url.href, { waitUntil: "load" });
-  await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 4000))]));
+  await page.evaluate(() => Promise.race([Promise.all([document.fonts.ready, window.__nhFontReady]), new Promise((r) => setTimeout(r, 4000))]));
   await page.waitForFunction(() => window.__logoStatus !== "loading", null, { timeout: 10000 }).catch(() => {});
   const logoStatus = await page.evaluate(() => window.__logoStatus ?? "none");
   if (logoStatus === "missing" || logoStatus === "loading") {

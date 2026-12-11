@@ -113,6 +113,25 @@ Sizes below are for a 1080×1920 canvas. Multiply by 0.85 for 1920×1080 (`.nh-l
 
 Headlines are short, sentence case and end in a full stop ("Creatine, explained simply.").
 
+**Another face per video** *(owner, 2026-12-11: "Make it flexible for different fonts use"; decision 26)*. Inter is
+the default; `"font": KEY` in edit.json sets a video's cards and captions in another free face from
+`assets/fonts/fonts.json` (`python3 scripts/fonts.py` lists them):
+
+| Key | Face | Where | Note |
+|---|---|---|---|
+| `inter` | Inter | cards, captions | the default |
+| `inter-display` | Inter Display | cards, captions | the recommended upgrade: Inter's display cut, crisper at these sizes |
+| `poppins` | Poppins | cards, captions | round geometric, common in Indian reels; captions at 91 px look like Inter 62 |
+| `outfit` | Outfit | cards, captions | clean geometric; given back 0.02em of the cards' tight tracking |
+| `plus-jakarta` | Plus Jakarta Sans | cards, captions | friendly modern grotesk |
+| `montserrat` | Montserrat | cards, captions | wide geometric, the covers' quiet line |
+| `anton`, `bebas` | Anton, Bebas Neue | captions only | loud display faces; the cards keep Inter |
+| `instrument-serif` | Instrument Serif | captions only | one weight; a serif caption only on the owner's pick (decision 6) |
+
+The sizes and tracking in the table above stay as they are: render.cjs `--font` swaps the face (`--nh-font`) before
+the page builds, so the templates measure their words in it. A face whose letters crowd at the house's tight tracking
+gets some back (`"track"` in fonts.json). The numbers, kicker, labels and small text follow the same face.
+
 **Accent serif: Instrument Serif Italic** (`.nh-accent`)
 - One word per line, and at most one per beat, inside an Inter headline or kinetic line:
   "Protein isn't the whole *story.*".

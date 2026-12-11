@@ -557,7 +557,7 @@ async function boot() {
   orbs();
   const fontsIn = SANS ? Promise.all([document.fonts.load('400 120px "Anton"'), document.fonts.load('600 40px "Montserrat"'),
     document.fonts.load('800 40px "Montserrat"')]).then(() => document.fonts.ready) : document.fonts.ready;
-  await Promise.race([fontsIn, new Promise((r) => setTimeout(r, 3000))]);
+  await Promise.race([Promise.all([fontsIn, window.__nhFontReady]), new Promise((r) => setTimeout(r, 3000))]);   // + render.cjs --font
   const s = sc.build();
   await Promise.all(images);
   // overlays hold (?hold=, default 0.6 s) then leave with the brand exit (0.4 s ease-in, scale to 0.98);

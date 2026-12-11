@@ -44,6 +44,13 @@ edit.json (paths are relative to the file; every track is optional):
   "overlays": [{"template": "chat-takeover.html?bottom=560", "start": 10}],   "glass": "flat" keeps the old opaque panels; "glass_strength": 0-1 (0 opaque, 0.9 clear default, 1 clear); "glass_lens": 0.12 default, 0.35 = a magnifier
   An overlay that shares the screen with another one on purpose takes "stack": true (a WARN to check on the stills, not a FAIL).
   "captions": {"position": "auto", "keywords": ["protein"], "blur": true},   "max_words": 3 by default with auto
+                                           with "style": "glass-ui" the captions go Glass UI (captions.py --style glass):
+                                           "lead": "sans" (default) | "serif" | "none", "type_on": false to stop the typing;
+                                           "font": a key from assets/fonts/fonts.json for the captions only
+  "font": "inter-display",                 the font for this video's cards and captions (owner, 2026-12-11: "Make it
+                                           flexible for different fonts use"): inter (default), inter-display, poppins,
+                                           outfit, plus-jakarta, montserrat; anton, bebas and instrument-serif are for
+                                           captions only (the cards keep Inter). `timeline.py fonts edit.json` shows them
   "sfx":      [{"t": 4.9, "sfx": "thud"}],
   "music":    {"mood": "drama", "under": 14},   the original score (score.py) mixed under the voice before the delivery
                                            encode (owner, 2026-12-03: the creatine master first came out without it).
@@ -211,6 +218,13 @@ def load(path):
             die(f"b-roll at {b.get('start')} s needs a \"file\" or a \"template\" (a motion-kit beat).")
     if e.get("words"):
         e["_words"] = (base / e["words"]).resolve()
+    global CARD_FONT
+    keys = [k for k in (e.get("font"), (e.get("captions") or {}).get("font")) if k]
+    if keys:
+        import fonts
+        F = {k: fonts.get(k) for k in keys}             # an unknown key stops here, naming the ones there are
+        k = e.get("font")
+        CARD_FONT = k if k and k != "inter" and F[k]["cards"] else None
     if e.get("type") == "sky":      # Sky Type (R26, owner 2026-12-10): every template's display words, and the words
         def sky(u):                 # behind the head and in a Frame Escape, take R26's sky-blue grade and Bebas face
             return u if "type=" in u else u + ("&" if "?" in u else "?") + "type=sky"
@@ -233,6 +247,13 @@ def check(e, motion=False):
 
     if e.get("look", "liquid") not in LOOKS:
         bad("FAIL", f"look \"{e.get('look')}\": use one of {', '.join(LOOKS)} (timeline.py looks edit.json shows them)")
+    if e.get("font") and e["font"] != "inter" and not CARD_FONT:
+        bad("WARN", f"font \"{e['font']}\" is for captions only: the cards stay in Inter (fonts.json)")
+    if cap_font(e):
+        import fonts
+        if fonts.get(cap_font(e))["kind"] == "serif":
+            bad("WARN", f"caption font \"{cap_font(e)}\" is a serif: it sets aside 'no serif words in captions' "
+                        "(decision 6), so only on the owner's pick")
     for b in e.get("_needs", []):
         bad("WARN", f"b-roll {b['start']:.2f}-{b['end']:.2f}: needs footage from the owner: {b['need']} (ask them to "
                     f"upload it; until then the speaker stays on screen; decision 23)")
@@ -608,8 +629,26 @@ def whips_out(tpl, start, a, b):
 
 
 def media(work, kind, key, ext, blur=()):
-    """A rendered file named by what made it (template, settings), so an old render is never picked up by mistake."""
+    """A rendered file named by what made it (template, settings, the card font), so an old render is never picked up
+    by mistake."""
+    key += f"@font={CARD_FONT}" if CARD_FONT else ""
     return work / f"{kind}-{hashlib.sha1((key + ' '.join(map(str, blur))).encode()).hexdigest()[:10]}{ext}"
+
+
+# Fonts (owner, 2026-12-11: "Make it flexible for different fonts use"): "font" in edit.json sets the cards and the
+# captions, "captions": {"font"} the captions alone; the faces are in assets/fonts/fonts.json (scripts/fonts.py).
+# CARD_FONT is the cards' font for this edit (None = Inter); every render.cjs call carries it.
+CARD_FONT = None
+
+
+def CJS():
+    return ["node", HERE / "render.cjs", *(["--font", CARD_FONT] if CARD_FONT else [])]
+
+
+def cap_font(e):
+    """The captions' font key for this edit (None = Inter)."""
+    k = (e.get("captions") or {}).get("font", e.get("font"))
+    return None if k in (None, "inter") else k
 
 
 # Looks for the glass cards and captions (owner, 2026-11-28: "Use both the reference and ask which one to choose before
@@ -666,6 +705,16 @@ def caption_cmd(e, cur, ass, work, look=None):
         cmd += ["--keywords", ",".join(cap["keywords"])]
     if cap.get("style"):                       # footage | strong | ink: e.g. "strong" for a darker halo on a red wall
         cmd += ["--style", cap["style"]]
+    elif e.get("style") == "glass-ui" and (look or e.get("look", "liquid")) == "liquid":
+        cmd += ["--style", "glass"]            # Glass UI captions (decision 25, owner 2026-12-11 "make the captions match
+                                               # Glass UI"): white, tight, typed in as spoken, light red key word; an aura
+                                               # look keeps its own caption colours, as its cards keep their skin
+    if "--style" in cmd and cmd[cmd.index("--style") + 1] == "glass":
+        cmd += ["--lead", cap.get("lead", "sans")]   # the small lead line; "serif" = R30's own, "none" = off
+    if "type_on" in cap:
+        cmd += ["--type-on" if cap["type_on"] else "--no-type-on"]
+    if cap_font(e):
+        cmd += ["--font", cap_font(e)]
     if cap.get("serif_words"):                 # serif accent words: NOT for the owner's videos (standing decision 6)
         cmd += ["--serif-words", ",".join(cap["serif_words"])]
     look = look or e.get("look", "liquid")
@@ -683,7 +732,7 @@ def overlay_box(template, dur, work):
     for k, f in enumerate((0.3, 0.6, 0.9)):
         png = media(work, "box", f"{template}@{f}", ".png")
         if not png.is_file():
-            run(["node", HERE / "render.cjs", SK / "templates" / template, "--transparent", "--still", str(round(dur * f, 2)), "--out", png],
+            run([*CJS(), SK / "templates" / template, "--transparent", "--still", str(round(dur * f, 2)), "--out", png],
                 f"measure where {template.split('?')[0]} sits")
         a = np.asarray(Image.open(png).convert("RGBA"))[..., 3]
         ys, xs = np.nonzero(a > 12)
@@ -729,7 +778,7 @@ def beat_file(e, b, work, ext, blur=()):
 def render_beat(e, b, i, work, blur):
     key, css = beat_room(e, b, work)
     beat = media(work, "beat", b["template"] + key, ".mp4", blur)
-    run(["node", HERE / "render.cjs", SK / "templates" / b["template"], "--out", beat, *blur, *(["--css", css] if css else [])],
+    run([*CJS(), SK / "templates" / b["template"], "--out", beat, *blur, *(["--css", css] if css else [])],
         f"render beat {bname(b)}" + (" (Glass UI room)" if css else ""))
     b["_file"] = str(beat)
     return beat
@@ -788,7 +837,7 @@ def export(e, render_media=True):
     card = media(work, "endcard", f"{ec['template']}@{ec.get('from', 0)}", ".mp4", blur) if ec else None
     if ec:
         if render_media and not card.is_file():
-            run(["node", HERE / "render.cjs", SK / "templates" / ec["template"], "--from", str(ec.get("from", 0)), "--out", card, *blur], "render end card")
+            run([*CJS(), SK / "templates" / ec["template"], "--from", str(ec.get("from", 0)), "--out", card, *blur], "render end card")
         v1.append(otio.schema.Clip(name="End card (original logo)", media_reference=ref(card), source_range=TR(0, ec["_dur"])))
     v2 = otio.schema.Track(name="V2 B-roll and beats", kind=otio.schema.TrackKind.Video)
     items = []
@@ -804,7 +853,7 @@ def export(e, render_media=True):
     for i, o in enumerate(e.get("overlays", [])):
         mov = media(work, "overlay", o["template"], ".mov", blur)
         if render_media and not mov.is_file():
-            run(["node", HERE / "render.cjs", SK / "templates" / o["template"], "--transparent", "--out", mov, *blur], f"render overlay {o['template']}")
+            run([*CJS(), SK / "templates" / o["template"], "--transparent", "--out", mov, *blur], f"render overlay {o['template']}")
         items.append((o["start"], min(o["_dur"], D - o["start"]), otio.schema.Clip(name=bname({"template": o["template"]}), media_reference=ref(mov),
                       source_range=TR(0, min(o["_dur"], D - o["start"])))))
     lay(v3, items)
@@ -1106,6 +1155,46 @@ def beats(e):
     return out, out_md, len(rows)
 
 
+def caption_moment(e):
+    """The middle of the first caption cue with a key word, else of the first cue (an .srt words file), or None."""
+    kws = [k.lower() for k in e["captions"].get("keywords", [])]
+    cues = []
+    if str(e["_words"]).lower().endswith(".srt"):
+        for blk in Path(e["_words"]).read_text(encoding="utf-8").strip().split("\n\n"):
+            ln = blk.strip().splitlines()
+            if len(ln) >= 3 and "-->" in ln[1]:
+                t0, t1 = [sum(float(x) * m for x, m in zip(v.strip().replace(",", ".").split(":"), (3600, 60, 1)))
+                          for v in ln[1].split("-->")]
+                cues.append(((t0 + t1) / 2, " ".join(ln[2:]).lower()))
+    else:                                               # words.json: the first word that is a key word, else the first
+        try:
+            ws = json.loads(Path(e["_words"]).read_text(encoding="utf-8"))
+            ws = ws.get("words", ws) if isinstance(ws, dict) else ws
+            cues = [((w["start"] + w["end"]) / 2, str(w.get("text", w.get("word", ""))).lower()) for w in ws]
+        except (OSError, ValueError, KeyError, TypeError):
+            cues = []
+    hit = next((c for c in cues if any(k in c[1] for k in kws)), cues[0] if cues else None)
+    return hit[0] if hit else None
+
+
+def caption_still(e, cmd, ass, base, t, frame):
+    """Burn one caption file on a still at time t; returns the y of each caption on screen then (\\pos)."""
+    import re
+    run(cmd, "captions")
+    esc = str(ass).replace(":", r"\:")
+    run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-loop", "1", "-framerate", "30", "-t", "0.2", "-i", base, "-vf",
+         f"setpts=PTS+{t:.3f}/TB,ass={esc}:fontsdir={SK / 'assets' / 'fonts'}", "-frames:v", "1", frame], "caption frame")
+    ys = []
+    for ln in ass.read_text(encoding="utf-8").splitlines():
+        if ln.startswith("Dialogue:"):
+            f = ln.split(",", 9)
+            t0, t1 = (sum(float(x) * m for x, m in zip(v.split(":"), (3600, 60, 1))) for v in (f[1], f[2]))
+            m = re.search(r"\\pos\(\d+,(\d+)\)", f[9])
+            if t0 <= t <= t1 and m:
+                ys.append(int(m.group(1)))
+    return ys
+
+
 def looks(e, at=None, cap_at=None):
     """The same moment in every look, side by side, to ask the owner which one before the final render (owner,
     2026-11-28). Row 1: a glass card (the first real-glass overlay, or the one on screen at --at). Row 2: a caption
@@ -1134,12 +1223,12 @@ def looks(e, at=None, cap_at=None):
     tpl = SK / "templates" / o["template"]
     base, mask = work / "looks_base.png", work / "looks_mask.png"
     graded(at, base)
-    run(["node", HERE / "render.cjs", tpl, "--transparent", "--glass-mask", "--still", str(tl), "--out", mask], "glass shapes")
+    run([*CJS(), tpl, "--transparent", "--glass-mask", "--still", str(tl), "--out", mask], "glass shapes")
     cards = {}
     for look in LOOKS:
         css = look_css(look, e.get("style"), o["template"])
         content, vid, frame = work / f"looks_{look}.png", work / f"looks_{look}.mp4", work / f"looks_{look}_card.png"
-        run(["node", HERE / "render.cjs", tpl, "--transparent", "--real-glass", "--still", str(tl), "--out", content,
+        run([*CJS(), tpl, "--transparent", "--real-glass", "--still", str(tl), "--out", content,
              *(["--css", css] if css else [])], f"{LOOKS[look]}: the card")
         run([PY, HERE / "glass.py", base, vid, "--content", content, "--mask", mask, "--at", "0", *glass_args(o, look, e.get("style"))],
             f"{LOOKS[look]}: real glass")
@@ -1154,25 +1243,16 @@ def looks(e, at=None, cap_at=None):
         cards[look] = frame
     caps = {}
     if e.get("captions"):
-        if cap_at is None:                                  # the first cue with a key word, else the first cue
-            kws = [k.lower() for k in e["captions"].get("keywords", [])]
-            cues = []
-            if str(e["_words"]).lower().endswith(".srt"):
-                for blk in Path(e["_words"]).read_text(encoding="utf-8").strip().split("\n\n"):
-                    ln = blk.strip().splitlines()
-                    if len(ln) >= 3 and "-->" in ln[1]:
-                        t0, t1 = [sum(float(x) * m for x, m in zip(v.strip().replace(",", ".").split(":"), (3600, 60, 1)))
-                                  for v in ln[1].split("-->")]
-                        cues.append(((t0 + t1) / 2, " ".join(ln[2:]).lower()))
-            hit = next((c for c in cues if any(k in c[1] for k in kws)), cues[0] if cues else None)
-            cap_at = hit[0] if hit else None
+        if cap_at is None:
+            cap_at = caption_moment(e)
         if cap_at is not None:
             cbase = work / "looks_capbase.png"
             graded(cap_at, cbase)
             src = work / "01_graded.mp4" if (work / "01_graded.mp4").is_file() else e["_src"]
             for look in LOOKS:
                 ass = work / f"looks_{look}.ass"
-                run(caption_cmd(e, src, ass, work, look), f"{LOOKS[look]}: captions")
+                run(caption_cmd(e, src, ass, work, look) + ["--no-type-on"],   # the whole caption on the still, not half typed
+                    f"{LOOKS[look]}: captions")
                 frame = work / f"looks_{look}_cap.png"
                 esc = str(ass).replace(":", r"\:")
                 run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-loop", "1", "-framerate", "30", "-t", "0.2", "-i", cbase, "-vf",
@@ -1204,6 +1284,115 @@ def looks(e, at=None, cap_at=None):
             band = band.resize((cw, round(cw * band.height / band.width)))
             sheet.paste(band, (x, 56 + chh + 30))
     out = e["_path"].with_suffix(".looks.png")
+    sheet.save(out)
+    return out, at, cap_at
+
+
+def fonts_sheet(e, keys=None, at=None, cap_at=None):
+    """The same card and caption from this video in each font, to ask the owner which one (owner, 2026-12-11: "Make it
+    flexible for different fonts use"). keys: the fonts to show (default: every font in assets/fonts/fonts.json; the
+    plan shows the one now, the recommended upgrade and Poppins). A captions-only face shows the Inter card."""
+    global CARD_FONT
+    import fonts
+    from PIL import Image, ImageDraw, ImageFont
+    import re
+    reg = fonts.registry()
+    now = e.get("font", "inter")
+    keys = list(dict.fromkeys(keys or fonts.keys()))
+    for k in keys:
+        fonts.get(k)
+    D, info, issues, _ = check(e)
+    work = e["_base"] / "timeline_work"
+    work.mkdir(exist_ok=True)
+    sp = encode.probe(e["_src"])
+    vf = (TONEMAP if info["hdr"] else "") + encode.scale(1080, 1920, sp["w"], sp["h"]) + \
+        ("," + grade_vf(e) if grade_vf(e) else "") + ("," + e["correct"] if e.get("correct") else "") + ",setsar=1"
+
+    def graded(t, out):
+        run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-ss", f"{t:.3f}", "-i", e["_src"], "-vf", vf, "-frames:v", "1", out],
+            f"graded frame at {t:.2f} s")
+
+    ovs = [o for o in e.get("overlays", []) if o.get("glass", "real") == "real"]
+    wordy = [o for o in ovs if not re.search(r"scene=(float|notify)\b", o["template"])]
+    o = next((o for o in ovs if at is not None and o["start"] <= at < o["start"] + o["_dur"]), None) if at is not None else \
+        next(iter(wordy or ovs), None)
+    cards, box = {}, None
+    keep = CARD_FONT
+    try:
+        if o is not None:
+            at = o["start"] + 0.75 * o["_dur"] if at is None else at
+            tl = round(max(0.0, at - o["start"]), 2)
+            tpl = SK / "templates" / o["template"]
+            base = work / "fonts_base.png"
+            graded(at, base)
+            look = e.get("look", "liquid")
+            css = look_css(look, e.get("style"), o["template"])
+            for k in dict.fromkeys(k if reg["fonts"][k]["cards"] else "inter" for k in keys):
+                CARD_FONT = None if k == "inter" else k
+                mask, content, vid, frame = (work / f"fonts_{k}_{x}" for x in ("mask.png", "card.png", "card.mp4", "frame.png"))
+                run([*CJS(), tpl, "--transparent", "--glass-mask", "--still", str(tl), "--out", mask], f"{k}: glass shapes")
+                run([*CJS(), tpl, "--transparent", "--real-glass", "--still", str(tl), "--out", content,
+                     *(["--css", css] if css else [])], f"{k}: the card")
+                run([PY, HERE / "glass.py", base, vid, "--content", content, "--mask", mask, "--at", "0",
+                     *glass_args(o, look, e.get("style"))], f"{k}: real glass")
+                run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", vid, "-frames:v", "1", frame], "frame")
+                cards[k] = frame
+                a = np.maximum(np.asarray(Image.open(content).convert("RGBA"))[..., 3],   # the words and the glass
+                               np.asarray(Image.open(mask).convert("RGBA"))[..., 3])
+                ys, xs = np.nonzero(a > 12)
+                if len(xs):
+                    b = (xs.min(), ys.min(), xs.max(), ys.max())
+                    box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+    finally:
+        CARD_FONT = keep
+    caps = {}
+    if e.get("captions"):
+        cap_at = caption_moment(e) if cap_at is None else cap_at
+        if cap_at is not None:
+            cbase = work / "fonts_capbase.png"
+            graded(cap_at, cbase)
+            src = work / "01_graded.mp4" if (work / "01_graded.mp4").is_file() else e["_src"]
+            for k in keys:
+                ass, frame = work / f"fonts_{k}.ass", work / f"fonts_{k}_cap.png"
+                cmd = [x for x in caption_cmd(e, src, ass, work) + ["--no-type-on"]]
+                if "--font" in cmd:
+                    i = cmd.index("--font"); del cmd[i:i + 2]
+                cmd += ["--font", k]
+                caps[k] = (frame, caption_still(e, cmd, ass, cbase, cap_at, frame))
+    if not cards and not caps:
+        die("No glass card or caption to show: the font sheet needs an overlay or captions.")
+    fb = next((f for f in ("/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+               if Path(f).is_file()), None)
+    F = ImageFont.truetype(fb, 24) if fb else ImageFont.load_default()
+    cw = 360
+    if box is not None:                                     # the card, cropped to where it sits, padded
+        x0, y0, x1, y1 = max(0, box[0] - 30), max(0, box[1] - 30), min(1080, box[2] + 30), min(1920, box[3] + 30)
+        ch = round(cw * (y1 - y0) / (x1 - x0))
+    capw, caph = 900, 330                                   # the caption band: room for a lead line and three lines
+    cph = round(cw * caph / capw) if caps else 0
+    cols = min(3, len(keys)); rows = -(-len(keys) // cols)
+    cell = 44 + (ch + 8 if box is not None else 0) + cph
+    sheet = Image.new("RGB", (cols * (cw + 12) - 12, rows * (cell + 16)), "white")
+    d = ImageDraw.Draw(sheet)
+    for i, k in enumerate(keys):
+        x, y = (i % cols) * (cw + 12), (i // cols) * (cell + 16)
+        tag = " (now)" if k == now else " (Upgrade)" if k == reg["recommended"] else \
+            " (captions)" if not reg["fonts"][k]["cards"] else ""
+        d.text((x + 4, y + 8), f"{i + 1}  {reg['fonts'][k]['name']}", font=F, fill=(32, 43, 56))
+        d.text((x + 10 + d.textlength(f"{i + 1}  {reg['fonts'][k]['name']}", font=F), y + 8), tag, font=F,
+               fill=(196, 2, 5) if tag == " (Upgrade)" else (110, 120, 132))
+        yy = y + 44
+        if box is not None:
+            card = cards.get(k if reg["fonts"][k]["cards"] else "inter")
+            sheet.paste(Image.open(card).convert("RGB").crop((x0, y0, x1, y1)).resize((cw, ch)), (x, yy))
+            yy += ch + 8
+        if k in caps:
+            fr, ys = caps[k]
+            im = Image.open(fr).convert("RGB")
+            cy = int(sorted(ys)[len(ys) // 2]) if ys else 1500
+            band = im.crop((90, max(0, cy - 170), 990, min(1920, cy + 160)))
+            sheet.paste(band.resize((cw, round(cw * band.height / band.width))), (x, yy))
+    out = e["_path"].with_suffix(".fonts.png")
     sheet.save(out)
     return out, at, cap_at
 
@@ -1242,9 +1431,9 @@ def styles(e):
     frames = {}
     for st, (tpl, tl) in pairs.items():
         content, mask, vid, frame = (work / f"styles_{st}{x}" for x in (".png", "_mask.png", ".mp4", "_card.png"))
-        run(["node", HERE / "render.cjs", SK / "templates" / tpl, "--transparent", "--real-glass", "--still", str(tl), "--out", content],
+        run([*CJS(), SK / "templates" / tpl, "--transparent", "--real-glass", "--still", str(tl), "--out", content],
             f"{STYLES[st]}: the card")
-        run(["node", HERE / "render.cjs", SK / "templates" / tpl, "--transparent", "--glass-mask", "--still", str(tl), "--out", mask],
+        run([*CJS(), SK / "templates" / tpl, "--transparent", "--glass-mask", "--still", str(tl), "--out", mask],
             f"{STYLES[st]}: glass shapes")
         run([PY, HERE / "glass.py", base, vid, "--content", content, "--mask", mask, "--at", "0", *glass_args({"template": tpl}, "liquid")],
             f"{STYLES[st]}: real glass")
@@ -1254,8 +1443,10 @@ def styles(e):
                if Path(f).is_file()), None)
     F, f2 = (ImageFont.truetype(fb, 30), ImageFont.truetype(fb, 21)) if fb else (ImageFont.load_default(),) * 2
     notes = {"glass-ui": "clear glass, white words, icon tiles; house cards, 3D UI and b-roll beats (in the speaker's "
-                         "blurred room) turn clear and white too; Glitch Cut, Light Wipe",
-             "house": "rose-to-ice glass, ink words, Logo Red; b-roll beats on the white stage; calm springs; Whip Slide only"}
+                         "blurred room) turn clear and white too; captions white, typed in as spoken, light red key word; "
+                         "Glitch Cut, Light Wipe",
+             "house": "rose-to-ice glass, ink words, Logo Red; b-roll beats on the white stage; captions white to ice, "
+                      "Logo Red key word; calm springs; Whip Slide only"}
     cw, chh = 450, 800
 
     def wrap(text, font, width):                              # words to lines that fit the column (2026-12-11 fix: they ran over)
@@ -1397,14 +1588,14 @@ def render(e, preview=False):
             look = e.get("look", "liquid"); css = look_css(look, e.get("style"), o["template"])
             mov = media(work, "overlay", o["template"] + ((f" @look={look}" if look != "liquid" else " @style=glass-ui") if css else ""), ".glass.mov", blur)
             mask = media(work, "overlay", o["template"], ".mask.mov", blur)
-            run(["node", HERE / "render.cjs", tpl, "--transparent", "--real-glass", "--out", mov, *blur, *(["--css", css] if css else [])],
+            run([*CJS(), tpl, "--transparent", "--real-glass", "--out", mov, *blur, *(["--css", css] if css else [])],
                 f"render overlay {o['template']}" + (f" ({LOOKS.get(look) if look != 'liquid' else 'Glass UI skin'})" if css else ""))
-            run(["node", HERE / "render.cjs", tpl, "--transparent", "--glass-mask", "--out", mask, *blur], "render its glass shapes")
+            run([*CJS(), tpl, "--transparent", "--glass-mask", "--out", mask, *blur], "render its glass shapes")
             run([PY, HERE / "glass.py", cur, nxt, "--content", mov, "--mask", mask, "--at", str(o["start"]), *glass_args(o, look, e.get("style"))],
                 "real glass over the footage")
         else:                                   # "glass": "flat": the near-opaque panels, as rendered
             mov = media(work, "overlay", o["template"], ".mov", blur)
-            run(["node", HERE / "render.cjs", tpl, "--transparent", "--out", mov, *blur], f"render overlay {o['template']}")
+            run([*CJS(), tpl, "--transparent", "--out", mov, *blur], f"render overlay {o['template']}")
             run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-itsoffset", str(o["start"]), "-i", mov, "-filter_complex",
                  "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
                  "-c:a", "copy", nxt], "composite overlay")
@@ -1421,7 +1612,7 @@ def render(e, preview=False):
         if o.get("front"):                      # 3D Camera Captions: the same page's front layer, over the speaker
             ftpl = o["template"].replace("layer=back", "layer=front")
             fmov = media(work, "overlay", ftpl, ".mov", blur)
-            run(["node", HERE / "render.cjs", SK / "templates" / ftpl, "--transparent", "--out", fmov, *blur],
+            run([*CJS(), SK / "templates" / ftpl, "--transparent", "--out", fmov, *blur],
                 f"render the front layer of {o['template'][:40]}")
             fin = work / f"05_overlay{i}_front.mp4"
             run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", nxt, "-itsoffset", str(o["start"]), "-i", fmov, "-filter_complex",
@@ -1435,7 +1626,7 @@ def render(e, preview=False):
         tpl = "lockup-captions.html?data=" + quote(json.dumps(data, ensure_ascii=False)) + \
               "".join(f"&{k}={lk[k]}" for k in ("tone", "accent", "pair") if lk.get(k))
         mov = media(work, "lockups", tpl, ".mov", blur)
-        run(["node", HERE / "render.cjs", SK / "templates" / tpl, "--transparent", "--out", mov, *blur], "render the lockup captions")
+        run([*CJS(), SK / "templates" / tpl, "--transparent", "--out", mov, *blur], "render the lockup captions")
         nxt = work / "05_lockups.mp4"
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-i", mov, "-filter_complex",
              "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK, "-c:a", "copy", nxt], "lay in the lockup captions")
@@ -1449,7 +1640,7 @@ def render(e, preview=False):
     if e.get("endcard"):
         ec = e["endcard"]
         card = media(work, "endcard", f"{ec['template']}@{ec.get('from', 0)}", ".mp4", blur)
-        run(["node", HERE / "render.cjs", SK / "templates" / ec["template"], "--from", str(ec.get("from", 0)), "--out", card, *blur], "render end card")
+        run([*CJS(), SK / "templates" / ec["template"], "--from", str(ec.get("from", 0)), "--out", card, *blur], "render end card")
         main_d, X = probe(cur)["dur"], 0.4
         off = round(main_d - X, 3)
         if card.with_suffix(".sfx.json").is_file():
@@ -1740,6 +1931,17 @@ def plan_stills(e, md):
     return out, pv
 
 
+def font_question(e, font_png=None):
+    """The plan's Font question: Current beside the Upgrade (recommended), as decision 15 asks."""
+    import fonts
+    reg = fonts.registry()
+    now, rec = fonts.get(e.get("font")), fonts.get(reg["recommended"])
+    up = (f", Upgrade (recommended) {rec['name']}: {rec['note'].split(':')[0]}" if now["key"] != rec["key"] else
+          " (the recommended face)")
+    return (f"**Font** for the cards and captions (decision 26): Current {now['name']}{up}; or any other in `timeline.py "
+            f"fonts edit.json`" + (f", see {Path(font_png).name}" if font_png else ""))
+
+
 def plan(e, motion=False, with_looks=True, stills=False):
     """Everything the owner sees before a final render, in one command (decision 9; owner, 2026-12-05: "make the
     process smoother", fewer tokens): the rule check and timeline drawing, the beat chart, the Director's report, the
@@ -1761,12 +1963,20 @@ def plan(e, motion=False, with_looks=True, stills=False):
             style_png = styles(e)[0]
         except SystemExit:
             style_png = None
+    font_png = None
+    if with_looks:
+        import fonts
+        reg = fonts.registry()
+        try:
+            font_png = fonts_sheet(e, [e.get("font", "inter"), reg["recommended"], "poppins"])[0]
+        except SystemExit:
+            font_png = None
     still_png = pv = None
     if stills:
         still_png, pv = plan_stills(e, bmd)
     nf, nw = sum(1 for l, _ in issues if l == "FAIL"), sum(1 for l, _ in issues if l == "WARN")
     look = LOOKS.get(e.get("look", "liquid"))
-    show = [p for p in (bpng, png, still_png, style_png, look_png) if p]
+    show = [p for p in (bpng, png, still_png, style_png, look_png, font_png) if p]
     needs = studio_needs(e)
     q = [f"**Style** (decision 25): 1 Glass UI (recommended), 2 House Liquid Glass (now: {STYLES.get(e.get('style'), 'not asked yet')})"
          + (f", see {Path(style_png).name}" if style_png else "") + ". The render waits for this answer",
@@ -1776,6 +1986,7 @@ def plan(e, motion=False, with_looks=True, stills=False):
           for b in e["_needs"]) + ". Original camera files, vertical, 6-8 s each, people only with consent"]
          if e.get("_needs") else []) + [f"**Look** for the glass cards and captions: {', '.join(f'{i + 1} {v}' for i, v in enumerate(LOOKS.values()))}"
          f" (now: {look}; decision 13)" + (f", see {Path(look_png).name}" if look_png else ""),
+         font_question(e, font_png),
          "**Voice**: A clean, or B reverb throws on 2-4 key words (name the words; send both as a sound check; decision 20)",
          ("**End card** is in the edit: keep it?" if e.get("endcard") else
           "**End card and logo**: none planned. Add one? (decision 1: ask, never assume)"),
@@ -1795,7 +2006,8 @@ def plan(e, motion=False, with_looks=True, stills=False):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["plan", "check", "beats", "direct", "edit", "looks", "styles", "render", "music", "export"]); ap.add_argument("edit")
+    ap.add_argument("action", choices=["plan", "check", "beats", "direct", "edit", "looks", "styles", "fonts", "render", "music", "export"]); ap.add_argument("edit")
+    ap.add_argument("--fonts", help="fonts: the keys to show, comma-separated (default: all in assets/fonts/fonts.json)")
     ap.add_argument("--no-looks", action="store_true", help="plan: skip the look sheet (it renders a few frames, about a minute)")
     ap.add_argument("--stills", action="store_true", help="plan: also a fast preview render and one still per beat (minutes)")
     ap.add_argument("--out", help="music: write the master (and its CRF 12 copy) here instead of the edit's \"out\"")
@@ -1840,6 +2052,13 @@ def main():
         out, at, cap_at = looks(e, a.at, a.caption_at)
         print(f"looks: {out} (card at {at:.2f} s" + (f", caption at {cap_at:.2f} s)" if cap_at is not None else ")") +
               "\nShow the owner and ask which one; then set \"look\" in edit.json (" + ", ".join(LOOKS) + ") and render.")
+        return
+    if a.action == "fonts":
+        out, at, cap_at = fonts_sheet(e, [k.strip() for k in a.fonts.split(",")] if a.fonts else None, a.at, a.caption_at)
+        print(f"fonts: {out}" + (f" (card at {at:.2f} s" if at is not None else " (") +
+              (f", caption at {cap_at:.2f} s)" if cap_at is not None else ")") +
+              "\nShow the owner and ask which one; then set \"font\" in edit.json (or \"captions\": {\"font\"} for the "
+              "captions only) and render.")
         return
     if a.action == "styles":
         out, at = styles(e)

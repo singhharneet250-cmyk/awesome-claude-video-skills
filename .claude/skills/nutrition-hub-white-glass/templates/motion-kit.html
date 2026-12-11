@@ -447,7 +447,7 @@ const SCENES = {
     const rep = Math.max(1, Math.round(C / pw));
     stage.insertAdjacentHTML("beforeend", `<svg id="mkring" class="mk" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="overflow:visible">
       <defs><path id="mkcirc" d="M ${CX - R} ${CY} a ${R} ${R} 0 1 1 ${2 * R} 0 a ${R} ${R} 0 1 1 ${-2 * R} 0"/></defs>
-      <g id="mkrot"><text font-family="Inter, sans-serif" font-weight="700" font-size="${FS}" letter-spacing="${FS * 0.18}" fill="${INK}" class="mk-ink">
+      <g id="mkrot"><text style="font-family: var(--nh-font)" font-weight="700" font-size="${FS}" letter-spacing="${FS * 0.18}" fill="${INK}" class="mk-ink">
       <textPath href="#mkcirc" textLength="${C - FS * 0.5}" lengthAdjust="spacing">${esc(phrase.repeat(rep))}</textPath></text></g></svg>`);
     const rot = document.getElementById("mkrot"), svg = document.getElementById("mkring");
     const pic = str("img", "");
@@ -728,7 +728,7 @@ const SCENES = {
     const b = el(stage, "mk", { left: px(cxq - D / 2), top: px(cyq - D / 2), width: px(D), height: px(D) });
     const rg = el(b, "", { position: "absolute", inset: 0, borderRadius: "50%", background: INK },
       `<svg viewBox="0 0 200 200" width="100%" height="100%"><defs><path id="bdg" d="M100,100 m-79,0 a79,79 0 1,1 158,0 a79,79 0 1,1 -158,0"/></defs>` +   // ring words drawn at 30 px or more (size 380 at least)
-      `<text font-family="Inter, sans-serif" font-weight="700" font-size="16" letter-spacing="2" fill="#EAF0F6"><textPath href="#bdg" textLength="490">${esc(ring.toUpperCase())}</textPath></text></svg>`);
+      `<text style="font-family: var(--nh-font)" font-weight="700" font-size="16" letter-spacing="2" fill="#EAF0F6"><textPath href="#bdg" textLength="490">${esc(ring.toUpperCase())}</textPath></text></svg>`);
     const disc = el(b, "", { position: "absolute", inset: px(D * 0.15), borderRadius: "50%", background: "linear-gradient(180deg,#FFFFFF,#EEF2F7)",
       boxShadow: `inset 0 0 0 ${3 * S}px ${ORANGE}` });
     const c1 = el(disc, "nh-kicker", { position: "absolute", left: 0, right: 0, top: "22%", textAlign: "center", fontSize: px(Math.max(30 * S, D * 0.075)), color: ORANGE }, "COMMENT");
@@ -1695,7 +1695,7 @@ async function boot() {
   orbs();
   const fontsIn = SANS ? Promise.all([document.fonts.load('400 120px "Anton"'), document.fonts.load('600 40px "Montserrat"'),
     document.fonts.load('800 40px "Montserrat"')]).then(() => document.fonts.ready) : document.fonts.ready;
-  await Promise.race([fontsIn, new Promise((r) => setTimeout(r, 3000))]);
+  await Promise.race([Promise.all([fontsIn, window.__nhFontReady]), new Promise((r) => setTimeout(r, 3000))]);   // + render.cjs --font
   const s = sc.build();
   await Promise.all(images);
   // overlays hold a moment (?hold=, default 0.6 s) then leave with the brand exit (0.4 s ease-in, scale to 0.98),
