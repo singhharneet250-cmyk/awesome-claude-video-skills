@@ -24,8 +24,8 @@
   the owner's ask 2026-12-10) is not a flash frame: at most 3 a second (WCAG 2.3.1), and `broll.py` refuses a 4th.
   **Flash In** and **Light Leak** (R26, deep research 2026-12-10: `"transition": "flashin"` / `"leak"`) are options that set
   this ban aside only when the owner picks them for a video: one soft flash per cut, never two within 0.34 s, and the
-  rule check warns while they are in the plan. The **Glass UI style** (decision 25, 2026-12-11) sets it aside for the
-  videos that use it: at most 2 **Glitch Cuts** and 1 **Light Wipe** a reel, on joins only (`slide.py`, `"move":
+  rule check warns while they are in the plan. The **Glass UI style** (decision 25, 2026-12-11; asked per video)
+  sets it aside: at most 2 **Glitch Cuts** and 1 **Light Wipe** a reel, on joins only (`slide.py`, `"move":
   "glitch"` / `"flash"`), with the Glitch Cut's own short sound. The 04 Slam is a *type* entrance only:
   never on the logo, cards, captions or footage.
 - **Pacing for high-retention reels** *(derived)*:
