@@ -340,7 +340,8 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       - **Captions** *(owner, 2026-12-11: "Also make the captions match Glass UI")*: `timeline.py` adds
         `captions.py --style glass`. Still bare Inter Bold beside the head with the house shadow, now flat white and
         tracked tight, the key word light red #FC472D, each word typed in as it is spoken, and a small Inter lead line for
-        a connector word (`"lead": "serif"` is R30's own serif, on the owner's pick only; `"none"` turns it off). §6.
+        a connector word. The owner picked this Inter lead line, option A, over R30's serif lead, B (2026-12-11: "A");
+        `"lead": "serif"` stays an option on the owner's ask, and `"none"` turns the lead off. §6.
       - An aura look (`aura-rose`, `aura-red`) still wins over the skin when the owner picks one (decision 13).
 26. **Fonts per video** *(2026-12-11: "Make it flexible for different fonts use")*. Inter stays the default, and each
     video can take another free face for its cards and captions. The faces are listed in `assets/fonts/fonts.json`
