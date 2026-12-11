@@ -203,9 +203,10 @@ gradient, lens 0.12; the owner picked it on 2026-12-11 over the 70 % glass, stre
 an option: `"glass_tint": 0.3, "glass_strength": 0.7`; over light footage add `"glass_white_words": true`, a dark
 dimming layer behind the words), **white words**, and
 app-style icon tiles in the reference's own colours (green, blue, purple, sky; also orange, teal, indigo, pink, red,
-`logo` = Logo Red, `dark`). Icons are Lucide (ISC, `assets/vendor/lucide/`; names at lucide.dev/icons). This style
-sets aside three house defaults for the videos that use it: ink words on the glass, brand-only gradients on icons,
-and the ban on glitches and flashes (§5). Ask for it as "Glass UI style", or by the names below.
+`logo` = Logo Red, `dark`). Icons are Lucide (ISC, `assets/vendor/lucide/`; names at lucide.dev/icons). The style is
+asked before every video, with the style sheet (`timeline.py styles`; owner, 2026-12-11: "make it flexible. ask me the
+style then render video"; decision 25). When the owner picks it, it sets aside three house defaults: ink words on the
+glass, brand-only gradients on icons, and the ban on glitches and flashes (§5). Ask for it as "Glass UI style", or by the names below.
 
 | Name | Scene | What it is | Main parameters |
 |---|---|---|---|

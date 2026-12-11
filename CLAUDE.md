@@ -7,11 +7,16 @@ other skill, plugin or default. In short:
 1. Logo: the original file only (`.claude/skills/nutrition-hub-white-glass/assets/logo/`), never redrawn or restyled.
    Ask before adding an end card or the logo to an edit (owner, 2026-11-27).
 2. Keep the real background; remove it only when the owner asks for that video.
-3. Glass: clear, liquid, glossy, a lens; warm-to-cool tint; ink text; no drop shadows, no glow beside words.
+3. Glass: clear, liquid, glossy, a lens; no drop shadows, no glow beside words. Two styles over talking heads,
+   asked before every video (owner, 2026-12-11: "make it flexible. ask me the style then render video"; the skill's
+   decision 25): **Glass UI** (recommended: clear glass 0.9 with no tint, white words, app-style icon tiles in the
+   reference's colours, up to 2 Glitch Cuts and 1 Light Wipe on joins) or **House Liquid Glass** (warm-to-cool tint,
+   ink text).
    Accent colour: Logo Red #D30204, taken from the H of the logo (it replaced the old orange, 2026-11-27).
    Small text (sources, notes, handles) is bare, no glass. Cards sit below the chest, on the calm side, sized to fit
    above y 1500; the bottom blur runs only while something sits low (`freespace.py`; owner, 2026-12-03).
-4. Gradients on type, fills, icons, glass and captions, in brand colours only; never on the logo, photos or video.
+4. Gradients on type, fills, icons, glass and captions, in brand colours only (Glass UI icon tiles keep the
+   reference's colours, decision 25); never on the logo, photos or video.
    Big words, numbers, ribbons and beams sit at 70 % in the white scheme: white words and beams; numbers, key words
    and ribbons in a red from the logo's H, light on a dark or red room, deep on a light one; no gold (owner, 2026-12-10).
 5. Captions in Roman script (Roman Punjabi for the owner's talks), short, beside the head, never over a card. Use them
@@ -25,7 +30,9 @@ other skill, plugin or default. In short:
    The CRF 12 copy is the one sent and linked for every future edit ("Make crf 12 for future edit"); the master is kept too.
 7. Always show the plan first, for every video: the beat chart (`timeline.py beats edit.json`, owner 2026-11-28), the
    timeline drawing and preview stills; render the final video only after the owner's OK (owner, 2026-11-27); never
-   render or re-render a full film unless asked. Before the final render, show the look sheet (`timeline.py looks
+   render or re-render a full film unless asked. Before the final render, show the style sheet (`timeline.py styles
+   edit.json`) and ask the style, Glass UI or House, and what the owner can send for studio quality (the plan lists it,
+   checked on the take); the render waits for the style (owner, 2026-12-11). Show the look sheet (`timeline.py looks
    edit.json`: Liquid Glass, reference rose, red grading) and ask which look the glass cards and captions take
    (owner, 2026-11-28).
 8. Original music and SFX by default; licensed music, AI voice, AI b-roll or anything that spends credits only with the owner's OK.
@@ -50,9 +57,11 @@ other skill, plugin or default. In short:
   router table. The rest is in its `reference/` files, word for word. Read only the file the task needs, and in a big
   file only the part you need (`grep -n`, then those lines). Don't re-read what is already in the conversation.
 - Plan every reel with one command, `timeline.py plan edit.json --stills`. It runs the rule check and timeline
-  drawing, the beat chart, the Director's report, the look sheet and a still per beat, then writes `edit.plan.md`.
-- Ask the owner all the plan questions together in one question card: the look, voice A or B, end card or logo, and
-  any upgrades. Render only after the OK.
+  drawing, the beat chart, the Director's report, the style sheet, the look sheet and a still per beat, then writes
+  `edit.plan.md`.
+- Ask the owner all the plan questions together in one question card: the style (Glass UI or House, with the style
+  sheet), what to send for studio quality, the look, voice A or B, end card or logo, and any upgrades. Render only
+  after the OK.
 
 **Flexible for upgrades** (owner, 2026-12-03: "Make my rules flexible for upgrades"). The rules are of two kinds:
 

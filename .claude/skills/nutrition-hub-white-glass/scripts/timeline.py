@@ -10,6 +10,8 @@ order with the tested scripts.
     python3 timeline.py check edit.json            # rules + edit.timeline.png (add --motion for gesture moments)
     python3 timeline.py edit edit.json --motion    # edit.editor.html: drag and trim the edit before the final render;
                                                    #   only timing and content change, the style is locked
+    python3 timeline.py styles edit.json           # the style sheet: Glass UI and House Liquid Glass on this video's frame;
+                                                   #   ask the owner which one, set "style", then render (decision 25)
     python3 timeline.py direct edit.json           # the Director's report: attention score and timestamped fixes
     python3 timeline.py render edit.json           # build the reel: grade → b-roll → effects → moves → blur → overlays
                                                    #   → captions → end card → SFX → qa.py
@@ -51,6 +53,9 @@ edit.json (paths are relative to the file; every track is optional):
   "endcard":  {"template": "reel-9x16.html", "from": 8.15},
   "motion_blur": 4,                        sub-frames per frame for rendered graphics (render.cjs --blur); 1 = off
   "continues": true,                       this edit is a middle part of a longer reel: the 1.5 s hook rule is skipped
+  "style": "glass-ui"                      asked before every render (decision 25, 2026-12-11): "glass-ui" (glass-ui.html
+                                           scenes, white words, icon tiles, Glitch Cut and Light Wipe) or "house" (the
+                                           Liquid Glass cards, ink words, rose-to-ice tint); render stops until it is set
   "look": "aura-red"                       glass cards and captions: liquid (default), aura-rose or aura-red; ask the owner
   "type": "sky"                            Sky Type (R26): display words in Bebas with R26's sky-blue diagonal grade, in every
                                            template and behind the head (owner, 2026-12-10); leave out for the brand type
@@ -331,6 +336,18 @@ def check(e, motion=False):
             bad("WARN" if st else "FAIL", f"overlays overlap{' (stacked on purpose: check on the stills that they never touch)' if st else ''}: "
                 f"{a[2][:60]} until {a[1]:.2f} s and {b[2][:60]} from {b[0]:.2f} s")
     cuts, spans, mpics = [float(x) for x in e.get("cuts", [])], [], set()
+    style, pages = e.get("style"), [Path(str(o.get("template", "")).split("?")[0]).name for o in e.get("overlays", [])]
+    CARDS = ("motion-kit.html", "overlay-callout.html", "ui-world.html")   # house cards that a Glass UI scene can replace
+    if style is None:
+        bad("WARN", "ask the owner the style before the render (decision 25): Glass UI or House Liquid Glass, with the style "
+                    "sheet (timeline.py styles); then set \"style\": \"glass-ui\" or \"house\"")
+    elif style not in STYLES:
+        bad("FAIL", f"\"style\": \"{style}\" is not a style: use \"glass-ui\" or \"house\"")
+    elif style == "glass-ui" and any(p in CARDS for p in pages):
+        bad("WARN", "Glass UI style picked: use glass-ui.html scenes where one fits (Glass Stack, Hook Pill, Fill Card, "
+                    "Comment Pill); a house card stays only where no Glass UI scene does the job")
+    elif style == "house" and ("glass-ui.html" in pages or any(m.get("move") in ("glitch", "flash") for m in e.get("moves", []))):
+        bad("WARN", "House style picked: no glass-ui.html scenes, and no Glitch Cut or Light Wipe (§5) unless the owner asks")
     for kind, most in (("glitch", 2), ("flash", 1)):                # R30 used 2 Glitch Cuts and 1 Light Wipe in 56 s
         if sum(1 for m in e.get("moves", []) if m.get("move") == kind) > most:
             bad("WARN", f"more than {most} {MOVES[kind]}{'s' if most > 1 else ''} in one reel (Glass UI style, decision 25)")
@@ -598,6 +615,7 @@ def media(work, kind, key, ext, blur=()):
 # Looks for the glass cards and captions (owner, 2026-11-28: "Use both the reference and ask which one to choose before
 # final rendering"). Set "look" in edit.json after the owner picks one from `timeline.py looks edit.json`.
 LOOKS = {"liquid": "Liquid Glass", "aura-rose": "Reference rose", "aura-red": "Red grading"}
+STYLES = {"glass-ui": "Glass UI", "house": "House Liquid Glass"}   # asked before every render (owner, 2026-12-11, decision 25)
 
 
 def look_css(look):
@@ -1147,6 +1165,87 @@ def looks(e, at=None, cap_at=None):
     return out, at, cap_at
 
 
+def styles(e):
+    """Both styles on this video's own frame, side by side, to ask the owner which one before the render (owner,
+    2026-12-11: "make it flexible. ask me the style then render video", "for better understanding"). 1 Glass UI: a Glass
+    Stack in clear glass, white words, icon tiles. 2 House Liquid Glass: a Toggle List with the rose-to-ice tint and ink
+    words. The same phrases in both: "style_words" in edit.json, else the first overlay's words. About a minute."""
+    from PIL import Image, ImageDraw, ImageFont
+    from urllib.parse import parse_qsl
+    D, info, issues, _ = check(e)
+    work = e["_base"] / "timeline_work"
+    work.mkdir(exist_ok=True)
+    words, o = e.get("style_words"), None
+    for ov in e.get("overlays", []):                          # the first card with phrases (not the icon names of a float)
+        if "scene=float" in ov["template"] or "scene=notify" in ov["template"]:
+            continue
+        parts = [w.strip() for w in describe(ov["template"])[1].split(":", 1)[-1].split(",") if w.strip()]
+        if len(parts) >= 2:
+            words, o = words or parts, ov
+            break
+    words = [str(w).replace(",", " ").replace(":", " ")[:24] for w in (words or ["Label checked", "Seal intact", "Batch code scanned"])][:3]
+    o = o or next(iter(e.get("overlays", [])), None)
+    at = o["start"] + 0.5 * o["_dur"] if o else 0.4 * D
+    top = dict(parse_qsl(o["template"].partition("?")[2])).get("top", "1080") if o else "1080"
+    sp = encode.probe(e["_src"])
+    vf = (TONEMAP if info["hdr"] else "") + encode.scale(1080, 1920, sp["w"], sp["h"]) + \
+        ("," + grade_vf(e) if grade_vf(e) else "") + ("," + e["correct"] if e.get("correct") else "") + ",setsar=1"
+    base = work / "styles_base.png"
+    run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-ss", f"{at:.3f}", "-i", e["_src"], "-vf", vf, "-frames:v", "1", base],
+        f"graded frame at {at:.2f} s")
+    icons = (("circle-check", "green"), ("shield-check", "blue"), ("sparkles", "purple"))
+    pairs = {"glass-ui": ("glass-ui.html?scene=stack&top=" + top + "&items=" + ",".join(f"{icons[i][0]}:{icons[i][1]}:{w}" for i, w in enumerate(words)), 3.0),
+             "house": ("motion-kit.html?scene=toggle&title=&items=" + ",".join(words), 2.6)}
+    frames = {}
+    for st, (tpl, tl) in pairs.items():
+        content, mask, vid, frame = (work / f"styles_{st}{x}" for x in (".png", "_mask.png", ".mp4", "_card.png"))
+        run(["node", HERE / "render.cjs", SK / "templates" / tpl, "--transparent", "--real-glass", "--still", str(tl), "--out", content],
+            f"{STYLES[st]}: the card")
+        run(["node", HERE / "render.cjs", SK / "templates" / tpl, "--transparent", "--glass-mask", "--still", str(tl), "--out", mask],
+            f"{STYLES[st]}: glass shapes")
+        run([PY, HERE / "glass.py", base, vid, "--content", content, "--mask", mask, "--at", "0", *glass_args({"template": tpl}, "liquid")],
+            f"{STYLES[st]}: real glass")
+        run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", vid, "-frames:v", "1", frame], "frame")
+        frames[st] = frame
+    fb = next((f for f in ("/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+               if Path(f).is_file()), None)
+    F, f2 = (ImageFont.truetype(fb, 30), ImageFont.truetype(fb, 21)) if fb else (ImageFont.load_default(),) * 2
+    notes = {"glass-ui": ["clear glass, white words, colour icon tiles", "drop-to-pill entries; Glitch Cut, Light Wipe"],
+             "house": ["rose-to-ice glass, ink words, Logo Red", "calm springs; Whip Slide only"]}
+    cw, chh = 450, 800
+    sheet = Image.new("RGB", (2 * cw + 10, 56 + chh + 70), "white")
+    d = ImageDraw.Draw(sheet)
+    for i, st in enumerate(STYLES):
+        x = i * (cw + 10)
+        d.text((x + 6, 12), f"{i + 1}  {STYLES[st]}" + ("  (recommended)" if st == "glass-ui" else "")
+               + ("  (now)" if st == e.get("style") else ""), font=F, fill=(32, 43, 56))
+        sheet.paste(Image.open(frames[st]).convert("RGB").resize((cw, chh)), (x, 56))
+        for k, ln in enumerate(notes[st]):
+            d.text((x + 6, 56 + chh + 8 + k * 28), ln, font=f2, fill=(70, 80, 92))
+    out = e["_path"].with_suffix(".styles.png")
+    sheet.save(out)
+    return out, at
+
+
+def studio_needs(e):
+    """What the owner can send for studio-quality output (owner, 2026-12-11: "so i can full fill your recuirements for
+    studio quality output"): checked on the take, not guessed."""
+    p, needs = encode.probe(e["_src"]), []
+    note = encode.source_note(e["_src"])
+    if note:
+        needs.append("the original camera file: " + note)
+    elif p["vbr"] and p["vbr"] < 8_000_000 and min(p["w"], p["h"]) <= 1080:
+        needs.append(f"the original camera file: this copy is {p['vbr'] / 1e6:.1f} Mbit/s, so fine detail is lost (attach it "
+                     "as a Document in WhatsApp, or share it by Google Drive)")
+    if not p["acodec"]:
+        needs.append("the sound: this take has no audio track")
+    elif p["abr"] and p["abr"] < 128_000:
+        needs.append(f"cleaner sound: the audio is {p['abr'] // 1000} kbit/s; a separate mic recording if you have one")
+    for b in e.get("_needs", []):
+        needs.append(f"b-roll for {b['start']:.1f}-{b['end']:.1f} s: {b['need']}")
+    return needs
+
+
 def render(e, preview=False):
     """preview (owner, 2026-12-03: "FIRST SHOW ME LOW QUALITY FINAL VIDEO"): the same edit and look, with fast steps,
     no motion-blur sub-frames and a small <out>-preview.mp4 (720x1280) instead of the delivery files."""
@@ -1158,6 +1257,9 @@ def render(e, preview=False):
         die("These b-roll shots still need the owner's footage (decision 23): "
             + "; ".join(f"{b['start']:.1f}-{b['end']:.1f} s {b['need']}" for b in e["_needs"])
             + ". Ask for the upload, or drop the entries to cut without them.")
+    if not preview and e.get("style") not in STYLES:          # decision 25: ask the style, then render
+        die("Ask the owner the style first (decision 25): show the style sheet (timeline.py styles edit.json), then set "
+            "\"style\": \"glass-ui\" or \"house\" in edit.json and render.")
     D, info, issues, png = check(e)
     for lvl, msg in issues:
         print(f"{lvl}  {msg}")
@@ -1595,13 +1697,24 @@ def plan(e, motion=False, with_looks=True, stills=False):
             look_png = looks(e)[0]
         except SystemExit:                                       # no glass card or caption to show: skip the sheet
             look_png = None
+    style_png = None
+    if with_looks:
+        try:
+            style_png = styles(e)[0]
+        except SystemExit:
+            style_png = None
     still_png = pv = None
     if stills:
         still_png, pv = plan_stills(e, bmd)
     nf, nw = sum(1 for l, _ in issues if l == "FAIL"), sum(1 for l, _ in issues if l == "WARN")
     look = LOOKS.get(e.get("look", "liquid"))
-    show = [p for p in (bpng, png, still_png, look_png) if p]
-    q = (["**Upload b-roll** (decision 23): " + "; ".join(f"{b['start']:.1f}-{b['end']:.1f} s {b['need']}"
+    show = [p for p in (bpng, png, still_png, style_png, look_png) if p]
+    needs = studio_needs(e)
+    q = [f"**Style** (decision 25): 1 Glass UI (recommended), 2 House Liquid Glass (now: {STYLES.get(e.get('style'), 'not asked yet')})"
+         + (f", see {Path(style_png).name}" if style_png else "") + ". The render waits for this answer",
+         "**For studio quality** (send if you can): " + ("; ".join(needs) if needs else (lambda p: "nothing more needed: the "
+         f"take is {p['w']}x{p['h']} at {p['vbr'] / 1e6:.0f} Mbit/s, sound {p['abr'] // 1000} kbit/s {p['acodec']}")(encode.probe(e["_src"])))] + \
+        (["**Upload b-roll** (decision 23): " + "; ".join(f"{b['start']:.1f}-{b['end']:.1f} s {b['need']}"
           for b in e["_needs"]) + ". Original camera files, vertical, 6-8 s each, people only with consent"]
          if e.get("_needs") else []) + [f"**Look** for the glass cards and captions: {', '.join(f'{i + 1} {v}' for i, v in enumerate(LOOKS.values()))}"
          f" (now: {look}; decision 13)" + (f", see {Path(look_png).name}" if look_png else ""),
@@ -1624,7 +1737,7 @@ def plan(e, motion=False, with_looks=True, stills=False):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["plan", "check", "beats", "direct", "edit", "looks", "render", "music", "export"]); ap.add_argument("edit")
+    ap.add_argument("action", choices=["plan", "check", "beats", "direct", "edit", "looks", "styles", "render", "music", "export"]); ap.add_argument("edit")
     ap.add_argument("--no-looks", action="store_true", help="plan: skip the look sheet (it renders a few frames, about a minute)")
     ap.add_argument("--stills", action="store_true", help="plan: also a fast preview render and one still per beat (minutes)")
     ap.add_argument("--out", help="music: write the master (and its CRF 12 copy) here instead of the edit's \"out\"")
@@ -1669,6 +1782,11 @@ def main():
         out, at, cap_at = looks(e, a.at, a.caption_at)
         print(f"looks: {out} (card at {at:.2f} s" + (f", caption at {cap_at:.2f} s)" if cap_at is not None else ")") +
               "\nShow the owner and ask which one; then set \"look\" in edit.json (" + ", ".join(LOOKS) + ") and render.")
+        return
+    if a.action == "styles":
+        out, at = styles(e)
+        print(f"styles: {out} (frame at {at:.2f} s)\nShow the owner and ask which one; then set \"style\" in edit.json "
+              "(glass-ui or house) and render.")
         return
     if a.action == "export":
         out, srt, issues = export(e, render_media=not a.no_render)

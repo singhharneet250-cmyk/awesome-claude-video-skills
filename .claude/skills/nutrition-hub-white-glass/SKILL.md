@@ -67,7 +67,8 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
    --bg ink` for a few seconds). Use it on the next video; after that, ask whether it stays.
 3. **Glass**: clear Liquid Glass (strength 0.9), liquid edge, glossy highlights, every card a lens (about 1.14×),
    tinted soft rose to cool ice, brand ink text, no drop shadows and no glow beside words (§2, §4 A). This is the
-   `liquid` look; the owner can pick another look per video (decision 13).
+   `liquid` look; the owner can pick another look per video (decision 13). **Over talking heads the style is asked for
+   every video** (decision 25, owner 2026-12-11): Glass UI (clear glass 0.9, no tint, white words) or this house look.
 4. **Accent colour: Logo Red** *(2026-11-27)*: `#D30204`, measured from the red "H" of the original logo (highlight
    `#FC2B16`, deep `#940102`), replaces the old signal orange everywhere. The token names
    (`--nh-orange`, `ORANGE`) stay for compatibility and now hold the red.
@@ -129,7 +130,8 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
 14. **Two R3 moves allowed** *(2026-12-03: "USE SLIDE ASIDE AND BACK SKILL, WHIP SLIDE")*: the **Whip Slide** (a
     0.2 s push with motion blur on a join between two takes) and **Slide Aside and Back** (the speaker slides over and
     one big word takes the open side, then the picture slides back), both from `scripts/slide.py` through `"moves"` in
-    `edit.json`. They are the only whips: whip pans inside one shot, zoom punches, flashes and glitches stay banned (§5).
+    `edit.json`. They are the only whips: whip pans inside one shot, zoom punches, flashes and glitches stay banned (§5),
+    except in the Glass UI style: 2 Glitch Cuts and 1 Light Wipe on joins (decision 25, 2026-12-11).
     Use a whip on 2-3 joins that change topic, never under a glass card, and a slide aside on one short spoken phrase.
     Bottom cards may sit in the blur band (`&slot=blur`, owner 2026-12-03: "U CAN USE THE BLUR PORTIONS FOR CARDS").
 15. **Rules are flexible for upgrades** *(2026-12-03: "Make my rules flexible for upgrades")*. The rules are of two kinds:
@@ -311,13 +313,20 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - **Glass:** clear, strength 0.9, no tint, no gradient, lens 0.12; `timeline.py` sets it for every glass-ui.html
       overlay. The owner picked it on the 0.9 / 0.7 sheet; it replaced the 70 % glass (strength 0.7, a 30 % tint) asked
       for earlier the same day, which stays an option per overlay (`"glass_strength": 0.7, "glass_tint": 0.3`).
-    - **Sets aside, for the videos that use it:** ink words on glass (white words), brand-only icon colours (the
+    - **Sets aside, when the owner picks it:** ink words on glass (white words), brand-only icon colours (the
       reference's own tile colours, measured), and the glitch and flash ban (§5): at most 2 Glitch Cuts
       (`"move": "glitch"`) and 1 Light Wipe (`"move": "flash"`) a reel, on joins only, as R30 does.
     - **Still holds:** Lucide icons only (ISC, `assets/vendor/lucide/`), no banknote images (a ₹ plate instead), no other
       brands' logos, Inter (not SF Pro), small text bare, cards below the chest, a unit and a source on every number.
-    - Offer it in every talking-head plan as **Upgrade (recommended)** beside **Current**, until the owner says whether
-      it becomes the default.
+    - **Asked before every video** (owner, 2026-12-11: "make it flexible. ask me the style then render video", "for
+      better understanding", "so i can full fill your recuirements for studio quality output"; it replaced "Glass ui
+      become default", said earlier the same day). `timeline.py plan` makes the style sheet (`timeline.py styles`:
+      the same phrases in Glass UI and House Liquid Glass on the video's own frame). Its question card asks the style
+      first, with Glass UI as the recommended pick. Next it asks **For studio quality**: what the owner can send,
+      checked on the take (the original camera file when the copy is small or low bit rate, cleaner sound, missing
+      b-roll). `timeline.py render` stops until `"style"` is set: `"glass-ui"` or `"house"`.
+    - With Glass UI, the hook, cards, lists and call to action use `glass-ui.html` scenes. Beats with no Glass UI scene
+      (a word wheel, a dose picker, 3D, product films) keep their own templates.
 
 ## Current defaults (one row per default)
 
@@ -328,7 +337,8 @@ here and add the dated line under decision 15; "only this video" changes neither
 |---|---|---|---|
 | End card and logo | left out; offered as a question | 2026-11-27 | 1 |
 | Background | the real one; removed only on the owner's ask (next video: the ink studio, `--bg ink`, owner 2026-12-10) | 2026-11-25 | 2 |
-| Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow | 2026-11-26 | 3, §4 A |
+| Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow; Glass UI: clear 0.9, no tint, white words | 2026-12-11 | 3, 25, §4 A |
+| Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
 | Type | Inter; accents Instrument Serif Italic and Bebas Neue | 2026-11-25 | §3 |
@@ -340,7 +350,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Big numbers and words | room made on a tight shot: Frame Down (`--frame down`) or Frame Escape | 2026-12-10 | 24 |
 | Small text | bare, no glass; sources 28 px or more, labels and notes 30 px or more | 2026-12-03 | 17 |
 | Bottom blur | only while something sits low on a busy band | 2026-12-03 | 19, §4 E |
-| Moves | Whip Slide on 2-3 topic joins, one Slide Aside and Back; no zooms, flashes or glitches (the Glass UI style allows 2 Glitch Cuts and 1 Light Wipe) | 2026-12-03 | 14, 25, §5 |
+| Moves | Whip Slide on 2-3 topic joins, one Slide Aside and Back; in the Glass UI style up to 2 Glitch Cuts and 1 Light Wipe on joins; no zooms | 2026-12-11 | 14, 25, §5 |
 | Voice | `voice.py` on every take; ask A clean or B reverb throws, with an A/B sound check | 2026-12-03 | 7, 20 |
 | Music and SFX | original `score.py` (`"music": {"mood": "drama", "under": 14}`) and the SFX kit | 2026-12-03 | 10, §9 |
 | Export | 1080x1920 30 fps, CRF 2 master + `-CRF12.mp4` copy (the one sent), AAC 320k, -14 LUFS | 2026-12-03 | 8, §7 |
@@ -360,9 +370,10 @@ here and add the dated line under decision 15; "only this video" changes neither
    `freespace.py` (decisions 18, 19). Use effects by the owner's names (`reference/effect-names.md`). Each moment
    that needs footage you don't have (an event, a place, an activity) goes in as a `"need"` b-roll entry (decision 23).
 5. **Plan:** `python3 scripts/timeline.py plan edit.json --stills`. Fix every FAIL and Director's fix, then run it again.
-6. **Ask once:** show the files `edit.plan.md` lists (beat chart, timeline drawing, stills, look sheet) and ask all of
-   its questions in one question card: b-roll to upload (decision 23), the look, voice A or B (send the A/B sound
-   check), end card or logo, and any
+6. **Ask once:** show the files `edit.plan.md` lists (beat chart, timeline drawing, stills, style sheet, look sheet)
+   and ask all of its questions in one question card: the style (Glass UI or House, decision 25), what to send for
+   studio quality, b-roll to upload (decision 23), the look, voice A or B (send the A/B sound check), end card or
+   logo, and any
    **Upgrade** beside **Current**. Say how long the render will take.
 7. **Render on the OK only:** `python3 scripts/timeline.py render edit.json` writes the CRF 2 master and the
    `-CRF12.mp4` copy and runs `qa.py`. Send the CRF 12 copy; keep the master.
