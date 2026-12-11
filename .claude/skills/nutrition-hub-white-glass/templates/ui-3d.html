@@ -26,6 +26,9 @@
   with CSS 3D (perspective, preserve-3d), picked by name with ?scene=. Every frame is a pure function of time
   (window.__seek), springs are critically damped (no overshoot), the camera never zooms or pushes in, and one red
   focal point is carried through each scene.
+  GLASS UI STYLE (decision 25, 2026-12-11): assets/looks/glass-ui.css makes the glass clear and the words white (class
+  hooks mk-onglass, u3-screen, u3-row, u3-icon, u3-ban); glass-ui-room.css puts the full-screen beats in the speaker's
+  blurred room (u3-slab, u3-floor). timeline.py adds both under "style": "glass-ui".
 
   OVERLAYS (render with --transparent and lay over the speaker; they also work full screen):
     tilt   Tilt Card: a glass card swings in from a 3D tilt, its words float at three depths, a light sweep crosses it
@@ -164,7 +167,7 @@ const SCENES = {
     rig.style.left = px(pos.x - CW / 2); rig.style.top = px(pos.y - CH / 2);
     const z = (e, d) => e && (e._z = d * S);
     z(dot, 64); z(k, 34); z(hd, 46); z(sb, 22);
-    [k, hd, sb].forEach((e) => e && (e.style.transform = `translateZ(${e._z}px)`));
+    [k, hd, sb].forEach((e) => e && (e.style.transform = `translateZ(${e._z}px)`, e.classList.add("mk-onglass")));   // words over the card, outside it (look skins)
     const src = sourceLine(str("source", ""), pos.y + CH / 2 + 30 * S, pos.x);
     const T0 = 0.12, D = parseFloat(str("dur", "3.2"));
     return { dur: D, sfx: [{ t: T0 + 0.04, sfx: "swish", gain: -6, what: "card tilts in" }, { t: T0 + 0.6, sfx: "sparkle", what: "light sweep" }],
@@ -233,6 +236,7 @@ const SCENES = {
       boxShadow: `inset 0 0 0 ${1.5 * S}px rgba(255, 255, 255, .95), inset 0 0 0 ${3 * S}px rgba(32, 43, 56, .07)` });
     const bz = 11 * u, scr = el(front, "u3", { left: px(bz), top: px(bz), width: px(PW - 2 * bz), height: px(PH - 2 * bz), borderRadius: px(R - bz),
       overflow: "hidden", background: "linear-gradient(180deg, #F5F8FB 0%, #E7EEF6 100%)" });
+    scr.classList.add("u3-screen");   // class hooks for the look skins: u3-screen, u3-row, u3-icon, u3-ban
     scr.dataset.mock = "phone screen";   // UI on the phone is sized like a real phone's (the QA sheet's small-text check skips it)
     const SW = PW - 2 * bz, SH = PH - 2 * bz;
     const items = rows("items", "Whey protein|Serving size;Creatine|Monohydrate;Electrolytes|Sodium per serving;Multivitamin|Daily value;Fish oil|EPA + DHA;Oats|Fibre per serving;Peanut butter|Ingredients").slice(0, 9);
@@ -251,8 +255,8 @@ const SCENES = {
       el(feed, "u3", { left: px(20 * u), top: px(76 * u), font: F(800, 28 * u, 1.05), letterSpacing: TR(800, 28 * u, "-.02em"), color: INK }, esc(str("text", "Your stack")));
       rowEls = items.map((it, i) => {
         const r = el(feed, "u3", { left: px(14 * u), top: px(TOPF + i * (RHt + RG)), width: px(SW - 28 * u), height: px(RHt), borderRadius: px(20 * u),
-          background: "linear-gradient(160deg, #FFFFFF 0%, #F6F9FC 100%)" });
-        el(r, "u3", { left: px(12 * u), top: px((RHt - 40 * u) / 2), width: px(40 * u), height: px(40 * u), borderRadius: px(12 * u),
+          background: "linear-gradient(160deg, #FFFFFF 0%, #F6F9FC 100%)" }); r.classList.add("u3-row");
+        el(r, "u3 u3-icon", { left: px(12 * u), top: px((RHt - 40 * u) / 2), width: px(40 * u), height: px(40 * u), borderRadius: px(12 * u),
           background: "linear-gradient(160deg, #EEF3F8 0%, #D3DEEA 100%)" });
         const tw = { width: px(SW - 28 * u - 64 * u - 44 * u), overflow: "hidden", textOverflow: "ellipsis" };
         el(r, "u3", { left: px(64 * u), top: px(RHt / 2 - 23 * u), font: F(700, 19 * u, 1.1), color: INK, ...tw }, esc(it[0]));
@@ -266,7 +270,7 @@ const SCENES = {
     const touch = el(scr, "u3", { width: px(40 * u), height: px(40 * u), borderRadius: "50%", background: "rgba(32, 43, 56, .12)",
       boxShadow: `inset 0 0 0 ${2 * u}px rgba(255, 255, 255, .9)`, opacity: 0 });
     const ripple = el(scr, "u3", { width: px(40 * u), height: px(40 * u), borderRadius: "50%", boxShadow: `inset 0 0 0 ${2.5 * u}px rgba(32, 43, 56, .3)`, opacity: 0 });
-    const ban = el(scr, "u3", { left: px(12 * u), top: 0, width: px(SW - 24 * u), height: px(58 * u), borderRadius: px(29 * u),
+    const ban = el(scr, "u3 u3-ban", { left: px(12 * u), top: 0, width: px(SW - 24 * u), height: px(58 * u), borderRadius: px(29 * u),
       background: "linear-gradient(160deg, #FFFFFF 0%, #F2F6FA 100%)", boxShadow: `inset 0 0 0 ${1.5 * u}px rgba(32, 43, 56, .07)` });
     el(ban, "u3", { left: px(20 * u), top: px(22 * u), ...dotCss(14 * u) });
     el(ban, "u3", { left: px(44 * u), top: px(19 * u), font: F(600, 17 * u, 1.2), color: INK }, esc(str("notify", "Added to your list")));
@@ -352,7 +356,7 @@ const SCENES = {
     const Ls = items.map((it, i) => {
       const hold = el(rig, "p3", { width: px(L), height: px(L) });
       // the slab's edge: four rounded slices under the glass read as real thickness when the sheet is seen at an angle
-      const edge = [1, 2, 3, 4].map((k) => el(hold, "u3", { width: px(L), height: px(L), borderRadius: px(36 * S), transform: `translateZ(${-k * 3 * S}px)`,
+      const edge = [1, 2, 3, 4].map((k) => el(hold, "u3 u3-slab", { width: px(L), height: px(L), borderRadius: px(36 * S), transform: `translateZ(${-k * 3 * S}px)`,
         background: "linear-gradient(135deg, rgba(222, 232, 243, .95) 0%, rgba(178, 194, 213, .95) 100%)" }));
       const g = el(hold, "nh-glass", { position: "absolute", left: 0, top: 0, width: px(L), height: px(L), borderRadius: px(36 * S) });
       [[0.3, 0.5], [0.46, 0.64], [0.62, 0.4]].forEach(([yy, ww]) => el(g, "u3", { left: px(L * 0.18), top: px(L * yy), width: px(L * ww), height: px(L * 0.055),
@@ -450,7 +454,7 @@ const SCENES = {
     const vmax = Math.max(...vals, 1e-9);
     const world = el(stage, "u3-world", { perspective: px(2400 * S), perspectiveOrigin: `${CX}px ${baseY - maxH / 2}px` });
     const rig = el(world, "p3", { left: px(CX), top: px(baseY) });
-    el(rig, "u3", { left: px(-(TW + 260 * S) / 2), top: px(-(BD + 260 * S) / 2), width: px(TW + 260 * S), height: px(BD + 260 * S), borderRadius: px(60 * S),
+    el(rig, "u3 u3-floor", { left: px(-(TW + 260 * S) / 2), top: px(-(BD + 260 * S) / 2), width: px(TW + 260 * S), height: px(BD + 260 * S), borderRadius: px(60 * S),
       background: "radial-gradient(closest-side, rgba(168, 188, 211, .55), rgba(206, 220, 236, .35) 62%, rgba(234, 240, 246, 0) 100%)", transform: "rotateX(90deg)" });
     const face = (hold, w, h, bg, bgRed) => { const f = el(hold, "u3", { width: px(w), height: px(h), background: bg, boxShadow: `inset 0 0 0 ${1.5 * S}px rgba(32, 43, 56, .05)` });
       f._red = el(f, "u3", { width: "100%", height: "100%", background: bgRed, opacity: 0 }); return f; };

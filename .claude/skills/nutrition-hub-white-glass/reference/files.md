@@ -34,6 +34,10 @@ assets/wg3d.js                 the 3D studio: PBR materials, light, shadow catch
 assets/molecules/              computed conformers of 17 supplement molecules (+ library.json of verified SMILES)
 assets/vendor/three/           three.js r170 (MIT), vendored
 assets/vendor/lucide/          Lucide icons 1.48.0 (ISC): window.LUCIDE, 1,854 icons, used by glass-ui.html
+assets/looks/                  look skins (render.cjs --css): aura-rose, aura-red (decision 13); glass-ui (every house card, the
+                               3D UI and the motion kit under the Glass UI style); glass-ui-room (full-screen beats in the
+                               speaker's blurred room; timeline.py adds the room picture). The class mk-onglass marks words
+                               that sit over a card but outside it, so the skins reach them
 scripts/make_molecule.py       SMILES → verified 3D molecule JSON (needs RDKit)
 scripts/render.cjs             HTML → MP4 / ProRes 4444 / VP9-alpha / PNG (Playwright + ffmpeg); --blur motion blur; real-glass passes
 scripts/captions.py            word timings / SRT → Liquid Glass .ass captions (+ .srt sidecar); --style pill (Black Pills) or paper (Paper Pills)

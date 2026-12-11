@@ -77,9 +77,14 @@
     const L = (k) => rgba(r + (255 - r) * k, g + (255 - g) * k, b + (255 - b) * k, a), D = (k) => rgba(r * (1 - k), g * (1 - k), b * (1 - k), a);
     return `linear-gradient(150deg, ${L(0.26)} 0%, ${rgba(r, g, b, a)} 58%, ${D(0.08)} 100%)`;
   }
+  // In the Glass UI room (assets/looks/glass-ui-room.css sets --nh-room: 1) the white and ice surfaces keep their inline
+  // colour, so the room's rules, which find them by it, turn them to clear glass on every frame (2026-12-11)
+  const ROOM_SURF = /background(-color)?: rgb\((255, 255, 255|234, 240, 246|220, 229, 238)\)/;
   const fills = (root) => {
+    const room = getComputedStyle(document.documentElement).getPropertyValue("--nh-room").trim() === "1";
     for (const el of root.querySelectorAll("*")) {
       if (el.closest("svg") || el.tagName === "IMG" || el.tagName === "VIDEO" || el.tagName === "CANVAS" || el.dataset.nhG) continue;
+      if (room && ROOM_SURF.test(el.getAttribute("style") || "")) continue;
       const cs = getComputedStyle(el);
       const bg = cs.backgroundColor;
       if (el.dataset.nhF !== undefined) {                         // ours: keep it in step with an animating colour

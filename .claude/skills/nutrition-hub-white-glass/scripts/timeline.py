@@ -55,7 +55,11 @@ edit.json (paths are relative to the file; every track is optional):
   "continues": true,                       this edit is a middle part of a longer reel: the 1.5 s hook rule is skipped
   "style": "glass-ui"                      asked before every render (decision 25, 2026-12-11): "glass-ui" (glass-ui.html
                                            scenes, white words, icon tiles, Glitch Cut and Light Wipe) or "house" (the
-                                           Liquid Glass cards, ink words, rose-to-ice tint); render stops until it is set
+                                           Liquid Glass cards, ink words, rose-to-ice tint); render stops until it is set.
+                                           Under glass-ui every other card takes the Glass UI skin and the b-roll beats
+                                           sit in the speaker's blurred room
+  "beat_room": "ink"                       Glass UI room for the b-roll beats: "take" (default, the speaker's room
+                                           blurred) or "ink" (the dark ink studio); "room" on one beat, "stage" = white
   "look": "aura-red"                       glass cards and captions: liquid (default), aura-rose or aura-red; ask the owner
   "type": "sky"                            Sky Type (R26): display words in Bebas with R26's sky-blue diagonal grade, in every
                                            template and behind the head (owner, 2026-12-10); leave out for the brand type
@@ -337,15 +341,11 @@ def check(e, motion=False):
                 f"{a[2][:60]} until {a[1]:.2f} s and {b[2][:60]} from {b[0]:.2f} s")
     cuts, spans, mpics = [float(x) for x in e.get("cuts", [])], [], set()
     style, pages = e.get("style"), [Path(str(o.get("template", "")).split("?")[0]).name for o in e.get("overlays", [])]
-    CARDS = ("motion-kit.html", "overlay-callout.html", "ui-world.html")   # house cards that a Glass UI scene can replace
     if style is None:
         bad("WARN", "ask the owner the style before the render (decision 25): Glass UI or House Liquid Glass, with the style "
                     "sheet (timeline.py styles); then set \"style\": \"glass-ui\" or \"house\"")
     elif style not in STYLES:
         bad("FAIL", f"\"style\": \"{style}\" is not a style: use \"glass-ui\" or \"house\"")
-    elif style == "glass-ui" and any(p in CARDS for p in pages):
-        bad("WARN", "Glass UI style picked: use glass-ui.html scenes where one fits (Glass Stack, Hook Pill, Fill Card, "
-                    "Comment Pill); a house card stays only where no Glass UI scene does the job")
     elif style == "house" and ("glass-ui.html" in pages or any(m.get("move") in ("glitch", "flash") for m in e.get("moves", []))):
         bad("WARN", "House style picked: no glass-ui.html scenes, and no Glitch Cut or Light Wipe (§5) unless the owner asks")
     for kind, most in (("glitch", 2), ("flash", 1)):                # R30 used 2 Glitch Cuts and 1 Light Wipe in 56 s
@@ -618,21 +618,28 @@ LOOKS = {"liquid": "Liquid Glass", "aura-rose": "Reference rose", "aura-red": "R
 STYLES = {"glass-ui": "Glass UI", "house": "House Liquid Glass"}   # asked before every render (owner, 2026-12-11, decision 25)
 
 
-def look_css(look):
-    return SK / "assets" / "looks" / f"{look}.css" if look and look != "liquid" else None
+def look_css(look, style=None, template=""):
+    """The CSS a glass card renders with: an aura look's, or under the Glass UI style the Glass UI skin, which turns every
+    house card into the Glass UI look (owner, 2026-12-11: "Also make every previously glass house style into new glass
+    ui"); glass-ui.html's own scenes need no skin."""
+    if look and look != "liquid":
+        return SK / "assets" / "looks" / f"{look}.css"
+    if style == "glass-ui" and Path(str(template).split("?")[0]).name != "glass-ui.html":
+        return SK / "assets" / "looks" / "glass-ui.css"
+    return None
 
 
 GLASS_UI = {"strength": 0.9, "tint": 0, "lens": 0.12}   # Glass UI (R30): the clear glass the owner picked (2026-12-11)
 
 
-def glass_args(o, look):
+def glass_args(o, look, style=None):
     """glass.py options for an overlay: its own strength and lens, and clear glass under an aura look (the look's
     colour layer tints it, and its words are white). The Glass UI scenes (glass-ui.html, R30) have white words on
     clear glass: strength 0.9, no tint, no warm-to-cool gradient, the house lens 0.12 (owner, 2026-12-11, "I like top
     portion glass setting" on the 0.9 / 0.7 sheet; it replaced the 70 % glass, strength 0.7 with a 30 % white tint, set
     earlier the same day). Per overlay: "glass_strength", "glass_tint" (0.3 = the 70 % look), "glass_lens" (0.2 bends
     more) and "glass_white_words": true (a dark dimming layer behind white words over light footage)."""
-    gui = Path(str(o.get("template", "")).split("?")[0]).name == "glass-ui.html"
+    gui = Path(str(o.get("template", "")).split("?")[0]).name == "glass-ui.html" or (style == "glass-ui" and not look_css(look))
     strength = o.get("glass_strength", GLASS_UI["strength"] if gui else None)
     tint = o.get("glass_tint", GLASS_UI["tint"] if gui else None)
     return [*(["--strength", str(strength)] if strength is not None else []),
@@ -686,9 +693,44 @@ def overlay_box(template, dur, work):
     return box
 
 
-def render_beat(b, i, work, blur):
-    beat = media(work, "beat", b["template"], ".mp4", blur)
-    run(["node", HERE / "render.cjs", SK / "templates" / b["template"], "--out", beat, *blur], f"render beat {bname(b)}")
+ROOM_VF = "scale=iw/4:ih/4,gblur=sigma=14,scale=iw*4:ih*4:flags=bicubic,eq=brightness=-0.10:saturation=0.85"
+INK_ROOM = "radial-gradient(120% 80% at 50% 30%, #1B232D 0%, #0E1319 70%)"
+
+
+def beat_room(e, b, work):
+    """Under the Glass UI style a full-screen beat (a template in the b-roll track: motion kit, 3D UI and the rest) is
+    drawn in the Glass UI room (owner, 2026-12-11: "Also for motion kits as well as in b rolls"): clear glass and white
+    words over the speaker's own room, the take's frame at the beat blurred and dimmed, so the real background stays
+    (decision 2). "beat_room": "ink" in edit.json (or "room" on one beat) uses the dark ink studio instead; "room":
+    "stage" keeps that beat on the white stage. Returns (cache key, CSS file), or ("", None) for the house stage."""
+    room = b.get("room", e.get("beat_room", "take"))
+    if e.get("style") != "glass-ui" or look_css(e.get("look", "liquid")) or room == "stage":
+        return "", None
+    t = round((float(b["start"]) + float(b["end"])) / 2, 2)
+    key = f" @glass-ui-room={room}" + (f"@{t}" if room == "take" else "")
+    css = media(work, "room", key, ".css")
+    bg = INK_ROOM
+    if room == "take":
+        jpg = css.with_suffix(".jpg")
+        if not jpg.is_file():
+            run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-ss", f"{t:.2f}", "-i", e["_src"], "-frames:v", "1", "-vf", ROOM_VF, jpg],
+                f"Glass UI room for {bname(b)}")
+        bg = f'#0B1118 url("{jpg.resolve().as_uri()}") center / cover no-repeat'
+    looks = SK / "assets" / "looks"
+    css.write_text((looks / "glass-ui.css").read_text() + (looks / "glass-ui-room.css").read_text()
+                   + f"\n.nh-stage {{ background: {bg} !important; }}\n")
+    return key, css
+
+
+def beat_file(e, b, work, ext, blur=()):
+    return media(work, "beat", b["template"] + beat_room(e, b, work)[0], ext, blur)
+
+
+def render_beat(e, b, i, work, blur):
+    key, css = beat_room(e, b, work)
+    beat = media(work, "beat", b["template"] + key, ".mp4", blur)
+    run(["node", HERE / "render.cjs", SK / "templates" / b["template"], "--out", beat, *blur, *(["--css", css] if css else [])],
+        f"render beat {bname(b)}" + (" (Glass UI room)" if css else ""))
     b["_file"] = str(beat)
     return beat
 
@@ -751,9 +793,9 @@ def export(e, render_media=True):
     v2 = otio.schema.Track(name="V2 B-roll and beats", kind=otio.schema.TrackKind.Video)
     items = []
     for i, b in enumerate(e.get("broll", [])):
-        path = media(work, "beat", b["template"], ".mp4", blur) if b.get("template") else b["_file"]
+        path = beat_file(e, b, work, ".mp4", blur) if b.get("template") else b["_file"]
         if b.get("template") and render_media and not Path(path).is_file():
-            render_beat(b, i, work, blur)
+            render_beat(e, b, i, work, blur)
         items.append((b["start"], b["end"] - b["start"], otio.schema.Clip(name=bname(b), media_reference=ref(path),
                       source_range=TR(float(b.get("in", 0)), b["end"] - b["start"]), metadata={"nutrition_hub": {"transition": b.get("transition", "cut")}})))
     lay(v2, items)
@@ -774,7 +816,7 @@ def export(e, render_media=True):
     meta = json.loads((kit / "kit.json").read_text())
     cues = [(s["t"], s["sfx"]) for s in e.get("sfx", [])] + [(b["start"], TR_SOUND[b["transition"]]) for b in e.get("broll", []) if b.get("transition") in TR_SOUND]
     for i, b in enumerate(e.get("broll", [])):
-        j = media(work, "beat", b["template"], ".sfx.json", blur) if b.get("template") else None
+        j = beat_file(e, b, work, ".sfx.json", blur) if b.get("template") else None
         if j and j.is_file():
             cues += [(b["start"] + c["t"], c["sfx"]) for c in json.loads(j.read_text())]
     for i, o in enumerate(e.get("overlays", [])):
@@ -1082,8 +1124,9 @@ def looks(e, at=None, cap_at=None):
             f"graded frame at {t:.2f} s")
 
     ovs = [o for o in e.get("overlays", []) if o.get("glass", "real") == "real"]
+    wordy = [o for o in ovs if not re.search(r"scene=(float|notify)\b", o["template"])]   # a card with words, not icons only
     o = next((o for o in ovs if at is not None and o["start"] <= at < o["start"] + o["_dur"]), None) if at is not None else \
-        (ovs[0] if ovs else None)
+        next(iter(wordy or ovs), None)
     if o is None:
         die("No glass card on screen there: give --at a time inside a real-glass overlay.")
     at = o["start"] + 0.75 * o["_dur"] if at is None else at
@@ -1094,11 +1137,11 @@ def looks(e, at=None, cap_at=None):
     run(["node", HERE / "render.cjs", tpl, "--transparent", "--glass-mask", "--still", str(tl), "--out", mask], "glass shapes")
     cards = {}
     for look in LOOKS:
-        css = look_css(look)
+        css = look_css(look, e.get("style"), o["template"])
         content, vid, frame = work / f"looks_{look}.png", work / f"looks_{look}.mp4", work / f"looks_{look}_card.png"
         run(["node", HERE / "render.cjs", tpl, "--transparent", "--real-glass", "--still", str(tl), "--out", content,
              *(["--css", css] if css else [])], f"{LOOKS[look]}: the card")
-        run([PY, HERE / "glass.py", base, vid, "--content", content, "--mask", mask, "--at", "0", *glass_args(o, look)],
+        run([PY, HERE / "glass.py", base, vid, "--content", content, "--mask", mask, "--at", "0", *glass_args(o, look, e.get("style"))],
             f"{LOOKS[look]}: real glass")
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", vid, "-frames:v", "1", frame], "frame")
         if o.get("behind"):                                 # the speaker in front of the card, as in the render
@@ -1210,17 +1253,32 @@ def styles(e):
     fb = next((f for f in ("/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
                if Path(f).is_file()), None)
     F, f2 = (ImageFont.truetype(fb, 30), ImageFont.truetype(fb, 21)) if fb else (ImageFont.load_default(),) * 2
-    notes = {"glass-ui": ["clear glass, white words, colour icon tiles", "drop-to-pill entries; Glitch Cut, Light Wipe"],
-             "house": ["rose-to-ice glass, ink words, Logo Red", "calm springs; Whip Slide only"]}
+    notes = {"glass-ui": "clear glass, white words, icon tiles; house cards, 3D UI and b-roll beats (in the speaker's "
+                         "blurred room) turn clear and white too; Glitch Cut, Light Wipe",
+             "house": "rose-to-ice glass, ink words, Logo Red; b-roll beats on the white stage; calm springs; Whip Slide only"}
     cw, chh = 450, 800
-    sheet = Image.new("RGB", (2 * cw + 10, 56 + chh + 70), "white")
+
+    def wrap(text, font, width):                              # words to lines that fit the column (2026-12-11 fix: they ran over)
+        lines, cur = [], ""
+        for w in text.split():
+            if cur and ImageDraw.Draw(Image.new("RGB", (1, 1))).textlength(cur + " " + w, font=font) > width:
+                lines.append(cur)
+                cur = w
+            else:
+                cur = (cur + " " + w).strip()
+        return lines + [cur]
+    wrapped = {st: wrap(notes[st], f2, cw - 12) for st in STYLES}
+    sheet = Image.new("RGB", (2 * cw + 10, 56 + chh + 16 + 28 * max(map(len, wrapped.values()))), "white")
     d = ImageDraw.Draw(sheet)
     for i, st in enumerate(STYLES):
         x = i * (cw + 10)
-        d.text((x + 6, 12), f"{i + 1}  {STYLES[st]}" + ("  (recommended)" if st == "glass-ui" else "")
-               + ("  (now)" if st == e.get("style") else ""), font=F, fill=(32, 43, 56))
+        head = f"{i + 1}  {STYLES[st]}" + (", recommended" if st == "glass-ui" else "") + (", now" if st == e.get("style") else "")
+        hf = F
+        while fb and d.textlength(head, font=hf) > cw - 12 and hf.size > 18:   # the header fits its own column
+            hf = ImageFont.truetype(fb, hf.size - 2)
+        d.text((x + 6, 12), head, font=hf, fill=(32, 43, 56))
         sheet.paste(Image.open(frames[st]).convert("RGB").resize((cw, chh)), (x, 56))
-        for k, ln in enumerate(notes[st]):
+        for k, ln in enumerate(wrapped[st]):
             d.text((x + 6, 56 + chh + 8 + k * 28), ln, font=f2, fill=(70, 80, 92))
     out = e["_path"].with_suffix(".styles.png")
     sheet.save(out)
@@ -1274,7 +1332,7 @@ def render(e, preview=False):
     if e.get("broll"):
         for i, b in enumerate(e["broll"]):
             if b.get("template"):               # a motion-kit beat: render it, keep its colours ungraded, keep its sounds
-                beat = render_beat(b, i, work, blur)
+                beat = render_beat(e, b, i, work, blur)
                 if beat.with_suffix(".sfx.json").is_file():
                     cues.append((beat.with_suffix(".sfx.json"), b["start"] - float(b.get("in", 0))))
         spec = work / "broll.json"
@@ -1336,13 +1394,13 @@ def render(e, preview=False):
     for i, o in sorted(enumerate(e.get("overlays", [])), key=lambda x: x[1]["start"]):
         tpl, nxt = SK / "templates" / o["template"], work / f"05_overlay{i}.mp4"
         if o.get("glass", "real") == "real":    # real glass: the footage is bent, frosted and lit under each panel (glass.py)
-            look = e.get("look", "liquid"); css = look_css(look)
-            mov = media(work, "overlay", o["template"] + (f" @look={look}" if css else ""), ".glass.mov", blur)
+            look = e.get("look", "liquid"); css = look_css(look, e.get("style"), o["template"])
+            mov = media(work, "overlay", o["template"] + ((f" @look={look}" if look != "liquid" else " @style=glass-ui") if css else ""), ".glass.mov", blur)
             mask = media(work, "overlay", o["template"], ".mask.mov", blur)
             run(["node", HERE / "render.cjs", tpl, "--transparent", "--real-glass", "--out", mov, *blur, *(["--css", css] if css else [])],
-                f"render overlay {o['template']}" + (f" ({LOOKS[look]})" if css else ""))
+                f"render overlay {o['template']}" + (f" ({LOOKS.get(look) if look != 'liquid' else 'Glass UI skin'})" if css else ""))
             run(["node", HERE / "render.cjs", tpl, "--transparent", "--glass-mask", "--out", mask, *blur], "render its glass shapes")
-            run([PY, HERE / "glass.py", cur, nxt, "--content", mov, "--mask", mask, "--at", str(o["start"]), *glass_args(o, look)],
+            run([PY, HERE / "glass.py", cur, nxt, "--content", mov, "--mask", mask, "--at", str(o["start"]), *glass_args(o, look, e.get("style"))],
                 "real glass over the footage")
         else:                                   # "glass": "flat": the near-opaque panels, as rendered
             mov = media(work, "overlay", o["template"], ".mov", blur)

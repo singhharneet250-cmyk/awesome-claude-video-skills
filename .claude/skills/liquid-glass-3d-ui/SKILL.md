@@ -61,7 +61,9 @@ refuse `--transparent`, because ink type never sits bare on footage.
    owner 2026-12-03), sources and small text. Fix every FAIL; read every WARN. Use a still of the real footage as
    `--bg` so the placement is judged against the speaker.
 5. **Show the plan first** (CLAUDE.md 7): the beat chart, the timeline drawing, these sheets as the preview stills, and
-   the look question. Offer any new look as **Upgrade** next to **Current** on the same still. Render only after
+   the style and look questions. In the Glass UI style (the brand skill's decision 25) the overlays take the Glass UI
+   skin (clear glass, white words, the phone's screen in dark glass) and the full-screen beats sit in the speaker's
+   blurred room; `timeline.py` does both (owner, 2026-12-11: "Also the 3d ui"). Offer any new look as **Upgrade** next to **Current** on the same still. Render only after
    the owner's OK.
 6. **Render through the pipeline.**
    - Overlay: `{"template": "ui-3d.html?scene=flip&front=…&back=…&at=1.4", "start": 12.4}` in `edit.json` `"overlays"`.

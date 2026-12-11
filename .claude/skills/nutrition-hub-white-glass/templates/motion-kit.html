@@ -33,6 +33,9 @@
     toggle  prompt  progress  panels  tracking  banner  cta  lens  meter  steps  dose  dial  week  icons  fan  halo  bracket  tracker  countdown
     number  follow  inaction  event  name
   ?pair=sans: every scene in the sans + sans pair (Anton loud, Montserrat quiet; owner, 2026-12-03)
+  Glass UI style (decision 25, 2026-12-11): assets/looks/glass-ui.css turns the overlays' glass clear and words white
+  (class mk-onglass marks words over a card but outside it); glass-ui-room.css puts the full-screen beats in the
+  speaker's blurred room (class mk-band, mk-ink). timeline.py adds both under "style": "glass-ui".
 
     node ../scripts/render.cjs "motion-kit.html?scene=wheel&words=Whey,Creatine,Oats&pick=Creatine" --out wheel.mp4
     node ../scripts/render.cjs "motion-kit.html?scene=toggle&items=Seal intact,Batch code scanned" --transparent --out t.mov
@@ -444,7 +447,7 @@ const SCENES = {
     const rep = Math.max(1, Math.round(C / pw));
     stage.insertAdjacentHTML("beforeend", `<svg id="mkring" class="mk" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="overflow:visible">
       <defs><path id="mkcirc" d="M ${CX - R} ${CY} a ${R} ${R} 0 1 1 ${2 * R} 0 a ${R} ${R} 0 1 1 ${-2 * R} 0"/></defs>
-      <g id="mkrot"><text font-family="Inter, sans-serif" font-weight="700" font-size="${FS}" letter-spacing="${FS * 0.18}" fill="${INK}">
+      <g id="mkrot"><text font-family="Inter, sans-serif" font-weight="700" font-size="${FS}" letter-spacing="${FS * 0.18}" fill="${INK}" class="mk-ink">
       <textPath href="#mkcirc" textLength="${C - FS * 0.5}" lengthAdjust="spacing">${esc(phrase.repeat(rep))}</textPath></text></g></svg>`);
     const rot = document.getElementById("mkrot"), svg = document.getElementById("mkring");
     const pic = str("img", "");
@@ -1276,14 +1279,15 @@ const SCENES = {
     if (ROW) {
       const kh = kick ? 31 * S : 0, sh = sub ? 42 * S : 0, top0 = Y - (kh + (kick && sub ? 10 * S : 0) + sh) / 2;
       const look = BL ? BARE() : null;
-      kickEl = kick ? el(stage, BL ? "mk" : "mk nh-kicker", { left: px(TX), width: px(TW + 4 * S), textAlign: FLIP ? "right" : "left", top: px(top0), font: KF, ...KCSS, whiteSpace: "nowrap", ...(look || { color: "#D30204" }) }, esc(kick)) : null;
-      subEl = sub ? el(stage, "mk", { left: px(TX), width: px(TW + 4 * S), textAlign: FLIP ? "right" : "left", top: px(top0 + kh + (kick ? 10 * S : 0)), font: SF, whiteSpace: "nowrap", ...(look || { color: SLATE }) }, esc(sub)) : null;
+      kickEl = kick ? el(stage, BL ? "mk" : "mk nh-kicker mk-onglass", { left: px(TX), width: px(TW + 4 * S), textAlign: FLIP ? "right" : "left", top: px(top0), font: KF, ...KCSS, whiteSpace: "nowrap", ...(look || { color: "#D30204" }) }, esc(kick)) : null;
+      subEl = sub ? el(stage, BL ? "mk" : "mk mk-onglass", { left: px(TX), width: px(TW + 4 * S), textAlign: FLIP ? "right" : "left", top: px(top0 + kh + (kick ? 10 * S : 0)), font: SF, whiteSpace: "nowrap", ...(look || { color: SLATE }) }, esc(sub)) : null;
     } else {
-      kickEl = kick ? el(stage, "mk nh-kicker", { left: 0, right: 0, top: px(Y - CHt / 2 + 54 * S), textAlign: "center", fontSize: px(26 * S), color: "#D30204" }, esc(kick)) : null;
-      subEl = sub ? el(stage, "mk", { left: 0, right: 0, top: px(midY + BH / 2 + 22 * S), textAlign: "center", font: SF, color: SLATE }, esc(sub)) : null;
+      kickEl = kick ? el(stage, "mk nh-kicker mk-onglass", { left: 0, right: 0, top: px(Y - CHt / 2 + 54 * S), textAlign: "center", fontSize: px(26 * S), color: "#D30204" }, esc(kick)) : null;
+      subEl = sub ? el(stage, "mk mk-onglass", { left: 0, right: 0, top: px(midY + BH / 2 + 22 * S), textAlign: "center", font: SF, color: SLATE }, esc(sub)) : null;
     }
     const clip = el(stage, "", { position: "absolute", left: px(BX), top: px(midY - BH / 2), width: 0, height: px(BH), overflow: "hidden" });
-    const txt = el(clip, "mk", { font: nf, color: INK, letterSpacing: SANS ? ".0em" : "-.04em", top: px((BH - th) / 2) }, html);
+    const txt = el(clip, "mk mk-onglass", { font: nf, color: INK,   // mk-onglass: words over the card but outside it (look skins)
+                 letterSpacing: SANS ? ".0em" : "-.04em", top: px((BH - th) / 2) }, html);
     const brk = (side) => el(stage, "", { position: "absolute", left: 0, top: px(midY - BH / 2), width: px(BW), height: px(BH) },
       `<svg viewBox="0 0 ${BW} ${BH}" style="width:100%;height:100%;overflow:visible"><path d="${side < 0
         ? `M${BW - ST / 2} ${ST / 2} H${ST / 2} V${BH - ST / 2} H${BW - ST / 2}` : `M${ST / 2} ${ST / 2} H${BW - ST / 2} V${BH - ST / 2} H${ST / 2}`}"
@@ -1489,7 +1493,7 @@ const SCENES = {
     // one word size for all three, so they read as a set
     const WS = Math.min(...items.map(([w]) => { const [ww] = measure(esc(w), `800 ${128 * S}px/1 var(--nh-font)`, { letterSpacing: "-.04em" }); return 128 * S * fit(ww, bw - 168 * S); }));
     const bands = items.map(([w, l], i) => {
-      const b = el(stage, "", { position: "absolute", left: px(LAND ? i * bw : 0), top: px(top(i)), width: px(bw + 1), height: px(bhOf(i) + 1), background: BG[i], overflow: "hidden" });
+      const b = el(stage, "mk-band", { position: "absolute", left: px(LAND ? i * bw : 0), top: px(top(i)), width: px(bw + 1), height: px(bhOf(i) + 1), background: BG[i], overflow: "hidden" });
       const red = el(b, "", { position: "absolute", inset: 0, background: "var(--nh-orange-grad)", opacity: 0 });
       const num = el(b, "mk nh-kicker", { fontSize: px(30 * S) }, String(i + 1).padStart(2, "0"));
       const word = words(b, w, { font: `800 ${WS}px/1 var(--nh-font)`, letterSpacing: "-.04em", color: INK });

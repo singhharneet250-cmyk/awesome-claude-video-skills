@@ -11,7 +11,8 @@ other skill, plugin or default. In short:
    asked before every video (owner, 2026-12-11: "make it flexible. ask me the style then render video"; the skill's
    decision 25): **Glass UI** (recommended: clear glass 0.9 with no tint, white words, app-style icon tiles in the
    reference's colours, up to 2 Glitch Cuts and 1 Light Wipe on joins) or **House Liquid Glass** (warm-to-cool tint,
-   ink text).
+   ink text). In Glass UI every glass goes Glass UI: house cards, the 3D UI, the motion kit, and the b-roll beats
+   (these in the speaker's blurred room); owner, 2026-12-11.
    Accent colour: Logo Red #D30204, taken from the H of the logo (it replaced the old orange, 2026-11-27).
    Small text (sources, notes, handles) is bare, no glass. Cards sit below the chest, on the calm side, sized to fit
    above y 1500; the bottom blur runs only while something sits low (`freespace.py`; owner, 2026-12-03).
