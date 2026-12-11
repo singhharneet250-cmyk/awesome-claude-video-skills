@@ -979,6 +979,53 @@ your skills"). A second pass over both reels against what we built:
   - the eye icon swapped in for a word ("WE [eye]"): too busy at our sizes
   - the flag banner
 
+## R30: a freelance editor's glass UI reel, measured and made ours (added 2026-12-11)
+
+"Client ghosted your payment? Not anymore", 56.6 s, 720x1280 at 29.97 fps, uploaded by the owner: "This kind of
+editing i am expecting from you", "That style exactly i want", "also the colours of the icons used in it". Built as
+the **Glass UI style** (decision 25, `templates/glass-ui.html`). The deep research report is in the session's
+`reports/Glass UI overlay reel techniques.md`; the numbers below are first-hand, from its frames. Its footage, its
+logos and the brands it shows are never used.
+
+**Structure, by time:**
+- 0–2.5 s: a big word behind the head, dark tiles with red icons floating round it, and the hook pill.
+- 2.5–4.5 s: a white UI card. 4.5–10.6 s: colourful notification pills on a top-down desk with a cutting mat.
+- 10.6 s: a glitch. 11–15.5 s: the glass stack. 16 s: a glitch. 16.5–19 s: a caption with its last word coloured.
+- 19–28 s: the fill card (16 → 37 → 50 %, mint, then the rest red with an arrow and an icon pop).
+- 28–50 s: split screen; 37–42 s sand big words; 43–50 s the dark Connect card.
+- 50.7 s: a diagonal light wipe. 51–56 s: the comment pill.
+
+**Geometry, at 1080 wide:**
+- Stack pill 750x168, radius 36, gap 27; icon tile 111 at an inset of 51; words about 75 px.
+- Hook pill 726x185, radius 46, its word 135 px, the small words 42 px.
+- Fill card 765 wide, radius 21. Connect card 465x240, radius 33, fill about #262626. Comment pill about 615x105.
+
+**Colours, top to bottom (the owner asked for these):**
+- Tiles: green #74F7A9 → #45DB8F, blue #71B0F5 → #3C82E2, purple #A46FF3 → #8151E5, the comment tile sky
+  #5FAEF3 → #2A7FE6. Hook icons red #D31939 → #A91021 on dark tiles.
+- Notification pills: orange #DD8155 → #973E19, purple #883095 → #9338A3, indigo #4C4F9B, teal #1D7B79 → #1B7061.
+- Sand words #F3C79B → #DAB985. Percent mint #66D7B4 → #48CFA9, coral #FB606F → #C95461, the rest wine #6B333E.
+
+**Timing, at 30 fps:**
+- A pill is born as a white drop, reaches full width in 5–6 frames, and its milk clears in 10–12 (Island Pop).
+- The hook pill opens from a vertical line; the Connect card from a horizontal line.
+- The fill card drops from 1.12x with a blur and settles in about 6 frames.
+- Glitch: 8 frames, 5 before the cut and 3 after. Light wipe: about 5 frames.
+
+**Frame and sound:** a dark shade over the lowest fifth (luma 58 → 12); the music bed about 15 dB under the voice.
+
+**What we built** (all in `glass-ui.html`, real refraction from `glass.py`):
+- Glass Stack, Hook Pill, Fill Card, Connect Card, Comment Pill, Sand Word, Icon Float, Notify Stack, Bottom Shade.
+- Glitch Cut and Light Wipe (`slide.py`), and the **glitch** and **island** sounds (`sfx.py`).
+- `glass.py` now gives each panel its own glass: a stack's pills materialize one by one, each its own lens.
+- **Glass** (owner, 2026-12-11): clear, strength 0.9, no tint, lens 0.12 ("I like top portion glass setting"). The
+  70 % glass asked for first (0.7, tint 0.3) and lens 0.2 stay options; `--white-words` (a dark dimming layer behind
+  white words) for light footage.
+- **Made ours:** Lucide icons (ISC) instead of the reference's app icons; a ₹ plate instead of banknote images (BNS
+  s.182 covers imitation currency); Inter instead of SF Pro; no other brands' logos.
+- **Left out:** the split screen (it needs a second shot; ask for it per video) and the white UI card (our Liquid
+  Glass cards already do that job).
+
 ## R2 and R3 revisited: transitions, captions, movement (2026-11-30)
 
 The owner sent R2 and R3 again. They are the same files: 26.4 s and 26.7 s, 720×1280, 30 fps. This pass looked frame by

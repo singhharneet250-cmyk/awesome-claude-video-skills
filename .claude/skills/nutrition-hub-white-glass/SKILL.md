@@ -303,6 +303,21 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - **Frame Escape** (`escape --word`): for a word.
     Big Number Behind lays itself out over the head when there is room and beside it when there isn't. On a tight
     shot, its plan offers Frame Down as the Upgrade (recommended).
+25. **Glass UI style (R30)** *(2026-12-11: "This kind of editing i am expecting from you. Make it possible for my future
+    videos", "That style exactly i want", "also the colours of the icons used in it", then "I like top portion glass
+    setting")*. The owner's reference reel R30 rebuilt in code: `templates/glass-ui.html?scene=` stack, hook, fill,
+    connect, cta, word, float, notify (names in `reference/effect-names.md`, Glass UI kit; measurements in
+    `reference/style-references.md`, R30).
+    - **Glass:** clear, strength 0.9, no tint, no gradient, lens 0.12; `timeline.py` sets it for every glass-ui.html
+      overlay. The owner picked it on the 0.9 / 0.7 sheet; it replaced the 70 % glass (strength 0.7, a 30 % tint) asked
+      for earlier the same day, which stays an option per overlay (`"glass_strength": 0.7, "glass_tint": 0.3`).
+    - **Sets aside, for the videos that use it:** ink words on glass (white words), brand-only icon colours (the
+      reference's own tile colours, measured), and the glitch and flash ban (§5): at most 2 Glitch Cuts
+      (`"move": "glitch"`) and 1 Light Wipe (`"move": "flash"`) a reel, on joins only, as R30 does.
+    - **Still holds:** Lucide icons only (ISC, `assets/vendor/lucide/`), no banknote images (a ₹ plate instead), no other
+      brands' logos, Inter (not SF Pro), small text bare, cards below the chest, a unit and a source on every number.
+    - Offer it in every talking-head plan as **Upgrade (recommended)** beside **Current**, until the owner says whether
+      it becomes the default.
 
 ## Current defaults (one row per default)
 
@@ -325,7 +340,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Big numbers and words | room made on a tight shot: Frame Down (`--frame down`) or Frame Escape | 2026-12-10 | 24 |
 | Small text | bare, no glass; sources 28 px or more, labels and notes 30 px or more | 2026-12-03 | 17 |
 | Bottom blur | only while something sits low on a busy band | 2026-12-03 | 19, §4 E |
-| Moves | Whip Slide on 2-3 topic joins, one Slide Aside and Back; no zooms, flashes or glitches | 2026-12-03 | 14, §5 |
+| Moves | Whip Slide on 2-3 topic joins, one Slide Aside and Back; no zooms, flashes or glitches (the Glass UI style allows 2 Glitch Cuts and 1 Light Wipe) | 2026-12-03 | 14, 25, §5 |
 | Voice | `voice.py` on every take; ask A clean or B reverb throws, with an A/B sound check | 2026-12-03 | 7, 20 |
 | Music and SFX | original `score.py` (`"music": {"mood": "drama", "under": 14}`) and the SFX kit | 2026-12-03 | 10, §9 |
 | Export | 1080x1920 30 fps, CRF 2 master + `-CRF12.mp4` copy (the one sent), AAC 320k, -14 LUFS | 2026-12-03 | 8, §7 |

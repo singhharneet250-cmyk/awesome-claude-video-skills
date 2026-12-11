@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Nutrition Hub glass UI</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<script src="../assets/vendor/lucide/icons.js"></script>
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
+  #stage { position: absolute; inset: 0; }
+  .gu { position: absolute; left: 0; top: 0; box-sizing: border-box; white-space: nowrap; font-family: var(--nh-font);
+        color: #FFFFFF; font-feature-settings: "ss01", "cv11"; }
+  /* the glass in a flat preview (no glass.py): clear (owner, 2026-12-11: the top of the 0.9 / 0.7 sheet), a bright rim,
+     no drop shadow. glass.py replaces it with real glass (timeline.py: strength 0.9, no tint) */
+  #stage .nh-glass { background: linear-gradient(160deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .08));
+        border: 1.5px solid rgba(255, 255, 255, .55); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7);
+        -webkit-backdrop-filter: blur(3px) saturate(1.3); backdrop-filter: blur(3px) saturate(1.3); overflow: hidden; }
+  #stage .nh-glass::before { display: none; }
+  .gu-tile { position: absolute; display: grid; place-items: center; overflow: hidden;
+        box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -3px 6px rgba(0, 0, 0, .14); }
+  .gu-tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+        background: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 48%); }
+  .gu-tile svg { position: relative; z-index: 1; overflow: visible; }
+</style>
+</head>
+<body>
+<!--
+  Glass UI (R30, owner 2026-12-11: "That style exactly i want", "also the colours of the icons used in it").
+  The glass-card style of the owner's reference reel, rebuilt in code: clear liquid-glass pills and cards
+  (owner, 2026-12-11: "I like top portion glass setting": strength 0.9, no tint; it replaced the 70 % glass), with white
+  words, coloured app-style icon tiles (the reference's own colours, measured from its frames), and the way each piece
+  is born: a bright drop that stretches into a pill and clears to glass ("Island Pop"), measured at 30 fps.
+  Icons are Lucide (ISC, assets/vendor/lucide). No banknotes, no other brands' logos, Inter instead of SF Pro.
+
+  OVERLAYS (render with --transparent; real glass from glass.py through timeline.py: strength 0.9, no tint, no gradient):
+    stack    Glass Stack: pills with an icon tile and a word, one per beat ("No advance / No security / Just a promise")
+    hook     Hook Pill: one huge word in a glass pill that opens from a line, small words scattered around it
+    fill     Fill Card: a glass card where a picture fills left to right while a percentage counts; the rest can turn red
+    connect  Connect Card: dark smoky glass, two icon tiles joined by pulsing dots, a label
+    cta      Comment Pill: one or two small lead lines, then the comment word in a glass pill with a chat tile
+    word     Sand Word: one huge warm word with small words above and below (no glass)
+    float    Icon Float: dark tiles with red icons floating around the head, for a hook with a word behind the head
+  FULL SCREEN (or over a top-down shot with --transparent):
+    notify   Notify Stack: colourful notification pills stacking on a desk cutting mat (bg=mat) or the footage
+
+    node ../scripts/render.cjs "glass-ui.html?scene=stack&items=wallet:green:No advance,shield-off:blue:No security,handshake:purple:Just a promise&at=0.2,0.9,1.8" --transparent --out s.mov
+    node ../scripts/render.cjs "glass-ui.html?scene=hook&word=Protein&above=the one&below=everyone gets&tail=wrong" --still 1.2 --out hook.png
+
+  Common: ?top= / ?y= place it (1080x1920 px; cards sit below the chest, ?floor= 1500 shrinks a stack to fit above
+  it), ?shade=1 adds the reference's dark bottom shade, ?out= when it leaves (s), ?scale= size.
+  Tile colours: green blue purple sky red orange teal indigo pink logo (Logo Red) dark. Icon names: lucide.dev/icons.
+  Copy is EXAMPLE copy. Every number needs a unit and a source (?source=). A "+" in a parameter is written %2B
+  (a bare "+" in a URL reads as a space: "Train + eat right" → label=Train %2B eat right).
+-->
+<div class="nh-stage" id="stage"></div>
+<script>
+try {
+const P = new URLSearchParams(location.search);
+const W = innerWidth, H = innerHeight, S = Math.min(W, H) / 1080, CX = W / 2;
+const TRANSPARENT = P.has("transparent");
+const NAME = (P.get("scene") || "stack").toLowerCase();
+const stage = document.getElementById("stage");
+const str = (k, d) => (P.has(k) ? P.get(k) : d);
+const num = (k, d) => (P.has(k) && P.get(k) !== "" && isFinite(+P.get(k)) ? +P.get(k) : d);
+const list = (k, d) => str(k, d).split(",").map((s) => s.trim()).filter(Boolean);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const prog = (t, a, d) => clamp((t - a) / d, 0, 1);
+const lerp = (a, b, u) => a + (b - a) * u;
+const easeOut = (x) => 1 - (1 - x) ** 3;
+const easeOut4 = (x) => 1 - (1 - x) ** 4;
+const easeIO = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
+const backOut = (x, k = 1.4) => 1 + (k + 1) * (x - 1) ** 3 + k * (x - 1) ** 2;
+const px = (v) => `${v}px`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const SC = num("scale", 1);
+
+// Tile colours: top to bottom, sampled from the reference's frames (R30, 2026-12-11); logo = Logo Red
+const TILE = {
+  green: ["#74F7A9", "#45DB8F"], blue: ["#71B0F5", "#3C82E2"], purple: ["#A46FF3", "#8151E5"], sky: ["#5FAEF3", "#2A7FE6"],
+  red: ["#F0384E", "#A91021"], orange: ["#FFA46B", "#E0631F"], teal: ["#4FD6C8", "#169C8C"], indigo: ["#8C90F2", "#5157D6"],
+  pink: ["#FF8DC7", "#E2468F"], logo: ["#F23A24", "#9A0103"], dark: ["#2E2E35", "#131316"], white: ["#FFFFFF", "#E3E8EF"],
+};
+// notification pills (Notify Stack), light to deep, from the reference
+const PILL = { orange: ["#F59A62", "#B0521F"], purple: ["#B04BC8", "#6E2380"], indigo: ["#6A6FD0", "#3A3E8E"],
+  teal: ["#2DA79F", "#14615A"], green: ["#45C985", "#1D7A4C"], blue: ["#4E9BEF", "#2457B8"], red: ["#F0384E", "#8E0D1C"],
+  pink: ["#F06AAE", "#9C2563"], logo: ["#F23A24", "#7E0102"] };
+const SAND = ["#F3C79B", "#DAB985"];                       // the warm big words and key words
+const CYCLE = ["green", "blue", "purple", "orange", "teal", "indigo", "pink"];
+const tc = (c) => TILE[c] || (/^#/.test(c) ? [c, c] : TILE.blue);
+
+function el(parent, cls, style = {}, html = "") {
+  const e = document.createElement("div");
+  e.className = cls; Object.assign(e.style, style); if (html) e.innerHTML = html;
+  parent.appendChild(e); return e;
+}
+const font = (w, s, ls = "-.03em") => ({ font: `${w} ${s}px/1.0 var(--nh-font)`, letterSpacing: ls });
+const meas = document.createElement("canvas").getContext("2d");
+function textW(text, weight, size, ls = -0.03) {
+  meas.font = `${weight} ${size}px Inter`;
+  return meas.measureText(text).width + ls * size * Math.max(0, text.length - 1);
+}
+let GID = 0;
+// a Lucide icon as SVG: white strokes by default; grad = [top, bottom] strokes it with a vertical gradient
+function icon(name, size, color = "#FFFFFF", sw = 2, grad = null) {
+  const nodes = (window.LUCIDE || {})[name] || (window.LUCIDE || {})["circle"] || [];
+  const id = grad ? `g${++GID}` : "";
+  const defs = grad ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${grad[0]}"/><stop offset="1" stop-color="${grad[1]}"/></linearGradient></defs>` : "";
+  const body = nodes.map(([tag, a]) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}/>`).join("");
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${grad ? `url(#${id})` : color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${defs}${body}</svg>`;
+}
+// an app-style icon tile: rounded square (iOS-like 22.5 % corners), vertical gradient, a white icon; no drop shadow
+function tile(parent, name, color, size, style = {}) {
+  const [a, b] = tc(color);
+  const dark = color === "dark";
+  const t = el(parent, "gu-tile", { width: px(size), height: px(size), borderRadius: px(size * 0.235),
+    background: `linear-gradient(180deg, ${a} 0%, ${b} 100%)`, ...style },
+    icon(name, size * 0.56, "#FFFFFF", 2, dark ? TILE.red : null));
+  if (dark) t.style.boxShadow = "inset 0 0 0 1.5px rgba(255, 255, 255, .12), inset 0 2px 0 rgba(255, 255, 255, .14)";
+  return t;
+}
+// parse "icon:colour:Words" (a colon-free text is just the words)
+function parseItems(key, dflt) {
+  return list(key, dflt).map((s, i) => {
+    const p = s.split(":");
+    if (p.length >= 3) return { icon: p[0], color: p[1], text: p.slice(2).join(":") };
+    if (p.length === 2) return { icon: p[0], color: CYCLE[i % CYCLE.length], text: p[1] };
+    return { icon: "check", color: CYCLE[i % CYCLE.length], text: s };
+  });
+}
+const times = (key, n, first, step) => { const a = list(key, "").map(Number).filter((x) => isFinite(x));
+  return Array.from({ length: n }, (_, i) => (i < a.length ? a[i] : (a.length ? a[a.length - 1] + step * (i - a.length + 1) : first + step * i))); };
+
+// the bottom shade of the reference: the lowest fifth darkens (mean luma 58 → 12 measured)
+function shade() {
+  if (P.get("shade") !== "1") return () => {};
+  const s = el(stage, "gu", { left: 0, top: 0, width: px(W), height: px(H), pointerEvents: "none",
+    background: `linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 74%, rgba(10,8,20,.55) 87%, rgba(6,5,12,.88) 100%)` });
+  return (t, end) => { s.style.opacity = Math.min(prog(t, 0, 0.3), 1 - prog(t, end - 0.3, 0.3)); };
+}
+
+/* Island Pop: a glass pill is born as a bright drop that stretches into the pill (0.2 s), milky white clearing to
+   glass (0.4 s), soft focus settling, the words revealed inside it as it grows. Measured: 5-6 frames to full width,
+   10-12 frames for the white to clear (R30). from = "drop" (a small squircle), "vline" (a thin vertical line, the
+   Hook Pill) or "hline" (a thin horizontal line, the Connect Card). */
+function glassPiece(parent, x, y, w, h, r, opts = {}) {
+  const g = el(parent, "gu nh-glass", { left: px(x), top: px(y), width: px(w), height: px(h), borderRadius: px(r) });
+  const inner = el(g, "gu", { left: 0, top: 0, width: px(w), height: px(h) });       // the content, at full size
+  const fill = opts.fill ? el(g, "gu", { left: 0, top: 0, width: "100%", height: "100%", background: opts.fill }) : null;
+  if (fill) g.insertBefore(fill, inner);
+  const milk = el(g, "gu", { left: 0, top: 0, width: "100%", height: "100%", background: "rgba(255,255,255,.92)" });
+  const from = opts.from || "drop";
+  return {
+    g, inner,
+    seek(t, at, out = 1e9) {
+      const u = easeOut(prog(t, at, 0.2)), v = easeOut(prog(t, at, 0.12));
+      let cw = w, ch = h, cr = r;
+      if (from === "drop") { cw = lerp(Math.min(w * 0.14, h * 1.1), w, u); ch = lerp(h * 0.62, h, v); cr = lerp(ch * 0.42, r, u); }
+      else if (from === "vline") { cw = lerp(8 * S, w, easeOut4(prog(t, at, 0.24))); }
+      else if (from === "hline") { ch = lerp(6 * S, h, easeOut4(prog(t, at, 0.24))); }
+      const ox = from === "drop" ? w * 0.06 * (1 - u) : 0;
+      const ex = easeIO(prog(t, out, 0.28));
+      g.style.left = px(x + (w - cw) / 2 + ox); g.style.top = px(y + (h - ch) / 2);
+      g.style.width = px(cw); g.style.height = px(ch); g.style.borderRadius = px(Math.min(cr, ch / 2));
+      inner.style.left = px(-(w - cw) / 2 - ox); inner.style.top = px(-(h - ch) / 2);
+      g.style.opacity = t < at ? 0 : Math.min(prog(t, at, 0.04), 1 - ex);
+      g.style.filter = `blur(${((1 - prog(t, at, 0.16)) * 7 + ex * 8) * S}px)`;
+      g.style.transform = `scale(${1 - 0.04 * ex})`;
+      milk.style.opacity = from === "hline" ? 0.5 * (1 - easeOut(prog(t, at + 0.05, 0.3))) : 1 - easeOut(prog(t, at + 0.07, 0.33));
+      inner.style.opacity = easeOut(prog(t, at + 0.04, 0.16));
+    },
+  };
+}
+
+/* ---------- scenes ---------- */
+const SCENES = {
+
+  /* Glass Stack: one pill per beat, each with an icon tile and the word, stacked under the chest */
+  stack() {
+    const items = parseItems("items", "banknote-x:green:No advance,shield-off:blue:No security,handshake:purple:Just a promise");
+    const n = items.length, AT = times("at", n, 0.2, 0.7);
+    const floor = num("floor", 1500) * S, top = num("top", 1000) * S;
+    let k = SC; const full = (168 * n + 27 * (n - 1)) * S;
+    if (top + full * k > floor) k = Math.max(0.6, (floor - top) / full);            // fit above the floor (decision 18)
+    const PW = num("w", 750) * S * k, PH = 168 * S * k, GAP = 27 * S * k, R = 36 * S * k, TS = 111 * S * k;
+    const x0 = clamp(num("x", CX / S) * S, PW / 2 + 40 * S, W - PW / 2 - 40 * S) - PW / 2;
+    const fs0 = 75 * S * k;
+    const pieces = items.map((it, i) => {
+      const y = top + i * (PH + GAP);
+      const p = glassPiece(stage, x0, y, PW, PH, R);
+      tile(p.inner, it.icon, it.color, TS, { left: px(51 * S * k), top: px((PH - TS) / 2) });
+      const room = PW - (51 + 57) * S * k - TS - 36 * S * k;
+      let fs = fs0; const tw = textW(it.text, 600, fs);
+      if (tw > room) fs = Math.max(40 * S, fs * room / tw);
+      el(p.inner, "gu", { left: px(51 * S * k + TS + 57 * S * k), top: px((PH - fs) / 2 - fs * 0.04), ...font(600, fs, "-.035em") }, esc(it.text));
+      return p;
+    });
+    const OUT = num("out", AT[n - 1] + 2.6), END = OUT + 0.35, sh = shade();
+    return { dur: END, seek: (t) => { pieces.forEach((p, i) => p.seek(t, AT[i], OUT)); sh(t, END); },
+      cues: AT.map((a, i) => ({ t: a, sfx: "island", what: items[i].text })) };
+  },
+
+  /* Hook Pill: one huge word in a glass pill that opens from a thin line; small words scattered around it */
+  hook() {
+    const word = str("word", "Protein"), at = num("at", 0.35);
+    const fs = 135 * S * SC, pad = 64 * S * SC, PH = 185 * S * SC, R = 46 * S * SC;
+    let tw = textW(word, 700, fs, -0.04), f = fs;
+    const maxW = W - 120 * S;
+    if (tw + 2 * pad > maxW) { f = fs * (maxW - 2 * pad) / tw; tw = textW(word, 700, f, -0.04); }
+    const PW = tw + 2 * pad, cy = num("y", 1150) * S, x0 = CX - PW / 2, y0 = cy - PH / 2;
+    const p = glassPiece(stage, x0, y0, PW, PH, R, { from: "vline" });
+    el(p.inner, "gu", { left: px(pad), top: px((PH - f) / 2 - f * 0.05), ...font(700, f, "-.04em") }, esc(word));
+    const sf = 42 * S * SC, small = [];
+    const add = (text, x, y, a, op = 1, align = "left") => { if (!text) return;
+      const w0 = textW(text, 600, sf, -0.02);
+      const e = el(stage, "gu", { left: px(align === "right" ? x - w0 : x), top: px(y), ...font(600, sf, "-.02em"), opacity: 0 }, esc(text));
+      small.push({ e, a, op }); };
+    const A = num("above_at", Math.max(0, at - 0.3)), B = num("below_at", at + 0.45), C = num("tail_at", B + 0.3);
+    add(str("above", "the one"), x0 + PW * 0.1, y0 - sf * 0.95, A);
+    const bel = str("below", "everyone gets"), tail = str("tail", "wrong");
+    const bw = textW(bel, 600, sf, -0.02), tlw = tail ? textW(tail, 600, sf, -0.02) + sf * 0.3 : 0;
+    const bx = Math.min(x0 + PW * 0.42, W - 60 * S - bw - tlw);
+    add(bel, bx, y0 + PH + sf * 0.1, B);
+    add(tail, bx + bw + sf * 0.3, y0 + PH + sf * 0.55, C, 0.72);
+    const OUT = num("out", C + 2.4), END = OUT + 0.35, sh = shade();
+    return { dur: END, seek: (t) => { p.seek(t, at, OUT); sh(t, END);
+      const ex = 1 - easeIO(prog(t, OUT, 0.28));
+      small.forEach(({ e, a, op }) => { const u = easeOut(prog(t, a, 0.22)); e.style.opacity = u * op * ex; e.style.transform = `translateY(${(1 - u) * 14 * S}px)`; }); },
+      cues: [{ t: at, sfx: "island", what: word }] };
+  },
+
+  /* Fill Card: a picture fills left to right behind a wavy edge while the percentage counts; the rest can turn red */
+  fill() {
+    const at = num("at", 0.1), CW = 765 * S * SC, CH = 470 * S * SC, R = 21 * S * SC;
+    const top = num("top", 980) * S, x0 = clamp(num("x", CX / S) * S, CW / 2 + 40 * S, W - CW / 2 - 40 * S) - CW / 2;
+    const card = el(stage, "gu nh-glass", { left: px(x0), top: px(top), width: px(CW), height: px(CH), borderRadius: px(R) });
+    const pd = 48 * S * SC, IW = CW - 2 * pd, IH = 250 * S * SC, IY = CH - pd - IH;
+    el(card, "gu", { left: px(pd), top: px(pd * 0.8), ...font(600, 30 * S * SC, "-.01em"), opacity: 0.72 }, esc(str("kicker", "Your daily")));
+    const tfs = 84 * S * SC, title = str("title", "Protein");
+    el(card, "gu", { left: px(pd), top: px(pd * 0.8 + 40 * S * SC), ...font(600, tfs, "-.035em") }, esc(title));
+    const pctX = pd + textW(title, 600, tfs, -0.035) + tfs * 0.28;
+    const pctEl = el(card, "gu", { left: px(pctX), top: px(pd * 0.8 + 40 * S * SC), ...font(600, tfs, "-.035em"),
+      background: "linear-gradient(180deg, #66D7B4, #48CFA9)", webkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }, "0%");
+    const box = el(card, "gu", { left: px(pd), top: px(IY), width: px(IW), height: px(IH), borderRadius: px(14 * S * SC), overflow: "hidden" });
+    const img = str("img", "");
+    const plate = (parent, ghost) => {                         // our own plate when no picture is given: never a banknote
+      const p = el(parent, "gu", { left: 0, top: 0, width: px(IW), height: px(IH),
+        background: img ? `url("${img.replace(/"/g, "%22")}") center/cover` :
+          "radial-gradient(circle at 18% 50%, rgba(255,255,255,.35) 0 18%, rgba(255,255,255,0) 19%), repeating-radial-gradient(circle at 82% 50%, rgba(255,255,255,.14) 0 3px, rgba(255,255,255,0) 3px 11px), linear-gradient(135deg, #E9F3E6 0%, #B9D8C2 55%, #8DBFA2 100%)",
+        filter: ghost ? "grayscale(1) blur(2px)" : "none", opacity: ghost ? 0.34 : 1 });
+      if (!img) el(p, "gu", { left: px(IW * 0.1), top: px(IH * 0.14), ...font(700, IH * 0.72, "0"), color: "rgba(30,90,60,.78)" }, esc(str("glyph", "₹")));
+      if (!img && str("plate", "")) el(p, "gu", { left: px(IW * 0.42), top: px(IH * 0.38), ...font(700, IH * 0.2, ".04em"), color: "rgba(30,90,60,.7)" }, esc(str("plate", "")));
+      return p; };
+    plate(box, true);
+    const live = el(box, "gu", { left: 0, top: 0, width: px(IW), height: px(IH) }); plate(live, false);
+    const red = el(box, "gu", { left: 0, top: 0, width: px(IW), height: px(IH), background: "linear-gradient(180deg, rgba(170,20,45,.55), rgba(110,10,30,.6))", opacity: 0 });
+    const pct = num("pct", 50), from = num("from", 0), cAt = num("count_at", at + 0.5), cDur = num("count_dur", 1.6);
+    const restAt = num("rest_at", -1);
+    // the curved arrow from the percentage down to the rest (drawn on at rest_at)
+    const ar = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    Object.assign(ar.style, { position: "absolute", left: 0, top: 0, overflow: "visible" }); ar.setAttribute("width", CW); ar.setAttribute("height", CH);
+    // from just right of the percentage, out to the right and down into the middle of the rest (as on the reference)
+    const ax0 = pctX + textW(`${pct}%`, 600, tfs, -0.035) + 14 * S, ay0 = pd * 0.8 + 40 * S * SC + tfs * 0.45;
+    const ax1 = Math.max(ax0 + 40 * S, pd + IW * (1 - (1 - pct / 100) / 2)), ay1 = IY + 34 * S * SC;
+    ar.innerHTML = `<path d="M ${ax0} ${ay0} C ${ax0 + 70 * S} ${ay0 - 6 * S}, ${ax1 + 10 * S} ${ay0 - 4 * S}, ${ax1} ${ay1}" fill="none" stroke="#FFFFFF" stroke-width="${3.5 * S}" stroke-linecap="round"/>` +
+      `<path d="M ${ax1 - 14 * S} ${ay1 - 14 * S} L ${ax1} ${ay1} L ${ax1 + 12 * S} ${ay1 - 16 * S}" fill="none" stroke="#FFFFFF" stroke-width="${3.5 * S}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    card.appendChild(ar);
+    const paths = [...ar.querySelectorAll("path")], lens = paths.map((p) => p.getTotalLength());
+    let popT = null; const pop = str("pop", "");
+    if (pop) { const [pi, pc] = pop.split(":"); popT = tile(card, pi, pc || "sky", 190 * S * SC, { left: px(pd + IW * (0.5 + (1 - pct / 100) * 0.5) - 95 * S * SC), top: px(IY + IH / 2 - 95 * S * SC), opacity: 0 }); }
+    const popAt = num("pop_at", restAt > 0 ? restAt + 1.2 : cAt + cDur + 0.8);
+    const src = str("source", "");
+    const srcEl = src ? el(stage, "gu", { left: px(x0), top: px(top + CH + 18 * S), width: px(CW), textAlign: "center", ...font(500, 30 * S, "0"), opacity: 0 }, esc(src)) : null;
+    const OUT = num("out", Math.max(popAt + (pop ? 1.6 : 0), restAt > 0 ? restAt + 2.2 : cAt + cDur + 2.2)), END = OUT + 0.35, sh = shade();
+    return { dur: END, seek: (t) => {
+      const u = easeOut(prog(t, at, 0.24)), ex = easeIO(prog(t, OUT, 0.28));
+      card.style.opacity = Math.min(prog(t, at, 0.1), 1 - ex);
+      card.style.transform = `scale(${lerp(1.12, 1, u) - 0.04 * ex})`;
+      card.style.filter = `blur(${((1 - u) * 10 + ex * 8) * S}px)`;
+      const c = easeIO(prog(t, cAt, cDur)), val = from + (pct - from) * c;
+      const isRed = restAt > 0 && t >= restAt;
+      pctEl.textContent = `${Math.round(val)}%`;
+      pctEl.style.background = isRed ? "linear-gradient(180deg, #FB606F, #C95461)" : "linear-gradient(180deg, #66D7B4, #48CFA9)";
+      pctEl.style.webkitBackgroundClip = "text"; pctEl.style.backgroundClip = "text";
+      const fx = IW * (val / 100), A = 9 * S, pts = [];
+      for (let y = 0; y <= IH + 1; y += 6) pts.push(`${(fx + (val > 0.5 && val < 99.5 ? A * Math.sin(y / (16 * S) + t * 7) : 0)).toFixed(1)}px ${y}px`);
+      live.style.clipPath = `polygon(0 0, ${pts.join(", ")}, 0 ${IH}px)`;
+      const rr = restAt > 0 ? easeOut(prog(t, restAt, 0.35)) : 0;
+      red.style.opacity = rr; red.style.clipPath = `inset(0 0 0 ${fx}px)`;
+      paths.forEach((p, i) => { p.style.strokeDasharray = lens[i]; p.style.strokeDashoffset = lens[i] * (1 - easeOut(prog(t, restAt + 0.15 + i * 0.3, i ? 0.15 : 0.35))); p.style.opacity = restAt > 0 && t >= restAt ? 1 : 0; });
+      if (popT) { const q = prog(t, popAt, 0.32); popT.style.opacity = q > 0 ? 1 : 0; popT.style.transform = `scale(${q > 0 ? backOut(q) : 0.4})`; }
+      if (srcEl) srcEl.style.opacity = easeOut(prog(t, at + 0.3, 0.4)) * (1 - ex);
+      sh(t, END); },
+      cues: [{ t: at, sfx: "drop", what: "fill card" }, { t: cAt + cDur, sfx: "count", what: "percent lands" },
+        ...(restAt > 0 ? [{ t: restAt, sfx: "myth", what: "the rest turns red" }] : []), ...(pop ? [{ t: popAt, sfx: "pop", what: "icon pops" }] : [])] };
+  },
+
+  /* Connect Card: dark smoky glass that opens from a line, two icon tiles, pulsing dots between them, a label */
+  connect() {
+    const at = num("at", 0.2), CW = 465 * S * SC, CH = 240 * S * SC, R = 33 * S * SC, TS = 120 * S * SC;
+    const top = num("top", 1060) * S, x0 = clamp(num("x", CX / S) * S, CW / 2 + 40 * S, W - CW / 2 - 40 * S) - CW / 2;
+    const p = glassPiece(stage, x0, top, CW, CH, R, { from: "hline", fill: "rgba(14,14,17,.70)" });
+    const [li, lc] = str("left", "dumbbell:blue").split(":"), [ri, rc] = str("right", "salad:green").split(":");
+    const gap = 96 * S * SC, ty = 28 * S * SC, lx = CW / 2 - gap / 2 - TS;
+    tile(p.inner, li, lc || "blue", TS, { left: px(lx), top: px(ty) });
+    tile(p.inner, ri, rc || "green", TS, { left: px(CW / 2 + gap / 2), top: px(ty) });
+    const dots = [0, 1, 2].map((i) => el(p.inner, "gu", { left: px(CW / 2 + (i - 1) * 22 * S * SC - 5 * S * SC), top: px(ty + TS / 2 - 5 * S * SC),
+      width: px(10 * S * SC), height: px(10 * S * SC), borderRadius: "50%", background: "#FFFFFF" }));
+    const label = str("label", "Train + eat right"), lf = 51 * S * SC;
+    let f = lf; const lw = textW(label, 600, lf, -0.03); if (lw > CW - 40 * S) f = lf * (CW - 40 * S) / lw;
+    el(p.inner, "gu", { left: 0, width: px(CW), textAlign: "center", top: px(ty + TS + 22 * S * SC), ...font(600, f, "-.03em") }, esc(label));
+    const OUT = num("out", at + 4), END = OUT + 0.35, sh = shade();
+    return { dur: END, seek: (t) => { p.seek(t, at, OUT); sh(t, END);
+      dots.forEach((d, i) => { const ph = ((t - at - 0.3) / 0.9 - i / 3) % 1; d.style.opacity = t < at + 0.3 ? 0.25 : 0.25 + 0.75 * Math.max(0, Math.cos(((ph + 1) % 1) * Math.PI * 2)) ** 2; }); },
+      cues: [{ t: at, sfx: "island", what: "connect card" }] };
+  },
+
+  /* Comment Pill: small lead lines (key words in sand), then the comment word in a glass pill with a chat tile */
+  cta() {
+    const at = num("at", 0.9), word = str("word", "PROTEIN"), y = num("y", 1220) * S;
+    const lines = str("lead", "If you want the list|then just comment the word").split("|").filter(Boolean);
+    const keys = list("key", "list,comment").map((k) => k.toLowerCase());
+    const lf = 42 * S * SC, leads = [];
+    lines.forEach((ln, i) => {
+      const html = ln.split(" ").map((w) => keys.includes(w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")) ?
+        `<span style="background:linear-gradient(180deg, ${SAND[0]}, ${SAND[1]});-webkit-background-clip:text;background-clip:text;color:transparent">${esc(w)}</span>` : esc(w)).join(" ");
+      const e = el(stage, "gu", { left: 0, width: px(W), textAlign: "center", top: px(y - 105 * S * SC - (lines.length - i) * lf * 1.12), ...font(i === lines.length - 1 ? 700 : 600, lf * (i === lines.length - 1 ? 1.12 : 1), "-.02em"), opacity: 0 }, html);
+      leads.push(e); });
+    const fs = 54 * S * SC, TS = 66 * S * SC, PH = 105 * S * SC, R = 30 * S * SC;
+    const PW = 28 * S * SC + TS + 22 * S * SC + textW(word, 600, fs, -0.03) + 40 * S * SC;
+    const p = glassPiece(stage, CX - PW / 2, y - PH / 2, PW, PH, R);
+    tile(p.inner, str("icon", "message-circle-more"), str("color", "sky"), TS, { left: px(28 * S * SC), top: px((PH - TS) / 2) });
+    el(p.inner, "gu", { left: px(28 * S * SC + TS + 22 * S * SC), top: px((PH - fs) / 2 - fs * 0.04), ...font(600, fs, "-.03em") }, esc(word));
+    const LA = times("lead_at", lines.length, 0, 0.45), OUT = num("out", at + 3.5), END = OUT + 0.35, sh = shade();
+    return { dur: END, seek: (t) => { p.seek(t, at, OUT); sh(t, END);
+      const ex = 1 - easeIO(prog(t, OUT, 0.28));
+      leads.forEach((e, i) => { const u = easeOut(prog(t, LA[i], 0.22)); e.style.opacity = u * ex; e.style.transform = `translateY(${(1 - u) * 12 * S}px)`; }); },
+      cues: [{ t: at, sfx: "island", what: `comment ${word}` }] };
+  },
+
+  /* Sand Word: one huge warm word with small words above and below (no glass) */
+  word() {
+    const big = str("word", "Results"), at = num("at", 0.3), y = num("y", 1120) * S;
+    const col = { sand: SAND, white: ["#FFFFFF", "#DCE6F2"], red: ["#F23A24", "#9A0103"], blush: ["#FFC9C0", "#F08A7E"] }[str("color", "sand")] || SAND;
+    let bf = 220 * S * SC; const bw0 = textW(big, 600, bf, -0.05); if (bw0 > W - 120 * S) bf *= (W - 120 * S) / bw0;
+    const bw = textW(big, 600, bf, -0.05), bx = CX - bw / 2;
+    const B = el(stage, "gu", { left: px(bx), top: px(y - bf * 0.55), ...font(600, bf, "-.05em"),
+      background: `linear-gradient(180deg, ${col[0]}, ${col[1]})`, webkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", paddingBottom: px(bf * 0.12), opacity: 0 }, esc(big));
+    const sf = 40 * S * SC, smalls = [];
+    const lead = str("lead", "Daily habits bring"), tail = str("tail", "slowly");
+    if (lead) smalls.push([el(stage, "gu", { left: px(bx + bf * 0.05), top: px(y - bf * 0.55 - sf * 0.9), ...font(600, sf, "-.02em"), opacity: 0 }, esc(lead)), num("lead_at", at - 0.25)]);
+    if (tail) smalls.push([el(stage, "gu", { left: px(bx + bf * 0.08), top: px(y + bf * 0.52), ...font(600, sf, "-.02em"), opacity: 0 }, esc(tail)), num("tail_at", at + 0.5)]);
+    const OUT = num("out", at + 2.2), END = OUT + 0.3, sh = shade();
+    return { dur: END, seek: (t) => { sh(t, END);
+      const u = easeOut(prog(t, at, 0.3)), ex = 1 - easeIO(prog(t, OUT, 0.25));
+      B.style.opacity = u * ex; B.style.filter = `blur(${(1 - u) * 12 * S}px)`; B.style.transform = `translateY(${(1 - u) * 30 * S}px)`;
+      smalls.forEach(([e, a]) => { const v = easeOut(prog(t, a, 0.22)); e.style.opacity = v * ex; e.style.transform = `translateY(${(1 - v) * 12 * S}px)`; }); },
+      cues: [{ t: at, sfx: "whoosh", what: big }] };
+  },
+
+  /* Icon Float: dark tiles with red icons floating around the head (with a word behind the head, fx.py --matte) */
+  float() {
+    const icons = list("icons", "dumbbell,calendar-check,salad"), pos = list("pos", "0.11:0.30,0.80:0.17,0.83:0.44");
+    const TS = 135 * S * SC, at = num("at", 0.15);
+    const tiles = icons.map((nm, i) => { const [fx, fy] = (pos[i] || `${0.15 + 0.3 * i}:0.25`).split(":").map(Number);
+      return { e: tile(stage, nm, "dark", TS, { left: px(fx * W - TS / 2), top: px(fy * H - TS / 2), opacity: 0 }), i }; });
+    const OUT = num("out", at + 3), END = OUT + 0.3;
+    return { dur: END, seek: (t) => tiles.forEach(({ e, i }) => {
+      const q = prog(t, at + i * 0.12, 0.34), ex = easeIO(prog(t, OUT, 0.25));
+      e.style.opacity = (q > 0 ? 1 : 0) * (1 - ex);
+      e.style.transform = `translateY(${Math.sin(t * 1.6 + i * 2.1) * 9 * S}px) rotate(${Math.sin(t * 1.1 + i) * 4 - 3 + i * 3}deg) scale(${q > 0 ? backOut(q) * (1 - 0.2 * ex) : 0.3})`; }),
+      cues: [{ t: at, sfx: "pop", what: "icons float in" }] };
+  },
+
+  /* Notify Stack: colourful notification pills stacking (on our own cutting-mat desk with bg=mat) */
+  notify() {
+    const items = parseItems("items", "target:orange:You set a goal,scan-line:purple:You read the label,message-circle:indigo:You ask in store,dumbbell:teal:You train and eat right");
+    const n = items.length, AT = times("at", n, 0.3, 0.9);
+    if (str("bg", TRANSPARENT ? "" : "mat") === "mat") mat();
+    const PW = 870 * S * SC, PH = 198 * S * SC, GAP = 22 * S * SC, R = 54 * S * SC, CY = num("y", 820) * S;
+    const x0 = CX - PW / 2;
+    const pills = items.map((it, i) => {
+      const [a, b] = PILL[it.color] || PILL.orange, right = i % 2 === 0;
+      const e = el(stage, "gu", { left: px(x0), top: 0, width: px(PW), height: px(PH), borderRadius: px(R),
+        background: `linear-gradient(115deg, ${a} 0%, ${b} 100%)`, boxShadow: "inset 0 2px 0 rgba(255,255,255,.45), inset 0 0 0 2px rgba(255,255,255,.28), inset 0 -10px 22px rgba(0,0,0,.18)", opacity: 0 });
+      const IS = 168 * S * SC, ix = right ? PW - IS - 18 * S : 18 * S;
+      const badge = el(e, "gu", { left: px(ix), top: px((PH - IS) / 2), width: px(IS), height: px(IS), borderRadius: "50%",
+        background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgba(255,255,255,.08) 58%, rgba(0,0,0,.10) 100%)`, display: "grid", placeItems: "center" });
+      badge.innerHTML = `<div style="position:absolute;transform:translate(${5 * S}px,${6 * S}px);opacity:.35">${icon(it.icon, IS * 0.55, "#000", 2.6)}</div>` + icon(it.icon, IS * 0.55, "#FFFFFF", 2.6);
+      const AV = 62 * S * SC, avx = right ? 34 * S : PW - 34 * S - AV;
+      el(e, "gu", { left: px(avx), top: px((PH - AV) / 2), width: px(AV), height: px(AV), borderRadius: "50%", background: "rgba(255,255,255,.22)", display: "grid", placeItems: "center" }, icon("user", AV * 0.56, "#FFFFFF", 2.2));
+      const tf = 40 * S * SC, cl = right ? avx + AV + 18 * S : IS + 40 * S, cr = right ? ix - 20 * S : avx - 18 * S;
+      const capW = Math.min(cr - cl, textW(it.text, 600, tf, -0.02) + 64 * S);
+      el(e, "gu", { left: px(right ? cl : cr - capW), top: px((PH - 84 * S * SC) / 2), width: px(capW), height: px(84 * S * SC), borderRadius: px(42 * S * SC),
+        background: "linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.12))", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,.45)",
+        display: "grid", placeItems: "center", ...font(600, tf, "-.02em") }, esc(it.text));
+      return e; });
+    const OUT = num("out", AT[n - 1] + 2.4), END = OUT + 0.35;
+    return { dur: END, seek: (t) => {
+      const shown = AT.reduce((s, a, i) => s + easeOut(prog(t, a, 0.35)) * (i > 0 ? 1 : 0), 0);
+      const top0 = CY - PH / 2 - shown * (PH + GAP) / 2;                  // the stack recentres as it grows
+      const ex = easeIO(prog(t, OUT, 0.28));
+      pills.forEach((e, i) => { const q = prog(t, AT[i], 0.34);
+        e.style.top = px(top0 + i * (PH + GAP) + (q > 0 ? (1 - backOut(q, 1.2)) * -50 * S : 0));
+        e.style.opacity = Math.min(prog(t, AT[i], 0.08), 1 - ex);
+        e.style.transform = `scale(${q > 0 ? lerp(0.9, 1, easeOut(q)) : 0.9})`; }); },
+      cues: AT.map((a, i) => ({ t: a, sfx: "notify", what: items[i].text })) };
+  },
+};
+
+// our own top-down desk: a wood edge, a dark cutting mat with a ruler grid and angle lines, soft plant shadows
+function mat() {
+  const wood = H * 0.2;
+  el(stage, "gu", { left: 0, top: 0, width: px(W), height: px(wood),
+    background: "repeating-linear-gradient(180deg, rgba(0,0,0,.10) 0 3px, rgba(0,0,0,0) 3px 17px), repeating-linear-gradient(178deg, rgba(255,210,160,.07) 0 9px, rgba(0,0,0,0) 9px 31px), linear-gradient(180deg, #7A4A2E 0%, #5E3620 60%, #4A2A18 100%)" });
+  const g = 45 * S;
+  el(stage, "gu", { left: 0, top: px(wood), width: px(W), height: px(H - wood),
+    background: `linear-gradient(90deg, rgba(255,236,210,.28) 2px, transparent 2px) 0 0/${g * 5}px ${g * 5}px, linear-gradient(0deg, rgba(255,236,210,.28) 2px, transparent 2px) 0 0/${g * 5}px ${g * 5}px, linear-gradient(90deg, rgba(255,236,210,.13) 1px, transparent 1px) 0 0/${g}px ${g}px, linear-gradient(0deg, rgba(255,236,210,.13) 1px, transparent 1px) 0 0/${g}px ${g}px, radial-gradient(ellipse at 50% 40%, #463D33 0%, #2E2822 70%, #221D18 100%)` });
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  Object.assign(svg.style, { position: "absolute", left: 0, top: px(wood) }); svg.setAttribute("width", W); svg.setAttribute("height", H - wood);
+  const ox = W / 2, oy = H - wood;
+  svg.innerHTML = [30, 45, 60, 120, 135, 150].map((d) => { const r = d * Math.PI / 180, L = H * 1.5;
+    return `<line x1="${ox}" y1="${oy}" x2="${ox + Math.cos(r) * L}" y2="${oy - Math.sin(r) * L}" stroke="rgba(255,236,210,.14)" stroke-width="${1.5 * S}"/>`; }).join("") +
+    Array.from({ length: 24 }, (_, i) => `<text x="${i * g * 1 + 6 * S}" y="${18 * S}" fill="rgba(255,236,210,.35)" font-size="${14 * S}" font-family="Inter">${i}</text>`).join("");
+  stage.appendChild(svg);
+  [[-0.05, 0.08, 0.34, 0.2, 30], [0.92, 0.5, 0.28, 0.34, -20], [0.85, 0.86, 0.4, 0.22, 10]].forEach(([x, y, w, h, r]) =>
+    el(stage, "gu", { left: px(x * W), top: px(y * H), width: px(w * W), height: px(h * H), borderRadius: "50%", transform: `rotate(${r}deg)`,
+      background: "radial-gradient(ellipse, rgba(46,140,62,.85) 0%, rgba(30,100,44,.55) 45%, rgba(20,60,30,0) 70%)", filter: `blur(${22 * S}px)` }));
+}
+
+// over footage the stage is clear; on its own a dark purple room (the reference's light) so white words read
+if (TRANSPARENT) stage.classList.add("is-transparent");
+else stage.style.background = "radial-gradient(ellipse at 50% 30%, #3A2A55 0%, #1A1326 55%, #0B0912 100%)";
+const make = SCENES[NAME];
+if (!make) throw new Error(`unknown scene "${NAME}": ${Object.keys(SCENES).join(", ")}`);
+const sc = make();
+window.__duration = sc.dur;
+window.__cues = sc.cues || [];
+window.__seek = (t) => sc.seek(Math.max(0, Math.min(t, sc.dur)));
+document.fonts.ready.then(() => window.__seek(0));
+window.__seek(0);
+} catch (e) { window.__error = String(e && e.stack || e); }
+</script>
+</body>
+</html>

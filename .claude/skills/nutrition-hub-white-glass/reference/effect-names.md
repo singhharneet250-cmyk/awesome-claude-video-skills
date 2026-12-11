@@ -79,6 +79,8 @@ footage, is kept out of this public repo).
 | Split Stack | The example on top, you below, a thin porcelain seam between: the face stays on screen while the example plays (R25, 2026-12-10) | b-roll entry `"layout": "split"` (`"share"` 0.5, `"face"` 0.33, `"seam"` 4) in `broll.py` or `edit.json` |
 | J-Cut / L-Cut Sound | A b-roll clip's own sound under your voice, starting before its picture (J: hear it first) or ringing on after the cut back to you (L) (R25, 2026-12-10) | b-roll entry `"nat": -16, "j": 0.5, "l": 0.6`; `sfx.py --broll plan.json` mixes it |
 | Whip Slide | The take pushes off sideways and the next one pushes in, with real motion blur, in 6 frames (0.2 s), on a join between two takes; a swish on it (R3, owner's OK 2026-12-03) | `"moves": [{"move": "whip", "at": 6.2, "dir": "left"}]` (`slide.py --whip 6.2`); it finds the exact join within 4 frames |
+| Glitch Cut | 8 frames on a cut (5 before, 3 after): slices slip sideways, the colour channels split, coloured blocks flicker; a digital stutter (R30, the owner's Glass UI style, 2026-12-11) | `"moves": [{"move": "glitch", "at": 10.6}]`, or `slide.py --glitch 10.6` |
+| Light Wipe | A white plane sweeps in diagonally from the top right, holds white for 2 frames with the next shot showing through, then clears (5 frames); a swish (R30, 2026-12-11) | `"moves": [{"move": "flash", "at": 50.7}]` (`"dir": "right"` starts top left), or `slide.py --flash 50.7` |
 | Pull-back Reveal | The picture pulls back (keeping its 9:16 shape) into an editing screen | `fx.py pullback` (`--text "Remember: not every supplement"` puts the spoken line in the editor's title bar; `--items` + `--list-title` set the numbered side list, e.g. the reel's chapters) |
 
 ## Captions and type
@@ -192,6 +194,32 @@ glass; full-screen beats are cut in like b-roll.
 | 3D Bars | `bars` | Isometric bars grow from a frosted floor while their numbers count; the pick turns red (full screen) | `items=Name\|value;…`, `unit`, `pick`, `source` (required) |
 | Word Prism | `prism` | A glass prism rolls up one face at a time, one word per face, the last word red (full screen) | `words=Read.,Compare.,Choose.`, `kicker`, `text` |
 
+## Glass UI kit (R30, 2026-12-11)
+
+The owner's reference reel R30 ("Client ghosted your payment?") rebuilt in code, on the owner's ask: "That style
+exactly i want", "also the colours of the icons used in it", "I like top portion glass setting". One template,
+`templates/glass-ui.html?scene=NAME`. Glass pills and cards in **clear glass** (glass.py strength 0.9, no tint, no
+gradient, lens 0.12; the owner picked it on 2026-12-11 over the 70 % glass, strength 0.7 with a 30 % tint, which stays
+an option: `"glass_tint": 0.3, "glass_strength": 0.7`; over light footage add `"glass_white_words": true`, a dark
+dimming layer behind the words), **white words**, and
+app-style icon tiles in the reference's own colours (green, blue, purple, sky; also orange, teal, indigo, pink, red,
+`logo` = Logo Red, `dark`). Icons are Lucide (ISC, `assets/vendor/lucide/`; names at lucide.dev/icons). This style
+sets aside three house defaults for the videos that use it: ink words on the glass, brand-only gradients on icons,
+and the ban on glitches and flashes (§5). Ask for it as "Glass UI style", or by the names below.
+
+| Name | Scene | What it is | Main parameters |
+|---|---|---|---|
+| Island Pop | (every pill) | How each glass pill is born: a small bright drop stretches into the pill in 0.2 s, the milky white clears to glass in 0.4 s, the words appear inside it as it grows (measured 5-6 and 10-12 frames at 30 fps); an "island" bloop | - |
+| Glass Stack | `stack` | Pills under the chest, one per spoken beat, each an icon tile and a word ("No advance / No security / Just a promise") | `items=icon:colour:Words,…`, `at=0.2,0.9,1.6` (s), `top`, `x`, `floor` 1500 (shrinks to fit), `out` |
+| Hook Pill | `hook` | One huge word in a glass pill that opens from a thin line, small words scattered above and below it | `word`, `above`, `below`, `tail`, `at`, `y` |
+| Fill Card | `fill` | A glass card: a picture fills left to right behind a wavy edge while the % counts (mint); the rest can turn red with a curved arrow, then an icon pops on it. Never a banknote: our own ₹ plate, or `img=` | `kicker`, `title`, `pct`, `count_at`, `count_dur`, `rest_at`, `pop=icon:colour`, `img`, `source` |
+| Connect Card | `connect` | Dark smoky glass that opens from a line: two icon tiles, pulsing dots between them, a label | `left=icon:colour`, `right=…`, `label`, `top` |
+| Comment Pill | `cta` | One or two small lead lines (key words in sand), then the comment word in a glass pill with a chat tile | `word`, `lead=line 1\|line 2`, `key=list,comment`, `y` |
+| Sand Word | `word` | One huge warm sand word with small words above and below (no glass) | `word`, `lead`, `tail`, `color=sand\|white\|red\|blush` |
+| Icon Float | `float` | Dark tiles with red icons floating around the head; pair it with Word Behind for the reference's hook | `icons`, `pos=x:y,…` (shares of the frame) |
+| Notify Stack | `notify` | Colourful notification pills (orange, purple, indigo, teal) stack and recentre, on our own wood-and-cutting-mat desk (`bg=mat`) or over a top-down shot | `items=icon:colour:Words,…`, `at`, `bg` |
+| Bottom Shade | `shade=1` | The reference's dark floor: the lowest fifth of the frame darkens while the scene is on | on any scene |
+
 ## Glass, screens and finish
 
 | Name | What it is | Where |
@@ -229,7 +257,8 @@ Sound effect names: **boom** (a dramatic opening hit on the first frame, 2026-11
 **drop**, **sparkle** (liquid glass, shine); **fizz**, **rattle**, **lid** (the product); **reverse**, **impact**,
 **heartbeat** (big moments). For the R25 tools (2026-12-10): **split** (a Split Stack opens; `"v": 1` closes),
 **check** (a check mark), **clock** (a countdown's last seconds), **timeup** (00:00). R26 (2026-12-10): a Focus Pull
-takes a soft **whoosh** 0.2 s before the cut, a Triple Stack a **split**. Run with `sfx.py`.
+takes a soft **whoosh** 0.2 s before the cut, a Triple Stack a **split**. R30 Glass UI (2026-12-11): **glitch** (a
+Glitch Cut's digital stutter) and **island** (a pill grows out of a drop; a run steps up). Run with `sfx.py`.
 
 ## Colour schemes
 

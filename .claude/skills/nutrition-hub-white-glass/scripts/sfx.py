@@ -60,6 +60,8 @@ For the R25 tools (owner, 2026-12-10: "Add sounds in your skills"):
   check     a check mark draws on: a pen stroke, a glass ring 15 dB under (a run steps up)
   clock     a countdown's last seconds: tick, tock ("v")      17 dB under
   timeup    the countdown reaches zero: a soft ding-dong      12 dB under
+  glitch    a Glitch Cut: a digital stutter on the cut (R30)  12 dB under
+  island    a glass pill grows out of a drop (R30 Island Pop) 14 dB under (a run steps up)
 
 Levels follow the voice: each sound's loudest 400 ms is set relative to the voice's integrated
 loudness (BS.1770 K-weighted). With a voice, the mix is mastered to -14 LUFS, true peak -2 (headroom so
@@ -276,6 +278,44 @@ def s_tap(v=0):
          + 0.55 * np.sin(2 * np.pi * 430 * k * t) * np.exp(-t / 0.013))
     m = m * np.minimum(1, t / 0.0004) + np.diff(rng.standard_normal(len(t) + 1)) * np.exp(-t / 0.0007) * 0.18
     return fades(pan(m, 0.0), fin=0.0002, fout=0.01)
+
+
+def s_glitch(v=0):
+    """A digital stutter for the Glitch Cut (R30, 2026-12-11): bit-crushed noise and square blips in 20-45 ms
+    chops, a low click on the cut; about 0.32 s, the hit 0.12 s in (the cut)."""
+    rng = np.random.default_rng(301 + v)
+    dur, hit = 0.32, 0.12
+    t = tvec(dur)
+    m = np.zeros(len(t))
+    pos = 0
+    while pos < len(t):
+        n = int(rng.uniform(0.02, 0.045) * SR)
+        seg = np.arange(min(n, len(t) - pos)) / SR
+        if rng.random() < 0.5:                                    # a square blip at a random pitch
+            f = rng.choice([220, 330, 440, 880, 1320, 1760, 2640])
+            s = np.sign(np.sin(2 * np.pi * f * seg)) * 0.55
+        else:                                                     # crushed noise: held samples (a low sample rate)
+            hold = int(rng.integers(6, 40))
+            s = np.repeat(rng.standard_normal(len(seg) // hold + 1), hold)[:len(seg)] * 0.5
+        s = np.round(s * 6) / 6                                   # 3-bit steps
+        m[pos:pos + len(seg)] = s * (0.35 if rng.random() < 0.3 else 1.0)
+        pos += len(seg)
+    env = np.where(t <= hit, 0.55 + 0.45 * t / hit, np.exp(-(t - hit) / 0.09))
+    m = m * env + 0.8 * np.sin(2 * np.pi * 70 * t) * np.exp(-np.abs(t - hit) / 0.02) * (t >= hit - 0.004)
+    return fades(np.stack([m * 0.9, np.roll(m, 37) * 0.9], axis=1) * 0.7, fin=0.002, fout=0.02)
+
+
+def s_island(v=0):
+    """A soft liquid bloop as a glass pill grows out of a drop (R30 Island Pop): a quick rising sine with an airy
+    tick on top; a run steps a whole tone."""
+    k = 2 ** ((v % 4) / 6)
+    t = tvec(0.22)
+    f = (420 + 520 * (1 - np.exp(-t / 0.03))) * k
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    m = np.sin(ph) * np.exp(-t / 0.05) * np.minimum(1, t / 0.004)
+    rng = np.random.default_rng(77)
+    m = m + 0.12 * np.diff(rng.standard_normal(len(t) + 1)) * np.exp(-t / 0.002)
+    return fades(pan(np.tanh(1.2 * m) * 0.9, 0.0), fin=0.0004)
 
 
 def s_type(v=0):
@@ -604,9 +644,12 @@ KIT = {   # name: (synth, hit time in the sound, dB relative to the voice, use)
     "check": (s_check, 0.06, -15, "a check mark draws on (List Tracker, Follow)"),
     "clock": (s_clock, 0.0, -17, "a countdown's last seconds (tick, tock)"),
     "timeup": (s_timeup, 0.0, -12, "the countdown reaches zero (ding-dong)"),
+    # 2026-12-11, R30 glass UI style ("That style exactly i want")
+    "glitch": (s_glitch, 0.12, -12, "a Glitch Cut (RGB slices) between two shots"),
+    "island": (s_island, 0.0, -14, "a glass pill grows out of a drop (Island Pop, Glass Stack)"),
 }
 LEADS = {"riser", "reverse", "count", "lid"}     # sounds that build up to their cue: a hit may share it
-RUNS = {"tick", "tap", "drop", "check"}                   # a run of these within 1 s steps in pitch
+RUNS = {"tick", "tap", "drop", "check", "island"}                   # a run of these within 1 s steps in pitch
 
 
 # ---------------------------------------------------------------- loudness (ITU-R BS.1770)

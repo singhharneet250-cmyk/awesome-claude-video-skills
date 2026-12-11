@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """
-Two footage moves from R3, built after the owner's OK (2026-12-03: "USE SLIDE ASIDE AND BACK SKILL, WHIP SLIDE"):
+Footage moves on joins. From R3, built after the owner's OK (2026-12-03: "USE SLIDE ASIDE AND BACK SKILL, WHIP SLIDE"),
+and from R30 (owner, 2026-12-11: "That style exactly i want"):
 
   whip   Whip Slide on a cut: the outgoing shot pushes off sideways and the next shot pushes in behind it, with
          real motion blur, in 6 frames (0.2 s). It turns a jump cut between two takes into one fast move.
+  glitch Glitch Cut (R30): 8 frames of slipping slices, split colour channels and flickering blocks, peaking on
+         the cut, with a digital stutter (sfx "glitch").
+  flash  Light Wipe (R30): a white plane sweeps in diagonally, holds white for 2 frames over the cut, then clears onto
+         the next shot (5 frames), with a swish.
   aside  Slide Aside and Back: the speaker's picture slides sideways (0.4 s, motion blur) and the background frosts
          toward the open side, where one big word (two lines at most) rises in on its spoken word. It can switch
          to more words while the picture is aside, then the picture slides back and the word leaves with it.
 
     python3 slide.py in.mp4 out.mp4 --spec moves.json
     python3 slide.py in.mp4 out.mp4 --whip 6.236 --dir left
+    python3 slide.py in.mp4 out.mp4 --glitch 10.6 --flash 50.7
     python3 slide.py in.mp4 out.mp4 --aside 25.25-28.65 --words "Weight|training@25.4;Calorie|deficit@27.3"
 
 moves.json (what timeline.py writes from edit.json "moves"):
@@ -121,6 +127,79 @@ class Whip:
 
     def cues(self):
         return [{"t": round(max(0.0, self.at - 0.1), 3), "sfx": "swish", "gain": -2, "what": "whip slide"}]
+
+
+# ---------------------------------------------------------------- glitch cut and light wipe (R30, 2026-12-11)
+class Glitch(Whip):
+    """Glitch Cut (R30): about 5 frames on the outgoing shot and 3 on the incoming one break into horizontal slices
+    that slip sideways, the colour channels split, and a few coloured blocks flicker; the peak sits on the cut.
+    Measured on the reference: 8 frames at 30 fps. Seeded by the frame number, so every render is the same."""
+    def __init__(self, m, info):
+        super().__init__(m, info)
+        self.n = int(m.get("frames", 8))
+        self.S = info["w"] / 1080
+
+    def resolve(self, got):
+        super().resolve(got)
+        pre = max(2, round(self.n * 5 / 8))
+        self.k0, self.k1 = self.kc - pre, self.kc - pre + self.n
+
+    def __call__(self, k, f):
+        pre = self.kc - self.k0
+        i = (k - self.k0 + 1) / pre if k < self.kc else 1 - (k - self.kc) / max(1, self.k1 - self.kc)
+        i = 0.35 + 0.65 * min(max(i, 0.0), 1.0)
+        rng = np.random.default_rng(1000 + k)
+        S, (h, w) = self.S, f.shape[:2]
+        out = f.copy()
+        for _ in range(int(5 + 12 * i)):                         # slices that slip sideways
+            y = int(rng.integers(0, h)); bh = int(rng.integers(6, 72) * S)
+            dx = int(rng.choice([-1, 1]) * rng.uniform(20, 130) * S * i)
+            out[y:y + bh] = np.roll(out[y:y + bh], dx, axis=1)
+        d = max(1, int(round(14 * S * i)))                        # the colour channels split
+        out[..., 0] = np.roll(out[..., 0], d, axis=1)
+        out[..., 2] = np.roll(out[..., 2], -d, axis=1)
+        cols = np.array([[255, 40, 200], [40, 255, 120], [60, 200, 255], [235, 235, 235]], np.uint8)
+        for _ in range(int(18 * i)):                              # coloured blocks and specks
+            y = int(rng.integers(0, h)); x = int(rng.integers(0, w))
+            bh, bw = int(rng.integers(3, 16) * S), int(rng.integers(8, 140) * S)
+            c = cols[int(rng.integers(0, len(cols)))]
+            out[y:y + bh, x:x + bw] = (out[y:y + bh, x:x + bw] * 0.35 + c * 0.65).astype(np.uint8)
+        if k == self.kc:                                          # a flick of light on the cut
+            out = np.clip(out.astype(np.int16) + 22, 0, 255).astype(np.uint8)
+        return out
+
+    def cues(self):
+        return [{"t": round(self.at, 3), "sfx": "glitch", "gain": 0, "what": "glitch cut"}]
+
+
+class Flash(Whip):
+    """Light Wipe (R30): a white plane sweeps in from the top right over the outgoing shot (2 frames), holds white
+    with the next shot showing through (2 frames), then clears onto the next shot. 5 frames, the white peak on the cut."""
+    def __init__(self, m, info):
+        super().__init__(m, info)
+        self.n = 5
+        self.flip = m.get("dir", "left") == "right"               # right: the sweep starts top left
+        h, w = info["h"], info["w"]
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        u = (((xx / w) if self.flip else (1 - xx / w)) + yy / h) / 2            # 0 at the start corner, 1 at the far one
+        self.u = u[..., None]
+
+    def resolve(self, got):
+        super().resolve(got)
+        self.k0, self.k1 = self.kc - 3, self.kc + 2
+
+    def __call__(self, k, f):
+        j = k - self.kc                                           # -3 -2 -1 0 1
+        g = f.astype(np.float32)
+        if j < -1:
+            p = {-3: 0.3, -2: 0.62}[j]
+            a = np.clip((p - self.u) / 0.05 + 0.5, 0, 1) * 0.96   # the white plane's edge, a little soft
+        else:
+            a = {-1: 0.96, 0: 0.86, 1: 0.45}[j]
+        return np.clip(g * (1 - a) + 255 * a, 0, 255).astype(np.uint8)
+
+    def cues(self):
+        return [{"t": round(max(0.0, self.at - 0.12), 3), "sfx": "swish", "gain": -2, "what": "light wipe"}]
 
 
 # ---------------------------------------------------------------- slide aside and back
@@ -273,6 +352,8 @@ def main():
     ap.add_argument("inp"); ap.add_argument("out")
     ap.add_argument("--spec", help="moves.json: a list of whip and aside moves")
     ap.add_argument("--whip", type=float, action="append", help="a whip slide on the cut at this time (repeatable)")
+    ap.add_argument("--glitch", type=float, action="append", help="a Glitch Cut on the cut at this time (repeatable)")
+    ap.add_argument("--flash", type=float, action="append", help="a Light Wipe on the cut at this time (repeatable)")
     ap.add_argument("--dir", default="left", choices=["left", "right"])
     ap.add_argument("--aside", help="start-end of a slide aside and back, e.g. 25.25-28.65")
     ap.add_argument("--side", default="left", choices=["left", "right"])
@@ -283,22 +364,27 @@ def main():
         sys.exit("slide.py needs Inter ExtraBold (SKILL.md §3)")
     moves = json.loads(Path(a.spec).read_text()) if a.spec else []
     moves += [{"move": "whip", "at": t, "dir": a.dir} for t in (a.whip or [])]
+    moves += [{"move": "glitch", "at": t} for t in (a.glitch or [])] + [{"move": "flash", "at": t, "dir": a.dir} for t in (a.flash or [])]
     if a.aside:
         s, e = (float(x) for x in a.aside.split("-"))
         moves.append({"move": "aside", "start": s, "end": e, "side": a.side, "shift": a.shift, "words": parse_words(a.words)})
     if not moves:
-        sys.exit("nothing to do: give --spec, --whip or --aside")
+        sys.exit("nothing to do: give --spec, --whip, --glitch, --flash or --aside")
     info = fx.probe(a.inp)
     ops = []
     for m in moves:
         if m.get("move") == "whip":
             ops.append(Whip(m, info))
+        elif m.get("move") == "glitch":
+            ops.append(Glitch(m, info))
+        elif m.get("move") == "flash":
+            ops.append(Flash(m, info))
         elif m.get("move") == "aside":
             if not m.get("words"):
                 sys.exit(f"slide aside {m['start']}-{m['end']}: needs words")
             ops.append(Aside(m, info))
         else:
-            sys.exit(f"unknown move {m.get('move')!r}: whip or aside")
+            sys.exit(f"unknown move {m.get('move')!r}: whip, glitch, flash or aside")
     whips = [op for op in ops if isinstance(op, Whip)]
     LA = PAD + 12                                                                     # look-ahead, in frames
     src, buf, done = fx.frames(a.inp, info), [], False
@@ -325,7 +411,7 @@ def main():
             w.write(f)
     cues = [c for op in ops for c in op.cues()]
     Path(str(Path(a.out).with_suffix("")) + ".sfx.json").write_text(json.dumps(sorted(cues, key=lambda c: c["t"]), indent=2))
-    print(f"wrote {a.out}: " + ", ".join(f"whip {op.at:.2f} s" if isinstance(op, Whip) else f"slide aside {op.s:.2f}-{op.e:.2f} s" for op in ops))
+    print(f"wrote {a.out}: " + ", ".join(f"{type(op).__name__.lower()} {op.at:.2f} s" if isinstance(op, Whip) else f"slide aside {op.s:.2f}-{op.e:.2f} s" for op in ops))
 
 
 if __name__ == "__main__":
