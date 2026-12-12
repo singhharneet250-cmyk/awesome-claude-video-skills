@@ -34,7 +34,7 @@
   Icons are Lucide (ISC, assets/vendor/lucide). No banknotes, no other brands' logos, Inter instead of SF Pro.
 
   OVERLAYS (render with --transparent; real glass from glass.py through timeline.py: strength 0.9, no tint, no gradient):
-    stack    Glass Stack: pills with an icon tile and a word, one per beat ("No advance / No security / Just a promise")
+    stack    Glass Stack: pills with an icon tile and a word, one per beat ("No advance / No security / Just a promise"); ?hot= lights part of a pill red as it is said
     hook     Hook Pill: one huge word in a glass pill that opens from a line, small words scattered around it
     fill     Fill Card: a glass card where a picture fills left to right while a percentage counts; the rest can turn red
     label    Label Card: a back label rebuilt in clear glass (title, serving line, value columns), the spoken row swept
@@ -183,12 +183,17 @@ const SCENES = {
     const items = parseItems("items", "banknote-x:green:No advance,shield-off:blue:No security,handshake:purple:Just a promise");
     const n = items.length, AT = times("at", n, 0.2, 0.7);
     // ?source= a bare source line under the last pill; the stack and the line end by the floor (decision 18; 2026-12-12)
-    const src = str("source", ""), floor = num("floor", 1500) * S - (src ? 50 * S : 0), top = num("top", 1000) * S;
+    const src = str("source", ""), top = num("top", 1000) * S;
+    const srcLines = src ? Math.ceil(textW(src, 500, 30 * S) / (W - 144 * S)) : 0;            // it wraps past the safe width
+    const floor = num("floor", 1500) * S - (srcLines ? (16 + 38 * srcLines) * S : 0);
     let k = SC; const full = (168 * n + 27 * (n - 1)) * S;
     if (top + full * k > floor) k = Math.max(0.6, (floor - top) / full);            // fit above the floor (decision 18)
     const PW = num("w", 750) * S * k, PH = 168 * S * k, GAP = 27 * S * k, R = 36 * S * k, TS = 111 * S * k;
     const x0 = clamp(num("x", CX / S) * S, PW / 2 + 40 * S, W - PW / 2 - 40 * S) - PW / 2;
     const fs0 = 75 * S * k;
+    // ?hot=|90 %+&hot_at=,1.8 lights a part of a pill's words in the key red #FC472D with a small pop when it is said
+    // (one entry per pill, | between pills; a new picture inside a long pill, 2026-12-12)
+    const hots = str("hot", "").split("|"), hotAt = str("hot_at", "").split(",").map((v) => parseFloat(v)), lit = [];
     const pieces = items.map((it, i) => {
       const y = top + i * (PH + GAP);
       const p = glassPiece(stage, x0, y, PW, PH, R);
@@ -196,15 +201,25 @@ const SCENES = {
       const room = PW - (51 + 57) * S * k - TS - 36 * S * k;
       let fs = fs0; const tw = textW(it.text, 600, fs);
       if (tw > room) fs = Math.max(40 * S, fs * room / tw);
-      el(p.inner, "gu", { left: px(51 * S * k + TS + 57 * S * k), top: px((PH - fs) / 2 - fs * 0.04), ...font(600, fs, "-.035em") }, esc(it.text));
+      const h = (hots[i] || "").trim(), j = h ? it.text.indexOf(h) : -1;
+      const html = j >= 0 && isFinite(hotAt[i]) ? esc(it.text.slice(0, j)) + `<span class="gu-hot" style="display:inline-block">${esc(h)}</span>` +
+        esc(it.text.slice(j + h.length)) : esc(it.text);
+      const te = el(p.inner, "gu", { left: px(51 * S * k + TS + 57 * S * k), top: px((PH - fs) / 2 - fs * 0.04), ...font(600, fs, "-.035em") }, html);
+      const sp = te.querySelector(".gu-hot");
+      if (sp) lit.push({ sp, t: hotAt[i], what: h });
       return p;
     });
-    const srcEl = src ? el(stage, "gu", { left: px(x0), top: px(top + n * PH + (n - 1) * GAP + 16 * S), width: px(PW), textAlign: "center",
-      ...font(500, 30 * S, "0"), opacity: 0 }, esc(src)) : null;
+    // the source line centres on the stack but may run as wide as the safe width x 72-1008 (§7), wrapping balanced past it
+    const scx = x0 + PW / 2, shalf = Math.min(scx - 72 * S, W - 72 * S - scx);
+    const srcEl = src ? el(stage, "gu", { left: px(scx - shalf), top: px(top + n * PH + (n - 1) * GAP + 16 * S), width: px(2 * shalf), textAlign: "center",
+      whiteSpace: "normal", textWrap: "balance", ...font(500, 30 * S, "0"), lineHeight: "1.25", opacity: 0 }, esc(src)) : null;
     const OUT = num("out", AT[n - 1] + 2.6), END = OUT + 0.35, sh = shade();
     return { dur: END, seek: (t) => { pieces.forEach((p, i) => p.seek(t, AT[i], OUT)); sh(t, END);
-        if (srcEl) srcEl.style.opacity = easeOut(prog(t, AT[0] + 0.3, 0.4)) * (1 - easeIO(prog(t, OUT, 0.28))); },
-      cues: AT.map((a, i) => ({ t: a, sfx: "island", what: items[i].text })) };
+        if (srcEl) srcEl.style.opacity = easeOut(prog(t, AT[0] + 0.3, 0.4)) * (1 - easeIO(prog(t, OUT, 0.28)));
+        lit.forEach(({ sp, t: a }) => { const u = easeOut(prog(t, a, 0.25));
+          sp.style.color = `rgb(${255 - 3 * u}, ${255 - 184 * u}, ${255 - 210 * u})`;
+          sp.style.transform = `scale(${1 + 0.1 * Math.sin(Math.PI * Math.min(1, prog(t, a, 0.3)))})`; }); },
+      cues: [...AT.map((a, i) => ({ t: a, sfx: "island", what: items[i].text })), ...lit.map(({ t: a, what }) => ({ t: a, sfx: "tick", what }))] };
   },
 
   /* Hook Pill: one huge word in a glass pill that opens from a thin line; small words scattered around it */
@@ -216,19 +231,21 @@ const SCENES = {
     if (tw + 2 * pad > maxW) { f = fs * (maxW - 2 * pad) / tw; tw = textW(word, 700, f, -0.04); }
     const PW = tw + 2 * pad, cy = num("y", 1150) * S, x0 = CX - PW / 2, y0 = cy - PH / 2;
     const p = glassPiece(stage, x0, y0, PW, PH, R, { from: "vline" });
-    el(p.inner, "gu", { left: px(pad), top: px((PH - f) / 2 - f * 0.05), ...font(700, f, "-.04em") }, esc(word));
+    // ?word_op= / ?small_op= a little see-through: the big word and the small words (owner, 2026-12-12: "Use 80 and 70 %")
+    const wop = num("word_op", 1), sop = num("small_op", 1);
+    el(p.inner, "gu", { left: px(pad), top: px((PH - f) / 2 - f * 0.05), ...font(700, f, "-.04em"), opacity: wop }, esc(word));
     const sf = 42 * S * SC, small = [];
     const add = (text, x, y, a, op = 1, align = "left") => { if (!text) return;
       const w0 = textW(text, 600, sf, -0.02);
       const e = el(stage, "gu", { left: px(align === "right" ? x - w0 : x), top: px(y), ...font(600, sf, "-.02em"), opacity: 0 }, esc(text));
       small.push({ e, a, op }); };
     const A = num("above_at", Math.max(0, at - 0.3)), B = num("below_at", at + 0.45), C = num("tail_at", B + 0.3);
-    add(str("above", "the one"), x0 + PW * 0.1, y0 - sf * 0.95, A);
+    add(str("above", "the one"), x0 + PW * 0.1, y0 - sf * 0.95, A, sop);
     const bel = str("below", "everyone gets"), tail = str("tail", "wrong");
     const bw = textW(bel, 600, sf, -0.02), tlw = tail ? textW(tail, 600, sf, -0.02) + sf * 0.3 : 0;
     const bx = Math.min(x0 + PW * 0.42, W - 72 * S - bw - tlw);   // inside the safe width x 72-1008 (§7)
-    add(bel, bx, y0 + PH + sf * 0.1, B);
-    add(tail, bx + bw + sf * 0.3, y0 + PH + sf * 0.55, C, 0.72);
+    add(bel, bx, y0 + PH + sf * 0.1, B, sop);
+    add(tail, bx + bw + sf * 0.3, y0 + PH + sf * 0.55, C, 0.72 * sop);
     const OUT = num("out", C + 2.4), END = OUT + 0.35, sh = shade();
     return { dur: END, seek: (t) => { p.seek(t, at, OUT); sh(t, END);
       const ex = 1 - easeIO(prog(t, OUT, 0.28));
