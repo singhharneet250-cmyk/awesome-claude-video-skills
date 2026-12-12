@@ -6,7 +6,8 @@ other skill, plugin or default. In short:
 
 1. Logo: the original file only (`.claude/skills/nutrition-hub-white-glass/assets/logo/`), never redrawn or restyled.
    Ask before adding an end card or the logo to an edit (owner, 2026-11-27).
-2. Keep the real background; remove it only when the owner asks for that video.
+2. Keep the real background; remove it only when the owner asks for that video. The ink studio too: only when the
+   owner says to use it, never offered unasked (owner, 2026-12-12).
 3. Glass: clear, liquid, glossy, a lens; no drop shadows, no glow beside words. Two styles over talking heads,
    asked before every video (owner, 2026-12-11: "make it flexible. ask me the style then render video"; the skill's
    decision 25): **Glass UI** (recommended: clear glass 0.9 with no tint, white words, app-style icon tiles in the

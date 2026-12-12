@@ -144,16 +144,16 @@ function cardSource(card, text, h) {
 const BARE = () => (TRANSPARENT ? { background: "linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%)", webkitBackgroundClip: "text",
   backgroundClip: "text", color: "transparent", webkitTextFillColor: "transparent",
   filter: "drop-shadow(0 2px 6px rgba(11, 17, 24, .7)) drop-shadow(0 1px 1.5px rgba(11, 17, 24, .55))" } : { color: SLATE });
-function bareLine(text, cssTop, size = 30, weight = 600, cx = CX) {
+function bareLine(text, cssTop, size = 30, weight = 600, cx = CX, min = 26) {   // min: the smallest size before it wraps
   // small text sizes (owner, 2026-12-03 size check): 30 px asked (about 28 px drawn in Montserrat), the phone floor for a source
   // line. A long line shrinks to fit the safe width (never under 26 px asked) instead of being clipped; only then does it wrap
   const maxW = W - 144 * S, f = (s) => `${weight} ${s}px/1.2 var(--nh-font)`;
   const LS = { letterSpacing: ".01em" }, room = maxW - 16 * S;   // measured with its own tracking, plus side room, so the gradient fill never cuts the last letters
   let fs = size * S, [sw] = measure(esc(text), f(fs), LS);
-  if (sw > room) { fs = Math.max(26 * S, Math.floor(fs * room / sw)); [sw] = measure(esc(text), f(fs), LS); }
+  if (sw > room) { fs = Math.max(min * S, Math.floor(fs * room / sw)); [sw] = measure(esc(text), f(fs), LS); }
   const w = Math.min(sw + 16 * S, maxW), lx = clamp(cx - w / 2, 72 * S, W - 72 * S - w);
   return el(stage, "mk", { left: px(lx), top: px(cssTop), width: px(w), padding: `0 ${8 * S}px`, boxSizing: "border-box", textAlign: "center",
-    whiteSpace: sw > room ? "normal" : "nowrap", font: f(fs), ...LS, ...BARE() }, esc(text));
+    whiteSpace: sw > room ? "normal" : "nowrap", textWrap: "balance", font: f(fs), ...LS, ...BARE() }, esc(text));
 }
 // the source line low in the frame (every number has a source), bare: returns its seek, which shows it from `at`
 function sourcePill(src, yFrac, cx = CX) {   // cx: centre it under a card placed off centre (R27 scenes, 2026-12-10)
@@ -906,7 +906,8 @@ const SCENES = {
   /* Follow Button (R25's sign-off, made in the brand; owner, 2026-12-10): a bare line and the handle, a Logo Red "Follow"
      pill; a pointer glides in and taps it, and it turns into a glass "Following" pill with a red check. It is our own
      button, never a copy of an app's controls or icons. ?handle=@nutritionhubkhanna ?line= (a bare line above, e.g. "See
-     you in the next one") ?label=Follow ?done=Following ?at=1.1 (the tap) ?y=0.7 (the pill's centre) */
+     you in the next one") ?note= (a bare note under the pill, 30 px, wraps instead of shrinking: the varied-diet line,
+     2026-12-12) ?label=Follow ?done=Following ?at=1.1 (the tap) ?y=0.7 (the pill's centre) */
   follow: { overlay: true, build() {
     const handle = str("handle", "@nutritionhubkhanna"), line = str("line", ""), LBL = str("label", "Follow"), DONE = str("done", "Following");
     const AT = Math.max(0.7, parseFloat(str("at", "1.1")) || 1.1), cy = clamp(parseFloat(str("y", "0.7")) || 0.7, 0.3, 0.8) * H;
@@ -914,6 +915,7 @@ const SCENES = {
     const W1 = w1 + 110 * S, W2 = w2 + 150 * S, PH = 100 * S;
     const lEl = line ? bareLine(line, cy - PH / 2 - 130 * S, 36) : null;
     const hEl = handle ? bareLine(handle, cy - PH / 2 - 70 * S, 34) : null;
+    const note = str("note", ""), nEl = note ? bareLine(note, cy + PH / 2 + 34 * S, 30, 600, CX, 30) : null;
     const pill = el(stage, "mk nh-glass", { left: px(CX - W1 / 2), top: px(cy - PH / 2), width: px(W1), height: px(PH), borderRadius: px(PH / 2), overflow: "hidden" });
     const fill = el(pill, "", { position: "absolute", inset: 0, borderRadius: "inherit", background: "var(--nh-orange-grad)" });
     const t1 = el(pill, "", { position: "absolute", inset: 0, display: "grid", placeItems: "center", font: PF, color: "#FFFFFF", whiteSpace: "nowrap" }, esc(LBL));
@@ -926,6 +928,7 @@ const SCENES = {
       seek(t) {
         const a = easeOut(prog(t, 0.05, 0.45));
         if (lEl) lEl.style.opacity = a; if (hEl) hEl.style.opacity = easeOut(prog(t, 0.1, 0.45));
+        if (nEl) nEl.style.opacity = easeOut(prog(t, 0.3, 0.5));
         const sw = easeOut(prog(t, AT + 0.08, 0.35)), w = W1 + (W2 - W1) * sw, press = 1 - 0.06 * Math.sin(Math.PI * clamp((t - AT + 0.05) / 0.2));
         pill.style.opacity = a; pill.style.width = px(w); pill.style.left = px(CX - w / 2);
         pill.style.transform = `translateY(${(1 - a) * 24 * S}px) scale(${press})`;

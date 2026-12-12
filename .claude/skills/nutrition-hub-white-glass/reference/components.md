@@ -190,8 +190,9 @@ All of these are implemented in `assets/brand.css`.
 
   - Orbit (§4 G), frame break (§4 H, the frame escape) and the chat (§4 I) were already built.
   - Not built: zoom-through cut, vertigo and digital zoom (zoom punches and camera zooms, banned in §5), and
-    paper cut and doodle boil (paper and doodle looks, not Liquid Glass). Adding them needs the owner to change
-    those rules first.
+    doodle boil (a doodle look, not Liquid Glass). Adding it needs the owner to change that rule first. Paper cut
+    was built on the owner's ask (2026-12-12, "Use graphics animation if suitable / Paper cutouts"): the Paper Cut
+    kit, `templates/paper-cut.html`, full-screen cutaways only (effect-names.md, Paper Cut kit).
   - Every pack effect runs through `timeline.py` like the others and writes its own SFX cue.
 - **L · The motion kit (owner references R8–R16, 2026-11-26).** `templates/motion-kit.html?scene=NAME`: 21 short
   beats learned from the owner's motion-design references (two more, 2026-11-27, from the 16 tested films in the
@@ -223,7 +224,7 @@ All of these are implemented in `assets/brand.css`.
   `scripts/person_cutout.py take.mp4 out.mp4 --matte-out matte.mp4`
   puts the speaker on the Liquid Glass stage (or `--bg ink|blur|white|picture|clip`) with a soft contact shadow and a
   light wrap.
-  - `--bg ink`, the **ink studio** *(owner's pick for the next video, 2026-12-10)*: the product posts' deep ink ramp
+  - `--bg ink`, the **ink studio** *(only when the owner says to use it; owner, 2026-12-12)*: the product posts' deep ink ramp
     (#3B5169 to #151D27, decision 21), a cool spotlight (#C4D8F2) behind the head and faint vertical stripes. White
     captions and clear glass read best on it. `fx.py bgswap --bg ink` gives it for a few seconds only.
   - **Clean-up** *(2026-12-10, on by default, `--no-clean` skips it; about 90 ms a frame)*: in a thin band inside the
