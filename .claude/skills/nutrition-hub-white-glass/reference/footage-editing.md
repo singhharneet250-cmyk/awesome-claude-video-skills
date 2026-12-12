@@ -161,6 +161,10 @@ python3 $SK/scripts/broll.py graded.mp4 cut.mp4 --at 3.2-5.0=broll/shelf-pan-01.
   - `"grade": "lowkey"` is the **Low-Key Grade** (R26): deeper shadows, neutral highlights, saturation 0.82. On the
     take it goes in `edit.json` as `"grade": "lowkey"`; footage b-roll inherits it, stills keep their label colours.
     `check` warns when the take is already dark (median luma under 30).
+  - `"grade": "glow"` is the **Soft Glow Grade** (owner, 2026-12-12: "colour grading video with little soft glow"):
+    a soft film curve, warm highlights and cool shadows, then a desaturated highlight copy blurred (sigma 30) and
+    screened back at 0.45 (`"glow"` sets it). `"glow-clean"` is the neutral, slightly misty version. Footage b-roll
+    inherits it; stills and paper scenes keep their colours. Built in `timeline.py glow_vf()`.
   - `"need": "what to film"` in place of a file asks the owner for the footage (decision 23): skipped until it arrives.
   - `"nat": -16`, `"j": 0.5`, `"l": 0.6` give it its own sound with a J-cut and an L-cut; `sfx.py --broll` mixes it
     (§7b).

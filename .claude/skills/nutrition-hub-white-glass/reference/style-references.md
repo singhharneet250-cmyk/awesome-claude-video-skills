@@ -255,7 +255,7 @@ each. Timings were measured by tracking the lit row:
 | 5.1–6.2 | 04 green screen | built: `fx.py bgswap` (no memes or others' footage) |
 | 6.2–7.4 | 05 phone mockup | built: `phone-mockup.html` |
 | 7.4–8.6 | 06 digital zoom | not built: zoom punch (§5) |
-| 8.6–9.6 | 07 paper cut | not built: paper look |
+| 8.6–9.6 | 07 paper cut | built 2026-12-12 as the Paper Cut kit (`paper-cut.html`: tub, scale, chain), full-screen cutaways |
 | 9.7–10.8 | 08 ui world | built: `ui-world.html` |
 | 10.8–11.7 | 09 orbit | built: `fx.py orbit` |
 | 11.7–12.7 | 10 frame break | built: `fx.py escape` |

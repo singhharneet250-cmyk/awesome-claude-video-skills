@@ -37,7 +37,9 @@
     stack    Glass Stack: pills with an icon tile and a word, one per beat ("No advance / No security / Just a promise")
     hook     Hook Pill: one huge word in a glass pill that opens from a line, small words scattered around it
     fill     Fill Card: a glass card where a picture fills left to right while a percentage counts; the rest can turn red
-    connect  Connect Card: dark smoky glass, two icon tiles joined by pulsing dots, a label
+    label    Label Card: a back label rebuilt in clear glass (title, serving line, value columns), the spoken row swept
+             light red, a formula line whose result counts up; text= makes it the ingredient list (mark=, flag=, tag=)
+    connect  Connect Card: dark smoky glass, two icon tiles joined by pulsing dots, a label (?label2=&label2_at= crossfades it to a second line)
     cta      Comment Pill: one or two small lead lines, then the comment word in a glass pill with a chat tile
     word     Sand Word: one huge warm word with small words above and below (no glass)
     float    Icon Float: dark tiles with red icons floating around the head, for a hook with a word behind the head
@@ -180,7 +182,8 @@ const SCENES = {
   stack() {
     const items = parseItems("items", "banknote-x:green:No advance,shield-off:blue:No security,handshake:purple:Just a promise");
     const n = items.length, AT = times("at", n, 0.2, 0.7);
-    const floor = num("floor", 1500) * S, top = num("top", 1000) * S;
+    // ?source= a bare source line under the last pill; the stack and the line end by the floor (decision 18; 2026-12-12)
+    const src = str("source", ""), floor = num("floor", 1500) * S - (src ? 50 * S : 0), top = num("top", 1000) * S;
     let k = SC; const full = (168 * n + 27 * (n - 1)) * S;
     if (top + full * k > floor) k = Math.max(0.6, (floor - top) / full);            // fit above the floor (decision 18)
     const PW = num("w", 750) * S * k, PH = 168 * S * k, GAP = 27 * S * k, R = 36 * S * k, TS = 111 * S * k;
@@ -196,8 +199,11 @@ const SCENES = {
       el(p.inner, "gu", { left: px(51 * S * k + TS + 57 * S * k), top: px((PH - fs) / 2 - fs * 0.04), ...font(600, fs, "-.035em") }, esc(it.text));
       return p;
     });
+    const srcEl = src ? el(stage, "gu", { left: px(x0), top: px(top + n * PH + (n - 1) * GAP + 16 * S), width: px(PW), textAlign: "center",
+      ...font(500, 30 * S, "0"), opacity: 0 }, esc(src)) : null;
     const OUT = num("out", AT[n - 1] + 2.6), END = OUT + 0.35, sh = shade();
-    return { dur: END, seek: (t) => { pieces.forEach((p, i) => p.seek(t, AT[i], OUT)); sh(t, END); },
+    return { dur: END, seek: (t) => { pieces.forEach((p, i) => p.seek(t, AT[i], OUT)); sh(t, END);
+        if (srcEl) srcEl.style.opacity = easeOut(prog(t, AT[0] + 0.3, 0.4)) * (1 - easeIO(prog(t, OUT, 0.28))); },
       cues: AT.map((a, i) => ({ t: a, sfx: "island", what: items[i].text })) };
   },
 
@@ -206,7 +212,7 @@ const SCENES = {
     const word = str("word", "Protein"), at = num("at", 0.35);
     const fs = 135 * S * SC, pad = 64 * S * SC, PH = 185 * S * SC, R = 46 * S * SC;
     let tw = textW(word, 700, fs, -0.04), f = fs;
-    const maxW = W - 120 * S;
+    const maxW = W - 144 * S;                                  // the pill stays inside the safe width x 72-1008 (§7)
     if (tw + 2 * pad > maxW) { f = fs * (maxW - 2 * pad) / tw; tw = textW(word, 700, f, -0.04); }
     const PW = tw + 2 * pad, cy = num("y", 1150) * S, x0 = CX - PW / 2, y0 = cy - PH / 2;
     const p = glassPiece(stage, x0, y0, PW, PH, R, { from: "vline" });
@@ -220,7 +226,7 @@ const SCENES = {
     add(str("above", "the one"), x0 + PW * 0.1, y0 - sf * 0.95, A);
     const bel = str("below", "everyone gets"), tail = str("tail", "wrong");
     const bw = textW(bel, 600, sf, -0.02), tlw = tail ? textW(tail, 600, sf, -0.02) + sf * 0.3 : 0;
-    const bx = Math.min(x0 + PW * 0.42, W - 60 * S - bw - tlw);
+    const bx = Math.min(x0 + PW * 0.42, W - 72 * S - bw - tlw);   // inside the safe width x 72-1008 (§7)
     add(bel, bx, y0 + PH + sf * 0.1, B);
     add(tail, bx + bw + sf * 0.3, y0 + PH + sf * 0.55, C, 0.72);
     const OUT = num("out", C + 2.4), END = OUT + 0.35, sh = shade();
@@ -296,6 +302,152 @@ const SCENES = {
         ...(restAt > 0 ? [{ t: restAt, sfx: "myth", what: "the rest turns red" }] : []), ...(pop ? [{ t: popAt, sfx: "pop", what: "icon pops" }] : [])] };
   },
 
+  /* Label Card (2026-12-12, from the owner's back-label references): a clear glass card laid out like a real back
+     label (a bold title over a thick rule, the serving line, value columns right-aligned, thin rules), each row lit by
+     a light red Highlighter Sweep on its spoken word, then an optional formula line whose result counts up.
+     With text= it is the ingredient list instead: one paragraph, a phrase swept light red (mark=) or flagged red
+     (flag=), and an icon-tile tag under it. Our own card: never a brand's name, logo or label design; copy is
+     "Example label" unless it is the owner's own product. */
+  label() {
+    const at = num("at", 0.1), isText = P.has("text");
+    const marks = str("mark", "").split("|").filter(Boolean), flags = str("flag", "").split("|").filter(Boolean);
+    const rows = str("rows", "Protein|24 g|80 g;Carbohydrate|3 g|10 g;Total fat|1 g|3 g").split(";").filter(Boolean).map((r) => r.split("|"));
+    const cols = str("cols", "Per serving|Per 100 g").split("|");
+    const nv = Math.max(1, ...rows.map((r) => r.length - 1));
+    const top = num("top", 1040) * S, floor = num("floor", 1500) * S, tag = str("tag", ""), formula = str("formula", "");
+    const sub = str("sub", isText ? "" : "Serving size 30 g (1 scoop)");
+    const CW0 = num("w", 860) * S;
+    const parW = (k) => CW0 * k - 2 * 44 * S * k;
+    const paraHTML = () => {                                  // the ingredient text with its marked phrases wrapped
+      const text = str("text", ""), spans = [];
+      [...marks.map((m) => [m, "mk"]), ...flags.map((m) => [m, "fl"])].forEach(([m, c], i) => {
+        const j = text.toLowerCase().indexOf(m.toLowerCase());
+        if (j >= 0) spans.push({ a: j, b: j + m.length, c, i });
+      });
+      spans.sort((p, q) => p.a - q.a);
+      let h = "", pos = 0;
+      spans.forEach((s) => { if (s.a < pos) return; h += esc(text.slice(pos, s.a)) + `<span class="lb-${s.c}" data-i="${s.i}">${esc(text.slice(s.a, s.b))}</span>`; pos = s.b; });
+      return h + esc(text.slice(pos));
+    };
+    const measurePara = (k) => {
+      const d = el(stage, "gu", { left: "-4000px", top: 0, width: px(parW(k)), whiteSpace: "normal", ...font(500, 38 * S * k, "-.01em"), lineHeight: "1.34" }, paraHTML());
+      const h = d.offsetHeight; d.remove(); return h;
+    };
+    const height = (k) => {                                   // the card's height at size k (k = 1 is the drawn size)
+      const u = S * k; let h = 44 * u * 0.7 + 30 * u + 8 * u + 50 * u + 12 * u + 4 * u;    // kicker, title, thick rule
+      if (isText) h += 20 * u + measurePara(k) + (tag ? 26 * u + 72 * u : 0);
+      else h += (sub ? 14 * u + 38 * u : 0) + 14 * u + 30 * u + 10 * u + rows.length * 62 * u + (formula ? 16 * u + 74 * u : 0);
+      return h + 34 * u;
+    };
+    const room = floor - top - (P.has("source") ? 50 * S : 0);     // the card and its source line end by the floor (decision 18)
+    let k = SC; if (height(k) > room) k = Math.max(0.62, k * room / height(k));
+    const u = S * k, CW = CW0 * k, CH = height(k), R = 30 * u, pd = 44 * u;
+    const x0 = clamp(num("x", CX / S) * S, CW / 2 + 40 * S, W - CW / 2 - 40 * S) - CW / 2;
+    const card = el(stage, "gu nh-glass", { left: px(x0), top: px(top), width: px(CW), height: px(CH), borderRadius: px(R) });
+    const KEY = "rgba(252, 71, 45, .40)", FLAG = "rgba(240, 40, 60, .62)";     // the Glass UI key red #FC472D, the flag red
+    const parts = [];                                         // [element, appear time] for the staggered type-in
+    let y = pd * 0.7;
+    parts.push([el(card, "gu", { left: px(pd), top: px(y), ...font(600, 30 * u, "0"), opacity: 0.72 }, esc(str("kicker", "Example label"))), at + 0.08]);
+    y += 30 * u + 8 * u;
+    parts.push([el(card, "gu", { left: px(pd), top: px(y), ...font(800, 50 * u, "-.03em") }, esc(str("title", isText ? "Ingredients" : "Nutrition Information"))), at + 0.12]);
+    y += 50 * u + 12 * u;
+    parts.push([el(card, "gu", { left: px(pd), top: px(y), width: px(CW - 2 * pd), height: px(4 * u), borderRadius: px(2 * u), background: "rgba(255,255,255,.82)" }), at + 0.14]);
+    y += 4 * u;
+    const lights = [];                                        // highlight bars and swept phrases: { e, t, kind }
+    const hl = list("hl", ""), hlAt = list("hl_at", "").map(Number);
+    let paraEl = null, tagTile = null, tagText = null, resEl = null, glowEls = [];
+    if (isText) {
+      y += 20 * u;
+      paraEl = el(card, "gu", { left: px(pd), top: px(y), width: px(parW(k)), whiteSpace: "normal", ...font(500, 38 * u, "-.01em"), lineHeight: "1.34", opacity: 0 }, paraHTML());
+      parts.push([paraEl, at + 0.2]);
+      const mAt = list("mark_at", "").map(Number), fAt = list("flag_at", "").map(Number);
+      paraEl.querySelectorAll("span").forEach((s) => {
+        const fl = s.className === "lb-fl", i = +s.dataset.i, idx = fl ? i - marks.length : i;
+        Object.assign(s.style, { backgroundImage: `linear-gradient(${fl ? FLAG : KEY}, ${fl ? FLAG : KEY})`, backgroundRepeat: "no-repeat",
+          backgroundSize: "0% 100%", borderRadius: px(8 * u), padding: `0 ${6 * u}px`, margin: `0 ${-6 * u}px`, fontWeight: "700",
+          webkitBoxDecorationBreak: "clone", boxDecorationBreak: "clone" });
+        lights.push({ e: s, t: (fl ? fAt[idx] : mAt[idx]) ?? at + 0.8 + idx * 0.6, kind: fl ? "flag" : "mark" });
+      });
+      y += paraEl.offsetHeight;
+      if (tag) {
+        y += 26 * u;
+        const tp = tag.split(":"), [ti, tcol, tt] = tp.length >= 3 ? [tp[0], tp[1], tp.slice(2).join(":")] : ["arrow-up-left", "logo", tag];
+        tagTile = tile(card, ti, tcol, 72 * u, { left: px(pd), top: px(y), opacity: 0 });
+        tagText = el(card, "gu", { left: px(pd + 72 * u + 24 * u), top: px(y + (72 * u - 42 * u) / 2), ...font(700, 42 * u, "-.03em"), opacity: 0 }, esc(tt));
+      }
+    } else {
+      const colX = (j) => CW - pd - (nv - 1 - j) * 210 * u;   // the right edge of value column j
+      if (sub) {
+        y += 14 * u;
+        const se = el(card, "gu", { left: px(pd), top: px(y + 4 * u), ...font(600, 34 * u, "-.02em") }, esc(sub));
+        parts.push([se, at + 0.18]);
+        const sAt = num("sub_at", -1);
+        if (sAt >= 0) { const bar = el(card, "gu", { left: px(pd - 12 * u), top: px(y - 10 * u), width: px(textW(sub, 600, 34 * u, -0.02) + 24 * u), height: px(52 * u), borderRadius: px(10 * u), background: KEY, transformOrigin: "left center", transform: "scaleX(0)" });
+          card.insertBefore(bar, se); lights.push({ e: bar, t: sAt, kind: "bar" }); }
+        y += 38 * u;
+      }
+      y += 14 * u;
+      cols.slice(0, nv).forEach((c, j) => parts.push([el(card, "gu", { left: px(colX(j) - 200 * u), top: px(y), width: px(200 * u), textAlign: "right", ...font(600, 30 * u, "0"), opacity: 0.75 }, esc(c)), at + 0.22]));
+      y += 30 * u + 10 * u;
+      parts.push([el(card, "gu", { left: px(pd), top: px(y - 2 * u), width: px(CW - 2 * pd), height: px(2 * u), background: "rgba(255,255,255,.5)" }), at + 0.22]);
+      const glow = str("glow", "").split(",").filter(Boolean).map((g) => g.split(":").map(Number)), glowAt = num("glow_at", -1);
+      rows.forEach((r, i) => {
+        const ry = y + i * 62 * u, t0 = at + 0.26 + i * 0.07;
+        const h = hl.indexOf(String(i));
+        if (h >= 0) { const bar = el(card, "gu", { left: px(pd - 12 * u), top: px(ry + 4 * u), width: px(CW - 2 * pd + 24 * u), height: px(54 * u), borderRadius: px(12 * u), background: KEY, transformOrigin: "left center", transform: "scaleX(0)" });
+          lights.push({ e: bar, t: hlAt[h] ?? at + 1, kind: "bar" }); }
+        parts.push([el(card, "gu", { left: px(pd), top: px(ry + 12 * u), ...font(h >= 0 ? 700 : 500, 38 * u, "-.02em") }, esc(r[0])), t0]);
+        r.slice(1).forEach((v, j) => {
+          const ve = el(card, "gu", { left: px(colX(j) - 200 * u), top: px(ry + 16 * u), width: px(200 * u), textAlign: "right", ...font(h >= 0 ? 700 : 500, 38 * u, "-.02em") }, esc(v)); ve.style.top = px(ry + 12 * u);
+          parts.push([ve, t0]);
+          if (glow.some(([gi, gj]) => gi === i && gj === j + 1)) {     // a light ring round the value (reads on the red bar too)
+            const vw = textW(v, 800, 38 * u, -0.02);
+            glowEls.push(el(card, "gu", { left: px(colX(j) - vw - 14 * u), top: px(ry + 2 * u), width: px(vw + 28 * u), height: px(58 * u),
+              borderRadius: px(14 * u), border: `${3 * u}px solid #FFB3A5`, opacity: 0 })); }
+        });
+        if (i < rows.length - 1) parts.push([el(card, "gu", { left: px(pd), top: px(ry + 61 * u), width: px(CW - 2 * pd), height: px(1.5 * u), background: "rgba(255,255,255,.28)" }), t0]);
+      });
+      y += rows.length * 62 * u;
+      if (formula) {
+        y += 16 * u;
+        const fAt = num("formula_at", at + 1.6);
+        const fe = el(card, "gu", { left: px(pd), top: px(y + 14 * u), ...font(600, 44 * u, "-.02em"), opacity: 0 }, esc(formula));
+        parts.push([fe, fAt]);
+        resEl = el(card, "gu", { left: px(pd + textW(formula, 600, 44 * u, -0.02) + 20 * u), top: px(y), ...font(800, 72 * u, "-.03em"), opacity: 0,
+          background: "linear-gradient(180deg, #FF7A60, #FC472D)", webkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }, "0");
+        resEl._at = fAt; resEl._glowAt = glowAt;
+      }
+    }
+    const res = num("result", 80), unit = str("unit", " %"), cAt = num("count_at", (resEl ? resEl._at : at) + 0.3), cDur = num("count_dur", 1.0);
+    const tagAt = num("tag_at", lights.length ? Math.max(...lights.map((l) => l.t)) + 0.6 : at + 1.2);
+    const src = str("source", "");
+    const srcEl = src ? el(stage, "gu", { left: px(x0), top: px(top + CH + 16 * S), width: px(CW), textAlign: "center", ...font(500, 30 * S, "0"), opacity: 0 }, esc(src)) : null;
+    const last = Math.max(at + 1, ...lights.map((l) => l.t + 0.4), resEl ? cAt + cDur : 0, tag ? tagAt : 0);
+    const OUT = num("out", last + 2.2), END = OUT + 0.35, sh = shade();
+    const gAt = num("glow_at", resEl ? cAt + cDur : -1);
+    return { dur: END, seek: (t) => {
+      const q = easeOut(prog(t, at, 0.26)), ex = easeIO(prog(t, OUT, 0.28));
+      card.style.opacity = Math.min(prog(t, at, 0.1), 1 - ex);
+      card.style.transform = `scale(${lerp(1.1, 1, q) - 0.04 * ex})`;
+      card.style.filter = `blur(${((1 - q) * 10 + ex * 8) * S}px)`;
+      parts.forEach(([e, a]) => { const v = easeOut(prog(t, a, 0.22)); e.style.opacity = v * (e === paraEl ? 1 : (+e.dataset.op || 1));
+        if (e !== paraEl) e.style.transform = `translateY(${(1 - v) * 10 * u}px)`; });
+      lights.forEach(({ e, t: a, kind }) => { const v = easeOut4(prog(t, a, 0.32));     // Highlighter Sweep, left to right
+        if (kind === "bar") e.style.transform = `scaleX(${v})`; else e.style.backgroundSize = `${v * 100}% 100%`; });
+      if (resEl) { const c = easeIO(prog(t, cAt, cDur)); resEl.style.opacity = easeOut(prog(t, resEl._at, 0.2));
+        resEl.textContent = `${Math.round(res * c)}${unit}`;
+        resEl.style.webkitBackgroundClip = "text"; resEl.style.backgroundClip = "text"; }
+      glowEls.forEach((e) => { const v = gAt >= 0 ? prog(t, gAt, 0.32) : 0; e.style.opacity = v > 0 ? Math.min(1, v * 3) : 0;
+        e.style.transform = `scale(${v > 0 ? lerp(1.25, 1, easeOut(v)) : 1.25})`; });
+      if (tagTile) { const v = prog(t, tagAt, 0.32); tagTile.style.opacity = v > 0 ? 1 : 0; tagTile.style.transform = `scale(${v > 0 ? backOut(v) : 0.4})`;
+        tagText.style.opacity = easeOut(prog(t, tagAt + 0.08, 0.22)); tagText.style.transform = `translateX(${(1 - easeOut(prog(t, tagAt + 0.08, 0.22))) * -14 * u}px)`; }
+      if (srcEl) srcEl.style.opacity = easeOut(prog(t, at + 0.3, 0.4)) * (1 - ex);
+      sh(t, END); },
+      cues: [{ t: at, sfx: "drop", what: "label card" },
+        ...lights.map((l) => ({ t: l.t, sfx: l.kind === "flag" ? "myth" : "tick", what: l.kind === "flag" ? "flagged" : "highlight" })),
+        ...(resEl ? [{ t: cAt + cDur, sfx: "count", what: "result lands" }] : []), ...(tag ? [{ t: tagAt, sfx: "pop", what: tag }] : [])] };
+  },
+
   /* Connect Card: dark smoky glass that opens from a line, two icon tiles, pulsing dots between them, a label */
   connect() {
     const at = num("at", 0.2), CW = 465 * S * SC, CH = 240 * S * SC, R = 33 * S * SC, TS = 120 * S * SC;
@@ -308,12 +460,16 @@ const SCENES = {
     const dots = [0, 1, 2].map((i) => el(p.inner, "gu", { left: px(CW / 2 + (i - 1) * 22 * S * SC - 5 * S * SC), top: px(ty + TS / 2 - 5 * S * SC),
       width: px(10 * S * SC), height: px(10 * S * SC), borderRadius: "50%", background: "#FFFFFF" }));
     const label = str("label", "Train + eat right"), lf = 51 * S * SC;
-    let f = lf; const lw = textW(label, 600, lf, -0.03); if (lw > CW - 40 * S) f = lf * (CW - 40 * S) / lw;
-    el(p.inner, "gu", { left: 0, width: px(CW), textAlign: "center", top: px(ty + TS + 22 * S * SC), ...font(600, f, "-.03em") }, esc(label));
+    // ?label2= &label2_at= the label turns to a second line on its spoken word (a new beat on a long card; 2026-12-12)
+    const mk = (txt) => { let f = lf; const lw = textW(txt, 600, lf, -0.03); if (lw > CW - 40 * S) f = lf * (CW - 40 * S) / lw;
+      return el(p.inner, "gu", { left: 0, width: px(CW), textAlign: "center", top: px(ty + TS + 22 * S * SC), ...font(600, f, "-.03em") }, esc(txt)); };
+    const L1 = mk(label), lab2 = str("label2", ""), L2 = lab2 ? mk(lab2) : null, A2 = num("label2_at", at + 2);
     const OUT = num("out", at + 4), END = OUT + 0.35, sh = shade();
     return { dur: END, seek: (t) => { p.seek(t, at, OUT); sh(t, END);
+      if (L2) { const u = easeOut(prog(t, A2, 0.28)); L1.style.opacity = 1 - u; L1.style.transform = `translateY(${-u * 16 * S}px)`;
+        L2.style.opacity = u; L2.style.transform = `translateY(${(1 - u) * 16 * S}px)`; }
       dots.forEach((d, i) => { const ph = ((t - at - 0.3) / 0.9 - i / 3) % 1; d.style.opacity = t < at + 0.3 ? 0.25 : 0.25 + 0.75 * Math.max(0, Math.cos(((ph + 1) % 1) * Math.PI * 2)) ** 2; }); },
-      cues: [{ t: at, sfx: "island", what: "connect card" }] };
+      cues: [{ t: at, sfx: "island", what: "connect card" }, ...(L2 ? [{ t: A2, sfx: "tick", what: lab2 }] : [])] };
   },
 
   /* Comment Pill: small lead lines (key words in sand), then the comment word in a glass pill with a chat tile */
@@ -437,7 +593,7 @@ if (!make) throw new Error(`unknown scene "${NAME}": ${Object.keys(SCENES).join(
 const build = () => {
   const sc = make();
   window.__duration = sc.dur;
-  window.__cues = sc.cues || [];
+  window.__sfx = window.__cues = sc.cues || [];   // render.cjs and timeline.py read window.__sfx (the cues were silent under __cues alone; fixed 2026-12-12)
   window.__seek = (t) => sc.seek(Math.max(0, Math.min(t, sc.dur)));
   document.fonts.ready.then(() => window.__seek(0));
   window.__seek(0);

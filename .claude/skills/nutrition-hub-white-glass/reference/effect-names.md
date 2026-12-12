@@ -91,6 +91,7 @@ footage, is kept out of this public repo).
 | Serif Accent | One italic serif word per caption | `captions.py --serif-words` |
 | Wipe Reveal | A headline wipes on left to right behind a soft edge in 0.26 s a line (R26's "BIG BRANDS", measured 2026-12-10) | `?enter=wipe` on `scene=event` and `scene=name` |
 | Low-Key Grade | R26's grade: deep blacks, clean neutral highlights, high contrast, saturation down a fifth, mids a touch warm; for a bright, evenly lit take (the rule check warns on a dark one) | `"grade": "lowkey"` in edit.json (b-roll follows; stills keep their label colours) |
+| Soft Glow Grade | A colour grade with a little soft glow (owner, 2026-12-12): a soft film curve (blacks lifted a touch, highlights eased) and a highlight glow like a light diffusion filter, only on the bright parts (turban folds, white lines, prints, catchlights). **Warm** (cool shadows, warm highlights; for a warm room and skin) or **Clean** (neutral, a little misty). Footage only: glass, words and paper scenes sit on top, so no glow touches type. An option per video | `"grade": "glow"` or `"glow-clean"` in edit.json, `"glow": 0.3-0.7` the strength (0.45); footage b-roll follows; adds about 5 s of render per 1 s of take |
 | Sky Type | R26's display type: condensed Bebas capitals in a diagonal sky-blue grade with a pale glint, names in italic, the word behind the head fading at its foot; the red accent word stays red (owner's ask, 2026-12-10) | `"type": "sky"` in edit.json, `?type=sky` on a template, `fx.py behind\|escape --color sky` (look.md §3) |
 | Paper Pills | Ink words on a porcelain box, the key word Logo Red: R26's white caption boxes in the brand (2026-12-10) | `captions.py --style paper` (`"style": "paper"` in edit.json) |
 | Black Pills | White words on a black box, the key word yellow (R25; an option on the owner's ask, 2026-12-10) | `captions.py --style pill` (`--accent` changes the key colour) |
@@ -153,7 +154,7 @@ b-roll (`"template"` in `edit.json`); overlays sit over the speaker in real liqu
 | Number Slam | `number` | Over footage: a small "Number" kicker, a huge condensed numeral with "/ 5", the title on a pill; Logo Red on glass, or `color=yellow` for R25's yellow on a black pill (on the owner's ask, 2026-12-10). `count=1` counts the numeral up (R26's "15 years", "600+"), and a stat then needs `source=` or it reads "Source: [SOURCE NEEDED]" | `n`, `of`, `title`, `kicker`, `color` (red, yellow), `y` (top, kept under 250 px), `dur`, `count`, `source` |
 | Event Title | `event` | Over event footage the owner uploads (decision 23): lines stack one by one in Anton, the first small, the last Logo Red on the stage (white to ice over footage), then a red pill (R26's "2-DAY HYBRID FILMMAKING [Workshop]", 2026-12-10) | `lines` (`a\|b\|c`, up to 4), `pill`, `align` (left, center), `y` |
 | Name Title | `name` | The name big in Anton, the role line under it rolling through its words in Montserrat tracked capitals (R26's "DEVANG SINGH / DIRECTOR → CO-FOUNDER", 2026-12-10) | `name`, `roles` (comma list), `every` (s per role), `y` |
-| Follow Button | `follow` | Over footage: the handle and a Logo Red "Follow" pill; a pointer taps it and it turns into a glass "Following" pill with a red check. Our own button, never a copy of an app's (R25, 2026-12-10) | `handle`, `line` (a bare line above), `label`, `done`, `at` (the tap), `y` |
+| Follow Button | `follow` | Over footage: the handle and a Logo Red "Follow" pill; a pointer taps it and it turns into a glass "Following" pill with a red check. Our own button, never a copy of an app's (R25, 2026-12-10) | `handle`, `line` (a bare line above), `note` (a bare 30 px line under it, wraps balanced: the varied-diet line; 2026-12-12), `label`, `done`, `at` (the tap), `y` |
 | In Action | `inaction` | Over a Split Stack: an "In action" chip over the example and timed pills on the seam ("You hear it", "Then you see it"); `style=dark` for black pills. Your own clips only (R25, 2026-12-10) | `label`, `pills` (`a\|b`), `times`, `y`, `seam`, `style`, `dur` |
 | Timeline Card | `tracks` | Full screen: an editing timeline drawn big (V1 you, the clip, you; A1 your voice; A2 the clip's sound early or late), a playhead sweeps, the title names the cut; glass, or `theme=dark` for R25's dark editor (2026-12-10) | `mode` (j, l, jl), `title` (`*part*` in red), `theme`, `labels`, `dur` |
 | Logo Montage | `logos` | Full screen: brand logos cut in one by one on a glass tile, then all in a grid, a tap on each. Only brands you stock, their own files, never altered; label "Brands we stock", never an endorsement (R25, 2026-12-10) | `imgs` (absolute paths), `each` (s, 0.25 at least), `label`, `grid` |
@@ -218,10 +219,11 @@ Glass UI").
 | Name | Scene | What it is | Main parameters |
 |---|---|---|---|
 | Island Pop | (every pill) | How each glass pill is born: a small bright drop stretches into the pill in 0.2 s, the milky white clears to glass in 0.4 s, the words appear inside it as it grows (measured 5-6 and 10-12 frames at 30 fps); an "island" bloop | - |
-| Glass Stack | `stack` | Pills under the chest, one per spoken beat, each an icon tile and a word ("No advance / No security / Just a promise") | `items=icon:colour:Words,…`, `at=0.2,0.9,1.6` (s), `top`, `x`, `floor` 1500 (shrinks to fit), `out` |
+| Glass Stack | `stack` | Pills under the chest, one per spoken beat, each an icon tile and a word ("No advance / No security / Just a promise") | `items=icon:colour:Words,…`, `at=0.2,0.9,1.6` (s), `top`, `x`, `floor` 1500 (shrinks to fit), `out`, `source` (a bare source line under it, 2026-12-12) |
 | Hook Pill | `hook` | One huge word in a glass pill that opens from a thin line, small words scattered above and below it | `word`, `above`, `below`, `tail`, `at`, `y` |
 | Fill Card | `fill` | A glass card: a picture fills left to right behind a wavy edge while the % counts (mint); the rest can turn red with a curved arrow, then an icon pops on it. Never a banknote: our own ₹ plate, or `img=` | `kicker`, `title`, `pct`, `count_at`, `count_dur`, `rest_at`, `pop=icon:colour`, `img`, `source` |
-| Connect Card | `connect` | Dark smoky glass that opens from a line: two icon tiles, pulsing dots between them, a label | `left=icon:colour`, `right=…`, `label`, `top` |
+| Label Card | `label` | A back label rebuilt in clear glass (2026-12-12, protein-label reel): kicker "Example label", title, serving line, value columns; the spoken row sweeps light red, a formula line counts its result, a light ring on one value. `text=` makes it the ingredient list: phrases swept light red (`mark`) or red (`flag`), an icon-tile tag under it. Our own card, never a brand's label | `rows=Name\|serving\|per 100;…`, `cols`, `sub`, `hl`, `hl_at`, `formula`, `result`, `unit`, `count_at`, `glow=row:col`; `text`, `mark`, `flag`, `mark_at`, `flag_at`, `tag=icon:colour:Words`, `tag_at`; `top`, `floor`, `source` |
+| Connect Card | `connect` | Dark smoky glass that opens from a line: two icon tiles, pulsing dots between them, a label; `label2` crossfades the label to a second line with a tick (a new picture inside a long card, 2026-12-12) | `left=icon:colour`, `right=…`, `label`, `label2`, `label2_at`, `top`, `x` |
 | Comment Pill | `cta` | One or two small lead lines (key words in sand), then the comment word in a glass pill with a chat tile | `word`, `lead=line 1\|line 2`, `key=list,comment`, `y` |
 | Sand Word | `word` | One huge warm sand word with small words above and below (no glass) | `word`, `lead`, `tail`, `color=sand\|white\|red\|blush` |
 | Icon Float | `float` | Dark tiles with red icons floating around the head; pair it with Word Behind for the reference's hook | `icons`, `pos=x:y,…` (shares of the frame) |
@@ -315,10 +317,25 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 - **Connectors:** WhisperAI (transcripts); Clipzi and OpusClip (long video to shorts); Epidemic Sound (music, needs a
   commercial plan); ManyMotions, Runway and Picsart (AI media, credits: only with the owner's OK).
 
+## Paper Cut kit (2026-12-12, an option per video)
+
+On the owner's ask for the protein-label reel ("Use graphics animation if suitable / Paper cutouts"): full-screen
+explainer cutaways made of cut paper, in `templates/paper-cut.html?scene=NAME`. Torn-edge pieces with fibre grain on a
+warm sheet (#F7F2E8), brand papers only (white, cream, ink, Logo Red, deep red, rose, ice, slate), stopped down to
+12 fps with a small re-placement wobble per step, like hand-moved stop motion. Paper pieces carry a soft paper shadow:
+that sets aside "no drop shadows" for paper only; glass keeps none. The rule for a reel: **glass over the speaker,
+paper for full-screen cutaways** (b-roll track, `"room": "stage"`). Common: `bg=paper|ink|rose`, `kicker`, `fps`, `dur`.
+
+| Name | Scene | What it is | Main parameters |
+|---|---|---|---|
+| Tub Flip | `tub` | A paper tub drops in, front label "25 g PROTEIN"; it turns round to the back label (serving rows) and a red "?" stamp lands | `big`, `word`, `rows=Name\|value;…`, `flip` (s), `tag_front`, `tag_back` |
+| Scoop & Scale | `scale` | A red scoop pours into a bowl on a kitchen scale, the display counts to the grams, a red tag pins on | `grams`, `fill_at`, `fill_dur`, `tag`, `tag_at`, `note` |
+| Chain Cut | `chain` | A bead chain (amino acids) is snipped by paper scissors into short pieces that spring apart, a red tag ("Pre-digested") | `title`, `beads`, `tag`, `snip_at` |
+
 ## Not available (they break the Liquid Glass rules)
 
-Zoom-through Cut, Vertigo, Digital Zoom (zoom punches and camera zooms, §5); Paper Cut, Doodle Boil (not the
-Liquid Glass look); UI Tunnel fly-through (R11) and Dock Zoom (R14) (camera zooms); Neon Glow (R9, R13), Gradient
+Zoom-through Cut, Vertigo, Digital Zoom (zoom punches and camera zooms, §5); Doodle Boil (not the Liquid Glass
+look); UI Tunnel fly-through (R11) and Dock Zoom (R14) (camera zooms); Neon Glow (R9, R13), Gradient
 Smear (R12) and Pixel Sparkles (R10) (off-palette). The owner can change those rules to allow them.
 
 ## Films

@@ -62,9 +62,10 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
    **Ask before adding an end card or the logo to an edit** *(owner, 2026-11-27: "Remove end card and logo", "Ask
    before add this for future use")*: plan edits without them, and offer them as a question.
 2. **Background**: keep the real background; remove it (§4 N) only when the owner asks for that video.
-   **Next video: the ink studio** *(owner, 2026-12-10, "10" on the background options sheet)*: the speaker cut out onto
-   the product posts' deep ink with a cool spotlight and faint stripes (`person_cutout.py --bg ink`, or `fx.py bgswap
-   --bg ink` for a few seconds). Use it on the next video; after that, ask whether it stays.
+   **The ink studio only when the owner says to use it** *(owner, 2026-12-12: "Real room", then "Ink studio only use
+   when I said to use it"; it replaced the 2026-12-10 "next video: the ink studio")*: the speaker cut out onto the
+   product posts' deep ink with a cool spotlight and faint stripes (`person_cutout.py --bg ink`, or `fx.py bgswap --bg
+   ink` for a few seconds). Never plan it, offer it or put it in a plan question unasked; the real room stays.
 3. **Glass**: clear Liquid Glass (strength 0.9), liquid edge, glossy highlights, every card a lens (about 1.14×),
    tinted soft rose to cool ice, brand ink text, no drop shadows and no glow beside words (§2, §4 A). This is the
    `liquid` look; the owner can pick another look per video (decision 13). **Over talking heads the style is asked for
@@ -374,7 +375,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Part | Current default | Since | Rule |
 |---|---|---|---|
 | End card and logo | left out; offered as a question | 2026-11-27 | 1 |
-| Background | the real one; removed only on the owner's ask (next video: the ink studio, `--bg ink`, owner 2026-12-10) | 2026-11-25 | 2 |
+| Background | the real one; removed only on the owner's ask (the ink studio, `--bg ink`, only when the owner says so; 2026-12-12) | 2026-11-25 | 2 |
 | Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow; Glass UI: clear 0.9, no tint, white words | 2026-12-11 | 3, 25, §4 A |
 | Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |

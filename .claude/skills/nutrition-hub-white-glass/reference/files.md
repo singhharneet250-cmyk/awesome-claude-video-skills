@@ -23,8 +23,9 @@ templates/phone-mockup.html    R7: a porcelain phone swings in beside the head w
 templates/ui-world.html        R7: glass UI cards act out a task (prompt, progress, filmstrip, preview)
 templates/motion-kit.html      R8–R27 + tested films: the motion-kit beats and overlays by name (?scene=; R25–R26 added tracker, countdown, number, follow, inaction, tracks, logos, event, name; R27 picto, receipt, badge, series), springs, carried red dot
 templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): tilt, flip, phone, fold, stack, carousel, bars, prism (§4 P)
-templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene=): stack, hook, fill, connect, cta, word, float, notify;
-                               white words, coloured icon tiles, Island Pop entries. A "+" in a ?param= is written %2B
+templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene=): stack, hook, fill, label, connect, cta, word, float,
+                               notify; white words, coloured icon tiles, Island Pop entries. A "+" in a ?param= is written %2B
+templates/paper-cut.html       Paper Cut kit (2026-12-12): full-screen cut-paper cutaways at 12 fps (?scene=tub, scale, chain)
 assets/fonts/                  Instrument Serif Italic, Bebas Neue, Anton, Montserrat (SIL OFL 1.1), with licences and SOURCE.md
 templates/molecule-3d.html     realistic 3D molecule (ceramic + frosted glass, studio light, real-camera blur)
 templates/product-hero-3d.html real product photo in a 3D studio (shadow, reflection, parallax)

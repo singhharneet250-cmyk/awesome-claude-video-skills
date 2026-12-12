@@ -258,7 +258,10 @@ def broll_chain(k, c, src, W, H, fps, transition, src_fps):
         f.append(f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}:(iw-{W})*{x}:(ih-{H})*{y}")
     if grade == "lowkey" and not still:     # a still keeps its label colours even in a low-key reel
         f.append(LOWKEY)
-    elif grade and grade != "lowkey":
+    elif grade in ("glow", "glow-clean") and not still:     # the take's Soft Glow (timeline.py glow_vf), labels per input
+        from timeline import glow_vf
+        f.append(glow_vf(grade, c.get("glow", 0.45), tag=f"g{k}"))
+    elif grade and grade not in ("lowkey", "glow", "glow-clean"):
         f.append(GRADE)
     f.append(f"setsar=1,trim=duration={d:.3f},setpts=PTS-STARTPTS")
     if transition == "soft":

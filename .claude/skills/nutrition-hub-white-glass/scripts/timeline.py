@@ -24,7 +24,8 @@ edit.json (paths are relative to the file; every track is optional):
 {
   "source": "take.mp4",                    the speaker's take (any size; reframed to 1080x1920, 30 fps)
   "out": "final.mp4",
-  "grade": true,                           the soft studio grade (footage-editing.md §2)
+  "grade": true,                           the soft studio grade (footage-editing.md §2); "lowkey", or a Soft Glow:
+                                           "glow" (warm) or "glow-clean" (neutral), "glow": 0.45 its strength
   "correct": "curves=...,colorbalance=...", a colour correction for this take, after the grade (exposure, black point,
                                            a colour cast such as a red wall's spill on the skin); shown on a still first
   "bg_grade": "medium",                    Background Drama: the room deeper and richer, the person untouched
@@ -100,12 +101,35 @@ GRADE = "eq=brightness=0.02:contrast=0.96:saturation=0.92,colorbalance=rh=-0.01:
 # a dark take (median luma under 30) only gets darker, so check() warns there.
 LOWKEY = ("curves=master='0/0 0.10/0.04 0.30/0.22 0.60/0.62 0.85/0.90 1/1',eq=saturation=0.82,"
           "colorbalance=rm=0.012:bm=-0.010:rh=-0.006:bh=0.008")
+# Soft Glow grades (owner, 2026-12-12: "colour grading video with little soft glow"): a soft film curve (blacks lifted a
+# touch, highlights eased), then a little highlight glow: a desaturated copy keeps only the bright parts (turban folds,
+# white lines, prints, catchlights), is blurred and screened back at 0.45, like a light diffusion filter. Only the
+# footage: the glass, words and paper scenes are laid on after it, so no glow ever touches type (§2, decision 3).
+# "glow" is warm (cool shadows, warm highlights, for a warm room and skin); "glow-clean" is neutral and a little misty.
+# "glow": 0.3-0.7 in edit.json sets the strength.
+GLOW_COLOUR = {
+    "glow": "eq=brightness=0.01:contrast=0.97:saturation=0.94,colorbalance=rs=-0.015:bs=0.025:rh=0.015:bh=-0.01",
+    "glow-clean": "eq=brightness=0.012:contrast=0.97:saturation=0.9,colorbalance=rs=-0.01:bs=0.02:rm=-0.012:bm=0.008:rh=-0.005:bh=0.01",
+}
+FILM_CURVE = "curves=master='0/0.025 0.25/0.235 0.75/0.76 1/0.985'"
+
+
+def glow_vf(kind, strength=0.45, tag="g"):
+    """The Soft Glow grade as one -vf filtergraph (one input, one output); tag keeps labels unique in a bigger graph."""
+    a, b, c, d = (f"[{tag}{x}]" for x in "abcd")
+    return (f"{GLOW_COLOUR[kind]},{FILM_CURVE},split=2{a}{b};{b}hue=s=0.3,format=gbrp,"
+            f"curves=all='0/0 0.55/0.04 0.85/0.5 1/1',gblur=sigma=30{c};{a}format=gbrp{d};"
+            f"{d}{c}blend=all_mode=screen:all_opacity={float(strength):.2f}")
+
+
 TR_SOUND = {"white": "swish", "flash": "swish", "soft": "whoosh", "focus": "whoosh", "flashin": "impact", "leak": "whoosh", "stripes": "swish"}
 
 
 def grade_vf(e):
-    """The take's grade: the soft studio grade (default), the R26 low-key option, or none ("grade": false)."""
+    """The take's grade: the soft studio grade (default), the R26 low-key option, a Soft Glow, or none ("grade": false)."""
     g = e.get("grade", True)
+    if g in GLOW_COLOUR:
+        return glow_vf(g, e.get("glow", 0.45))
     return LOWKEY if g == "lowkey" else (GRADE if g else "")
 TONEMAP = "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,"
 HOOK, MIN_SHOT, MAX_SHOT, MIN_GAP, FX_MIN = 1.5, 1.0, 4.0, 1.0, 1.55
@@ -1529,7 +1553,8 @@ def render(e, preview=False):
         spec = work / "broll.json"
         spec.write_text(json.dumps([{k: v for k, v in b.items() if not k.startswith("_") and k != "template"} | {"file": b["_file"]}
                                     | ({"grade": False} if b.get("template") else {})
-                                    | ({"grade": "lowkey"} if e.get("grade") == "lowkey" and not b.get("template") and "grade" not in b else {})
+                                    | ({"grade": e["grade"]} if e.get("grade") in ("lowkey", *GLOW_COLOUR) and not b.get("template") and "grade" not in b else {})
+                                    | ({"glow": e["glow"]} if e.get("glow") and not b.get("template") else {})
                                     for b in e["broll"]]))
         nxt = work / "02_broll.mp4"
         run([PY, HERE / "broll.py", cur, nxt, "--spec", spec, "--plan-out", work / "broll_plan.json",
