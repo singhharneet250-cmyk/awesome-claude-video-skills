@@ -34,7 +34,9 @@ other skill, plugin or default. In short:
    words (`voicefx.py`), with an A/B sound check (owner, 2026-12-03; never reverb on the whole voice). Output full HD at maximum quality, the biggest clean file
    platforms accept (`encode.py`: CRF 2, AAC 320k), -14 LUFS; ask for the original camera file. Every reel comes in two versions (owner,
    2026-12-03): the CRF 2 master and its CRF 12 copy (`-CRF12.mp4`: visually identical, about a quarter of the size).
-   The CRF 12 copy is the one sent and linked for every future edit ("Make crf 12 for future edit"); the master is kept too.
+   The CRF 2 master is the one sent: a download link to it in the private reels repo, not the CRF 12 copy (owner,
+   2026-12-12: "Don't send me crf 12 instead of it sent me the link to download master copy", made the default; it replaced
+   "Make crf 12 for future edit"). The CRF 12 copy is still made and kept beside it.
 7. Always show the plan first, for every video: the beat chart (`timeline.py beats edit.json`, owner 2026-11-28), the
    timeline drawing and preview stills; render the final video only after the owner's OK (owner, 2026-11-27); never
    render or re-render a full film unless asked. Before the final render, show the style sheet (`timeline.py styles

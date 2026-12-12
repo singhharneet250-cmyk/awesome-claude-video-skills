@@ -99,8 +99,10 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
    Every reel comes in two versions (owner, 2026-12-03: "Always make crf 2 version", "Crf 12 version"): the CRF 2 master
    and its CRF 12 copy (`encode.py light`; `timeline.py render` writes both, the copy as `<out>-CRF12.mp4`). Measured on
    the 33 s creatine reel: CRF 12 = 72 MB against 258 MB (SSIM 0.995, PSNR 51 dB vs the master, visually identical);
-   CRF 16 = 31 MB, CRF 18 = 20 MB, CRF 20 = 14 MB (fits WhatsApp's 16 MB) on request. The CRF 12 copy is the one sent
-   and linked to the owner for every future edit ("Make crf 12 for future edit"); the CRF 2 master is kept alongside.
+   CRF 16 = 31 MB, CRF 18 = 20 MB, CRF 20 = 14 MB (fits WhatsApp's 16 MB) on request. The CRF 2 master is the one sent:
+   a download link to it in the private reels repo (owner, 2026-12-12: "Don't send me crf 12 instead of it sent me the
+   link to download master copy", made the default; it replaced "Make crf 12 for future edit"). The CRF 12 copy is still
+   made and kept beside it, and sent only on request.
 9. **Process**: **always show the plan first (timeline drawing and preview stills) and render the final video only
    after the owner's OK** *(owner, 2026-11-27: "Always show me your plan then after my permission render the final
    video")*, for every edit, however short; never re-render or render a full film unless the owner asks for it; tell
@@ -392,7 +394,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Moves | Whip Slide on 2-3 topic joins, one Slide Aside and Back; in the Glass UI style up to 2 Glitch Cuts and 1 Light Wipe on joins; no zooms | 2026-12-11 | 14, 25, §5 |
 | Voice | `voice.py` on every take; ask A clean or B reverb throws, with an A/B sound check | 2026-12-03 | 7, 20 |
 | Music and SFX | original `score.py` (`"music": {"mood": "drama", "under": 14}`) and the SFX kit | 2026-12-03 | 10, §9 |
-| Export | 1080x1920 30 fps, CRF 2 master + `-CRF12.mp4` copy (the one sent), AAC 320k, -14 LUFS | 2026-12-03 | 8, §7 |
+| Export | 1080x1920 30 fps, CRF 2 master (the one sent, as a download link) + `-CRF12.mp4` copy (kept), AAC 320k, -14 LUFS | 2026-12-12 | 8, §7 |
 | Publishing images | cover 2160x3840, carousel 2160x2700, thumbnail 3840x2160 JPG under 2 MB | 2026-12-03 | 16 |
 | Product image | the frame-escape post, 2160x2700 | 2026-12-04 | 21 |
 | B-roll the talk needs | asked for: `"need"` entries, first question in the plan card | 2026-12-10 | 23 |
@@ -414,7 +416,8 @@ here and add the dated line under decision 15; "only this video" changes neither
    send for studio quality, b-roll to upload (decision 23), the look, the font (decision 26), voice A or B (send the
    A/B sound check), end card or logo, and any **Upgrade** beside **Current**. Say how long the render will take.
 7. **Render on the OK only:** `python3 scripts/timeline.py render edit.json` writes the CRF 2 master and the
-   `-CRF12.mp4` copy and runs `qa.py`. Send the CRF 12 copy; keep the master.
+   `-CRF12.mp4` copy and runs `qa.py`. Send the download link to the CRF 2 master (in the private reels repo); keep
+   the CRF 12 copy beside it.
 8. **Publishing pack** (decision 16, `reference/publishing-pack.md`).
 
 For graphics-only pieces (title cards, explainers, 3D), start from a template (`reference/files.md`) and render with
