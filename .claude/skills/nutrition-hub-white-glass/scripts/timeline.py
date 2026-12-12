@@ -47,6 +47,8 @@ edit.json (paths are relative to the file; every track is optional):
   "captions": {"position": "auto", "keywords": ["protein"], "blur": true},   "max_words": 3 by default with auto
                                            with "style": "glass-ui" the captions go Glass UI (captions.py --style glass):
                                            "lead": "sans" (default) | "serif" | "none", "type_on": false to stop the typing;
+                                           "d3": true = 3D captions (each swings in from a 3D turn, rests facing the
+                                           speaker; owner, 2026-12-12);
                                            "font": a key from assets/fonts/fonts.json for the captions only
   "font": "inter-display",                 the font for this video's cards and captions (owner, 2026-12-11: "Make it
                                            flexible for different fonts use"): inter (default), inter-display, poppins,
@@ -55,7 +57,9 @@ edit.json (paths are relative to the file; every track is optional):
   "sfx":      [{"t": 4.9, "sfx": "thud"}],
   "music":    {"mood": "drama", "under": 14},   the original score (score.py) mixed under the voice before the delivery
                                            encode (owner, 2026-12-03: the creatine master first came out without it).
-                                           "under" dB below the voice (14 drama, 18 calm); "cuts", "intro", "ending" in
+                                           "under" dB below the voice (11 energy, 14 drama, 18 calm); "mood": "energy" is
+                                           the bright driving beat (owner, 2026-12-12: "To make video more energetic");
+                                           "cuts", "intro", "ending" in
                                            seconds, or left out: taken from the edit (whips, b-roll, overlays, lockups;
                                            the ending at the CTA); "file": "track.wav" mixes a cleared track instead
   "endcard":  {"template": "reel-9x16.html", "from": 8.15},
@@ -472,10 +476,10 @@ def check(e, motion=False):
             bad("FAIL", 'music: an object, e.g. {"mood": "drama", "under": 14}')
         elif m.get("file") and not (e["_base"] / m["file"]).is_file():
             bad("FAIL", f"music file {m['file']} is missing")
-        elif not m.get("file") and m.get("mood", "drama") not in ("calm", "drama"):
-            bad("FAIL", f"music mood \"{m.get('mood')}\": calm or drama (score.py)")
+        elif not m.get("file") and m.get("mood", "drama") not in ("calm", "drama", "energy"):
+            bad("FAIL", f"music mood \"{m.get('mood')}\": calm, drama or energy (score.py)")
         elif not 8 <= float(m.get("under", 14)) <= 26:
-            bad("WARN", f"music {m.get('under')} dB under the voice: the house range is 14 (drama) to 18-22 (calm)")
+            bad("WARN", f"music {m.get('under')} dB under the voice: the house range is 11 (energy), 14 (drama) to 18-22 (calm)")
         if m.get("punches") is not None and not m.get("file"):
             pu = music_punches(e)
             if m["punches"] != "drums" and not isinstance(m["punches"], list):
@@ -657,7 +661,27 @@ def media(work, kind, key, ext, blur=()):
     """A rendered file named by what made it (template, settings, the card font), so an old render is never picked up
     by mistake."""
     key += f"@font={CARD_FONT}" if CARD_FONT else ""
+    key += tpl_stamp(key)
     return work / f"{kind}-{hashlib.sha1((key + ' '.join(map(str, blur))).encode()).hexdigest()[:10]}{ext}"
+
+
+_STAMPS = {}
+
+
+def tpl_stamp(key):
+    """The contents of the template a key names and of the shared brand.css, so an edited template is rendered afresh
+    (2026-12-12: the 3D card fix and the end card's bigger call to action would have reused the old renders, which were
+    named by the URL alone)."""
+    page = key.split("?")[0].split("@")[0]
+    if not page.endswith(".html"):
+        return ""
+    if page not in _STAMPS:
+        h = hashlib.sha1()
+        for f in (SK / "templates" / page, SK / "assets" / "brand.css"):
+            if f.is_file():
+                h.update(f.read_bytes())
+        _STAMPS[page] = "@tpl=" + h.hexdigest()[:10]
+    return _STAMPS[page]
 
 
 # Fonts (owner, 2026-12-11: "Make it flexible for different fonts use"): "font" in edit.json sets the cards and the
@@ -738,6 +762,8 @@ def caption_cmd(e, cur, ass, work, look=None):
         cmd += ["--lead", cap.get("lead", "sans")]   # the small lead line; "serif" = R30's own, "none" = off
     if "type_on" in cap:
         cmd += ["--type-on" if cap["type_on"] else "--no-type-on"]
+    if cap.get("d3"):                          # 3D captions (owner, 2026-12-12: "Make used captions in 3d")
+        cmd += ["--d3"]
     if cap_font(e):
         cmd += ["--font", cap_font(e)]
     if cap.get("serif_words"):                 # serif accent words: NOT for the owner's videos (standing decision 6)
@@ -1543,6 +1569,14 @@ def render(e, preview=False):
     work = base / "timeline_work"
     work.mkdir(exist_ok=True)
     cur = reframe(e, info, work)
+    def advance(old, new):
+        # a final render keeps only the newest step file (2026-12-12: every 05_overlay copy, about 0.8 GB at CRF 4, was
+        # kept and twelve of them filled the session's disk allowance mid-render); 01_graded stays for looks and music
+        old = Path(old)
+        if not preview and old != Path(new) and old.parent == Path(work) and old.name[:2] in {"02", "03", "04", "05", "06"} \
+                and old.is_file():
+            old.unlink()
+        return new
     blur = ["--blur", str(int(e["motion_blur"]))] if int(e.get("motion_blur", 1)) > 1 and not preview else []
     cues = []                                   # (file, offset) for sfx.py
     if e.get("broll"):
@@ -1560,7 +1594,7 @@ def render(e, preview=False):
         nxt = work / "02_broll.mp4"
         run([PY, HERE / "broll.py", cur, nxt, "--spec", spec, "--plan-out", work / "broll_plan.json",
              *(["--hold-start", "0"] if e.get("continues") else [])], "b-roll cutaways")   # a middle part has no hook
-        cur = nxt
+        cur = advance(cur, nxt)
     for i, f in enumerate(sorted(e.get("effects", []), key=lambda f: f["start"])):
         nxt = work / f"03_fx{i}_{f['effect']}.mp4"
         cmd = [PY, HERE / "fx.py", f["effect"], cur, nxt, "--at", f"{f['start']}-{f['end']}"]
@@ -1585,20 +1619,20 @@ def render(e, preview=False):
             cmd += ["--before", raw]
         run(cmd, f"{f['effect']} {f['start']}-{f['end']} s")
         cues.append((nxt.with_suffix(".sfx.json"), 0))
-        cur = nxt
+        cur = advance(cur, nxt)
     if e.get("moves"):                          # Whip Slide and Slide Aside and Back (slide.py, owner's OK 2026-12-03)
         spec = work / "moves.json"
         spec.write_text(json.dumps([{k: v for k, v in m.items() if not k.startswith("_")} for m in e["moves"]]))
         nxt = work / "03a_moves.mp4"
         run([PY, HERE / "slide.py", cur, nxt, "--spec", spec], "whip slides and slide aside")
         cues.append((nxt.with_suffix(".sfx.json"), 0))
-        cur = nxt
+        cur = advance(cur, nxt)
     if e.get("bottom_blur"):                    # R6 band under low cards and captions (owner, 2026-11-30); only in its windows
         bb = e["bottom_blur"] if isinstance(e["bottom_blur"], dict) else {}
         nxt = work / "03b_bottom_blur.mp4"
         run([PY, HERE / "bottom_blur.py", cur, nxt, *(["--when", bb["when"]] if bb.get("when") else []),
              *(["--tone", bb["tone"]] if bb.get("tone") else [])], "bottom blur band")
-        cur = nxt
+        cur = advance(cur, nxt)
     cap = e.get("captions")
     ass = None
     if cap:
@@ -1607,7 +1641,7 @@ def render(e, preview=False):
         if cap.get("blur"):
             nxt = work / "04_blur.mp4"
             run([PY, HERE / "bottom_blur.py", cur, nxt, "--plan", work / "caption_plan.json"], "bottom blur band (only when needed)")
-            cur = nxt
+            cur = advance(cur, nxt)
     for i, o in sorted(enumerate(e.get("overlays", [])), key=lambda x: x[1]["start"]):
         tpl, nxt = SK / "templates" / o["template"], work / f"05_overlay{i}.mp4"
         if o.get("glass", "real") == "real":    # real glass: the footage is bent, frosted and lit under each panel (glass.py)
@@ -1645,7 +1679,7 @@ def render(e, preview=False):
                  "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
                  "-c:a", "copy", fin], "the words in front of the speaker")
             nxt = fin
-        cur = nxt
+        cur = advance(cur, nxt)
     if (e.get("lockups") or {}).get("cues"):     # lead-in + punch captions (R3, R21, R24), over everything but the captions
         from urllib.parse import quote
         lk = e["lockups"]; data = {"cues": lk["cues"], "y": lk.get("y", 0.185), "size": lk.get("size", 1)}
@@ -1656,13 +1690,13 @@ def render(e, preview=False):
         nxt = work / "05_lockups.mp4"
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-i", mov, "-filter_complex",
              "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK, "-c:a", "copy", nxt], "lay in the lockup captions")
-        cur = nxt
+        cur = advance(cur, nxt)
     if ass:
         nxt = work / "06_captions.mp4"
         esc = str(ass).replace(":", r"\:")
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-vf", f"ass={esc}:fontsdir={SK / 'assets' / 'fonts'}",
              *encode.WORK, "-c:a", "copy", nxt], "burn captions")
-        cur = nxt
+        cur = advance(cur, nxt)
     if e.get("endcard"):
         ec = e["endcard"]
         card = media(work, "endcard", f"{ec['template']}@{ec.get('from', 0)}", ".mp4", blur)
@@ -1682,7 +1716,7 @@ def render(e, preview=False):
              f"{a_src}afade=t=out:st={off}:d={X},apad=pad_dur={round(card_d - X, 3)},aresample=48000[a2]",
              "-map", "[v]", "-map", "[a2]", *encode.WORK, *encode.AUDIO, nxt],
             "append the end card (dip to white)")
-        cur = nxt
+        cur = advance(cur, nxt)
     out = (base / e.get("out", "final.mp4")).resolve()
     mixed = work / "08_mixed.mp4"
     cmd = [PY, HERE / "sfx.py", cur, mixed]

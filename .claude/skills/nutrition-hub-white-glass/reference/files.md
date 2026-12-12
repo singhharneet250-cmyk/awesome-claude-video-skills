@@ -51,7 +51,8 @@ scripts/bottom_blur.py         R6 bottom blur band for footage: progressive blur
 scripts/broll.py               b-roll cutaways over a talking head: on spoken words or set times; cut, white dip, dissolve or Focus Pull (R26); Split Stack (R25), Triple Stack (R26), flicks; "need" entries ask the owner for footage (decision 23)
 scripts/sfx.py                 original SFX kit (31 synthesised sounds) + mixer: cue sheets, b-roll plans, levels under the voice, b-roll J/L-cut sound (R25), -14 LUFS master
 scripts/score.py               original music made in code (no licence): 120 BPM pad, FM pluck arpeggio, bells, sub pulse, swells on cuts;
-                               --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build)
+                               --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build);
+                               --mood energy: bright and driving (four-on-the-floor kick, claps, pumping bass, pluck, risers; 2026-12-12)
 scripts/bg_drama.py            Background Drama: the room behind the speaker deeper and richer, the person untouched (medium | strong | max)
 scripts/fx.py                  person-aware effects: orbit (spheres or word chips around the head) and frame escape, plus the pack below;
                                --seq "WORD@t|WORD@t" swaps the word behind the head (Behind Sequence, escape and behind)

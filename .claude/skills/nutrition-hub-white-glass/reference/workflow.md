@@ -31,6 +31,7 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
   beat (§4 L) and keeps its colours ungraded; `"motion_blur": 4` blurs every rendered graphic.
 - **Music is part of the render** *(2026-12-03: the creatine master first came out without its score)*:
   `"music": {"mood": "drama", "under": 14}` in edit.json scores `score.py` to the edit and mixes it under the voice
+  (`"mood": "energy", "under": 11` for a bright, driving beat when the owner wants more energy, 2026-12-12)
   before the delivery encode, then sets the mix to -14 LUFS (two-pass). Its hits fall on the whips, b-roll starts and
   card starts (moments within 0.5 s count once), the intro on the first card's first beat, the ending at the CTA; give
   `"cuts"`, `"intro"`, `"ending"` to set them by hand, or `"file"` for a cleared track. `"under"`: 14 dB for drama,

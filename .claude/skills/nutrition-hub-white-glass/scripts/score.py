@@ -22,6 +22,16 @@ still land on beats, in a dark cinematic style:
   tension  high tremolo strings through the second half
 The ending (F · E · Am) keeps a half-time drum to the last cut and fades.
 
+--mood energy (owner, 2026-12-12: "Also add vfx and background sound", "To make video more energetic"): the same
+120 BPM grid in a bright, driving club-pop style:
+  drums    a four-on-the-floor kick, a clap on 2 and 4, offbeat open hats and sixteenth closed hats, from the first
+           second (the hook) with the pads filtered; the filter opens into the main section
+  bass     a pumping offbeat bass on the chord roots (Am · F · C · G), from the main section
+  pads     wide pads that duck on every kick (the sidechain pump)
+  pluck    a bright FM arpeggio in sixteenths through the main section; an octave lift joins in the second half
+  hits     a noise riser into every cut, then a sub boom, a crash and a one-beat drop of the hats on it
+The ending keeps the groove to the end, lands on Am with a last hit and fades.
+
 --punches (owner, 2026-12-06: "USE INTENSE MUSIC FOR PUNCH LINES ALSO"): on each punch line the music itself hits.
 The bed drops away for a breath (to -12 dB over the 0.45 s before), a reverse swell rises into the word, and on it
 land a short braam on the chord's root, a string stab and a sub boom; the bed is back at once. Give the time the punch
@@ -32,6 +42,7 @@ Output: 48 kHz stereo WAV at about -20 LUFS; sfx.py adds the sound effects and s
     python3 score.py music.wav --dur 30 --cuts 6,12,18,24 --ending 24
     python3 score.py music.wav --dur 51 --cuts 1.6,8.1,14.75,25.2 --intro 1.6 --ending 44.4 --mood drama
     python3 score.py music.wav --dur 46 --cuts 3.05,5.65,10.3 --mood drama --punches 2.32,5.19,8.89,14.07
+    python3 score.py music.wav --dur 80 --cuts 5.9,12.8,20.05 --intro 5.9 --ending 76 --mood energy --punches 4.56,24.65
 
 Needs numpy and scipy.
 """
@@ -232,6 +243,13 @@ def punch_layer(punches, intro, ending, N, mood="drama"):
             r = int(0.006 * SR)
             gain[c:c + r] = np.minimum(gain[c:c + r], np.linspace(0.25, 1, r))
         add(hit, swell(0.6, seed=70 + i, amp=0.11 if mood == "drama" else 0.07), p - 0.6)
+        if mood == "energy":                    # a kick, a clap, a crash and a bright stab on the word
+            name = energy_chord(p, intro, ending)
+            add(hit, kick(0.9), p); add(hit, clap(0.3, seed=60 + i), p)
+            add(hit, crash(0.12, seed=i), p, pan=0.2 if i % 2 else -0.2)
+            add(hit, stab(ENERGY[name], 0.5, 0.08), p, pan=-0.15 if i % 2 else 0.15)
+            add(hit, sub_hit(41.2, 1.0, 0.3), p)
+            continue
         if mood != "drama":
             add(hit, sub_hit(41.2, 1.0, 0.22), p)
             continue
@@ -301,6 +319,121 @@ def drama(dur, cuts, intro, ending, N):
     return dry, drums
 
 
+# ---- --mood energy -------------------------------------------------------------------------------------------------
+ENERGY = {"Am": [57, 60, 64, 69], "F": [53, 57, 60, 65], "C": [55, 60, 64, 67], "G": [55, 59, 62, 67]}
+EROOT = {"Am": 33, "F": 29, "C": 36, "G": 31}           # the bass roots (A1, F1, C2, G1)
+EARP = {"Am": [69, 72, 76, 81], "F": [69, 72, 77, 81], "C": [67, 72, 76, 79], "G": [67, 71, 74, 79]}
+ELOOP = ["Am", "F", "C", "G"]
+
+
+def energy_chord(t, intro, ending):
+    if t < intro:
+        return "Am"
+    return ELOOP[int((t - intro) // BAR) % 4] if t < ending else "Am"
+
+
+def kick(amp=0.8):
+    n = int(0.45 * SR)
+    t = np.arange(n) / SR
+    body = np.sin(2 * np.pi * np.cumsum(48 * (1 + 2.6 * np.exp(-t / 0.03))) / SR) * np.exp(-t / 0.16)
+    click = _filt(np.random.default_rng(7).standard_normal(n), 3000, "highpass") * np.exp(-t / 0.004) * 0.25
+    return np.tanh((body + click) * 1.6) * np.minimum(1, t / 0.0008) * amp
+
+
+def clap(amp=0.25, seed=0):
+    rng = np.random.default_rng(300 + seed)
+    n = int(0.35 * SR)
+    t = np.arange(n) / SR
+    env = sum(np.exp(-np.clip(t - d, 0, None) / 0.006) * (t >= d) for d in (0.0, 0.011, 0.022)) / 3
+    env = np.maximum(env, np.exp(-np.clip(t - 0.022, 0, None) / 0.12) * (t >= 0.022) * 0.7)
+    return _filt(rng.standard_normal(n), [900, 6000], "bandpass") * env * amp
+
+
+def open_hat(amp=0.05, seed=0):
+    rng = np.random.default_rng(400 + seed)
+    n = int(0.25 * SR)
+    t = np.arange(n) / SR
+    return _filt(rng.standard_normal(n), 6500, "highpass") * np.exp(-t / 0.07) * np.minimum(1, t / 0.002) * amp
+
+
+def crash(amp=0.1, seed=0):
+    rng = np.random.default_rng(500 + seed)
+    n = int(1.8 * SR)
+    t = np.arange(n) / SR
+    return _filt(rng.standard_normal(n), 4500, "highpass") * np.exp(-t / 0.55) * np.minimum(1, t / 0.003) * amp
+
+
+def riser(dur=1.2, seed=0, amp=0.09):
+    """A noise riser whose band sweeps up into the cut."""
+    rng = np.random.default_rng(600 + seed)
+    n = int(dur * SR)
+    x = rng.standard_normal(n)
+    out, k = np.zeros(n), 8
+    for j in range(k):                                  # the band steps up in k slices, crossfaded by the envelope
+        a, b = j * n // k, (j + 1) * n // k
+        fc = 600 * (8000 / 600) ** (j / (k - 1))
+        out[a:b] = _filt(x, [fc * 0.6, min(fc * 1.6, 20000)], "bandpass")[a:b]
+    return out * (np.arange(n) / n) ** 2.2 * amp
+
+
+def energy(dur, cuts, intro, ending, N):
+    """The driving arrangement: returns the tonal layers (sidechained) and the drums."""
+    dry, drums = np.zeros((N, 2)), np.zeros((N, 2))
+    mid = (intro + ending) / 2
+    plan, t, k = [], intro, 0
+    while t < ending - 1e-6:
+        d = min(BAR, ending - t)
+        plan.append((ELOOP[k % 4], t, d)); t += d; k += 1
+    tail = [("Am", ending, max(BAR, dur - ending))] if ending < dur else []
+    pads = np.zeros((N, 2))
+    for name, t0, d in [("Am", 0.0, intro)] + plan + tail:            # pads
+        for m in ENERGY[name]:
+            add(pads, pad_note(hz(m), d, a=0.05, r=0.5, cutoff=2400, detune=(-0.1, 0.0, 0.1)), t0, gain=0.3)
+    if intro > 0.3:                                                    # the hook: pads filtered, opening into the main section
+        i0 = int(intro * SR)
+        pre = _filt(pads[:i0], 700)
+        x = np.linspace(0, 1, i0)[:, None] ** 2
+        pads[:i0] = pre * (1 - x) + pads[:i0] * x
+    for name, t0, d in plan:                                           # pumping offbeat bass
+        for s in range(int(round(d / (BEAT / 2)))):
+            if s % 2:
+                add(dry, bass_note(hz(EROOT[name] + 12), BEAT / 2 * 0.9, 900, decay=0.14, amp=0.16), t0 + s * BEAT / 2)
+    pat = [0, 1, 2, 3, 2, 1, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2]
+    for name, t0, d in plan:                                           # bright pluck in sixteenths
+        for s in range(int(round(d / (BEAT / 4)))):
+            tt, m = t0 + s * BEAT / 4, EARP[name][pat[s % 16]]
+            vel = 1.0 if s % 4 == 0 else 0.65
+            add(dry, fm(hz(m), 0.5, 2.0, 2.4, 0.06, 0.16, amp=0.045 * vel), tt, pan=0.4 * np.sin(s * 1.3))
+            if tt >= mid and s % 2 == 0:
+                add(dry, fm(hz(m + 12), 0.4, 3.0, 1.4, 0.05, 0.12, amp=0.02 * vel), tt, pan=-0.35 * np.sin(s * 0.9))
+    kicks, x = [], 0.0                                                 # drums from the first second
+    end_drums = dur - 1.0
+    while x < end_drums:
+        kicks.append(x); x += BEAT
+    for i, kx in enumerate(kicks):
+        add(drums, kick(0.75 if kx >= intro else 0.55), kx)
+        if i % 2:
+            add(drums, clap(0.26 if kx >= intro else 0.18, seed=i % 5), kx)
+        add(drums, open_hat(0.045 if kx >= intro else 0.03, seed=i % 7), kx + BEAT / 2, pan=0.25)
+        if kx >= intro:
+            for s in (1, 3):
+                add(drums, hat(0.035 if kx >= mid else 0.022, seed=s + i % 3), kx + s * BEAT / 4, pan=-0.25)
+    pump = np.ones(N)                                                  # the sidechain: pads and bass duck on each kick
+    for kx in kicks:
+        a = int(kx * SR); n = min(int(BEAT * SR), N - a)
+        if n > 0:
+            tt = np.arange(n) / SR
+            pump[a:a + n] = np.minimum(pump[a:a + n], 1 - 0.65 * np.exp(-tt / 0.09) * np.minimum(1, tt / 0.004 + 0.3))
+    dry = (dry + pads) * pump[:, None]
+    for i, c in enumerate(cuts):                                       # every cut: riser, boom, crash
+        add(dry, riser(1.0, seed=i, amp=0.07), c - 1.0, pan=0.2 if i % 2 else -0.2)
+        add(drums, sub_hit(41.2, 1.2, 0.3), c)
+        add(drums, crash(0.09, seed=i), c, pan=0.3 if i % 2 else -0.3)
+    if ending < dur - 0.5:
+        add(drums, crash(0.12, seed=99), ending); add(drums, sub_hit(41.2, 1.6, 0.32), ending)
+    return dry, drums
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
@@ -308,7 +441,8 @@ def main():
     ap.add_argument("--cuts", default="5,12,19,26,33,40", help="scene changes in seconds (swell into each, bloom on it)")
     ap.add_argument("--ending", type=float, help="when the ending starts (default: the last cut)")
     ap.add_argument("--intro", type=float, help="when the main section starts (default: the first cut)")
-    ap.add_argument("--mood", choices=["calm", "drama"], default="calm", help="calm bed (default) or dark cinematic drama")
+    ap.add_argument("--mood", choices=["calm", "drama", "energy"], default="calm",
+                    help="calm bed (default), dark cinematic drama, or a bright driving energy beat")
     ap.add_argument("--punches", default="", help="punch lines in seconds: the bed breathes out, then a braam and stab land")
     a = ap.parse_args()
     cuts = [float(c) for c in a.cuts.split(",") if c.strip()]
@@ -317,6 +451,18 @@ def main():
     ending = a.ending if a.ending is not None else (cuts[-1] if cuts else a.dur - 8)
     N = int((a.dur + 3) * SR)
     mix = np.zeros((N, 2))
+    if a.mood == "energy":
+        dry, drums = energy(a.dur, cuts, intro, ending, N)
+        h = hall(1.6)
+        wet = np.stack([fftconvolve(dry[:, ch], h[:, ch])[:N] * 0.18 + fftconvolve(drums[:, ch], h[:, ch])[:N] * 0.06
+                        for ch in range(2)], 1)
+        out = dry + drums + wet
+        if punches:
+            hit, gain = punch_layer(punches, intro, ending, N, "energy")
+            out = out * gain[:, None] + hit
+            print(f"punches: {', '.join(f'{p:g}' for p in punches)} s (breath, swell, kick, clap, crash, stab)")
+        out = _filt(out, 30, "highpass")
+        return master(a, out / (np.abs(out).max() + 1e-9), cuts, ending, drive=1.5)
     if a.mood == "drama":
         dry, drums = drama(a.dur, cuts, intro, ending, N)
         h = hall(2.4)

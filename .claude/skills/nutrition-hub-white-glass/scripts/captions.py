@@ -25,6 +25,10 @@ Rules applied (SKILL.md section 6):
     soft white glow on light walls (--style ink); styles copied from reference/captions.ass
   - Glass UI captions (--style glass, decision 25, R30): white words tracked tight, the key word light red, each word
     typed in as it is spoken (--type-on), and an optional small lead line for a connector word (--lead sans|serif)
+  - 3D captions (--d3; owner, 2026-12-12: "Use 3d", "Captains and ui", "Make used captions in 3d"): each caption
+    swings in from a 3D turn (0.26 s, eased out) and rests turned toward the speaker, a caption beside the head facing
+    the head and one over the middle leaning back, with a slow drift while it stays (libass \\frx / \\fry, which
+    draw in perspective round the caption's own anchor)
 """
 import argparse
 import json
@@ -45,6 +49,33 @@ GLASS_KEY = "#FC472D"  # the light red of the Glass UI room (glass-ui-room.css):
 # Type-on (Glass UI): each word fades in over TYPE_MS from TYPE_LEAD ms before it is spoken; hidden words keep their
 # place, so the line never shifts while it builds.
 TYPE_MS, TYPE_LEAD = 90, 30
+D3_IN = 260            # 3D captions: the swing-in (ms)
+
+
+def d3_tags(cx, n, dur_ms):
+    """The 3D turn for one caption (--d3): its start pose, the eased swing to rest and a slow drift. A caption left of
+    the head turns its inner edge away so it faces the speaker, one on the right the mirror; one over the middle
+    leans back and turns a little, alternately left and right."""
+    side = -1 if cx < 450 else 1 if cx > 630 else 0
+    if side:
+        rest_y, rest_x, from_y, from_x = 28 * side, 9, 88 * side, 16
+    else:
+        rest_y, rest_x = (12 if n % 2 else -12), 18
+        from_y, from_x = rest_y, 72
+    drift = rest_y - 5 * (side or (1 if n % 2 else -1))
+    return (f"\\frx{from_x}\\fry{from_y}\\t(0,{D3_IN},0.5,\\frx{rest_x}\\fry{rest_y})"
+            f"\\t({D3_IN},{max(D3_IN + 1, round(dur_ms))},\\fry{drift})")
+
+
+def d3_line(line, tags):
+    """Put the 3D tags in a Dialogue line's first override block and after every {\\r} (which clears them)."""
+    head = line.split(",", 9)
+    text = head[9]
+    text = "{" + tags + text[1:] if text.startswith("{") else "{" + tags + "}" + text
+    head[9] = text.replace("{\\r\\blur6", "{\\r\\blur6" + tags)
+    return ",".join(head)
+
+
 GLASS_FSP = -1.5       # Glass UI tracking at fs 62, set inline (\fsp): libass ignores the style's Spacing field
 # Lead line (R30's small "and honestly" above the caption): a connector word at the start of a caption goes small on its
 # own line above the main words. sans = Inter SemiBold 40 at 85 %, serif = Instrument Serif 48 (R30's own; it sets
@@ -518,6 +549,8 @@ def main():
     ap.add_argument("--lead", choices=["none", "sans", "serif"], default="none",
                     help="a connector word that starts a caption (and, but, te, ki, par, fir...) goes small on its own line "
                          "above it, as in R30: sans = Inter SemiBold (default look), serif = Instrument Serif (R30's own)")
+    ap.add_argument("--d3", action="store_true",
+                    help="3D captions: each caption swings in from a 3D turn and rests turned toward the speaker (2026-12-12)")
     args = ap.parse_args()
     type_on = args.type_on if args.type_on is not None else args.style == "glass"
     alphas_of = style_alphas()
@@ -645,6 +678,7 @@ def main():
         if span: accents.add(acc)
         margin_v = POSITIONS.get(own or args.position, POSITIONS["bottom"])
         alphas = alphas_of[STYLES[style]] if type_on else None
+        first_event = len(events)
         fsp = GLASS_FSP if style == "glass" else 0.0
         times = [(w["start"] - start) * 1000 for w in cap] if type_on else None
         if slot:
@@ -680,6 +714,10 @@ def main():
                                       top, fs_ * 1.2, n_lines,
                                       LOOK["base"] if LOOK and style not in ("ink", "pill", "paper") else RAMPS[style],
                                       key_ramp(LOOK["accent"] if LOOK and LOOK["accent"] and style not in ("ink", "pill", "paper") and not args.accent else acc))
+        if args.d3:                             # 3D captions: the same turn on the lead line and every gradient strip
+            cx3 = slot["x"] if slot else 540                 # one pivot for the caption and its lead line: its centre
+            tags = d3_tags(cx3, n, (e - s) * 1000) + f"\\org({cx3},{round(top + n_lines * fs_ * 1.2 / 2)})"
+            events[first_event:] = [d3_line(x, tags) for x in events[first_event:]]
         srt_blocks.append(f"{n}\n{srt_stamp(s)} --> {srt_stamp(e)}\n" + "\n".join(" ".join(l) for l in wrap(full)))
 
     args.out.write_text(style_header() + "\n".join(events) + "\n", encoding="utf-8")

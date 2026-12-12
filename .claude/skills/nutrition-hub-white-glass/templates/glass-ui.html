@@ -51,6 +51,9 @@
 
   Common: ?top= / ?y= place it (1080x1920 px; cards sit below the chest, ?floor= 1500 shrinks a stack to fit above
   it), ?shade=1 adds the reference's dark bottom shade, ?out= when it leaves (s), ?scale= size.
+  3D (?d3=1, any scene; owner 2026-12-12): the card group swings in from a 3D turn, rests turned toward the speaker
+  (?d3_turn= degrees, default 16; ?d3_dir=left (default, owner 2026-12-12) | right | head), drifts gently and turns away
+  as it leaves. The turned card keeps its top on the chest line and stays above ?floor= and inside the safe width.
   Tile colours: green blue purple sky red orange teal indigo pink logo (Logo Red) dark. Icon names: lucide.dev/icons.
   Copy is EXAMPLE copy. Every number needs a unit and a source (?source=). A "+" in a parameter is written %2B
   (a bare "+" in a URL reads as a space: "Train + eat right" → label=Train %2B eat right).
@@ -199,11 +202,15 @@ const SCENES = {
       const p = glassPiece(stage, x0, y, PW, PH, R);
       tile(p.inner, it.icon, it.color, TS, { left: px(51 * S * k), top: px((PH - TS) / 2) });
       const room = PW - (51 + 57) * S * k - TS - 36 * S * k;
-      let fs = fs0; const tw = textW(it.text, 600, fs);
-      if (tw > room) fs = Math.max(40 * S, fs * room / tw);
       const h = (hots[i] || "").trim(), j = h ? it.text.indexOf(h) : -1;
-      const html = j >= 0 && isFinite(hotAt[i]) ? esc(it.text.slice(0, j)) + `<span class="gu-hot" style="display:inline-block">${esc(h)}</span>` +
-        esc(it.text.slice(j + h.length)) : esc(it.text);
+      // a highlight that ends the line pops 10 % wider from its left edge: the fit leaves room for the pop
+      const popW = j >= 0 && j + h.length >= it.text.length && isFinite(hotAt[i]) ? 0.1 * textW(h, 600, fs0) : 0;
+      let fs = fs0; const tw = textW(it.text, 600, fs) + popW;
+      if (tw > room) fs = Math.max(40 * S, fs * room / tw);
+      // the spaces either side of the inline-block highlight are kept as no-break spaces (a plain one collapsed there);
+      // a highlight that ends the line pops from its left edge, so the pop never closes the space before it
+      const html = j >= 0 && isFinite(hotAt[i]) ? esc(it.text.slice(0, j)).replace(/ $/, "&nbsp;") + `<span class="gu-hot" style="display:inline-block;transform-origin:${j + h.length >= it.text.length ? "0%" : "50%"} 60%">${esc(h)}</span>` +
+        esc(it.text.slice(j + h.length)).replace(/^ /, "&nbsp;") : esc(it.text);
       const te = el(p.inner, "gu", { left: px(51 * S * k + TS + 57 * S * k), top: px((PH - fs) / 2 - fs * 0.04), ...font(600, fs, "-.035em") }, html);
       const sp = te.querySelector(".gu-hot");
       if (sp) lit.push({ sp, t: hotAt[i], what: h });
@@ -607,11 +614,75 @@ if (TRANSPARENT) stage.classList.add("is-transparent");
 else stage.style.background = "radial-gradient(ellipse at 50% 30%, #3A2A55 0%, #1A1326 55%, #0B0912 100%)";
 const make = SCENES[NAME];
 if (!make) throw new Error(`unknown scene "${NAME}": ${Object.keys(SCENES).join(", ")}`);
+/* 3D (?d3=1; owner, 2026-12-12: "Use 3d", "Captains and ui"): the whole card group swings in from a 3D turn, rests
+   turned to the left by default (?d3_dir=left: the card slopes down to its left; owner, 2026-12-12), or the mirror
+   (right), or toward the speaker (head), leaning back a little; it drifts gently while it stays and turns away as it
+   leaves. One perspective
+   round the group's own centre, so the real glass (its mask pass draws the same transform) bends the room in 3D too. */
+const D3 = P.has("d3") && str("d3", "1") !== "0";
+const d3Rig = (sc) => {
+  // the flat place: the union of the cards' boxes over the hold (the pills grow in from a small island, so a box taken
+  // at the start was too small), measured unturned
+  const dur = sc.dur;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i <= 16; i++) {
+    sc.seek(0.6 + (Math.max(0.7, dur - 0.5) - 0.6) * i / 16);
+    [...stage.children].forEach((c) => { if (!c.offsetWidth && !c.offsetHeight) return;
+      if (getComputedStyle(c).opacity === "0" || c.style.opacity === "0") return;
+      x0 = Math.min(x0, c.offsetLeft); y0 = Math.min(y0, c.offsetTop);
+      x1 = Math.max(x1, c.offsetLeft + c.offsetWidth); y1 = Math.max(y1, c.offsetTop + c.offsetHeight); });
+  }
+  sc.seek(0);
+  if (!isFinite(x0)) return null;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, dx = cx - W / 2;
+  // ?d3_dir= left (default; owner, 2026-12-12: "make them tilted in the left side": every card slopes down to its
+  // left, the left edge further away), right (the mirror), or head (each card faces the speaker, as first built)
+  const side = Math.abs(dx) < 80 * S ? 0 : Math.sign(dx), dmode = str("d3_dir", "left"), turn = num("d3_turn", 16);
+  const restY = dmode === "head" ? (side ? -22 * side : turn) : dmode === "right" ? turn : -turn;
+  const restX = 6;                          // a light lean back (more made the wide cards slant and outgrow their band)
+  const dir = side || Math.sign(restY) || 1, IN = 0.6, OUT = 0.4, PSP = 1700 * S;
+  stage.style.transformOrigin = `${cx}px ${cy}px`;
+  // Fit the resting card inside its flat place (2026-12-12, position check on the protein-label reel): turned in
+  // perspective, the near side grows about 10 %, which lifted the cards 15-34 px over the chest line and dropped them
+  // up to 14 px past the floor. The four corners are projected at the extremes of the rest pose and drift, then one
+  // scale and shift (in screen space, after the perspective) keeps them inside the flat box: chest line, floor and safe
+  // width hold exactly as for a flat card.
+  const proj = (X, Y, rx, ry) => {
+    const a = rx * Math.PI / 180, b = ry * Math.PI / 180;
+    const x1 = X * Math.cos(b), z1 = -X * Math.sin(b);
+    const y2 = Y * Math.cos(a) - z1 * Math.sin(a), z2 = Y * Math.sin(a) + z1 * Math.cos(a);
+    const w = 1 - z2 / PSP; return [x1 / w, y2 / w];
+  };
+  let r0 = Infinity, r1 = -Infinity, q0 = Infinity, q1 = -Infinity;
+  for (const rx of [restX - 1.5, restX + 1.5]) for (const ry of [restY - 2.5, restY + 2.5])
+    for (const [X, Y] of [[x0 - cx, y0 - cy], [x1 - cx, y0 - cy], [x0 - cx, y1 - cy], [x1 - cx, y1 - cy]]) {
+      const [u, v] = proj(X, Y, rx, ry); r0 = Math.min(r0, u); r1 = Math.max(r1, u); q0 = Math.min(q0, v); q1 = Math.max(q1, v); }
+  // the band: from the flat top (the chest line) down into the blur slot (y 1600, or ?floor= when lower; the bottom blur
+  // runs under every low card, decision 19), inside the safe width x 72-1008
+  const FL = Math.max(y1, num("floor", 1600) * S, 1600 * S), SL = 72 * S, SR = W - 72 * S;
+  const fit = Math.min(1, (SR - SL) / (r1 - r0), (FL - y0) / (q1 - q0));
+  let ftx = (x0 + x1) / 2 - cx - fit * (r0 + r1) / 2;
+  const fty = y0 - cy - fit * q0;           // the turned card's top sits on the flat top
+  const fl = cx + ftx + fit * r0, fr = cx + ftx + fit * r1;
+  if (fl < SL) ftx += SL - fl; else if (fr > SR) ftx -= fr - SR;
+  const FIT = `translate(${ftx.toFixed(2)}px, ${fty.toFixed(2)}px) scale(${fit.toFixed(4)}) `;
+  if (!TRANSPARENT) {                       // on its own the room stays put behind the turning cards
+    document.documentElement.style.background = document.body.style.background = stage.style.background;
+    stage.style.background = "transparent";
+  }
+  return (t) => {
+    const a = backOut(prog(t, 0, IN), 1.1), b = easeIO(prog(t, dur - OUT, OUT));
+    const ry = lerp(restY + 58 * dir, restY, a) + Math.sin(t * 0.8) * 2.5 - 34 * dir * b;
+    const rx = lerp(38, restX, a) + Math.cos(t * 0.6) * 1.5 + 10 * b;
+    stage.style.transform = `${FIT}perspective(${PSP}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+  };
+};
 const build = () => {
   const sc = make();
   window.__duration = sc.dur;
   window.__sfx = window.__cues = sc.cues || [];   // render.cjs and timeline.py read window.__sfx (the cues were silent under __cues alone; fixed 2026-12-12)
-  window.__seek = (t) => sc.seek(Math.max(0, Math.min(t, sc.dur)));
+  const tilt = D3 ? d3Rig(sc) : null;
+  window.__seek = (t) => { const tt = Math.max(0, Math.min(t, sc.dur)); sc.seek(tt); if (tilt) tilt(tt); };
   document.fonts.ready.then(() => window.__seek(0));
   window.__seek(0);
 };

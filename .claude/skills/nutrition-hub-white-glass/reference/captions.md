@@ -22,6 +22,12 @@
     Poppins 91. Line breaks (`LINE_CHARS`), the caption fitter (`layout_plan.py` CHAR_W and sizes), the Glass UI
     tracking and the lead line's place follow the face. Faces with a tall line box (Poppins, Plus Jakarta Sans) set
     their two lines a little further apart. Inter's output is unchanged byte for byte.
+  - **3D captions** *(owner, 2026-12-12: "Make used captions in 3d")*: `--d3` (`"captions": {"d3": true}`). Each caption
+    swings in from a strong turn (88° beside the head, 72° tipped back when centred) in 0.26 s, then rests at 28° turned
+    toward the head (a centred line: tipped back 18°, turned ±12° by turn) and drifts about 5° while it holds. The turn is
+    `\frx`/`\fry` with `\org` at the caption's centre, re-injected after each `\r` so the gradient strips, the key word
+    and the type-on all turn together. Place and size are unchanged, so the placement checks hold. Tested on the
+    protein-label take: the swing reads at 2-4 frames, the rest is a soft perspective that stays easy to read.
   - **Glass UI captions** *(owner, 2026-12-11: "Also make the captions match Glass UI"; decision 25)*: `--style glass`,
     added by `timeline.py` itself when `"style": "glass-ui"` and the look is `liquid` (an aura look keeps its own
     caption colours, as its cards keep their skin). Still bare words in Inter Bold 62 with the house shadow, beside the
