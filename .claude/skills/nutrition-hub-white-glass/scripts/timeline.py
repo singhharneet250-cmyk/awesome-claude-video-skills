@@ -444,6 +444,7 @@ def check(e, motion=False):
     events = sorted({0.0, D} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in e.get("effects", [])}
                     | {x for a, b, _ in ov for x in (a, min(b, D))}
                     | {o["start"] + float(x) for o in e.get("overlays", []) for x in o.get("beats", [])}   # an element added = new picture
+                    | {b["start"] + float(x) for b in br for x in b.get("beats", [])}   # moments inside a template beat (2026-12-12)
                     | {c[k] for c in (e.get("lockups") or {}).get("cues", []) for k in ("start", "fill") if k in c}   # caption swaps and fills
                     | {float(x) for x in e.get("cuts", [])}                     # the joins between clips (jump cuts)
                     | {x for x in mpics if 0 <= x <= D})                        # whips and slides
@@ -1833,11 +1834,12 @@ def direct(e):
     pics = {0.0} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in fx} | starts \
         | {x for o in ov for x in (o["start"], min(o["start"] + o.get("_dur", 0), D))} \
         | {o["start"] + float(x) for o in ov for x in o.get("beats", [])} | {float(x) for x in e.get("cuts", [])} \
-        | {x for mi in mv for x in mi["pics"]}
+        | {b["start"] + float(x) for b in br for x in b.get("beats", [])} | {x for mi in mv for x in mi["pics"]}
     pics = sorted(x for x in pics if 0 <= x <= D)
     seq = pics + [D]
     gaps = sorted(((b - a, a, b) for a, b in zip(seq, seq[1:])), reverse=True)
     beats_ = sorted({b["start"] for b in br} | {f["start"] for f in fx} | {o["start"] for o in ov} | {o["start"] + float(x) for o in ov for x in o.get("beats", [])}
+                    | {b["start"] + float(x) for b in br for x in b.get("beats", [])}
                     | {c.get("fill", c["start"]) for c in lk} | {x for mi in mv for x in mi["pics"]})
     rh = sorted(((b - a, a, b) for a, b in zip([0.0] + beats_, beats_ + [D])), reverse=True)
     cover, last = 0.0, 0.0      # words on screen: lockups, srt cues, and cards and beats that carry words (not glass-only halo / photo fan)

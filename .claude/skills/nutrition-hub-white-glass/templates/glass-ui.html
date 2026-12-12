@@ -34,7 +34,7 @@
   Icons are Lucide (ISC, assets/vendor/lucide). No banknotes, no other brands' logos, Inter instead of SF Pro.
 
   OVERLAYS (render with --transparent; real glass from glass.py through timeline.py: strength 0.9, no tint, no gradient):
-    stack    Glass Stack: pills with an icon tile and a word, one per beat ("No advance / No security / Just a promise")
+    stack    Glass Stack: pills with an icon tile and a word, one per beat ("No advance / No security / Just a promise"); ?hot= lights part of a pill red as it is said
     hook     Hook Pill: one huge word in a glass pill that opens from a line, small words scattered around it
     fill     Fill Card: a glass card where a picture fills left to right while a percentage counts; the rest can turn red
     label    Label Card: a back label rebuilt in clear glass (title, serving line, value columns), the spoken row swept
@@ -189,6 +189,9 @@ const SCENES = {
     const PW = num("w", 750) * S * k, PH = 168 * S * k, GAP = 27 * S * k, R = 36 * S * k, TS = 111 * S * k;
     const x0 = clamp(num("x", CX / S) * S, PW / 2 + 40 * S, W - PW / 2 - 40 * S) - PW / 2;
     const fs0 = 75 * S * k;
+    // ?hot=|90 %+&hot_at=,1.8 lights a part of a pill's words in the key red #FC472D with a small pop when it is said
+    // (one entry per pill, | between pills; a new picture inside a long pill, 2026-12-12)
+    const hots = str("hot", "").split("|"), hotAt = str("hot_at", "").split(",").map((v) => parseFloat(v)), lit = [];
     const pieces = items.map((it, i) => {
       const y = top + i * (PH + GAP);
       const p = glassPiece(stage, x0, y, PW, PH, R);
@@ -196,15 +199,25 @@ const SCENES = {
       const room = PW - (51 + 57) * S * k - TS - 36 * S * k;
       let fs = fs0; const tw = textW(it.text, 600, fs);
       if (tw > room) fs = Math.max(40 * S, fs * room / tw);
-      el(p.inner, "gu", { left: px(51 * S * k + TS + 57 * S * k), top: px((PH - fs) / 2 - fs * 0.04), ...font(600, fs, "-.035em") }, esc(it.text));
+      const h = (hots[i] || "").trim(), j = h ? it.text.indexOf(h) : -1;
+      const html = j >= 0 && isFinite(hotAt[i]) ? esc(it.text.slice(0, j)) + `<span class="gu-hot" style="display:inline-block">${esc(h)}</span>` +
+        esc(it.text.slice(j + h.length)) : esc(it.text);
+      const te = el(p.inner, "gu", { left: px(51 * S * k + TS + 57 * S * k), top: px((PH - fs) / 2 - fs * 0.04), ...font(600, fs, "-.035em") }, html);
+      const sp = te.querySelector(".gu-hot");
+      if (sp) lit.push({ sp, t: hotAt[i], what: h });
       return p;
     });
-    const srcEl = src ? el(stage, "gu", { left: px(x0), top: px(top + n * PH + (n - 1) * GAP + 16 * S), width: px(PW), textAlign: "center",
-      ...font(500, 30 * S, "0"), opacity: 0 }, esc(src)) : null;
+    // the source line centres on the stack but may run as wide as the safe width x 72-1008 (§7), wrapping balanced past it
+    const scx = x0 + PW / 2, shalf = Math.min(scx - 72 * S, W - 72 * S - scx);
+    const srcEl = src ? el(stage, "gu", { left: px(scx - shalf), top: px(top + n * PH + (n - 1) * GAP + 16 * S), width: px(2 * shalf), textAlign: "center",
+      whiteSpace: "normal", textWrap: "balance", ...font(500, 30 * S, "0"), lineHeight: "1.25", opacity: 0 }, esc(src)) : null;
     const OUT = num("out", AT[n - 1] + 2.6), END = OUT + 0.35, sh = shade();
     return { dur: END, seek: (t) => { pieces.forEach((p, i) => p.seek(t, AT[i], OUT)); sh(t, END);
-        if (srcEl) srcEl.style.opacity = easeOut(prog(t, AT[0] + 0.3, 0.4)) * (1 - easeIO(prog(t, OUT, 0.28))); },
-      cues: AT.map((a, i) => ({ t: a, sfx: "island", what: items[i].text })) };
+        if (srcEl) srcEl.style.opacity = easeOut(prog(t, AT[0] + 0.3, 0.4)) * (1 - easeIO(prog(t, OUT, 0.28)));
+        lit.forEach(({ sp, t: a }) => { const u = easeOut(prog(t, a, 0.25));
+          sp.style.color = `rgb(${255 - 3 * u}, ${255 - 184 * u}, ${255 - 210 * u})`;
+          sp.style.transform = `scale(${1 + 0.1 * Math.sin(Math.PI * Math.min(1, prog(t, a, 0.3)))})`; }); },
+      cues: [...AT.map((a, i) => ({ t: a, sfx: "island", what: items[i].text })), ...lit.map(({ t: a, what }) => ({ t: a, sfx: "tick", what }))] };
   },
 
   /* Hook Pill: one huge word in a glass pill that opens from a thin line; small words scattered around it */

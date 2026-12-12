@@ -61,7 +61,8 @@ python3 $SK/scripts/timeline.py render edit.json           # the finished reel, 
   - `"behind": "matte.mp4"` on an overlay puts the speaker back in front of it (Glass Halo, Card Fan): the footage from
     before the overlay is laid on top through the person matte from `person_cutout.py --matte-out`, only while it shows.
   - `"beats": [0.25, 2.31]` on an overlay lists the moments it adds an element (seconds from its start), so the rhythm
-    check counts each one as a new picture (Icon Row, Steps).
+    check counts each one as a new picture (Icon Row, Steps). A template b-roll beat takes `"beats"` too, from its own
+    start (a Paper Cut flip, a scale's tag; 2026-12-12).
   - `"bottom_blur": {"when": "0-21.8,25-30.7"}` runs `bottom_blur.py` (R6 band) after the effects, in those windows only,
     so low cards and captions stand out (owner, 2026-11-30: "cards and captions from centre to the bottom side with blur
     effects in the bottom portion"). Leave full-screen white beats out of the windows. `true` = the whole video.
