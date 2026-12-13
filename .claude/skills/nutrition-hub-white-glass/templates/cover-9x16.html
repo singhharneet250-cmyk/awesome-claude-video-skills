@@ -102,6 +102,9 @@ function build() {
       el.style.font = `500 ${lpx}px/1.1 var(--nh-font)`; el.style.letterSpacing = "-.005em";
     }
     el.innerHTML = `<span class="${klass}" style="display:inline-block">${esc(String(text).trim())}</span>`;
+    // a long quiet line shrinks to fit the frame (75 px a side) instead of running off it (2026-12-12)
+    const w = el.isConnected ? el.firstChild.offsetWidth + parseFloat(getComputedStyle(el).paddingLeft || 0) : 0;
+    if (w > maxW) el.style.fontSize = `${parseFloat(getComputedStyle(el).fontSize) * maxW / w}px`;
   };
   let y = H * parseFloat(P.get("y") || "0.64");
   const lpx = parseFloat(P.get("lead_px") || "58") * S;

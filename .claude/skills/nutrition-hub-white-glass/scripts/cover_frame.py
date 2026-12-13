@@ -35,6 +35,7 @@ pictures (both small and grey, each normalised), so a different exposure or grad
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 import types
@@ -73,11 +74,11 @@ def info(path):
             "w": int(s.get("width", 0)), "h": int(s.get("height", 0))}
 
 
-def frames_small(path, start=None, count=None):
-    """Every frame of a clip, 135x240 grey (the take's 9:16 fill-crop), as float arrays."""
+def frames_small(path, start=None, count=None, pre=""):
+    """Every frame of a clip, 135x240 grey (the take's 9:16 fill-crop), as float arrays. pre: a crop applied first."""
     cmd = ["ffmpeg", "-v", "error", *(["-ss", f"{start:.4f}"] if start else []), "-i", str(path),
            *(["-frames:v", str(count)] if count else []),
-           "-vf", f"scale={SW}:{SH}:force_original_aspect_ratio=increase:flags=area,crop={SW}:{SH},format=gray",
+           "-vf", f"{pre + ',' if pre else ''}scale={SW}:{SH}:force_original_aspect_ratio=increase:flags=area,crop={SW}:{SH},format=gray",
            "-f", "rawvideo", "-"]
     raw = subprocess.run(cmd, capture_output=True).stdout
     n = len(raw) // (SW * SH)
@@ -89,11 +90,11 @@ def norm(g):
     return (g - g.mean()) / (g.std() + 1e-6)
 
 
-def grab(path, n, W, H, vf="", gray=False):
-    """Frame n of a video at W x H, 16 bits per channel, as floats 0-1."""
+def grab(path, n, W, H, vf="", gray=False, pre=""):
+    """Frame n of a video at W x H, 16 bits per channel, as floats 0-1. pre: a crop applied first (the piece's)."""
     pix = "gray16le" if gray else "rgb48le"
     cmd = ["ffmpeg", "-v", "error", "-sws_flags", "lanczos+accurate_rnd+full_chroma_int+full_chroma_inp", "-i", str(path),
-           "-vf", f"select=eq(n\\,{n}){vf},scale={W}:{H}:force_original_aspect_ratio=increase:"
+           "-vf", f"select=eq(n\\,{n}){',' + pre if pre else ''}{vf},scale={W}:{H}:force_original_aspect_ratio=increase:"
                   f"flags=lanczos+accurate_rnd+full_chroma_int,crop={W}:{H}",
            "-vframes", "1", "-f", "rawvideo", "-pix_fmt", pix, "-"]
     b = subprocess.run(cmd, capture_output=True).stdout
@@ -114,7 +115,7 @@ def find_source(a, take, n_take):
         clip = Path(a.source)
         if a.source_frame is not None:
             return clip, a.source_frame, None, None
-        cands.append((clip, 0, frames_small(clip)))
+        cands.append((clip, 0, frames_small(clip, pre=a.crop or "")))
     elif a.pieces:
         pm_ = json.load(open(a.pieces))
         speed = float(pm_.get("speed", 1.0))
@@ -126,13 +127,16 @@ def find_source(a, take, n_take):
         fps = info(clip)["fps"]
         est = round((p.get("src_in", 0) + (a.at - p["start"]) * speed) * fps)
         lo = max(0, est - 8)
-        cands.append((clip, lo, frames_small(clip, None, lo + 17)[lo:]))
+        if p.get("crop") and not a.crop:             # a close piece is a crop of the camera frame (2026-12-12)
+            a.crop = crop_filter(p["crop"])
+            print(f"piece crop: {a.crop}")
+        cands.append((clip, lo, frames_small(clip, None, lo + 17, pre=a.crop or "")[lo:]))
         print(f"piece map: {p['clip']} from {p.get('src_in', 0)} s at x{speed}, so about frame {est}")
     else:
         if not a.src_dir:
             die("give --pieces with --src-dir, --source, or --src-dir to search every clip")
         for clip in sorted(q for q in Path(a.src_dir).iterdir() if q.suffix in VIDEO_EXT):
-            cands.append((clip, 0, frames_small(clip)))
+            cands.append((clip, 0, frames_small(clip, pre=a.crop or "")))
     scores = []
     for clip, lo, fr in cands:
         for i, g in enumerate(fr):
@@ -186,7 +190,14 @@ def save(x, path, mode="RGB"):
     Image.fromarray((np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8), mode).save(path)
 
 
+def crop_filter(c):
+    """'w:h:x:y' or 'crop=w:h:x:y' as an ffmpeg crop filter ('' for none)."""
+    c = (c or "").strip()
+    return c if not c or c.startswith("crop=") else "crop=" + c
+
+
 def cmd_frame(a):
+    a.crop = crop_filter(a.crop)
     e = json.load(open(a.edit)) if a.edit else {}
     base = Path(a.edit).resolve().parent if a.edit else Path.cwd()
     take = Path(a.take) if a.take else base / e.get("source", "")
@@ -199,7 +210,10 @@ def cmd_frame(a):
         sure = "clear" if other is None or other > 1.5 * diff else "close call: check check1080.png against the reel"
         print(f"camera frame: {clip.name} frame {n_src} (difference {diff:.3f}; next best {other if other is None else round(other, 3)}: {sure})")
     ci = info(clip)
-    if max(ci["w"], ci["h"]) < 3840:
+    cw = re.match(r"(?:crop=)?(\d+):(\d+)", a.crop or "")
+    if cw and max(int(cw[1]), int(cw[2])) < 3840:
+        print(f"note: the piece's crop is {cw[1]}x{cw[2]}, so the 4K frame is enlarged {3840 / max(int(cw[1]), int(cw[2])):.2f}x.")
+    elif max(ci["w"], ci["h"]) < 3840:
         print(f"note: {clip.name} is {ci['w']}x{ci['h']}, so the 4K frame is enlarged. Ask for the original camera file.")
     vf = "," + (TONEMAP.rstrip(",") + "," if ci["hdr"] else "") + "scale=out_range=tv:flags=lanczos,format=yuv420p" + \
          ("," + GRADE if e.get("grade", True) else "") + ("," + e["correct"] if e.get("correct") else "")
@@ -224,11 +238,11 @@ def cmd_frame(a):
         fh = faces.v["fh"]; sel &= fh >= 0.75 * fh[sel].max()
         face = {k: float(np.median(v[sel])) for k, v in faces.v.items()}
         args = types.SimpleNamespace(s=0.0, e=1.6, top=a.escape, stage=a.stage, word=None, word_at=None)
-    rec = {"take": str(take), "at": a.at, "take_frame": n_take, "clip": str(clip), "clip_frame": n_src,
+    rec = {"take": str(take), "at": a.at, "take_frame": n_take, "clip": str(clip), "clip_frame": n_src, "crop": a.crop,
            "difference": diff, "drama": level, "escape": None if a.no_escape else a.escape,
            "face": {k: round(v, 4) for k, v in face.items()} if face else None}
     for W, H, name in ((1080, 1920, "check1080"), (2160, 3840, "frame4k")):
-        f = grab(clip, n_src, W, H, vf=vf)
+        f = grab(clip, n_src, W, H, vf=vf, pre=a.crop or "")
         am = up(m, W, H, f) if m is not None else None
         x = drama(f, am, W, H, cx * W / 1080, level) if level else f
         if not a.no_escape:
@@ -249,7 +263,7 @@ def cmd_frame(a):
     if m is not None:
         cmp = (grab(take, n_take, 1080, 1920, vf=",format=yuv420p" + ("," + GRADE if e.get("grade", True) else "") +
                     ("," + e["correct"] if e.get("correct") else "")))
-        mine = grab(clip, n_src, 1080, 1920, vf=vf)
+        mine = grab(clip, n_src, 1080, 1920, vf=vf, pre=a.crop or "")
         rec["check_vs_take"] = round(float(np.abs(cmp - mine).mean() * 255), 2)
         print(f"the 4K chain's source vs the take at 1080: mean difference {rec['check_vs_take']} of 255 (under 3 is the same picture)")
     json.dump(rec, open(out / "frame.json", "w"), indent=1)
@@ -326,6 +340,7 @@ def main():
     f = sub.add_parser("frame")
     f.add_argument("--edit"); f.add_argument("--take"); f.add_argument("--at", type=float, required=True)
     f.add_argument("--pieces"); f.add_argument("--src-dir", default="src")
+    f.add_argument("--crop", help="the take's crop of the camera frame (crop=w:h:x:y); a piece map's \"crop\" is used by itself")
     f.add_argument("--source"); f.add_argument("--source-frame", type=int)
     f.add_argument("--matte"); f.add_argument("--escape", type=float, default=-0.6)
     f.add_argument("--no-escape", action="store_true"); f.add_argument("--stage", choices=("blur", "ice"), default="blur")

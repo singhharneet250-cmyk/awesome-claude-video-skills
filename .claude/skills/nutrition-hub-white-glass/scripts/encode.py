@@ -55,6 +55,41 @@ if os.environ.get("NH_PREVIEW") == "1":
     WORK, WORK_CRF = PREVIEW_WORK, 16
 
 
+KR_KB = {"bt601": (0.299, 0.114), "bt709": (0.2126, 0.0722)}
+
+
+def ycbcr(r, g, b, matrix="bt601"):
+    """R'G'B' (0-255; numbers or float arrays) -> limited-range Y', Cb, Cr, unrounded."""
+    kr, kb = KR_KB[matrix]
+    y = kr * r + (1 - kr - kb) * g + kb * b
+    return 16 + 219 * y / 255, 128 + 112 * (b - y) / (1 - kb) / 255, 128 + 112 * (r - y) / (1 - kr) / 255
+
+
+def yuv420(rgb, matrix="bt601"):
+    """An RGB uint8 frame -> yuv420p bytes in the file's matrix (matrix(); BT.601 when untagged, as every untagged step
+    of the pipeline writes), limited range, rounded, chroma from 2x2 means. Replaces ffmpeg's default rgb24 ->
+    yuv420p, which rounds down: about one level darker on every pass (2026-12-12). Width and height must be even."""
+    import numpy as np
+    f = np.asarray(rgb, np.float32)
+    H, W = f.shape[:2]
+    r, g, b = f[..., 0], f[..., 1], f[..., 2]
+    q = lambda v: np.clip(np.rint(v), 0, 255).astype(np.uint8)
+    y = q(ycbcr(r, g, b, matrix)[0])
+    _, u, v = ycbcr(*(c.reshape(H // 2, 2, W // 2, 2).mean((1, 3)) for c in (r, g, b)), matrix)
+    return y.tobytes() + q(u).tobytes() + q(v).tobytes()
+
+
+def color_tags(matrix):
+    """Encoder tags that keep a step's output in its input's matrix: BT.709 is tagged, BT.601 stays untagged (the
+    pipeline's convention, which deliver() converts to BT.709)."""
+    return ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"] if matrix == "bt709" else []
+
+
+# swscale flags for every rgb decode: accurate rounding, so a decode -> encode round trip keeps its levels; the decode
+# reads the file's own matrix tag (untagged = BT.601), and the writers encode back in that matrix (color_tags)
+RGB_SCALE = "flags=bicubic+accurate_rnd+full_chroma_int"
+
+
 def preview(src, out):
     """src -> the small preview copy (720x1280, CRF 28, AAC 128k)."""
     r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", str(src), *PREVIEW_OUT, str(out)], capture_output=True, text=True)
@@ -107,11 +142,24 @@ def source_note(path, w=1080, h=1920):
             f"original camera file (in WhatsApp, attach it as a Document, or share it by Google Drive)")
 
 
+def matrix(src):
+    """The Y'CbCr matrix a file's pixels were made with: its tag, or BT.601 when untagged (swscale's default, which every
+    untagged step of the pipeline wrote with)."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_space",
+                        "-of", "csv=p=0", str(src)], capture_output=True, text=True)
+    cs = (r.stdout.strip().split(",") or [""])[0]
+    return "bt709" if cs == "bt709" else "bt601"
+
+
 def deliver(src, out, settings=None):
-    """src (any) -> out with the FINAL settings; AAC audio at 256k or more is copied, anything else re-encoded at 320k."""
+    """src (any) -> out with the FINAL settings; AAC audio at 256k or more is copied, anything else re-encoded at 320k.
+    A BT.601-coded source (untagged: the render's steps) is converted to BT.709 first, so the bt709 tag is true and
+    phones show the colours as rendered (2026-12-12: before, Logo Red came out orange-red and skin warmer)."""
     a = probe(src)
     audio = ["-c:a", "copy"] if a["acodec"] == "aac" and a["abr"] >= 250_000 else AUDIO
-    r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", str(src), "-map", "0:v", "-map", "0:a?",
+    vf = ["-vf", "colorspace=all=bt709:ispace=bt470bg:iprimaries=bt709:itrc=bt709:irange=tv:range=tv:dither=fsb:format=yuv420p"] \
+        if matrix(src) == "bt601" else []
+    r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", str(src), "-map", "0:v", "-map", "0:a?", *vf,
                         *(settings or FINAL), *audio, str(out)], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr[-800:])

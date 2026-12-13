@@ -77,7 +77,7 @@ scripts/timeline.py            one edit.json timeline for the whole edit: check 
                                the music mixed in, then qa.py), music (the music and delivery again), export (.otio for DaVinci Resolve)
                                plan (2026-12-05): check + beats + direct + looks (+ --stills) in one go, writes edit.plan.md
 scripts/cover_frame.py         the reel cover at 4K: find the camera-original frame, rebuild it with the reel's look, render, crop the 4:5 slide 1
-scripts/pack.py                the publishing pack: draft pack.json from the edit, then the carousel (2160x2700), thumbnail (3840x2160) and text
+scripts/pack.py                the publishing pack: draft pack.json from the edit, then the text (carousel and thumbnail only when asked: --carousel, --thumbnail)
 scripts/product_frame.py       the product image (decision 21): cut the product out, the frame-escape card with the centre blur, the logo plate, the 4:5 post
 templates/timeline-editor.html the drag-and-trim timeline page timeline.py edit fills in (style locked; live rule checks; copy edit.json)
 scripts/person_track.py        finds where the person is (face track) for auto caption placement and the blur band

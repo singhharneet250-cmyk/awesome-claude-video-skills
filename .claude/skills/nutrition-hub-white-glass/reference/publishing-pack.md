@@ -3,6 +3,11 @@
 16. **Publishing pack after every reel** *(2026-12-03: "After completion of reel rendering, also create content for
     YouTube as well as Instagram post and reel cover image")*. When a reel's final render is done, deliver these to the
     reels repo, in a `<Reel>-Publishing/` folder:
+    - **What a pack holds** *(owner, 2026-12-13)*: the reel cover and `Publishing-Text.md` (Reel caption, Shorts
+      titles, description, tags, pinned comments). **No Instagram carousel** ("Don't make it in future") and **no
+      YouTube thumbnail** (only "when I told you to make") unless the owner asks for that reel: then
+      `pack.py build --carousel` and/or `--thumbnail` (or `"carousel": true`, `"thumbnail": true` in pack.json), made as
+      described below. It replaced the carousel and thumbnail in every pack (2026-12-03).
     - **Every image at full resolution** *(owner, 2026-12-03: "in higher quality", "images for final output, also for
       cover images")*: the final files are 2x, never the 1080 copies: cover 2160x3840 PNG, carousel 2160x2700 PNG,
       thumbnail 3840x2160 JPG under 2 MB. The platforms scale them down themselves, and a 2x file comes out sharper.
@@ -13,15 +18,20 @@
         frames; `--source clip.mov` searches one clip, nothing searches every clip in `--src-dir`) and rebuilds it at
         4K with the reel's look: the grade and the edit's correction, Background Drama, the frame escape
         (`--escape -0.6`, or `--no-escape`) and the bottom band. Writes `frame4k.png`, `front4k.png` (the head in
-        front of the words) and `frame.json` (the match and the face box).
+        front of the words) and `frame.json` (the match and the face box). A close piece, a crop of the camera
+        frame (`"crop"` in the piece map, or `--crop crop=w:h:x:y`), is cropped the same way before the match and the
+        4K build, so the matte and the face box line up (2026-12-12; the protein-label cover matched to 0.74 of 255).
+        Pick a moment with the hands out of the shot: a blurred hand crosses the card.
       - `cover_frame.py render cover.json --frame-dir cover --out <Reel>-Cover-4K.png`: cover.json holds the
         template's query (lead, punch, punch_style, slam, slam_tone, pair ...); it writes the 4K PNG and its 1080 copy.
+        A long quiet line (a lead or `slam_lead`) shrinks to fit 75 px inside each side (2026-12-12). On the dark
+        bottom band the slam takes `slam_tone: red` (the bright Logo Red ramp reads better there than red-deep).
       - `cover_frame.py crop <Reel>-Cover-4K.png --frame-dir cover --out Instagram-Carousel-1.png`: the 4:5 slide 1
         with the words and the head 100 px inside; when they don't fit it fails and says by how many pixels, so the
         cover is re-set tighter for the slide (punch y lower, slam_y higher, a smaller slam_px) and cropped again.
       - Tested 2026-12-03 on the creatine cover: it found IMG_0523 frame 4 and matched the delivered files to 1-2
         levels of 255.
-    - **Instagram post**: a 4:5 carousel, 2160x2700 (1080x1350 drawn at 2x), 4-6 slides.
+    - **Instagram post** (only when the owner asks, 2026-12-13): a 4:5 carousel, 2160x2700 (1080x1350 drawn at 2x), 4-6 slides.
       - Slide 1 is the cover cropped to 4:5 (re-set the words a little tighter if they don't fit with 100 px to spare).
       - The other slides each carry one point of the reel, in the reel's order, on the porcelain stage. Each has a slate
         kicker, an Anton headline with one red line, Montserrat body, and ink-tick cards, pills or tiles.
@@ -32,14 +42,16 @@
         order (a Big Scroll or a lockup → a headline slide, a number card → a number slide with its source, panels →
         tiles, joined by an Echo Stack with the same source, the CTA → the last slide with the follow line and the
         varied-diet line). It takes only the reel's own words; read and fix every line.
-      - `scripts/pack.py build pack.json --out pack` draws slides 2+ at 2160x2700 and the thumbnail at 3840x2160
+      - `scripts/pack.py build pack.json --out pack` writes the text draft; with `--carousel` / `--thumbnail` it draws slides 2+ at 2160x2700 and the thumbnail at 3840x2160
         (JPG stepped down from quality 95 until under 2 MB), their 1080 copies in `small/`, `Carousel-Overview.png`,
         and a first `Publishing-Text.md` (the file table, sources, alt text per slide; the captions are written by
-        hand). Title lines wrap between words; a slide that overflows or would need titles under 72 px or body
+        hand). A number under a title sits 36 px below it (2026-12-12); use the unit line for a word ("protein",
+        "a day"), since it is set in capitals (write a worked example such as "24 g ÷ 30 g" in the body). Title lines
+        wrap between words; a slide that overflows or would need titles under 72 px or body
         under 30 px fails. A number with no source line warns (unless an earlier slide sources it), and so does a
         supplement pack whose last slide has no varied-diet line. Tested 2026-12-03: it redraws the delivered
         creatine slides 2-5 pixel for pixel.
-    - **YouTube thumbnail**, 16:9, 3840x2160 JPG, under 2 MB (quality 95 lands near 1 MB).
+    - **YouTube thumbnail** (only when the owner asks, 2026-12-13), 16:9, 3840x2160 JPG, under 2 MB (quality 95 lands near 1 MB).
       - The speaker's crop from the cover frame sits on the right, its left edge feathered.
       - The backdrop is the frame's own stage with no person (never a blurred copy of the speaker), darkened toward
         the left in the bottom band's tone (11, 17, 24).
@@ -47,8 +59,9 @@
       - `pack.py build` makes it from the cover frame (`"thumb": {"frame_dir": "cover", "lead", "punch", "tail"}`):
         the room above the head blurred, the head-to-chest crop from the face box on the right half.
     - **Text** (`Publishing-Text.md`):
-      - Which file to upload where: the CRF 12 copy to Instagram, the CRF 2 master to YouTube.
-      - The Instagram Reel caption, the carousel caption, alt text per slide and a pinned comment.
+      - Which file to upload where: the CRF 2 master everywhere, the file linked to the owner (2026-12-12, decision 8);
+        the CRF 12 copy on Instagram only if the app is slow or refuses the big file.
+      - The Instagram Reel caption and a pinned comment (the carousel caption and alt text per slide only with a carousel).
       - Three YouTube Shorts titles, the description (Roman Punjabi, one English paragraph, `#Shorts` plus two
         hashtags), tags, settings (language, category, made for kids, altered content) and a pinned comment.
       - Copy only what the reel says. Add no new numbers. If a number is used, it needs its unit and source. No cure

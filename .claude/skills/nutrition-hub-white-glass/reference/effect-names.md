@@ -299,7 +299,7 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 | Private Download | The full-quality master in the owner's private GitHub repo (Git LFS), because the app has no download button |
 | Post Copy | Instagram caption, YouTube title, description and tags for a finished reel (`social-media-skills`) |
 | Cover 4K | The reel cover rebuilt from the camera original at 2160x3840 with the reel's look, then its 4:5 slide 1 (`cover_frame.py frame / render / crop`) |
-| Publishing Pack | The carousel (2160x2700), YouTube thumbnail (3840x2160) and post-text draft after every reel (`pack.py draft`, then `pack.py build`) |
+| Publishing Pack | The post-text draft after every reel (`pack.py draft`, then `pack.py build`); the carousel (2160x2700, `--carousel`) and YouTube thumbnail (3840x2160, `--thumbnail`) only when the owner asks (2026-12-13) |
 | Product Frame Escape | The house product image (2026-12-04): the real product breaking out of a white-rimmed ink card, the name huge and red behind the lid, a centre blur behind the ingredients line, the logo and contact plate (`product_frame.py make`, decision 21) |
 | Reference Study | A reference reel studied frame by frame (captions, transitions, movement, sound), saved as an R-number in the reference library (`reference/style-references.md`, R1–R26) |
 | Deep Research | Reference reels checked against the web and published research: what is proven, what is folklore (the `deep-research` skill) |

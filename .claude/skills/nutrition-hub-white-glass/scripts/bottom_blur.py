@@ -18,16 +18,15 @@ Defaults reproduce that. Run it BEFORE burning captions, so the words stay sharp
   --tone   dark (fade to #0B1118) or light (fade to #FFFFFF)       default dark
   --plan   only when needed: fade the band in for the windows captions.py --plan-out wrote
   --when   extra windows, e.g. while an animation sits in the bottom band: 3.0-5.5,12-14
-Needs ffmpeg, Pillow and numpy. Audio is copied unchanged.
+Needs ffmpeg, numpy and OpenCV. Audio is copied unchanged. The band is computed in floating point and dithered once
+to 8 bits, so the blurred dark gradients stay smooth (no contour rings; 2026-12-12).
 """
 import argparse
 import os
 import subprocess
 import sys
-import tempfile
 
 import numpy as np
-from PIL import Image
 
 
 def probe(path):
@@ -53,6 +52,82 @@ def smooth(x):
     x = np.clip(x, 0, 1)
     return x * x * (3 - 2 * x)          # smoothstep: no visible edge where the ramp starts or ends
 
+
+
+def envelope(windows):
+    """The band's strength over time: 0 outside the windows, a 0.3 s ramp in at each window start and out at its end
+    (the same ten 0.03 s steps the old sendcmd schedule used). None = on for the whole video."""
+    if windows is None:
+        return lambda t: 1.0
+    cmds = [(0.0, 0.0)]
+    for s0, s1 in sorted(windows):
+        cmds += [(s0 + k * 0.03, (k + 1) / 10) for k in range(10)]
+        cmds += [(max(s0 + 0.3, s1 - 0.3) + k * 0.03, 1 - (k + 1) / 10) for k in range(10)]
+    cmds.sort(key=lambda c: c[0])
+    ts = np.array([c[0] for c in cmds]); vs = np.array([c[1] for c in cmds])
+    return lambda t: float(vs[max(0, np.searchsorted(ts, t + 1e-6, "right") - 1)])
+
+
+def band(a, w, h, windows, blur_alpha, fade_alpha, tone, sigma):
+    """The band, computed in floating point straight on the Y, Cb and Cr planes and dithered once back to 8 bits
+    (2026-12-12). The old ffmpeg graph blurred, converted to RGB, blended and faded in 8 bits, and those round trips
+    stepped the smooth dark gradients into visible contour rings (banding) in the blurred hoodie and hands. Blur and
+    blends are linear, so doing them in Y'CbCr matches the RGB result; rows the band doesn't touch pass through exactly."""
+    import cv2
+    rate = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate",
+                           "-of", "csv=p=0", a.input], capture_output=True, text=True).stdout.strip() or "30/1"
+    n, d = (float(v) for v in (rate.split("/") + ["1"])[:2]); fps = n / (d or 1)
+    dur = f"{duration(a.input):.3f}"
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import encode
+    mx = encode.matrix(a.input)                             # the input's own matrix (untagged = BT.601, the pipeline's)
+    ty, tcb, tcr = encode.ycbcr(*tone, mx)                  # the fade tone in that matrix, limited range
+    cw, ch = w // 2, h // 2
+    yc = (np.arange(ch, dtype=np.float32) + .5) / ch
+    planes = []                                             # (rows, cols, blur alpha, fade alpha, sigma, tone, first row)
+    for rows, cols, ba, fa, sg, tv in ((h, w, blur_alpha, fade_alpha, sigma, ty),
+                                       (ch, cw, np.interp(yc, (np.arange(h) + .5) / h, blur_alpha), np.interp(yc, (np.arange(h) + .5) / h, fade_alpha), sigma / 2, tcb),
+                                       (ch, cw, np.interp(yc, (np.arange(h) + .5) / h, blur_alpha), np.interp(yc, (np.arange(h) + .5) / h, fade_alpha), sigma / 2, tcr)):
+        live = np.nonzero((ba > 0) | (fa > 0))[0]
+        first = int(live[0]) if len(live) else rows
+        r0 = max(0, first - int(np.ceil(4 * sg)))           # context above the band for the blur
+        planes.append((rows, cols, ba.astype(np.float32)[:, None], fa.astype(np.float32)[:, None], sg, tv, first, r0))
+    env = envelope(windows)
+    rng = np.random.default_rng(12)
+    fsz = w * h * 3 // 2
+    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-i", a.input, "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"],
+                           stdout=subprocess.PIPE)
+    enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-nostdin", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{w}x{h}",
+                            "-r", rate, "-i", "-", "-i", a.input, "-map", "0:v", "-map", "1:a?", "-t", dur,
+                            "-c:v", "libx264", "-crf", str(a.crf), "-preset", "veryfast" if os.environ.get("NH_PREVIEW") == "1" else "fast",
+                            "-pix_fmt", "yuv420p", *encode.color_tags(mx), "-c:a", "copy", "-movflags", "+faststart", a.output],
+                           stdin=subprocess.PIPE)
+    k = 0
+    while True:
+        buf = dec.stdout.read(fsz)
+        if len(buf) < fsz:
+            break
+        e = env(k / fps); k += 1
+        if e <= 0:
+            enc.stdin.write(buf); continue
+        fr = np.frombuffer(buf, np.uint8).copy()
+        off = 0
+        for rows, cols, ba, fa, sg, tv, first, r0 in planes:
+            pl = fr[off:off + rows * cols].reshape(rows, cols); off += rows * cols
+            if first >= rows:
+                continue
+            x = pl[r0:].astype(np.float32)
+            xb = cv2.GaussianBlur(x, (0, 0), sg, borderType=cv2.BORDER_REFLECT)
+            al, fl = ba[r0:] * e, fa[r0:] * e
+            y = x + (xb - x) * al
+            y = y + (tv - y) * fl
+            y = y[first - r0:]
+            noise = rng.random(y.shape, dtype=np.float32) - rng.random(y.shape, dtype=np.float32)   # TPDF dither, 1 LSB
+            pl[first:] = np.clip(np.floor(y + noise + 0.5), 0, 255).astype(np.uint8)
+        enc.stdin.write(fr.tobytes())
+    enc.stdin.close(); dec.stdout.close()
+    if enc.wait() != 0 or dec.wait() not in (0, None):
+        sys.exit("ffmpeg failed; see the message above.")
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -114,41 +189,7 @@ def main():
     fade_alpha = a.fade * smooth((y - a.fade_start) / (1 - a.fade_start)) ** 1.2
     tone = (11, 17, 24) if a.tone == "dark" else (255, 255, 255)
 
-    with tempfile.TemporaryDirectory() as td:
-        mask = os.path.join(td, "mask.png"); fade = os.path.join(td, "fade.png")
-        Image.fromarray(np.repeat((blur_alpha * 255).astype(np.uint8)[:, None], w, 1), "L").save(mask)
-        f = np.zeros((h, w, 4), np.uint8); f[..., :3] = tone; f[..., 3] = (fade_alpha * 255).astype(np.uint8)[:, None]
-        Image.fromarray(f, "RGBA").save(fade)
-        if windows is None:
-            graph = (f"[0:v]split=2[base][b];[b]gblur=sigma={sigma:.1f}:steps=3,format=yuva420p[bl];"
-                     f"[1:v]format=gray[m];[bl][m]alphamerge[blm];[base][blm]overlay=0:0:format=auto:shortest=1[soft];"
-                     f"[soft][2:v]overlay=0:0:format=auto:shortest=1,format=yuv420p[v]")
-        else:
-            # time envelope: the band fades in over 0.3 s at each window start and out at its end
-            cmds = os.path.join(td, "band.cmd")
-            with open(cmds, "w") as fh:
-                fh.write("0.000 colorchannelmixer@bl aa 0, colorchannelmixer@fd aa 0;\n")
-                for s0, s1 in sorted(windows):
-                    for k in range(10):
-                        v = (k + 1) / 10
-                        fh.write(f"{s0 + k * 0.03:.3f} colorchannelmixer@bl aa {v:.2f}, colorchannelmixer@fd aa {v:.2f};\n")
-                    for k in range(10):
-                        v = 1 - (k + 1) / 10
-                        fh.write(f"{max(s0 + 0.3, s1 - 0.3) + k * 0.03:.3f} colorchannelmixer@bl aa {v:.2f}, colorchannelmixer@fd aa {v:.2f};\n")
-            graph = (f"[0:v]split=2[base][b];[b]gblur=sigma={sigma:.1f}:steps=3,format=rgba[bl];"
-                     f"[1:v]format=gray[m];[bl][m]alphamerge,sendcmd=f='{cmds}',colorchannelmixer@bl=aa=0[blm];"
-                     f"[base][blm]overlay=0:0:format=auto:shortest=1[soft];"
-                     f"[2:v]format=rgba,colorchannelmixer@fd=aa=0[fd];[soft][fd]overlay=0:0:format=auto:shortest=1,format=yuv420p[v]")
-        # the gradient images loop, so bound them to the clip length; otherwise a clip with no audio never ends
-        dur = f"{duration(a.input):.3f}"
-        cmd = ["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", a.input, "-loop", "1", "-t", dur, "-i", mask,
-               "-loop", "1", "-t", dur, "-i", fade,
-               "-filter_complex", graph, "-map", "[v]", "-map", "0:a?", "-t", dur,
-               "-c:v", "libx264", "-crf", str(a.crf), "-preset", "veryfast" if os.environ.get("NH_PREVIEW") == "1" else "fast", "-pix_fmt", "yuv420p",
-               "-c:a", "copy", "-movflags", "+faststart", a.output]
-        r = subprocess.run(cmd)
-        if r.returncode != 0:
-            sys.exit("ffmpeg failed; see the message above.")
+    band(a, w, h, windows, blur_alpha, fade_alpha, tone, sigma)
     when = "the whole video" if windows is None else ", ".join(f"{s0:.1f}–{s1:.1f} s" for s0, s1 in sorted(windows))
     print(f"bottom blur → {a.output}  (blur {a.start:.0%}→{a.full:.0%}, sigma {sigma:.0f}px, {a.tone} fade {a.fade:.0%} from {a.fade_start:.0%}; on during {when})")
 

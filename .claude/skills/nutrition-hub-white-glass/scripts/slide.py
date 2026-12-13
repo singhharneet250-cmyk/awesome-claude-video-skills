@@ -387,7 +387,7 @@ def main():
             sys.exit(f"unknown move {m.get('move')!r}: whip, glitch, flash or aside")
     whips = [op for op in ops if isinstance(op, Whip)]
     LA = PAD + 12                                                                     # look-ahead, in frames
-    src, buf, done = fx.frames(a.inp, info), [], False
+    src, buf, done = fx.frames(a.inp, info, raw=True), [], False
     with fx.Writer(a.out, info, a.inp) as w:
         while True:
             while not done and len(buf) <= LA:

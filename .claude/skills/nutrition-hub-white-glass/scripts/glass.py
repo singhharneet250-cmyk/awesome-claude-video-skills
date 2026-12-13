@@ -65,7 +65,7 @@ except ImportError:
 def probe(path):
     if not Path(path).is_file():
         sys.exit(f"File not found: {path}")
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate:format=duration",
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate,color_space:format=duration",
                         "-of", "json", str(path)], capture_output=True, text=True)
     try:
         d = json.loads(r.stdout)
@@ -74,22 +74,53 @@ def probe(path):
         sys.exit(f"Could not read {path}.")
     n, k = v.get("r_frame_rate", "30/1").split("/")
     return {"w": int(v["width"]), "h": int(v["height"]), "rate": v.get("r_frame_rate", "30/1"), "fps": float(n) / float(k or 1),
-            "dur": float(d.get("format", {}).get("duration", 0) or 0), "audio": any(s.get("codec_type") == "audio" for s in d["streams"])}
+            "dur": float(d.get("format", {}).get("duration", 0) or 0), "audio": any(s.get("codec_type") == "audio" for s in d["streams"]),
+            "matrix": "bt709" if v.get("color_space") == "bt709" else "bt601"}
 
 
 def frames(path, w, h, fmt="rgb24", rate=None):
-    ch = 4 if fmt == "rgba" else 3
-    vf = f"scale={w}:{h}" + (f",fps={rate}" if rate else "")
+    """Frames as arrays (rgb24 / rgba), or raw bytes for yuv420p. The conversion rounds accurately: plain swscale
+    rounding darkened every pass by about one level (2026-12-12)."""
+    ch = {"rgba": 4, "yuv420p": 1.5}.get(fmt, 3)
+    vf = f"scale={w}:{h}:flags=bicubic+accurate_rnd+full_chroma_int,format={fmt}" + (f",fps={rate}" if rate else "")
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(path), "-vf", vf, "-f", "rawvideo", "-pix_fmt", fmt, "-"],
                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    size = w * h * ch
+    size = int(w * h * ch)
     while True:
         b = p.stdout.read(size)
         if len(b) < size:
             break
-        yield np.frombuffer(b, np.uint8).reshape(h, w, ch)
+        yield b if fmt == "yuv420p" else np.frombuffer(b, np.uint8).reshape(h, w, int(ch))
     p.stdout.close()
     p.wait()
+
+
+def merge_yuv(yb, out, f, W, H, matrix="bt601"):
+    """Write the glass back into the untouched frame: only the pixels the glass or the overlay changed are converted
+    (limited range, in the base's own matrix: BT.601 when untagged, as every untagged step of the pipeline writes);
+    everything else keeps its original Y'CbCr bytes. Before 2026-12-12 every frame went YUV → RGB → YUV in 8 bits on every pass: after a dozen cards the whole
+    reel was about 17 levels darker and its dark gradients stepped into rings."""
+    ch = np.any(out != f, axis=2)
+    if not ch.any():
+        return yb
+    buf = np.frombuffer(yb, np.uint8).copy()
+    Y = buf[:W * H].reshape(H, W)
+    U = buf[W * H:W * H * 5 // 4].reshape(H // 2, W // 2)
+    V = buf[W * H * 5 // 4:].reshape(H // 2, W // 2)
+    ys, xs = np.nonzero(ch)
+    y0, y1 = int(ys.min()) & ~1, min(H, (int(ys.max()) + 2) & ~1)
+    x0, x1 = int(xs.min()) & ~1, min(W, (int(xs.max()) + 2) & ~1)
+    o = out[y0:y1, x0:x1].astype(np.float32); c = ch[y0:y1, x0:x1]
+    r, g, b = o[..., 0], o[..., 1], o[..., 2]
+    q = lambda v: np.clip(np.rint(v), 0, 255).astype(np.uint8)
+    Y[y0:y1, x0:x1] = np.where(c, q(encode.ycbcr(r, g, b, matrix)[0]), Y[y0:y1, x0:x1])
+    hh, ww = (y1 - y0) // 2, (x1 - x0) // 2
+    _, u, v = encode.ycbcr(*(ch_.reshape(hh, 2, ww, 2).mean((1, 3)) for ch_ in (r, g, b)), matrix)
+    c2 = c.reshape(hh, 2, ww, 2).any((1, 3))
+    sl = (slice(y0 // 2, y1 // 2), slice(x0 // 2, x1 // 2))
+    U[sl] = np.where(c2, q(u), U[sl])
+    V[sl] = np.where(c2, q(v), V[sl])
+    return buf.tobytes()
 
 
 class Glass:
@@ -248,7 +279,7 @@ class Glass:
 
 def over(base, rgba):
     a = rgba[..., 3:4].astype(np.float32) / 255
-    return (base.astype(np.float32) * (1 - a) + rgba[..., :3].astype(np.float32) * a).astype(np.uint8)
+    return np.clip(base.astype(np.float32) * (1 - a) + rgba[..., :3].astype(np.float32) * a + 0.5, 0, 255).astype(np.uint8)
 
 
 def main():
@@ -290,21 +321,33 @@ def main():
     OW = W * 2 if flat else W
     # every frame of the base is written and its audio copied whole (no -shortest: with copied AAC it cut a few frames
     # off the end on every pass, 10 frames after six overlays, which clipped the last word)
-    enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{OW}x{H}", "-r", bi["rate"], "-i", "-",
-                            "-i", str(a.base), "-map", "0:v", "-map", "1:a?", *encode.WORK, "-c:a", "copy", "-movflags", "+faststart", a.out], stdin=subprocess.PIPE)
+    # the base goes through as Y'CbCr bytes; only the pixels under a card are converted (merge_yuv, 2026-12-12)
+    raw = flat is None
+    enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "yuv420p" if raw else "rgb24", "-s", f"{OW}x{H}",
+                            "-r", bi["rate"], "-i", "-", "-i", str(a.base), "-map", "0:v", "-map", "1:a?", *encode.WORK,
+                            *(encode.color_tags(bi["matrix"]) if raw else []), "-c:a", "copy", "-movflags", "+faststart", a.out],
+                           stdin=subprocess.PIPE)
+    yuv = frames(a.base, W, H, "yuv420p", bi["rate"]) if raw else None
     n = 0
     for i, f in enumerate(frames(a.base, W, H, "rgb24", bi["rate"])):
+        yb = next(yuv, None) if raw else None
         out, left = f, f
         if i >= start:
             c, m = next(content, None), next(mask, None)
-            if c is not None and m is not None:
+            if c is not None and m is not None and (c[..., 3].any() or m[..., 3].any()):
                 out = over(glass.apply(f, m[..., 3].astype(np.float32) / 255), c)
             if flat is not None:
                 fl = next(flat, None)
                 left = over(f, fl) if fl is not None else f
-        if flat is not None:
-            out = np.concatenate([left, out], axis=1)
-            cv2.line(out, (W, 0), (W, H), (255, 255, 255), max(2, W // 540))
+        if raw:
+            if yb is None:                                  # the Y'CbCr reader ran short: convert this frame whole
+                enc.stdin.write(encode.yuv420(out, bi["matrix"]))
+            else:
+                enc.stdin.write(yb if out is f else merge_yuv(yb, out, f, W, H, bi["matrix"]))
+            n += 1
+            continue
+        out = np.concatenate([left, out], axis=1)
+        cv2.line(out, (W, 0), (W, H), (255, 255, 255), max(2, W // 540))
         enc.stdin.write(np.ascontiguousarray(out).tobytes())
         n += 1
     enc.stdin.close()

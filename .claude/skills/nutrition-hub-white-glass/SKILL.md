@@ -43,7 +43,7 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | Which companion skill, plugin or connector for a job | `reference/companions.md` (§10) |
 | Which script or template does what | `reference/files.md` |
 | An effect the owner names ("Whip Slide", "Echo Stack", "Mic Blur") | `reference/effect-names.md` |
-| The publishing pack: cover, carousel, thumbnail, text | `reference/publishing-pack.md` (decision 16 in full) |
+| The publishing pack: cover and text (carousel or thumbnail only when asked) | `reference/publishing-pack.md` (decision 16 in full) |
 | A product image or post | `reference/product-images.md` (decision 21 in full) |
 | Hook, retention, the Director's report | `reference/direction.md` |
 | A style from the owner's reference reels | `reference/style-references.md` |
@@ -188,10 +188,13 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
 16. **Publishing pack after every reel** *(2026-12-03: "After completion of reel rendering, also create content for
     YouTube as well as Instagram post and reel cover image")*. When a reel's final render is done, deliver these to the
     reels repo, in a `<Reel>-Publishing/` folder, every image at full resolution (2x): the reel cover (9:16, 2160x3840
-    PNG, `scripts/cover_frame.py`), an Instagram carousel (4:5, 2160x2700 PNG, 4-6 slides, `scripts/pack.py draft` then
-    `build`), a YouTube thumbnail (16:9, 3840x2160 JPG under 2 MB) and `Publishing-Text.md` (Instagram and YouTube
-    captions, titles, tags and pinned comments, with only the reel's own words). **Read `reference/publishing-pack.md`
-    (this decision in full) before making a pack.**
+    PNG, `scripts/cover_frame.py`) and `Publishing-Text.md` (the Instagram Reel caption, YouTube Shorts titles,
+    description, tags and pinned comments, with only the reel's own words; `scripts/pack.py draft` then `build`).
+    **No carousel, no thumbnail by default** *(owner, 2026-12-13: the Instagram carousel "Don't make it in future";
+    the YouTube thumbnail only "when I told you to make")*: make an Instagram carousel (4:5, 2160x2700 PNG, 4-6 slides,
+    `pack.py build --carousel`) or a YouTube thumbnail (16:9, 3840x2160 JPG under 2 MB, `--thumbnail`) only when the
+    owner asks for that reel. It replaced the carousel and thumbnail in every pack (2026-12-03).
+    **Read `reference/publishing-pack.md` (this decision in full) before making a pack.**
 17. **Small text has no glass** *(2026-12-03: "REMOVE GLASS FOR THE SMALL TEXT", "SMALL CAPTIONS WITHOUT GLASS")*.
     Source lines, notes (the varied-diet line), handles and a card's small side lines are bare words: over footage the
     caption look (white to ice, the caption legibility shadow), on the white stage slate (`bareLine()` in
@@ -365,9 +368,6 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - **Sets aside, for that video only:** "caption font stays Inter Bold" (decision 6). A serif caption face also sets
       aside "no serif words in captions", so it is used only when the owner picks it (`check` warns). Small text stays
       bare (decision 17) in any face.
-    - **Next video: Inter Display** *(owner, 2026-12-11: "Use Inter Display for the next video")*. A one-off: set
-      `"font": "inter-display"` in the next video's edit.json (cards and captions). After that video, delete this
-      line; Inter is the default again.
 
 ## Current defaults (one row per default)
 
@@ -395,7 +395,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Voice | `voice.py` on every take; ask A clean or B reverb throws, with an A/B sound check | 2026-12-03 | 7, 20 |
 | Music and SFX | original `score.py` (`"music": {"mood": "drama", "under": 14}`) and the SFX kit | 2026-12-03 | 10, §9 |
 | Export | 1080x1920 30 fps, CRF 2 master (the one sent, as a download link) + `-CRF12.mp4` copy (kept), AAC 320k, -14 LUFS | 2026-12-12 | 8, §7 |
-| Publishing images | cover 2160x3840, carousel 2160x2700, thumbnail 3840x2160 JPG under 2 MB | 2026-12-03 | 16 |
+| Publishing pack | cover 2160x3840 + the text; carousel (2160x2700) and thumbnail (3840x2160 JPG under 2 MB) only when asked | 2026-12-13 | 16 |
 | Product image | the frame-escape post, 2160x2700 | 2026-12-04 | 21 |
 | B-roll the talk needs | asked for: `"need"` entries, first question in the plan card | 2026-12-10 | 23 |
 | Owner's asks and upgrades | an ask overrides a default for that job; every plan carries an **Upgrade (recommended)** beside **Current** | 2026-12-10 | 22 |

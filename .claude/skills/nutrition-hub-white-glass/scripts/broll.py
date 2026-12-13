@@ -31,7 +31,8 @@ Options:
   --plan-out plan.json          write the final placements; --dry-run prints them without rendering
 
 Each b-roll is filled to the A-roll's frame (scale and centre-crop; "x"/"y" 0-1 move the crop),
-conformed to its frame rate, and given the same soft studio grade as the footage. Stills
+conformed to its frame rate, given the same soft studio grade as the footage, and converted into the A-roll's
+colour matrix (BT.601 for an untagged take, BT.709 for a tagged one; 2026-12-13). Stills
 (.png .jpg .webp) get a slow 4% push-in; a cut-out PNG with transparency sits on an ice-mist
 stage instead of being cropped. Stills are NOT graded, so label colours stay accurate; set
 "grade": false for label close-up videos too. "speed": 0.5 plays a 60 fps clip in slow motion.
@@ -68,6 +69,16 @@ LOWKEY = ("curves=master='0/0 0.10/0.04 0.30/0.22 0.60/0.62 0.85/0.90 1/1',eq=sa
 TONEMAP = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
            "zscale=t=bt709:m=bt709:r=tv")
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+CSPACE = {"bt601": "bt470bg", "bt709": "bt709"}
+ACC = "flags=bicubic+accurate_rnd+full_chroma_int"
+
+
+def to_matrix(a, b):
+    """Y'CbCr from matrix a to matrix b, primaries and transfer kept (2026-12-13), or '' when they match. A b-roll
+    ends in the A-roll's matrix: an untagged A-roll is BT.601, a tagged phone clip BT.709, so pasting a clip's bytes
+    as they are shifts its colours (Logo Red 211 -> 193)."""
+    return "" if a == b else (f"colorspace=space={CSPACE[b]}:ispace={CSPACE[a]}:primaries=bt709:iprimaries=bt709:"
+                              f"trc=bt709:itrc=bt709:range=tv:irange=tv:format=yuv420p:dither=fsb")
 ICE_MIST = "0xEAF0F6"
 MIN_SHOT, MAX_SHOT, MIN_GAP = 1.0, 4.0, 1.0
 WHITE_DIP, SOFT_DIP = 0.4, 0.25
@@ -114,7 +125,7 @@ def probe(path, need_video=True):
     if not Path(path).is_file():
         sys.exit(f"File not found: {path}")
     r = run(["ffprobe", "-v", "error", "-show_entries",
-             "stream=codec_type,width,height,r_frame_rate,color_transfer,pix_fmt:format=duration",
+             "stream=codec_type,width,height,r_frame_rate,color_transfer,color_space,pix_fmt:format=duration",
              "-of", "json", str(path)])
     try:
         info = json.loads(r.stdout)
@@ -130,6 +141,7 @@ def probe(path, need_video=True):
     return {"w": int(v["width"]), "h": int(v["height"]), "fps": fps, "rate": v.get("r_frame_rate") or "30/1",
             "dur": float(dur) if dur not in (None, "N/A") else None,
             "hdr": v.get("color_transfer") in ("arib-std-b67", "smpte2084"),
+            "matrix": "bt709" if v.get("color_space") == "bt709" else "bt601",   # untagged = BT.601, as ffmpeg reads it
             "alpha": Path(path).suffix.lower() in IMAGE_EXT and has_alpha(path),
             "audio": any(s.get("codec_type") == "audio" for s in streams)}
 
@@ -231,16 +243,18 @@ def plan(cuts, dur, hold_start, strict):
     return out, notes
 
 
-def broll_chain(k, c, src, W, H, fps, transition, src_fps):
-    """Filter chain for input k: fill W x H, conform, grade, shift to its start time."""
+def broll_chain(k, c, src, W, H, fps, transition, src_fps, dst="bt601"):
+    """Filter chain for input k: fill W x H, conform, grade, shift to its start time, in the A-roll's matrix dst."""
     d = c["end"] - c["start"]
     speed = float(c.get("speed", 1.0))
     x, y = float(c.get("x", 0.5)), float(c.get("y", 0.5))
     still = Path(c["file"]).suffix.lower() in IMAGE_EXT
     grade = c.get("grade", not still)
     f = []
-    if src["hdr"]:
-        f.append(TONEMAP)
+    cur = "bt601" if still else src.get("matrix", "bt601")   # a still turns into Y'CbCr by ffmpeg's default, BT.601
+    if src["hdr"] and not still:
+        f.append(TONEMAP + ",format=yuv420p")                # zscale writes BT.709 Y'CbCr
+        cur = "bt709"
     if still:
         if src["alpha"]:   # cut-out: contain it on an ice-mist stage instead of cropping it
             f.append(f"scale={round(W * 0.78)}:{round(H * 0.62)}:force_original_aspect_ratio=decrease:flags=lanczos,format=rgba[p{k}];"
@@ -256,6 +270,10 @@ def broll_chain(k, c, src, W, H, fps, transition, src_fps):
         f.append(f"setpts=(PTS-STARTPTS)/{speed}")
         f.append(f"fps={fps}")
         f.append(f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}:(iw-{W})*{x}:(ih-{H})*{y}")
+    graded = grade and not (still and grade in ("lowkey", "glow", "glow-clean"))
+    if graded:                               # the grades go through RGB and come back BT.601, so they start in BT.601
+        f.append(to_matrix(cur, "bt601"))
+        cur = "bt601"
     if grade == "lowkey" and not still:     # a still keeps its label colours even in a low-key reel
         f.append(LOWKEY)
     elif grade in ("glow", "glow-clean") and not still:     # the take's Soft Glow (timeline.py glow_vf), labels per input
@@ -263,6 +281,8 @@ def broll_chain(k, c, src, W, H, fps, transition, src_fps):
         f.append(glow_vf(grade, c.get("glow", 0.45), tag=f"g{k}"))
     elif grade and grade not in ("lowkey", "glow", "glow-clean"):
         f.append(GRADE)
+    f.append(to_matrix(cur, dst))
+    f = [x for x in f if x]
     f.append(f"setsar=1,trim=duration={d:.3f},setpts=PTS-STARTPTS")
     if transition == "soft":
         x_ = min(SOFT_DIP, d / 4)
@@ -340,7 +360,7 @@ def build(aroll, out, cuts, default_transition, crf):
             for j, (f, h) in enumerate(zip(files, hs)):
                 i = add_input(c, f)
                 sub = dict(c, file=f, x=c.get("x", 0.5), y=c.get("y", 0.5))
-                graph.append(broll_chain(i, sub, c["_probes"][j], W, h, fps, "cut", A["fps"]).replace(f"[b{i}]", f"[p{k}_{j}]"))
+                graph.append(broll_chain(i, sub, c["_probes"][j], W, h, fps, "cut", A["fps"], A["matrix"]).replace(f"[b{i}]", f"[p{k}_{j}]"))
                 names.append(f"[p{k}_{j}]")
             boxes = "".join(f",drawbox=x=0:y={sum(hs[:j + 1]) - seam // 2}:w={W}:h={seam}:color={PORCELAIN}:t=fill"
                             for j in range(len(files) - 1)) if seam > 0 else ""
@@ -361,7 +381,7 @@ def build(aroll, out, cuts, default_transition, crf):
         i = add_input(c, c["file"])
         if is_split(c):   # Split Stack: the example on top, the speaker (cropped around the face) below
             top, low, y0 = split_geom(c, W, H)
-            graph.append(broll_chain(i, c, src, W, top, fps, "cut", A["fps"]).replace(f"[b{i}]", f"[b{k}]"))
+            graph.append(broll_chain(i, c, src, W, top, fps, "cut", A["fps"], A["matrix"]).replace(f"[b{i}]", f"[b{k}]"))
             graph.append(f"[{last}]split[sa{k}][sb{k}];[sb{k}]crop={W}:{low}:0:{y0}[sl{k}];"
                          f"[sa{k}][sl{k}]overlay=0:{top}:{on}[sm{k}];"
                          f"[sm{k}][b{k}]overlay=0:0:eof_action=pass:{on}[sn{k}]")
@@ -369,7 +389,7 @@ def build(aroll, out, cuts, default_transition, crf):
             graph.append(f"[sn{k}]drawbox=x=0:y={top - seam // 2}:w={W}:h={seam}:color={PORCELAIN}:t=fill:{on}[v{k}]"
                          if seam > 0 else f"[sn{k}]null[v{k}]")
         else:
-            graph.append(broll_chain(i, c, src, W, H, fps, "cut" if t in ("focus", "flashin", "leak", "stripes") else t, A["fps"]).replace(f"[b{i}]", f"[b{k}]"))
+            graph.append(broll_chain(i, c, src, W, H, fps, "cut" if t in ("focus", "flashin", "leak", "stripes") else t, A["fps"], A["matrix"]).replace(f"[b{i}]", f"[b{k}]"))
             graph.append(f"[{last}][b{k}]overlay=0:0:eof_action=pass:{on}[v{k}]")
         last = f"v{k}"
         if t == "white" and not is_split(c):
@@ -398,8 +418,10 @@ def build(aroll, out, cuts, default_transition, crf):
         graph.append(f"color=c=black:s={lw}x{lh}:r={fps}:d={LEAK},format=rgb24,"
                      f"geq=r='min(255,{env}*({r}*{blob}+185*{core}))':g='min(255,{env}*({g}*{blob}+185*{core}))':"
                      f"b='min(255,{env}*({b}*{blob}+185*{core}))',scale={W}:{H}:flags=bicubic,format=gbrp,setpts=PTS+{s0:.3f}/TB[lk{j}]")
-        graph.append(f"[{last}]split[la{j}][lb{j}];[lb{j}]trim=start={s0:.3f}:end={s0 + LEAK:.3f},setpts=PTS-STARTPTS,format=gbrp,"
-                     f"setpts=PTS+{s0:.3f}/TB[lc{j}];[lc{j}][lk{j}]blend=all_mode=screen,format=yuv420p[ld{j}];"
+        graph.append(f"[{last}]split[la{j}][lb{j}];[lb{j}]trim=start={s0:.3f}:end={s0 + LEAK:.3f},setpts=PTS-STARTPTS,"
+                     f"scale=in_color_matrix={A['matrix']}:in_range=tv:{ACC},format=gbrp,"
+                     f"setpts=PTS+{s0:.3f}/TB[lc{j}];[lc{j}][lk{j}]blend=all_mode=screen,"
+                     f"scale=out_color_matrix={A['matrix']}:out_range=tv:{ACC},format=yuv420p[ld{j}];"
                      f"[la{j}][ld{j}]overlay=0:0:eof_action=pass:enable='between(t,{s0:.3f},{s0 + LEAK:.3f})'[lo{j}]")
         last = f"lo{j}"
     made = {}
@@ -411,7 +433,7 @@ def build(aroll, out, cuts, default_transition, crf):
         s0 = max(0.0, at - STRIPES / 2)
         inputs.extend(["-i", made[col]])
         n_in += 1
-        graph.append(f"[{n_in}:v]format=yuva420p,setpts=PTS+{s0:.3f}/TB[sw{j}]")
+        graph.append(f"[{n_in}:v]scale=out_color_matrix={A['matrix']}:out_range=tv:{ACC},format=yuva420p,setpts=PTS+{s0:.3f}/TB[sw{j}]")
         graph.append(f"[{last}][sw{j}]overlay=0:0:eof_action=pass:enable='between(t,{s0:.3f},{s0 + STRIPES:.3f})'[so{j}]")
         last = f"so{j}"
     for j, at in enumerate(pulls):   # Focus Pull (R26): a blurred copy of the cut fades in and out, peaking on the cut
@@ -432,7 +454,9 @@ def build(aroll, out, cuts, default_transition, crf):
         last = f"d{j}"
     cmd = ["ffmpeg", "-y", "-nostdin", "-v", "error", *inputs, "-filter_complex", ";".join(graph),
            "-map", f"[{last}]", "-map", "0:a?", "-c:v", "libx264", "-crf", str(crf), "-preset", "fast",
-           "-pix_fmt", "yuv420p", "-r", str(fps), "-c:a", "copy", "-t", f"{A['dur']:.3f}", "-movflags", "+faststart", str(out)]
+           "-pix_fmt", "yuv420p", *(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
+                                     if A["matrix"] == "bt709" else []),
+           "-r", str(fps), "-c:a", "copy", "-t", f"{A['dur']:.3f}", "-movflags", "+faststart", str(out)]
     r = run(cmd)
     tmpd.cleanup()
     if r.returncode:

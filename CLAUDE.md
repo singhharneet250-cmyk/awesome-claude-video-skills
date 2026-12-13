@@ -48,10 +48,11 @@ other skill, plugin or default. In short:
 9. Every number has a unit and a source; no cure claims; supplements carry a varied-diet line.
 10. Never remove the installed skills or plugins (`.claude/skills`, `.claude/settings.json`); merge to `main` only on the
     owner's yes; keep the owner's personal details out of outside services. The repo is public.
-11. After every reel's final render, make its publishing pack (owner, 2026-12-03): the reel cover (9:16), an Instagram
-    post (4:5 carousel), a YouTube thumbnail (16:9), and the text (Instagram captions, YouTube Shorts title, description,
-    tags, pinned comment). Every image at full resolution: cover 2160x3840, carousel 2160x2700, thumbnail 3840x2160
-    (owner, 2026-12-03). Details: the skill's decision 16.
+11. After every reel's final render, make its publishing pack (owner, 2026-12-03): the reel cover (9:16, 2160x3840)
+    and the text (Instagram Reel caption, YouTube Shorts title, description, tags, pinned comments). No Instagram
+    carousel and no YouTube thumbnail unless the owner asks for one (owner, 2026-12-13: the carousel "Don't make it in
+    future", the thumbnail only "when I told you to make"); asked for, they come at full resolution (carousel 2160x2700,
+    thumbnail 3840x2160). Details: the skill's decision 16.
 12. Every product image starts from the frame-escape post (owner, 2026-12-04: "Save this for in future products
     image"): the real product breaking out of a white-rimmed ink card with faint vertical stripes, its name huge and red
     behind the lid, a centre blur behind the ingredients line, and the logo and contact plate (`product_frame.py make`;

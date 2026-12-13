@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
-The publishing pack (owner, 2026-12-03; standing decision 16): after a reel's final render, its Instagram carousel
-(4:5, 2160x2700 per slide), YouTube thumbnail (16:9, 3840x2160 JPG under 2 MB) and a first draft of the post text,
-in the house style (white and ice slides, the ink and red text gradients, the reel's own type pair). The cover and
-carousel slide 1 come from cover_frame.py.
+The publishing pack (owner, 2026-12-03; standing decision 16): after a reel's final render, a first draft of the
+post text (Instagram Reel caption, YouTube Shorts title, description and tags, pinned comments). The reel cover comes
+from cover_frame.py.
+Only on the owner's ask (owner, 2026-12-13: the carousel "Don't make it in future"; the YouTube thumbnail only "when
+I told you to make"): "thumbnail": true (or --thumbnail) renders the YouTube thumbnail (16:9, 3840x2160 JPG under
+2 MB), "carousel": true (or --carousel) the Instagram carousel (4:5, 2160x2700 per slide, white and ice slides;
+slide 1 from cover_frame.py crop). The slides are still drafted from the reel's cards, for the text's sources.
 
   python3 pack.py draft edit.json --out pack.json     a first pack.json from the reel's cards (read it, fix the words)
-  python3 pack.py build pack.json --out pack          the slides, the thumbnail, small copies, an overview, the text
+  python3 pack.py build pack.json --out pack          the text draft (+ the thumbnail / carousel when asked)
 
 The draft reads the edit's cards in time order: a Big Scroll or a lockup becomes a headline slide, a number card
 (bracket) a number slide with its source, panels a slide of tiles (an Echo Stack with the same source joins them),
@@ -15,7 +18,8 @@ draft never adds a number.
 
 pack.json:
  {"handle": "@nutritionhubkhanna", "pair": "sans",            sans = Anton + Montserrat; inter = Inter only
-  "slide1": "cover/Instagram-Carousel-1.png",                  cover_frame.py crop (left out: no slide 1)
+  "carousel": false, "thumbnail": false,                       true only when the owner asks for one (2026-12-13)
+  "slide1": "cover/Instagram-Carousel-1.png",                  carousel only: cover_frame.py crop (left out: no slide 1)
   "slides": [ {"kicker": "...", "title": ["line one", "line two"], "red": [1], "title_px": 150,
                "num": "3 g", "unit": "a day", "body": "...", "pills": ["Fish", "Chicken"],
                "tiles": [["≈ 750 g", "Tuna"]], "body2": "...", "cta": "Follow karo @...", "after": "...",
@@ -24,7 +28,7 @@ pack.json:
                                                                or "bg": a ready 16:9 picture instead of frame_dir
   "name": "Nutrition-Hub-Creatine-3g-Reel"}                    names the text file's table rows
 
-Checks (build stops on a FAIL): title lines wrap between words, and a word wider than the slide is set smaller; a
+Checks, carousel only (build stops on a FAIL): title lines wrap between words, and a word wider than the slide is set smaller; a
 slide that still overflows, or needs titles under 72 px or body text under 30 px (at 1080 wide), fails. A slide with a number and no source line is a WARN, unless an earlier slide sources the same
 number. The last slide must carry the varied-diet line when the reel is about a supplement (a WARN).
 """
@@ -124,7 +128,7 @@ def cmd_draft(a):
         if not s.get("kicker"):
             s.pop("kicker", None)
     stem = Path(e.get("out", "Reel.mp4")).stem
-    pack = {"name": stem, "handle": handle, "pair": "sans", "slide1": "cover/Instagram-Carousel-1.png",
+    pack = {"name": stem, "handle": handle, "pair": "sans", "carousel": False, "thumbnail": False, "slide1": "cover/Instagram-Carousel-1.png",
             "slides": slides, "thumb": {"frame_dir": "cover", "lead": "", "punch": "", "tail": ""}}
     json.dump(pack, open(a.out, "w"), indent=1, ensure_ascii=False)
     print(f"wrote {a.out}: slide 1 (the cover) + {len(slides)} slides. Read every line: the draft takes the reel's "
@@ -210,7 +214,8 @@ def slide_html(s, n, total, handle, pair):
         mid += f"<h1{px}>" + "".join(f'<span class="l g {"red" if i in red else "ink"}">{esc(l)}</span>'
                                      for i, l in enumerate(s["title"])) + "</h1>"
     if s.get("num"):
-        mid += f'<h1 class="num" style="font-size:{s.get("num_px", 300)}px"><span class="l g ink">{esc(s["num"])}</span></h1>'
+        gap = ";margin-top:36px" if s.get("title") else ""     # air under a title (2026-12-12)
+        mid += f'<h1 class="num" style="font-size:{s.get("num_px", 300)}px{gap}"><span class="l g ink">{esc(s["num"])}</span></h1>'
         if s.get("unit"):
             mid += f'<h1 style="font-size:110px;margin-top:64px"><span class="l g red">{esc(s["unit"])}</span></h1>'
     if s.get("body"):
@@ -300,11 +305,13 @@ def numbers(s):
 def cmd_build(a):
     p = json.load(open(a.pack))
     base = Path(a.pack).resolve().parent
-    out = Path(a.out); (out / "small").mkdir(parents=True, exist_ok=True)
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="pack_"))
     pair, handle = p.get("pair", "sans"), p.get("handle", "@nutritionhubkhanna")
-    slides = p.get("slides", [])
-    s1 = base / p["slide1"] if p.get("slide1") else None
+    carousel = bool(p.get("carousel") or getattr(a, "carousel", False))   # off by default (owner, 2026-12-13)
+    thumbnail = bool(p.get("thumbnail") or getattr(a, "thumbnail", False)) # only when the owner asks (2026-12-13)
+    slides = p.get("slides", []) if carousel else []
+    s1 = base / p["slide1"] if p.get("slide1") and carousel else None
     if s1 and not s1.is_file():
         die(f"slide 1 {s1} isn't there: make it with cover_frame.py crop, or leave \"slide1\" out")
     first = 2 if s1 else 1
@@ -329,7 +336,9 @@ def cmd_build(a):
         jobs.append([str(h), str(png), 1080, 1350]); names.append(png)
     t = p.get("thumb") or {}
     thumb_png = work / "thumb.png"
-    if t.get("punch"):
+    if not thumbnail:
+        pass
+    elif t.get("punch"):
         bg = base / t["bg"] if t.get("bg") else work / "thumb_bg.png"
         if not t.get("bg"):
             thumb_bg(base / t.get("frame_dir", "cover"), bg)
@@ -337,10 +346,12 @@ def cmd_build(a):
         jobs.append([str(h), str(thumb_png), 1920, 1080])
     else:
         warns.append("no thumbnail: set thumb.lead, thumb.punch and thumb.tail")
-    r = subprocess.run(["node", "-e", SHOT, json.dumps(jobs)], capture_output=True, text=True)
-    if r.returncode:
-        die("the slides didn't render:\n" + r.stderr[-1500:])
-    res = json.loads(r.stdout.strip().splitlines()[-1])
+    res = {}
+    if jobs:
+        r = subprocess.run(["node", "-e", SHOT, json.dumps(jobs)], capture_output=True, text=True)
+        if r.returncode:
+            die("the slides didn't render:\n" + r.stderr[-1500:])
+        res = json.loads(r.stdout.strip().splitlines()[-1])
     fails = [f"{Path(k).name} overflows: shorten the words" for k, v in res.items() if v.get("overflow")]
     fails += [f"{Path(k).name}: too much text (it would need titles under 72 px or body under 30 px): shorten it"
               for k, v in res.items() if v.get("small") and not v.get("overflow")]
@@ -363,8 +374,10 @@ def cmd_build(a):
             if tj.stat().st_size < 2_000_000:
                 break
         print(f"  {tj.name}: {tj.stat().st_size / 1e6:.2f} MB (quality {q})")
+        (out / "small").mkdir(exist_ok=True)
         im.resize((1920, 1080), Image.LANCZOS).save(out / "small" / "YouTube-Thumbnail-1920x1080.jpg", quality=92)
     for png in names:
+        (out / "small").mkdir(exist_ok=True)
         Image.open(png).convert("RGB").resize((1080, 1350), Image.LANCZOS).save(out / "small" / png.name)
     if names:                                                     # one look at the whole carousel
         tw, th, gap = 432, 540, 24
@@ -374,21 +387,21 @@ def cmd_build(a):
         ov.save(out / "Carousel-Overview.png")
     text = out / "Publishing-Text.md"
     if not text.exists():
-        text.write_text(publishing_text(p, names, first))
-        print(f"  {text.name}: a first draft (the table, alt text and sources); write the captions in it")
+        text.write_text(publishing_text(p, names, first, carousel, thumbnail))
+        print(f"  {text.name}: a first draft (the table and sources" + (", alt text" if carousel else "") + "); write the captions in it")
     shutil.rmtree(work, ignore_errors=True)
     for w in warns:
         print("WARN", w)
     for f in fails:
         print("FAIL", f)
-    print(f"{'FAIL' if fails else 'PASS'}: {len(names)} slides at 2160x2700" +
-          (", thumbnail 3840x2160" if thumb_png.exists() or (out / 'YouTube-Thumbnail-3840x2160.jpg').exists() else "") +
-          f" in {out}/ (1080 copies in small/, Carousel-Overview.png to look at)")
+    print(f"{'FAIL' if fails else 'PASS'}: " + (f"{len(names)} slides at 2160x2700, " if carousel else "no carousel (owner, 2026-12-13), ") +
+          ("thumbnail 3840x2160" if thumbnail and (out / 'YouTube-Thumbnail-3840x2160.jpg').exists() else "no thumbnail (only when asked)") +
+          f" in {out}/" + (" (1080 copies in small/, Carousel-Overview.png to look at)" if carousel else ""))
     if fails:
         sys.exit(1)
 
 
-def publishing_text(p, names, first):
+def publishing_text(p, names, first, carousel=False, thumbnail=False):
     name = p.get("name", "Reel")
     alt, srcs = [], []
     for i, s in enumerate(p.get("slides", [])):
@@ -400,17 +413,26 @@ def publishing_text(p, names, first):
         if s.get("source") and s["source"] not in srcs:
             srcs.append(s["source"])
     one = "1. The reel cover, cropped to 4:5.\n" if first == 2 else ""
+    row = (f"| Instagram post (carousel, {len(names)} slides, 4:5) | none | `Instagram-Carousel-1.png` … `-{len(names)}.png`, "
+           f"in order (2160x2700) |\n") if carousel else ""
+    post = (f"""## Instagram post: carousel caption
+```
+(one line per slide, then the sources and the varied-diet line)
+```
+
+**Alt text** (Instagram: Advanced settings > Accessibility):
+{one}{chr(10).join(alt)}
+
+""") if carousel else ""
     return f"""# {name}: publishing pack
 
 ## Which file goes where
 
 | Where | Video | Image |
 |---|---|---|
-| Instagram Reel | `{name}-CRF12.mp4` (looks the same as the master, quicker to upload) | Cover: `{name}-Cover-1080.png` |
-| Instagram post (carousel, {len(names)} slides, 4:5) | none | `Instagram-Carousel-1.png` … `-{len(names)}.png`, in order (2160x2700) |
-| YouTube Shorts | `{name}.mp4` (the CRF 2 master) | the 9:16 cover if the app offers a thumbnail |
-| YouTube (16:9) | same master | `YouTube-Thumbnail-3840x2160.jpg` |
-
+| Instagram Reel | `{name}.mp4` (the CRF 2 master, the file linked to the owner); `{name}-CRF12.mp4` (looks the same) if the app is slow or refuses the big file | Cover: `{name}-Cover-4K.png` |
+{row}| YouTube Shorts | `{name}.mp4` (the CRF 2 master) | the 9:16 cover if the app offers a thumbnail |
+{"| YouTube (16:9) | same master | `YouTube-Thumbnail-3840x2160.jpg` |" + chr(10) if thumbnail else ""}
 ## Sources (every number on screen)
 {chr(10).join(f"- {x}" for x in srcs) or "- (none on the slides)"}
 
@@ -420,15 +442,12 @@ def publishing_text(p, names, first):
 varied-diet line, 3-5 hashtags)
 ```
 
-## Instagram post: carousel caption
+**Pinned comment** (Reel):
 ```
-(one line per slide, then the sources and the varied-diet line)
+(one question that invites a comment)
 ```
 
-**Alt text** (Instagram: Advanced settings > Accessibility):
-{one}{chr(10).join(alt)}
-
-## YouTube Shorts
+{post}## YouTube Shorts
 **Title** (pick one, under 60 characters):
 **Description:**
 **Tags:**
@@ -441,6 +460,8 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("draft"); d.add_argument("edit"); d.add_argument("--out", default="pack.json")
     b = sub.add_parser("build"); b.add_argument("pack"); b.add_argument("--out", default="pack")
+    b.add_argument("--carousel", action="store_true", help="render the Instagram carousel too (only on the owner's ask, 2026-12-13)")
+    b.add_argument("--thumbnail", action="store_true", help="render the YouTube thumbnail too (only on the owner's ask, 2026-12-13)")
     a = ap.parse_args()
     {"draft": cmd_draft, "build": cmd_build}[a.cmd](a)
 

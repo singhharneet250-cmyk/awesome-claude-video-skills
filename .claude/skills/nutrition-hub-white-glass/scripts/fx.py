@@ -61,7 +61,7 @@ STEADY = ("bignum", "dust", "spotlight", "iconpop", "across", "panel")          
 def probe(path):
     if not Path(path).is_file():
         sys.exit(f"File not found: {path}")
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate:format=duration",
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate,color_space:format=duration",
                         "-of", "json", str(path)], capture_output=True, text=True)
     try:
         info = json.loads(r.stdout)
@@ -72,38 +72,61 @@ def probe(path):
         sys.exit(f"Could not read {path}. Is it a video file?")
     fps = num / den
     return {"w": int(v["width"]) // 2 * 2, "h": int(v["height"]) // 2 * 2, "fps": fps, "rate": v["r_frame_rate"],
-            "dur": dur, "frames": int(round(dur * fps)), "audio": any(s["codec_type"] == "audio" for s in info["streams"])}
+            "dur": dur, "frames": int(round(dur * fps)), "audio": any(s["codec_type"] == "audio" for s in info["streams"]),
+            "matrix": "bt709" if v.get("color_space") == "bt709" else "bt601"}      # the Y'CbCr matrix its pixels use
 
 
-def frames(video, info, s=0.0, e=None):
-    """Yield (frame index, time, RGB uint8 frame) from s to e."""
+class _Frame(np.ndarray):
+    """An RGB frame straight from the decoder. .yuv holds its original Y'CbCr bytes, so Writer passes an untouched frame
+    through exactly (2026-12-12). The array is read-only: a step that draws makes a new array, which has no .yuv."""
+    yuv = None
+
+
+def frames(video, info, s=0.0, e=None, raw=False):
+    """Yield (frame index, time, RGB uint8 frame) from s to e. raw=True also keeps each frame's own yuv420p bytes
+    (frame.yuv) for Writer: a frame written back unchanged is then bit-exact, not re-converted."""
     W, H = info["w"], info["h"]
     e = info["dur"] if e is None else e
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{s:.3f}", "-t", f"{e - s:.3f}", "-i", str(video),
-                          "-vf", f"scale={W}:{H},fps={info['rate']}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)   # a reader stopped early would print "broken pipe"
-    k0, n = int(round(s * info["fps"])), W * H * 3
+    def dec(fmt, vf):
+        return subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{s:.3f}", "-t", f"{e - s:.3f}", "-i", str(video),
+                                 "-vf", vf, "-f", "rawvideo", "-pix_fmt", fmt, "-"],
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)   # a reader stopped early would print "broken pipe"
+    p = dec("rgb24", f"scale={W}:{H}:{encode.RGB_SCALE},format=rgb24,fps={info['rate']}")
+    q = dec("yuv420p", f"scale={W}:{H}:{encode.RGB_SCALE},format=yuv420p,fps={info['rate']}") if raw else None
+    k0, n, nq = int(round(s * info["fps"])), W * H * 3, W * H * 3 // 2
     k = 0
     while True:
         buf = p.stdout.read(n)
         if len(buf) < n:
             break
-        yield k0 + k, (k0 + k) / info["fps"], np.frombuffer(buf, np.uint8).reshape(H, W, 3)
+        f = np.frombuffer(buf, np.uint8).reshape(H, W, 3)
+        if q is not None:
+            yb = q.stdout.read(nq)
+            if len(yb) == nq:
+                f = f.view(_Frame); f.yuv = yb
+        yield k0 + k, (k0 + k) / info["fps"], f
         k += 1
-    p.wait()
+    for x in (p, q):
+        if x is not None:
+            x.stdout.close(); x.wait()
 
 
 class Writer:
+    """Frames in, a WORK-quality file out. A frame that still carries its decoder bytes (frames(raw=True), unchanged)
+    goes through exactly; any other frame is converted with rounding (encode.yuv420) in the input's matrix, and the file
+    is tagged to match, so no step darkens the picture or mixes BT.601 and BT.709 pixels."""
     def __init__(self, out, info, audio_from):
-        cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{info['w']}x{info['h']}",
+        self.matrix = info.get("matrix", "bt601")
+        cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{info['w']}x{info['h']}",
                "-r", info["rate"], "-i", "-"]
         if audio_from and info["audio"]:
             cmd += ["-i", str(audio_from), "-map", "0:v", "-map", "1:a", "-c:a", "copy"]
-        cmd += [*encode.WORK, "-movflags", "+faststart", str(out)]
+        cmd += [*encode.WORK, *encode.color_tags(self.matrix), "-movflags", "+faststart", str(out)]
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def write(self, rgb):
-        self.p.stdin.write(np.ascontiguousarray(rgb, np.uint8).tobytes())
+        yb = getattr(rgb, "yuv", None)
+        self.p.stdin.write(yb if yb is not None else encode.yuv420(rgb, self.matrix))
 
     def __enter__(self):
         return self
@@ -914,7 +937,7 @@ def main():
         tt = np.asarray(faces.t, dtype=float); sel = (tt >= a.s) & (tt <= a.e)
         fd_ax = float(np.median(faces.v["cx"][sel] if sel.any() else faces.v["cx"])) * W
     with Writer(a.out, info, a.video) as wr:
-        for k, t, frame in frames(a.video, info):
+        for k, t, frame in frames(a.video, info, raw=True):   # frames outside the window go through exactly
             head, hands, hand_mask = tracker.update(frame)
             if not fd_s <= t <= fd_e:
                 wr.write(frame); continue
