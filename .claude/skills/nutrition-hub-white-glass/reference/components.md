@@ -94,6 +94,13 @@ All of these are implemented in `assets/brand.css`.
   - **Transitions:** a cut by default. Use `--transition white` (a 0.4 s dip to porcelain white, peaking on
     the cut, R5) for a change of topic, or `soft` (a 0.25 s dissolve) for calm pieces. Never zoom
     punch or glitch (§5); the one whip is the Whip Slide on a join between two takes (decision 14).
+  - **In the Glass UI style** *(2026-12-13, decision 28: "Glass ui blurred- room background for every animation style
+    used in the b rolls")*: `timeline.py` runs `broll.py --room take` (or `ink` with `"beat_room": "ink"`). The white dip
+    becomes a **room dip**: the picture melts into its own blur, dimmed like the beat room, and sharpens out of it,
+    peaking on the cut. The Stripe Wipe's porcelain bands turn clear (white 22 %, the red bands 86 %) over a blurred copy
+    of the cut. Split and stack seams are white 45 %. A cut-out still sits on the room at the cut, on a clear glass card,
+    in place of the ice-mist stage. `"room": "stage"` on one entry keeps the porcelain. Every template in the b-roll track
+    stands in the room too (decision 28). Tested on the owner's take (2026-12-13).
   - **Split Stack** *(R25, 2026-12-10)*: `"layout": "split"` on an entry shows the example on top and the speaker
     below, cropped around the face from the same take (never zoomed), with a 4 px porcelain seam. The face stays on
     screen, so a split may run up to 8 s, may sit in the hook, and doesn't count toward the face-gap and 45 % rules.
@@ -192,7 +199,10 @@ All of these are implemented in `assets/brand.css`.
   - Not built: zoom-through cut, vertigo and digital zoom (zoom punches and camera zooms, banned in §5), and
     doodle boil (a doodle look, not Liquid Glass). Adding it needs the owner to change that rule first. Paper cut
     was built on the owner's ask (2026-12-12, "Use graphics animation if suitable / Paper cutouts"): the Paper Cut
-    kit, `templates/paper-cut.html`, full-screen cutaways only (effect-names.md, Paper Cut kit).
+    kit, `templates/paper-cut.html`, full-screen cutaways only (effect-names.md, Paper Cut kit). In the Glass UI style
+    it has no sheet (`?bg=room`, 2026-12-13, decision 28): the paper pieces stand in the speaker's blurred room, the
+    words printed on the sheet turn white, and the ink beads and links turn slate. The scissors' finger holes are rings
+    now, so they show whatever is behind.
   - Every pack effect runs through `timeline.py` like the others and writes its own SFX cue.
 - **L · The motion kit (owner references R8–R16, 2026-11-26).** `templates/motion-kit.html?scene=NAME`: 21 short
   beats learned from the owner's motion-design references (two more, 2026-11-27, from the 16 tested films in the
@@ -211,6 +221,20 @@ All of these are implemented in `assets/brand.css`.
   - Not built (they break §5 or §2): the UI tunnel fly-through (R11) and the dock zoom (R14) are camera zooms; the
     neon glow looks (R9, R13), vivid gradient smears (R12) and multicolour pixel sparkles (R10) are off-palette.
     Their layouts are used instead.
+  - *Glass tiles and sizes (2026-12-13, on the owner's room sheets):* the photo, logo and strip placeholders are glass
+    tiles, frosted House glass on white and clear glass over the blurred room in Glass UI (no colour boost, so a red
+    room doesn't tint them; white labels; before, white words sat on white tiles). The tiles' drop shadow is gone
+    (decision 3). In Glass UI the Shape Morph's ink shape is clear glass and its slider knob a white ring; the knobs
+    carry no drop shadow in either look. Kickers, card labels and the red SOURCE tag are 30 css (28-30 px drawn).
+  - *Every motion is glass (decision 27, 2026-12-13: "make all the motions in glass"):* every red fill (bars, the
+    highlight ribbon, sliders, switches, the progress and meter fills, the dose pick, clips on the tracks, the CTA pill,
+    dots) is `--nh-red-glass`; every grey track `--nh-track-glass`; the old ink parts (the prompt button, the morph shape,
+    the badge ring, the banner tag, the dark track lane) `--nh-ink-glass`; the receipt paper, the badge disc, week
+    tiles, photo windows and the CTA's done state `--nh-tile-glass`. Free-standing parts over footage carry `.nh-lens`
+    (real glass under them). The Wheel Pick gains a glass band behind the row it lands on. The CTA's red glass fades out
+    under its clear done state. Fixed on the way, in Glass UI: Dose Picker's 1 g, 5 g and 10 g, the receipt's rows and
+    the badge's GUIDE were white words on a white surface, and Event Title's ink words sat dark on the dark room.
+
 - **M · Screen insert (R11, R15, R16).** `scripts/screen_insert.py plate.mp4 beat.mp4 out.mp4` puts a beat (render it
   at 1920x1080) onto a real screen in footage: the store TV, a laptop, a monitor. It finds a lit screen by itself
   (`--detect dark` for one that is off), or takes `--corners`; `--preview f.png` shows what it found. The screen
@@ -277,4 +301,19 @@ All of these are implemented in `assets/brand.css`.
     (`--size 1920x1080` for 16:9, `--all` for every scene).
   - Render `flip`, `carousel` and `prism` with `--blur 3` (fast turns). Their sounds come from the house kit
     (`<out>.sfx.json`).
+  - *Checked and fixed on the owner's sheets (2026-12-13: "Double check and fix it", "Use glass effects"):*
+    - **Place:** with no `?y=`, Tilt, Flip and Fold now land below the collar and end, source line included, by
+      y 1500 (`floorY()`; before, Fold's top sat on the beard and Tilt's at the neck). The Fold rows are a little
+      shorter so three rows fit that band.
+    - **3D Phone in Glass UI:** the body is clear liquid glass (the room bends through it, real glass under
+      `.nh-glass`), the screen smoky glass; the House phone stays porcelain. The feed scrolls under the camera notch
+      and fades there, each row's words fit their width, and a soft scrim lifts the banner off the row under it. Its
+      screen keeps phone-sized words (`data-mock`, skipped by the size check).
+    - **3D Bars in Glass UI:** the front, side and top faces are clear glass (`.u3-barf`, `.u3-bars`, `.u3-bart`); the
+      picked bar stays red.
+    - **Every motion is glass (decision 27):** the House 3D Phone is a glass lens too (thin glass rings for the body,
+      a frosted screen, glass rows); Flip's badges, Fold's checks and every red dot are red glass; 3D Bars are frosted
+      glass in House with a red glass pick; the stack's slab edges and the prism's end caps are see-through.
+    - **Small words:** every kicker, card number and bar label is 30 px or more as drawn (decision 17); the carousel's
+      card number is 40 css because the ring tilts it away (drew 23 px at 30 css).
 - **Check badge:** red gradient circle with a white tick (`.nh-check`) for fact lists.

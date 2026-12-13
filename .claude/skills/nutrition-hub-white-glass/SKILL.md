@@ -368,6 +368,33 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - **Sets aside, for that video only:** "caption font stays Inter Bold" (decision 6). A serif caption face also sets
       aside "no serif words in captions", so it is used only when the owner picks it (`check` warns). Small text stays
       bare (decision 17) in any face.
+27. **Every motion is glass** *(2026-12-13: "make all the motions in glass")*. In both styles, every moving part of the
+    motion kit and the 3D UI is glass, not a solid fill: bars, fills, tracks, sliders, switches, pills, tiles, dots,
+    buttons, the receipt, the badge, the 3D Phone and the 3D Bars. The fills are in `assets/brand.css`:
+    - `--nh-red-glass`: see-through Logo Red with a gloss band on top, for the picked part.
+    - `--nh-track-glass`: for tracks and the parts not picked.
+    - `--nh-ink-glass`: for what was solid ink.
+    - `--nh-tile-glass`: for white tiles and paper.
+    In Glass UI the track, ink and tile fills turn to clear glass with white words (`assets/looks/glass-ui.css`). A
+    part inside a card takes only the fill (never glass on glass). A part on its own over footage adds `.nh-lens`, so
+    `glass.py` bends the picture under it as it does under the cards (`render.cjs` puts it in the glass mask). Words
+    and big type keep their colours; no drop shadows anywhere (decision 3). It replaced the solid red, grey, ink and
+    porcelain fills, the porcelain House phone included (and Phone Mockup's porcelain phone, and UI World's ice tiles).
+28. **The Glass UI room behind every b-roll animation and transition** *(2026-12-13: "after this also use glass ui like
+    background for papercut animations and transitions as well as b rolls", "Glass ui blurred- room background for
+    every animation style used in the b rolls")*. Under `"style": "glass-ui"`, whatever stood on porcelain, paper or ice
+    in the b-roll track stands in the speaker's own room, blurred and dimmed (decision 25's room):
+    - **Every template used as a beat**, not just the motion kit and 3D UI. The room goes on the page as well as the
+      stage. Paper Cut drops its paper sheet (`?bg=room`, added by `timeline.py`); the paper pieces keep their paper.
+      Headline Wall, UI World, Chat Takeover and Phone Mockup get the clear room glass, and Winter Wellness's frost
+      wipe becomes a clear glass band.
+    - **Transitions** (`broll.py --room`, set by `timeline.py`): the white dip becomes a room dip (the picture melts
+      into the blurred room and back). The Stripe Wipe's porcelain bands turn clear over a blurred copy of the cut.
+      Split and Triple Stack seams are clear glass (white 45 %).
+    - **Cut-out stills** sit on the room at the cut, on a clear glass card (white 10 %, gloss, rim, no shadow), in
+      place of the ice-mist stage.
+    - **Options:** `"beat_room": "ink"` uses the ink studio for all of it, and `"room": "stage"` on one entry keeps
+      the porcelain. House is unchanged. It replaced the porcelain, paper and ice-mist backgrounds in Glass UI.
 
 ## Current defaults (one row per default)
 
@@ -378,7 +405,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 |---|---|---|---|
 | End card and logo | left out; offered as a question | 2026-11-27 | 1 |
 | Background | the real one; removed only on the owner's ask (the ink studio, `--bg ink`, only when the owner says so; 2026-12-12) | 2026-11-25 | 2 |
-| Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow; Glass UI: clear 0.9, no tint, white words | 2026-12-11 | 3, 25, §4 A |
+| Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow; Glass UI: clear 0.9, no tint, white words; every moving part glass (glass fills, `.nh-lens`); in Glass UI every b-roll beat, transition and cut-out on the blurred room | 2026-12-13 | 3, 25, 27, 28, §4 A |
 | Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |

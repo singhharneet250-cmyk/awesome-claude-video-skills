@@ -19,7 +19,9 @@
   a small re-placement wobble on every step, as a hand-animated paper film does.
   It sets aside "no drop shadows" for these paper pieces only (a paper cut-out needs its contact shadow); glass keeps
   none. Words are printed on the paper (no shadow on words), in the video's font (render.cjs --font).
-  Used as b-roll beats (full screen) in edit.json with "room": "stage", so the paper sheet stays the background.
+  Used as b-roll beats (full screen). In the Glass UI style the beat goes in the speaker's blurred room (owner,
+  2026-12-13): timeline.py adds ?bg=room, the sheet and vignette go, the words printed on the sheet turn white, and
+  the paper pieces keep their paper look over the room. "room": "stage" on the beat keeps the paper sheet.
 
   SCENES
     tub    Tub Flip: a paper protein tub drops in showing its front claim ("25 g PROTEIN"), then turns round to its back
@@ -31,7 +33,7 @@
     chain  Chain Cut: a chain of paper beads (a protein, amino acid by amino acid); paper scissors snip it into short
            pieces, for "hydrolysed: pre-digested"
            ?title=Hydrolysed whey&tag=Pre-digested&snip_at=1.5&dur=
-  Common: ?bg=paper (warm white sheet, default) | ink | rose; ?kicker= a small tag top left ("Example" when the numbers
+  Common: ?bg=paper (warm white sheet, default) | ink | rose | room (no sheet: the page background shows); ?kicker= a small tag top left ("Example" when the numbers
   are an example); ?fps=12 the step rate. Copy is EXAMPLE copy: every number needs a unit and a source.
 
     node ../scripts/render.cjs "paper-cut.html?scene=scale" --out scale.mp4
@@ -67,7 +69,7 @@
     </radialGradient>
   </defs>
   <rect id="bg" width="1080" height="1920" filter="url(#sheet)"/>
-  <rect width="1080" height="1920" fill="url(#vig)"/>
+  <rect id="vig-r" width="1080" height="1920" fill="url(#vig)"/>
   <g id="world"></g>
 </svg>
 <script>
@@ -84,9 +86,14 @@ const world = document.getElementById("world");
 // the papers: brand colours as paper stock
 const PAPER = { white: "#FBF9F4", cream: "#F1E7D6", ink: "#1E2630", red: "#D30204", deep: "#940102", rose: "#F2CBC4",
   ice: "#DCE6EE", slate: "#56657A" };
-const BG = { paper: "#F7F2E8", ink: "#1B232D", rose: "#F4DCD6" }[str("bg", "paper")] || "#F3EEE4";
+// ?bg=room (owner, 2026-12-13: "Glass ui blurred- room background for every animation style used in the b rolls"): no
+// sheet and no vignette, the page background (the speaker's blurred room, set by timeline.py) shows through
+const BGK = str("bg", "paper"), ROOM = BGK === "room";
+const BG = { paper: "#F7F2E8", ink: "#1B232D", rose: "#F4DCD6", room: "none" }[BGK] || "#F3EEE4";
 document.getElementById("bg").setAttribute("fill", BG);
-const INKTEXT = str("bg", "paper") === "ink" ? PAPER.white : PAPER.ink;
+if (ROOM) ["bg", "vig-r"].forEach((id) => { document.getElementById(id).style.display = "none"; });
+const INKTEXT = BGK === "ink" || ROOM ? PAPER.white : PAPER.ink;
+const LINK = BGK === "ink" || ROOM ? PAPER.slate : PAPER.ink;   // ink paper pieces turn slate on a dark sheet or the room
 
 function svg(tag, attrs = {}, parent = world) {
   const e = document.createElementNS(NS, tag);
@@ -154,7 +161,7 @@ const SCENES = {
     words(stamp, "?", cx + 150, top + 566, 110, { fill: PAPER.white, w: 800 });
     const tF = tag(world, str("tag_front", "Front label"), 150, 330, 46, PAPER.ink, PAPER.white, "start");
     const tB = tag(world, str("tag_back", "Back label"), 150, 330, 46, PAPER.red, PAPER.white, "start");
-    const kick = str("kicker", "") ? tag(world, str("kicker", ""), 930, 330, 34, PAPER.white, INKTEXT) : null;
+    const kick = str("kicker", "") ? tag(world, str("kicker", ""), 930, 330, 34, PAPER.white, PAPER.ink) : null;
     const DUR = num("dur", flip + 1.7);
     return { dur: DUR, seek(t0) {
       const t = step(t0);
@@ -193,7 +200,7 @@ const SCENES = {
     const tg = g();
     tag(tg, str("tag", "24 g protein"), 120, 760, 62, PAPER.red, PAPER.white, "start");
     cut(tg, "circle", { cx: 128, cy: 712, r: 18 }, PAPER.ink);
-    const kick = str("kicker", "") ? tag(world, str("kicker", ""), 160, 250, 34, PAPER.white, INKTEXT) : null;
+    const kick = str("kicker", "") ? tag(world, str("kicker", ""), 160, 250, 34, PAPER.white, PAPER.ink) : null;
     const DUR = num("dur", tAt + 1.9);
     return { dur: DUR, seek(t0) {
       const t = step(t0);
@@ -217,26 +224,25 @@ const SCENES = {
 
   /* Chain Cut: a bead chain (a protein, amino acid by amino acid) snipped into short pieces */
   chain() {
-    const sAt = num("snip_at", 1.5), n = 14, cols = [PAPER.red, PAPER.rose, PAPER.ink, PAPER.ice, PAPER.white];
+    const sAt = num("snip_at", 1.5), n = 14, cols = [PAPER.red, PAPER.rose, LINK, PAPER.ice, PAPER.white];
     const cutsAfter = [3, 7, 10];                               // snip after these beads
     const pos = Array.from({ length: n }, (_, i) => [150 + i * (780 / (n - 1)), 980 + Math.sin(i * 0.75) * 48]);
     const segs = [], seg = (i) => cutsAfter.filter((c) => i > c).length;
     for (let s = 0; s <= cutsAfter.length; s++) segs.push(g());
-    pos.forEach(([x, y], i) => { if (i < n - 1 && !cutsAfter.includes(i)) cut(segs[seg(i)], "path", { d: `M ${x} ${y} L ${pos[i + 1][0]} ${pos[i + 1][1]}`, stroke: PAPER.ink, "stroke-width": 9, "stroke-linecap": "round" }, "none"); });
+    pos.forEach(([x, y], i) => { if (i < n - 1 && !cutsAfter.includes(i)) cut(segs[seg(i)], "path", { d: `M ${x} ${y} L ${pos[i + 1][0]} ${pos[i + 1][1]}`, stroke: LINK, "stroke-width": 9, "stroke-linecap": "round" }, "none"); });
     cutsAfter.forEach((c) => { [0, 1].forEach((side) => { const [x, y] = pos[c + side], [x2, y2] = pos[c + 1 - side];
-      cut(segs[seg(c + side)], "path", { d: `M ${x} ${y} L ${x + (x2 - x) * 0.42} ${y + (y2 - y) * 0.42}`, stroke: PAPER.ink, "stroke-width": 9, "stroke-linecap": "round" }, "none"); }); });
+      cut(segs[seg(c + side)], "path", { d: `M ${x} ${y} L ${x + (x2 - x) * 0.42} ${y + (y2 - y) * 0.42}`, stroke: LINK, "stroke-width": 9, "stroke-linecap": "round" }, "none"); }); });
     pos.forEach(([x, y], i) => cut(segs[seg(i)], "circle", { cx: x, cy: y, r: 30 }, cols[i % cols.length]));
     const bl = str("beads", "amino acids"), blab = g();
     if (bl) { words(blab, bl, pos[1][0] - 40, 878, 38, { anchor: "start", w: 600, fill: INKTEXT });
       svg("path", { d: `M ${pos[1][0] + 4} 904 L ${pos[1][0] + 2} 944`, stroke: INKTEXT, "stroke-width": 4, fill: "none", "stroke-linecap": "round" }, blab); }
     const sc = g();                                             // paper scissors, pointing down
     const bladeA = g(sc), bladeB = g(sc);
-    cut(bladeA, "path", { d: "M 0 0 L 14 -150 L -8 -150 Z" }, PAPER.slate); cut(bladeA, "circle", { cx: 6, cy: -205, r: 46 }, PAPER.red);
-    cut(bladeB, "path", { d: "M 0 0 L 8 -150 L -14 -150 Z" }, PAPER.ink); cut(bladeB, "circle", { cx: -6, cy: -205, r: 46 }, PAPER.deep);
-    svg("circle", { cx: 6, cy: -205, r: 22, fill: BG }, bladeA); svg("circle", { cx: -6, cy: -205, r: 22, fill: BG }, bladeB);
+    cut(bladeA, "path", { d: "M 0 0 L 14 -150 L -8 -150 Z" }, PAPER.slate); cut(bladeA, "circle", { cx: 6, cy: -205, r: 34, stroke: PAPER.red, "stroke-width": 24 }, "none");
+    cut(bladeB, "path", { d: "M 0 0 L 8 -150 L -14 -150 Z" }, PAPER.ink); cut(bladeB, "circle", { cx: -6, cy: -205, r: 34, stroke: PAPER.deep, "stroke-width": 24 }, "none");
     const title = tag(world, str("title", "Hydrolysed whey"), 540, 470, 64, PAPER.white, PAPER.ink);
     const tg = tag(world, str("tag", "Pre-digested"), 540, 1330, 70, PAPER.red, PAPER.white);
-    const kick = str("kicker", "") ? tag(world, str("kicker", ""), 160, 250, 34, PAPER.white, INKTEXT) : null;
+    const kick = str("kicker", "") ? tag(world, str("kicker", ""), 160, 250, 34, PAPER.white, PAPER.ink) : null;
     const DUR = num("dur", sAt + 1.7);
     return { dur: DUR, seek(t0) {
       const t = step(t0);

@@ -7,30 +7,34 @@
 <link rel="stylesheet" href="../assets/brand.css">
 <style>
   html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
-  .phone { position: absolute; width: 330px; height: 690px; border-radius: 62px; background: #FFFFFF; padding: 13px; box-sizing: border-box;
-    box-shadow: inset 0 0 0 2px rgba(32, 43, 56, .08), 0 2px 4px rgba(32, 43, 56, .08), 0 40px 80px -36px rgba(32, 43, 56, .55); opacity: 0; }
-  .screen { position: relative; width: 100%; height: 100%; border-radius: 50px; overflow: hidden; background: var(--nh-ice); }
+  /* a clear glass phone (2026-12-13, decision 27: "make all the motions in glass"): the body is a lens (nh-lens, so
+     glass.py bends the footage through it), a gloss rim and no drop shadow; the screen a frosted pane */
+  .phone { position: absolute; width: 330px; height: 690px; border-radius: 62px; padding: 13px; box-sizing: border-box;
+    background: linear-gradient(160deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .14) 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(140, 158, 180, .42), inset 0 1.5px 0 rgba(255, 255, 255, .75); opacity: 0; }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 50px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(245, 248, 251, .82) 0%, rgba(231, 238, 246, .74) 100%); }
   .island { position: absolute; top: 14px; left: 50%; width: 104px; height: 30px; margin-left: -52px; border-radius: 15px; background: var(--nh-ink); z-index: 2; }
   .content { position: absolute; left: 0; right: 0; top: 0; }
   .content img { width: 100%; display: block; }
   .ui { padding: 70px 22px 22px; display: grid; gap: 14px; font-family: var(--nh-font); color: var(--nh-ink); }
   .ui .k { font: 700 15px/1 var(--nh-font); letter-spacing: .12em; color: var(--nh-orange-text); }
   .ui h4 { margin: 0; font: 800 32px/1.08 var(--nh-font); letter-spacing: -.01em; }
-  .ui .row { display: flex; gap: 12px; align-items: center; background: #FFFFFF; border-radius: 18px; padding: 14px; font: 600 20px/1.2 var(--nh-font); }
+  .ui .row { display: flex; gap: 12px; align-items: center; background: var(--nh-tile-glass); box-shadow: var(--nh-gloss-rim); border-radius: 18px; padding: 14px; font: 600 20px/1.2 var(--nh-font); }
   .ui .tick { width: 28px; height: 28px; border-radius: 50%; background: var(--nh-orange-grad); display: grid; place-items: center; flex: none; }
   .ui .tick::after { content: ""; width: 7px; height: 13px; border: solid #FFFFFF; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); }
-  .ui .bar { height: 120px; border-radius: 18px; background: linear-gradient(160deg, #FFFFFF, var(--nh-ice)); }
+  .ui .bar { height: 120px; border-radius: 18px; background: var(--nh-track-glass); box-shadow: var(--nh-gloss-rim); }
 </style>
 </head>
 <body>
 <!--
-  Phone mockup (R7 #05): a porcelain phone swings in beside the speaker and shows a screen, then swings out.
+  Phone mockup (R7 #05): a clear glass phone (porcelain until 2026-12-13) swings in beside the speaker and shows a screen, then swings out.
   Screen: ?screen=/abs/path.png (a real screenshot or a real product photo, never a redrawn label), or the
   built-in White Glass checklist below. Side: ?side=left|right (the side away from the speaker's face).
   Render: node ../scripts/render.cjs "phone-mockup.html?side=right&top=620" --transparent --out phone.mov
 -->
 <div class="nh-stage is-transparent" id="stage">
-  <div class="phone" id="phone"><div class="screen"><div class="island"></div><div class="content" id="content"></div></div></div>
+  <div class="phone nh-lens" id="phone"><div class="screen"><div class="island"></div><div class="content" id="content"></div></div></div>
 </div>
 <script>
 /* ===== Edit this object ===== */

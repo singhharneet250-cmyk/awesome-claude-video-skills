@@ -18,7 +18,7 @@
  *   safe-area  overlays: the whole graphic sits above y 1500 of 1920 (owner, 2026-12-03), or inside the blur band
  *              with ?slot=blur; no edge closer than 40 px to the frame side
  *   source     numbers carry a source: bars needs ?source=, and no EXAMPLE NUMBERS warning may be on screen
- *   small-text visible words under 24 px on the 1080 canvas are listed (phone-screen UI is exempt: it is sized
+ *   small-text visible words under 28 px on the 1080 canvas (the brand's floor: sources 28, labels 30; 2026-12-13, was 24) are listed (phone-screen UI is exempt: it is sized
  *              like a real phone, and the phone itself is the subject)
  */
 const { chromium } = require("playwright");
@@ -84,7 +84,7 @@ async function sheet(browser, params, out, transparent) {
       x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
       const own = [...e.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent.trim()).join(" ").trim();
       if (own) { text += " " + own; const fs = parseFloat(getComputedStyle(e).fontSize);
-        if (fs < 24 * S && !e.closest("[data-mock]")) small.push(`"${own.slice(0, 28)}" ${fs.toFixed(0)}px`); }
+        if (fs < 28 * S && !e.closest("[data-mock]")) small.push(`"${own.slice(0, 28)}" ${fs.toFixed(0)}px`); }
     }
     return { box: [x0, y0, x1, y1].map((v) => +v.toFixed(0)), small, text };
   }, [sd, S]);
@@ -98,7 +98,7 @@ async function sheet(browser, params, out, transparent) {
   const needsSource = report.scene === "bars" && !params.get("source");
   check("source", needsSource || /EXAMPLE NUMBERS/.test(audit.text) ? "FAIL" : "PASS",
     needsSource ? "bars shows numbers: add ?source= (a unit and a source on every number)" : "no unsourced numbers flagged");
-  check("small-text", audit.small.length ? "WARN" : "PASS", audit.small.length ? "under 24 px: " + audit.small.slice(0, 6).join(", ") : "all words 24 px or larger");
+  check("small-text", audit.small.length ? "WARN" : "PASS", audit.small.length ? "under 28 px: " + audit.small.slice(0, 6).join(", ") : "all words 28 px or larger");
 
   // frames: n moments through the motion, ending on the read frame
   const times = opt.times ? opt.times.split(",").map(Number) : Array.from({ length: +opt.n }, (_, i) => +((sd * (0.12 + (0.88 * i) / (+opt.n - 1)))).toFixed(2));

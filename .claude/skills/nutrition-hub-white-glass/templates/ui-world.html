@@ -8,22 +8,22 @@
 <style>
   html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
   .card { position: absolute; opacity: 0; font-family: var(--nh-font); color: var(--nh-ink); padding: 22px 24px; box-sizing: border-box; }
-  .lbl { font: 700 16px/1 var(--nh-font); letter-spacing: .12em; color: var(--nh-mist); text-transform: uppercase; }
+  .lbl { font: 700 25px/1 var(--nh-font);   /* 30 px drawn (decision 17; was 16, 2026-12-13) */ letter-spacing: .12em; color: var(--nh-mist); text-transform: uppercase; }
   .prompt { left: 72px; top: 1080px; width: 540px; }
   .prompt .txt { margin-top: 12px; font: 700 34px/1.2 var(--nh-font); min-height: 41px; }
   .caret { display: inline-block; width: 3px; height: 34px; background: var(--nh-orange); vertical-align: -5px; margin-left: 2px; }
-  .prog { margin-top: 16px; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; font: 600 20px/1 var(--nh-font); color: var(--nh-slate); }
-  .track { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: var(--nh-ice); overflow: hidden; }
+  .prog { margin-top: 16px; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; font: 600 25px/1 var(--nh-font); color: var(--nh-slate); }
+  .track { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: var(--nh-track-glass); overflow: hidden; }
   .fill { height: 100%; width: 0; background: var(--nh-orange-grad); border-radius: 5px; }
   .film { left: 72px; top: 1330px; width: 560px; }
   .tiles { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; position: relative; }
-  .tiles span { height: 88px; border-radius: 10px; background: linear-gradient(160deg, var(--nh-ice), #C9D5E2); }
-  .tiles span:nth-child(3) { background: linear-gradient(160deg, #FC2B16, var(--nh-orange)); }
+  .tiles span { height: 88px; border-radius: 10px; background: var(--nh-track-glass); box-shadow: var(--nh-gloss-rim); }   /* glass tiles (2026-12-13) */
+  .tiles span:nth-child(3) { background: var(--nh-red-glass); }
   .ph { position: absolute; top: -6px; bottom: -6px; width: 3px; background: var(--nh-ink); border-radius: 2px; }
   .preview { left: 660px; top: 1080px; width: 348px; }
-  .shot { margin-top: 14px; height: 300px; border-radius: 16px; background: linear-gradient(170deg, #FFFFFF, var(--nh-ice)); display: grid; place-items: center; overflow: hidden; }
+  .shot { margin-top: 14px; height: 300px; border-radius: 16px; background: var(--nh-tile-glass); box-shadow: var(--nh-gloss-rim); display: grid; place-items: center; overflow: hidden; }
   .shot img { width: 100%; height: 100%; object-fit: cover; }
-  .ok { margin-top: 14px; display: flex; gap: 10px; align-items: center; font: 700 22px/1 var(--nh-font); }
+  .ok { margin-top: 14px; display: flex; gap: 10px; align-items: center; font: 700 25px/1 var(--nh-font); }
   .ok i { width: 28px; height: 28px; border-radius: 50%; background: var(--nh-orange-grad); display: grid; place-items: center; }
   .ok i::after { content: ""; width: 7px; height: 13px; border: solid #FFFFFF; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); }
 </style>

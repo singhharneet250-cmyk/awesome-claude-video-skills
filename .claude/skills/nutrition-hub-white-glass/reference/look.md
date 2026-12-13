@@ -106,8 +106,8 @@ Sizes below are for a 1080×1920 canvas. Multiply by 0.85 for 1920×1080 (`.nh-l
 | Display headline | 116 / 800, line-height 0.98 | −0.035em | ink |
 | H2 | 72 / 800 | −0.028em | ink |
 | Body | 40 / 500, line-height 1.45 | 0 | slate |
-| Kicker | 28 / 700 UPPERCASE | +0.20em | red text |
-| Label / meta | 24 / 600 UPPERCASE | +0.14em | mist |
+| Kicker | 30 / 700 UPPERCASE (was 28; decision 17, 2026-12-13) | +0.20em | red text |
+| Label / meta | 30 / 600 UPPERCASE over footage or as a card label (decision 17; chips 30 since 2026-12-13); 24 only inside a phone mock | +0.14em | mist |
 | Data metric | 150–220 / 800, tabular numbers | −0.02em | ink, unit in red |
 | Caption | 62 / 700 | 0 | bare words: white with a soft shadow on footage, ink on light backgrounds |
 

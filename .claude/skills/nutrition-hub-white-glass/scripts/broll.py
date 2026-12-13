@@ -25,6 +25,14 @@ Options:
                                 R27 option (owner's pick per video, decision 24): stripes = Stripe Wipe,
                                 diagonal Logo Red and porcelain stripes sweep in, scroll over the cut and
                                 part again (0.68 s; "stripe_color": red | ink).
+  --room take|ink               Glass UI room (2026-12-13, owner: "use glass ui like background for papercut
+                                animations and transitions as well as b rolls"; timeline.py sets it under
+                                "style": "glass-ui"): a cut-out still sits on the speaker's room at the cut,
+                                blurred and dimmed (take; ink = the dark ink studio), on a clear glass card;
+                                the white dip becomes a room dip (the picture melts into the blurred room and
+                                back); the Stripe Wipe's porcelain bands turn clear over a blurred copy; split
+                                and stack seams are clear glass (white 45 %). "room": "stage" on an entry keeps
+                                the porcelain and ice mist for that cut.
   --len 2.2                     keyword mode: shot length in seconds (cut back at the nearest pause)
   --lead 0.1                    keyword mode: start this long before the word
   --hold-start 1.5              keep the face on screen for the hook (no b-roll before this)
@@ -92,6 +100,14 @@ LEAK = 0.5           # R26 Light Leak (measured 26.44 s: a blue flare crosses th
 LEAK_COLORS = {"red": (252, 96, 64), "sky": (90, 180, 231), "ice": (214, 232, 246)}   # brand: Logo Red highlight, Sky Type, ice
 STRIPES = 0.68       # R27 Stripe Wipe (measured: the stripes cover, scroll and part in about 0.7 s): full cover 0.28-0.40 s
 STRIPE_SETS = {"red": ((252, 43, 22), (148, 1, 2)), "ink": ((58, 72, 90), (24, 31, 41))}   # top-to-bottom ramps; porcelain between
+# Glass UI room (owner, 2026-12-13: "after this also use glass ui like background for papercut animations and transitions
+# as well as b rolls"): with --room, whatever was porcelain or ice mist in a cut becomes the speaker's own room, blurred and
+# dimmed as timeline.py's beat room, with clear glass on it. A spec entry with "room": "stage" keeps the porcelain.
+ROOM_VF = "scale=iw/4:ih/4,gblur=sigma=14,scale=iw*4:ih*4:flags=bicubic,eq=brightness=-0.10:saturation=0.85"
+ROOM_DIP_VF = "gblur=sigma=30,eq=brightness=-0.10:saturation=0.85"   # the room dip: the picture melts into the room
+ROOM_SEAM = "white@0.45"                                            # a clear glass seam in place of the porcelain one
+STRIPE_GLASS = (0.86, 0.22)       # glass Stripe Wipe: the red bands' and the clear bands' opacity over a blurred copy
+ROOM = None                       # "take" | "ink", set by --room
 
 
 def is_split(c):
@@ -243,8 +259,57 @@ def plan(cuts, dur, hold_start, strict):
     return out, notes
 
 
-def broll_chain(k, c, src, W, H, fps, transition, src_fps, dst="bt601"):
-    """Filter chain for input k: fill W x H, conform, grade, shift to its start time, in the A-roll's matrix dst."""
+def room_on(c):
+    return bool(ROOM) and c.get("room") != "stage"
+
+
+def room_card(aroll, at, W, H, still, path):
+    """The Glass UI room under a cut-out still: the A-roll's frame at the cut, blurred and dimmed (the ink studio with
+    --room ink), with a clear glass card (white 10 %, a gloss at the top, a 2 px rim, no shadow) sized round the product."""
+    from PIL import Image, ImageDraw, ImageFilter
+    if ROOM == "ink":
+        y = Image.linear_gradient("L").resize((W, H))
+        bg = Image.merge("RGB", [y.point(lambda v, a=a, b=b: round(a + (b - a) * v / 255)) for a, b in ((27, 14), (35, 19), (45, 25))])
+    else:
+        frame = Path(path).with_suffix(".frame.png")
+        r = run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-ss", f"{at:.3f}", "-i", str(aroll), "-frames:v", "1",
+                 "-vf", f"scale={W}:{H},{ROOM_VF}", str(frame)])
+        if r.returncode:
+            sys.exit("ffmpeg failed while taking the room frame:\n" + r.stderr[-800:])
+        bg = Image.open(frame).convert("RGB")
+    with Image.open(still) as im:
+        sc = min(W * 0.78 / im.width, H * 0.62 / im.height)
+        pw, ph = im.width * sc, im.height * sc
+    pad = W * 0.07
+    cw, ch = min(W - 96, pw + 2 * pad), min(H * 0.74, ph + 2 * pad)
+    S = 2                                                   # drawn at 2x for smooth corners
+    lay = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
+    x0, y0 = (W - cw) / 2 * S, (H - ch) / 2 * S
+    box, rad = [x0, y0, x0 + cw * S, y0 + ch * S], 46 * S
+    d = ImageDraw.Draw(lay)
+    d.rounded_rectangle(box, rad, fill=(255, 255, 255, 26))
+    gloss = Image.new("RGBA", lay.size, (0, 0, 0, 0))
+    gd = ImageDraw.Draw(gloss)
+    for i in range(int(ch * S * 0.42)):                      # the top gloss, white 18 % fading out
+        gd.line([(x0, y0 + i), (x0 + cw * S, y0 + i)], fill=(255, 255, 255, round(46 * (1 - i / (ch * S * 0.42)) ** 2)))
+    m = Image.new("L", lay.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle(box, rad, fill=255)
+    lay.alpha_composite(Image.composite(gloss, Image.new("RGBA", lay.size, (0, 0, 0, 0)), m))
+    d.rounded_rectangle(box, rad, outline=(255, 255, 255, 110), width=2 * S)
+    d.arc([box[0] + 2 * S, box[1] + 2 * S, box[0] + 2 * rad, box[1] + 2 * rad], 185, 265, fill=(255, 255, 255, 190), width=2 * S)
+    d.line([(box[0] + rad, box[1] + 2 * S), (box[2] - rad, box[1] + 2 * S)], fill=(255, 255, 255, 180), width=2 * S)
+    lay = lay.resize((W, H), Image.LANCZOS)
+    under = bg.filter(ImageFilter.GaussianBlur(10))          # the card frosts the room a little more under it
+    bg.paste(under, (0, 0), m.resize((W, H), Image.LANCZOS))
+    bg = bg.convert("RGBA")
+    bg.alpha_composite(lay)
+    bg.convert("RGB").save(path)
+    return path
+
+
+def broll_chain(k, c, src, W, H, fps, transition, src_fps, dst="bt601", bg=None):
+    """Filter chain for input k: fill W x H, conform, grade, shift to its start time, in the A-roll's matrix dst.
+    bg: the input holding the Glass UI room card for a cut-out still (--room), in place of the ice-mist stage."""
     d = c["end"] - c["start"]
     speed = float(c.get("speed", 1.0))
     x, y = float(c.get("x", 0.5)), float(c.get("y", 0.5))
@@ -256,10 +321,11 @@ def broll_chain(k, c, src, W, H, fps, transition, src_fps, dst="bt601"):
         f.append(TONEMAP + ",format=yuv420p")                # zscale writes BT.709 Y'CbCr
         cur = "bt709"
     if still:
-        if src["alpha"]:   # cut-out: contain it on an ice-mist stage instead of cropping it
+        if src["alpha"]:   # cut-out: contain it on an ice-mist stage (the Glass UI room with --room) instead of cropping it
+            stage = (f"[{bg}:v]scale={W}:{H},fps={fps},setsar=1[s{k}];" if bg is not None
+                     else f"color=c={ICE_MIST}:s={W}x{H}:r={fps}:d={d + 1}[s{k}];")
             f.append(f"scale={round(W * 0.78)}:{round(H * 0.62)}:force_original_aspect_ratio=decrease:flags=lanczos,format=rgba[p{k}];"
-                     f"color=c={ICE_MIST}:s={W}x{H}:r={fps}:d={d + 1}[s{k}];"
-                     f"[s{k}][p{k}]overlay=(main_w-overlay_w)/2:(main_h-overlay_h)/2:shortest=1")
+                     + stage + f"[s{k}][p{k}]overlay=(main_w-overlay_w)/2:(main_h-overlay_h)/2:shortest=1")
         else:
             f.append(f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H}:(iw-{W})*{x}:(ih-{H})*{y}")
         # slow push-in with sub-pixel sampling (zoompan rounds to whole pixels and judders)
@@ -293,10 +359,12 @@ def broll_chain(k, c, src, W, H, fps, transition, src_fps, dst="bt601"):
     return f"[{k}:v]" + ",".join(f) + f"[b{k}]"
 
 
-def stripe_clip(W, H, fps, col, path):
+def stripe_clip(W, H, fps, col, path, glass=False):
     """Stripe Wipe (R27): diagonal stripes, one band in the colour ramp and one porcelain, sweep in from the top left
     (0.16 s per point, staggered 0.12 s across the frame), cover the whole frame from 0.28 to 0.40 s while they scroll,
-    then part the same way. Anti-aliased edges; written once as an RGBA clip (qtrle) for every cut in that colour."""
+    then part the same way. Anti-aliased edges; written once as an RGBA clip (qtrle) for every cut in that colour.
+    glass (--room): the porcelain bands become clear white and both bands see-through (STRIPE_GLASS); build() lays a
+    blurred copy of the cut under them, so they read as glass."""
     import numpy as np
     (r1, g1, b1), (r2, g2, b2) = STRIPE_SETS[col]
     P = max(24.0, round(W * 0.085))
@@ -319,8 +387,10 @@ def stripe_clip(W, H, fps, col, path):
         on = np.clip(w, 0, 1)
         cr = np.clip(np.minimum(a, w - a) / 1.4142 + 0.5, 0, 1) * on
         cp = np.clip(np.minimum(b, w - b) / 1.4142 + 0.5, 0, 1) * on
+        if glass:
+            cr, cp = cr * STRIPE_GLASS[0], cp * STRIPE_GLASS[1]
         al = np.clip(cr + cp, 0, 1)
-        rgb = (cr[..., None] * red + cp[..., None] * por) / np.maximum(al, 1e-4)[..., None]
+        rgb = (cr[..., None] * red + cp[..., None] * (255.0 if glass else por)) / np.maximum(al, 1e-4)[..., None]
         frame = np.dstack([np.clip(rgb, 0, 255), al[..., None] * 255]).astype(np.uint8)
         proc.stdin.write(frame.tobytes())
     proc.stdin.close()
@@ -362,13 +432,13 @@ def build(aroll, out, cuts, default_transition, crf):
                 sub = dict(c, file=f, x=c.get("x", 0.5), y=c.get("y", 0.5))
                 graph.append(broll_chain(i, sub, c["_probes"][j], W, h, fps, "cut", A["fps"], A["matrix"]).replace(f"[b{i}]", f"[p{k}_{j}]"))
                 names.append(f"[p{k}_{j}]")
-            boxes = "".join(f",drawbox=x=0:y={sum(hs[:j + 1]) - seam // 2}:w={W}:h={seam}:color={PORCELAIN}:t=fill"
+            boxes = "".join(f",drawbox=x=0:y={sum(hs[:j + 1]) - seam // 2}:w={W}:h={seam}:color={ROOM_SEAM if room_on(c) else PORCELAIN}:t=fill"
                             for j in range(len(files) - 1)) if seam > 0 else ""
             graph.append("".join(names) + f"vstack=inputs={len(files)}{boxes}[b{k}]")
             graph.append(f"[{last}][b{k}]overlay=0:0:eof_action=pass:{on}[v{k}]")
             last = f"v{k}"
             if t == "white":
-                dips += [c["start"], c["end"]]
+                dips += [(c["start"], room_on(c)), (c["end"], room_on(c))]
             elif t == "focus":
                 pulls += [c["start"], c["end"]]
             elif t == "flashin":
@@ -376,7 +446,7 @@ def build(aroll, out, cuts, default_transition, crf):
             elif t == "leak":
                 leaks += [(c["start"], c.get("leak_color", "red")), (c["end"], c.get("leak_color", "red"))]
             elif t == "stripes":
-                stripes += [(c["start"], c.get("stripe_color", "red")), (c["end"], c.get("stripe_color", "red"))]
+                stripes += [(c["start"], c.get("stripe_color", "red"), room_on(c)), (c["end"], c.get("stripe_color", "red"), room_on(c))]
             continue
         i = add_input(c, c["file"])
         if is_split(c):   # Split Stack: the example on top, the speaker (cropped around the face) below
@@ -386,14 +456,20 @@ def build(aroll, out, cuts, default_transition, crf):
                          f"[sa{k}][sl{k}]overlay=0:{top}:{on}[sm{k}];"
                          f"[sm{k}][b{k}]overlay=0:0:eof_action=pass:{on}[sn{k}]")
             seam = int(c.get("seam", 4))
-            graph.append(f"[sn{k}]drawbox=x=0:y={top - seam // 2}:w={W}:h={seam}:color={PORCELAIN}:t=fill:{on}[v{k}]"
+            graph.append(f"[sn{k}]drawbox=x=0:y={top - seam // 2}:w={W}:h={seam}:color={ROOM_SEAM if room_on(c) else PORCELAIN}:t=fill:{on}[v{k}]"
                          if seam > 0 else f"[sn{k}]null[v{k}]")
         else:
-            graph.append(broll_chain(i, c, src, W, H, fps, "cut" if t in ("focus", "flashin", "leak", "stripes") else t, A["fps"], A["matrix"]).replace(f"[b{i}]", f"[b{k}]"))
+            bg = None
+            if room_on(c) and src["alpha"] and Path(c["file"]).suffix.lower() in IMAGE_EXT:
+                card = room_card(aroll, c["start"], W, H, c["file"], str(Path(tmp) / f"room_{k}.png"))
+                inputs.extend(["-loop", "1", "-framerate", str(fps), "-t", f"{c['end'] - c['start'] + 0.5:.3f}", "-i", card])
+                n_in += 1
+                bg = n_in
+            graph.append(broll_chain(i, c, src, W, H, fps, "cut" if t in ("focus", "flashin", "leak", "stripes") else t, A["fps"], A["matrix"], bg).replace(f"[b{i}]", f"[b{k}]"))
             graph.append(f"[{last}][b{k}]overlay=0:0:eof_action=pass:{on}[v{k}]")
         last = f"v{k}"
         if t == "white" and not is_split(c):
-            dips += [c["start"], c["end"]]
+            dips += [(c["start"], room_on(c)), (c["end"], room_on(c))]
         elif t == "focus":
             pulls += [c["start"], c["end"]]
         elif t == "flashin":
@@ -401,7 +477,7 @@ def build(aroll, out, cuts, default_transition, crf):
         elif t == "leak":
             leaks += [(c["start"], c.get("leak_color", "red")), (c["end"], c.get("leak_color", "red"))]
         elif t == "stripes":
-            stripes += [(c["start"], c.get("stripe_color", "red")), (c["end"], c.get("stripe_color", "red"))]
+            stripes += [(c["start"], c.get("stripe_color", "red"), room_on(c)), (c["end"], c.get("stripe_color", "red"), room_on(c))]
     flashes = [x for i, x in enumerate(sorted(flashes)) if i == 0 or x - sorted(flashes)[i - 1] >= 0.34]   # WCAG 2.3.1: under 3 a second
     for j, at in enumerate(flashes):   # Flash In (R26): the incoming picture opens over-exposed and settles
         graph.append(f"[{last}]split[xa{j}][xb{j}];[xb{j}]trim=start={at:.3f}:end={at + FLASH_IN:.3f},setpts=PTS-STARTPTS,"
@@ -425,16 +501,25 @@ def build(aroll, out, cuts, default_transition, crf):
                      f"[la{j}][ld{j}]overlay=0:0:eof_action=pass:enable='between(t,{s0:.3f},{s0 + LEAK:.3f})'[lo{j}]")
         last = f"lo{j}"
     made = {}
-    for j, (at, col) in enumerate(stripes):   # Stripe Wipe (R27): drawn once per colour, laid over each cut
+    for j, (at, col, glass) in enumerate(stripes):   # Stripe Wipe (R27): drawn once per colour, laid over each cut
         col = col if col in STRIPE_SETS else "red"
-        if col not in made:
-            made[col] = str(Path(tmp) / f"stripes_{col}.mov")
-            stripe_clip(W, H, A["fps"], col, made[col])
+        key = col + ("-glass" if glass else "")
+        if key not in made:
+            made[key] = str(Path(tmp) / f"stripes_{key}.mov")
+            stripe_clip(W, H, A["fps"], col, made[key], glass)
         s0 = max(0.0, at - STRIPES / 2)
-        inputs.extend(["-i", made[col]])
+        inputs.extend(["-i", made[key]])
         n_in += 1
-        graph.append(f"[{n_in}:v]scale=out_color_matrix={A['matrix']}:out_range=tv:{ACC},format=yuva420p,setpts=PTS+{s0:.3f}/TB[sw{j}]")
-        graph.append(f"[{last}][sw{j}]overlay=0:0:eof_action=pass:enable='between(t,{s0:.3f},{s0 + STRIPES:.3f})'[so{j}]")
+        en = f"enable='between(t,{s0:.3f},{s0 + STRIPES:.3f})'"
+        graph.append(f"[{n_in}:v]scale=out_color_matrix={A['matrix']}:out_range=tv:{ACC},format=yuva420p,setpts=PTS+{s0:.3f}/TB"
+                     + (f",split[sw{j}][sm{j}]" if glass else f"[sw{j}]"))
+        if glass:   # glass bands: a blurred, dimmed copy of the cut under every band (coverage = the band alpha, scaled up)
+            graph.append(f"[sm{j}]alphaextract,lut=c0='min(255,val*{1 / STRIPE_GLASS[1]:.2f})'[sk{j}];"
+                         f"[{last}]split[sa{j}][sb{j}];[sb{j}]trim=start={s0:.3f}:end={s0 + STRIPES:.3f},setpts=PTS-STARTPTS,"
+                         f"{ROOM_DIP_VF},setpts=PTS+{s0:.3f}/TB[sc{j}];[sc{j}][sk{j}]alphamerge[sg{j}];"
+                         f"[sa{j}][sg{j}]overlay=0:0:eof_action=pass:{en}[sq{j}]")
+            last = f"sq{j}"
+        graph.append(f"[{last}][sw{j}]overlay=0:0:eof_action=pass:{en}[so{j}]")
         last = f"so{j}"
     for j, at in enumerate(pulls):   # Focus Pull (R26): a blurred copy of the cut fades in and out, peaking on the cut
         h = FOCUS_PULL / 2
@@ -444,9 +529,16 @@ def build(aroll, out, cuts, default_transition, crf):
                      f"setpts=PTS+{s:.3f}/TB[fp{j}]")
         graph.append(f"[fa{j}][fp{j}]overlay=0:0:eof_action=pass:enable='between(t,{s:.3f},{at + h:.3f})'[fo{j}]")
         last = f"fo{j}"
-    for j, at in enumerate(dips):   # dip to porcelain white, peaking on the cut
+    for j, (at, room) in enumerate(dips):   # dip to porcelain white (to the blurred room with --room), peaking on the cut
         h = WHITE_DIP / 2
         s = max(0.0, at - h)
+        if room:
+            graph.append(f"[{last}]split[da{j}][db{j}];[db{j}]trim=start={s:.3f}:end={at + h:.3f},setpts=PTS-STARTPTS,"
+                         f"{ROOM_DIP_VF},format=yuva420p,fade=t=in:st=0:d={h}:alpha=1,fade=t=out:st={h}:d={h}:alpha=1,"
+                         f"setpts=PTS+{s:.3f}/TB[w{j}]")
+            graph.append(f"[da{j}][w{j}]overlay=0:0:eof_action=pass:enable='between(t,{s:.3f},{at + h:.3f})'[d{j}]")
+            last = f"d{j}"
+            continue
         graph.append(f"color=c=white:s={W}x{H}:r={fps}:d={WHITE_DIP},format=yuva420p,"
                      f"fade=t=in:st=0:d={h}:alpha=1,fade=t=out:st={h}:d={h}:alpha=1,"
                      f"setpts=PTS+{s:.3f}/TB[w{j}]")
@@ -474,7 +566,11 @@ def main():
     ap.add_argument("--hold-start", type=float, default=1.5)
     ap.add_argument("--crf", type=int, default=4, help="4 = the WORK quality (encode.py deliver makes the final)")
     ap.add_argument("--plan-out"); ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--room", choices=["take", "ink"], help="Glass UI room: cut-out stills on the blurred room with a glass card, "
+                    "room dips for the white dips, a glass Stripe Wipe and clear seams (timeline.py sets it under \"style\": \"glass-ui\")")
     a = ap.parse_args()
+    global ROOM
+    ROOM = a.room
     transition = "white" if a.transition == "flash" else a.transition
 
     A = probe(a.aroll)

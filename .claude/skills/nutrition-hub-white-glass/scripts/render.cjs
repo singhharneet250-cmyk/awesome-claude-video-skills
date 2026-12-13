@@ -151,7 +151,12 @@ async function main() {
     .nh-glass { visibility: visible !important; background: #FFFFFF !important; border-color: #FFFFFF !important; box-shadow: none !important;
       -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
     .nh-glass::before, .nh-glass::after { display: none !important; }
-    .nh-glass * { visibility: hidden !important; }` });
+    .nh-glass * { visibility: hidden !important; }
+    /* glass parts on their own (.nh-lens, 2026-12-13): real glass under them too; their colour stays on top */
+    .nh-lens { visibility: visible !important; background: #FFFFFF !important; box-shadow: none !important;
+      -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    .nh-lens * { visibility: hidden !important; }
+    .nh-glass .nh-lens { visibility: hidden !important; }` });
   if (o["glass-mask"] !== undefined || o["real-glass"] !== undefined) await page.evaluate(() => window.__seek(0));
   const shot = () => page.screenshot({ type: "png", omitBackground: o.transparent });
 

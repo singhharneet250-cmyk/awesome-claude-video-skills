@@ -13,12 +13,15 @@
   .mk-w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .12em; margin-bottom: -.12em; }
   .mk-w > span { display: inline-block; }
   .mk-card { position: absolute; box-sizing: border-box; }
-  .mk-tile { position: absolute; border-radius: 20px; overflow: hidden; background: #FFFFFF;
-             box-shadow: 0 1px 2px rgba(32, 43, 56, .06), 0 26px 50px -26px rgba(32, 43, 56, .45); }
+  .mk-tile { position: absolute; border-radius: 20px; overflow: hidden; background: transparent;
+             box-shadow: inset 0 0 0 1px rgba(32, 43, 56, .08), inset 0 1.5px 0 rgba(255, 255, 255, .9); }   /* no drop shadow (owner, 2026-11-26) */
   .mk-tile img, .mk-cover { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .mk-ph { width: 100%; height: 100%; background: linear-gradient(160deg, #FFFFFF, var(--nh-ice)); display: grid; place-items: center;
+  /* a slot with no photo or logo given is a frosted glass tile, not a flat white box (owner, 2026-12-13: "Use glass effects") */
+  .mk-ph { width: 100%; height: 100%; background: var(--nh-glass-fill); display: grid; place-items: center; border-radius: inherit;
+           -webkit-backdrop-filter: blur(10px) saturate(1.6); backdrop-filter: blur(10px) saturate(1.6);
+           box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .95), inset 0 1.5px 0 #FFFFFF, inset 0 -10px 18px -14px rgba(32, 43, 56, .14);
            font: 600 22px/1 var(--nh-font); letter-spacing: .14em; text-transform: uppercase; color: var(--nh-mist); }
-  .mk-ph.is-orange { background: var(--nh-orange-grad); color: rgba(255, 255, 255, .85); }
+  .mk-ph.is-orange { background: var(--nh-red-glass); color: rgba(255, 255, 255, .85); }
 </style>
 </head>
 <body>
@@ -125,7 +128,7 @@ function fit(width, max) { return width > max ? max / width : 1; }
 function stageTitle(cardTop) {
   const k = str("kicker", ""), tx = str("text", "");
   if (TRANSPARENT || (!k && !tx)) return () => {};
-  const kick = k ? el(stage, "nh-kicker mk", { left: 0, right: 0, textAlign: "center", fontSize: px(26 * S), color: "#D30204" }, esc(k)) : null;
+  const kick = k ? el(stage, "nh-kicker mk", { left: 0, right: 0, textAlign: "center", fontSize: px(30 * S), color: "#D30204" }, esc(k)) : null;
   const head = tx ? words(stage, tx, { left: px(60 * S), right: px(60 * S), textAlign: "center", font: `800 ${84 * S}px/1.05 var(--nh-font)`,
     letterSpacing: "-.035em", color: INK, textWrap: "balance", whiteSpace: "normal" }) : null;
   const hh = head ? head.offsetHeight : 0, gap = 70 * S, top = cardTop - gap - hh;
@@ -171,9 +174,12 @@ const SCENES = {
     const N = W8.length, pick = Math.max(0, W8.indexOf(str("pick", W8[1] || W8[0])));
     const GAP = 116 * S, BIG = 96 * S, SMALL = 60 * S, X = CX - 330 * S;
     const m = `linear-gradient(to bottom, transparent ${CY - 430 * S}px, #000 ${CY - 250 * S}px, #000 ${CY + 250 * S}px, transparent ${CY + 430 * S}px)`;
+    // a glass band behind the row the wheel lands on (glass motion, 2026-12-13)
+    const band = el(stage, "mk nh-lens", { width: px(Math.min(W - 120 * S, 820 * S)), height: px(BIG * 1.5),
+      borderRadius: px(BIG * 0.75), background: "var(--nh-tile-glass)" });
     const box = el(stage, "", { position: "absolute", inset: 0, WebkitMaskImage: m, maskImage: m });
     const items = Array.from({ length: N * 4 }, (_, i) => el(box, "mk", { letterSpacing: "-.03em", fontWeight: 800 }, esc(W8[i % N])));
-    const dot = el(stage, "mk", { width: px(26 * S), height: px(26 * S), borderRadius: "50%", background: "var(--nh-orange-grad)" });
+    const dot = el(stage, "mk", { width: px(26 * S), height: px(26 * S), borderRadius: "50%", background: "var(--nh-red-glass)" });
     const kick = el(stage, "mk nh-kicker", {}, esc(str("kicker", "Today we check")));
     const note = str("note", "Read the label first");
     const chip = note ? el(stage, "mk nh-chip", {}, `<i class="nh-dot"></i>${esc(note)}`) : null;
@@ -193,6 +199,7 @@ const SCENES = {
           setXY(e, X, CY + d * GAP, 0, 0.5); });
         const dp = spring(t, LANDT - 0.05, 18);
         dot.style.opacity = dp; setXY(dot, X - 48 * S, CY, 0.5, 0.5, `scale(${dp})`);
+        const bp = easeOut(prog(t, LANDT - 0.3, 0.45)); band.style.opacity = bp * pin; setXY(band, X - 96 * S, CY, 0, 0.5, `scaleY(${0.7 + 0.3 * bp})`);
         if (NUM) { const q = clamp((t - (LANDT - 0.12)) / 0.32), e5 = 1 - Math.pow(1 - q, 5);
           NUM.style.opacity = clamp(q / 0.55); NUM.style.filter = e5 < 1 ? `blur(${14 * (1 - e5)}px)` : "none";
           setXY(NUM, LAND ? W * 0.8 : W - 130 * S, CY + 10 * S, 0.5, 0.5, `scale(${2.5 - 1.5 * e5})`); }
@@ -209,13 +216,13 @@ const SCENES = {
     const X = LAND ? CX - 780 * S : CX - 400 * S;
     const Y0 = LAND ? CY - (n - 1) * GAP / 2 : CY - 430 * S;
     const rows = items.map(([w]) => el(stage, "mk", { fontSize: px(RS), fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1 }, esc(w)));
-    const dot = el(stage, "mk", { width: px(24 * S), height: px(24 * S), borderRadius: "50%", background: "var(--nh-orange-grad)" });
+    const dot = el(stage, "mk", { width: px(24 * S), height: px(24 * S), borderRadius: "50%", background: "var(--nh-red-glass)" });
     const cw = LAND ? 700 * S : 860 * S, ch = 330 * S;
     const cx = LAND ? CX + 60 * S + cw / 2 : CX, cy = LAND ? CY : CY + 210 * S;
     const card = el(stage, "mk-card nh-glass", { width: px(cw), height: px(ch), left: px(cx - cw / 2), top: px(cy - ch / 2), overflow: "hidden" });
     const faces = items.map(([w, line], k) => {
       const f = el(card, "", { position: "absolute", inset: 0, padding: px(44 * S), boxSizing: "border-box", display: "flex", gap: px(32 * S), alignItems: "center" });
-      const txt = el(f, "", { flex: 1, whiteSpace: "normal" }, `<div class="nh-kicker" style="font-size:${24 * S}px">${esc(w)}</div>
+      const txt = el(f, "", { flex: 1, whiteSpace: "normal" }, `<div class="nh-kicker" style="font-size:${30 * S}px">${esc(w)}</div>
         <div style="margin-top:${16 * S}px;font:800 ${56 * S}px/1.08 var(--nh-font);letter-spacing:-.03em;color:${INK}">${esc(line || "")}</div>`);
       if (imgs[k]) { const box = el(f, "", { width: px(220 * S), height: px(220 * S), borderRadius: px(18 * S), overflow: "hidden", flex: "none" }); box.appendChild(img(imgs[k], { width: "100%", height: "100%", objectFit: "cover" })); }
       return f; });
@@ -242,11 +249,11 @@ const SCENES = {
     NS *= fit(w0, 900 * S);
     const label = el(stage, "mk nh-kicker", {}, esc(str("label", "Protein per scoop")));
     const num = el(stage, "mk", { font: `800 ${NS}px/1 var(--nh-font)`, letterSpacing: "-.04em", fontVariantNumeric: "tabular-nums" });
-    const src = el(stage, "mk", { font: `500 ${26 * S}px/1.3 var(--nh-font)`, color: SLATE },
-      `<b style="color:var(--nh-orange-text);letter-spacing:.08em;font-size:.8em;margin-right:.6em">SOURCE</b>${esc(str("source", "Example: use the number printed on the real label"))}`);
+    const src = el(stage, "mk", { font: `500 ${30 * S}px/1.3 var(--nh-font)`, color: SLATE },
+      `<b style="color:var(--nh-orange-text);letter-spacing:.06em;font-size:1em;margin-right:.5em">SOURCE</b>${esc(str("source", "Example: use the number printed on the real label"))}`);
     const nb = parseInt(str("bars", "14"), 10), AW = 840 * S, BG = 14 * S, BW = (AW - BG * (nb - 1)) / nb, BH = 300 * S, BASE = CY + 360 * S;
     const bars = Array.from({ length: nb }, (_, i) => el(stage, "mk", { width: px(BW), height: px(BH * (0.22 + 0.78 * Math.pow(i / (nb - 1), 1.6)) * (1 + 0.06 * Math.sin(i * 2.3))),
-      borderRadius: `${10 * S}px ${10 * S}px ${4 * S}px ${4 * S}px`, background: i === nb - 1 ? "var(--nh-orange-grad)" : "#DCE5EE", transformOrigin: "50% 100%" }));
+      borderRadius: `${10 * S}px ${10 * S}px ${4 * S}px ${4 * S}px`, background: i === nb - 1 ? "var(--nh-red-glass)" : "var(--nh-track-glass)", boxShadow: "var(--nh-gloss-rim)", transformOrigin: "50% 100%" }));
     const C0 = 0.3, CD = 1.5;
     return { dur: C0 + CD + 1.6, sfx: [{ t: C0 + CD - 0.05, sfx: "tick", what: "count lands" }],
       seek(t) {
@@ -265,14 +272,14 @@ const SCENES = {
     const RH = 116 * S, CW = 840 * S, pad = 44 * S, n = items.length;
     const ch = pad * 2 + (title ? 56 * S : 0) + n * RH, cy = TRANSPARENT ? SLOT_Y : CY;
     const card = el(stage, "mk-card nh-glass", { width: px(CW), height: px(ch), left: px(CX - CW / 2), top: px(cy - ch / 2) });
-    if (title) el(card, "nh-kicker", { position: "absolute", left: px(pad), top: px(pad), fontSize: px(24 * S) }, esc(title));
+    if (title) el(card, "nh-kicker", { position: "absolute", left: px(pad), top: px(pad), fontSize: px(30 * S) }, esc(title));
     const TW = 150 * S, TH = 86 * S, KN = 70 * S, M = (TH - KN) / 2;
     const rows = items.map((label, i) => {
       const top = pad + (title ? 56 * S : 0) + i * RH;
       const r = el(card, "mk-toggle", { position: "absolute", left: px(pad), right: px(pad), top: px(top), height: px(RH), display: "flex", alignItems: "center", justifyContent: "space-between" });
       el(r, "", { font: `700 ${46 * S}px/1 var(--nh-font)`, letterSpacing: "-.02em", color: INK }, esc(label));
-      const tr = el(r, "", { position: "relative", width: px(TW), height: px(TH), borderRadius: px(TH / 2), background: "#DCE5EE", flex: "none" });
-      const on = el(tr, "", { position: "absolute", inset: 0, borderRadius: px(TH / 2), background: "var(--nh-orange-grad)", opacity: 0 });
+      const tr = el(r, "", { position: "relative", width: px(TW), height: px(TH), borderRadius: px(TH / 2), background: "var(--nh-track-glass)", flex: "none" });
+      const on = el(tr, "", { position: "absolute", inset: 0, borderRadius: px(TH / 2), background: "var(--nh-red-glass)", opacity: 0 });
       const k = el(tr, "", { position: "absolute", top: px(M), height: px(KN), borderRadius: px(KN / 2), background: "#FFFFFF", boxShadow: "0 4px 10px rgba(32,43,56,.25)" });
       return { r, on, k }; });
     // ?times=0.4,0.7 sets when each switch flips (seconds into the overlay), to land them on the spoken words
@@ -299,7 +306,7 @@ const SCENES = {
     const m = m0 * (FS / (112 * S)), sp = FS * 0.27;
     const a = words(stage, A, { font: font(), letterSpacing: "-.035em" }), b = words(stage, B, { font: font(), letterSpacing: "-.035em" });
     const ins = el(stage, "mk", { width: px(wi), height: px(FS * 1.0), borderRadius: px(FS * 0.5), display: "grid", placeItems: "center", overflow: "hidden",
-      background: pic ? "#FFFFFF" : "var(--nh-orange-grad)" });
+      background: pic ? "#FFFFFF" : "var(--nh-red-glass)" });
     if (pic) ins.appendChild(img(pic, { width: "100%", height: "100%", objectFit: "cover" }));
     else if (chip) ins.innerHTML = sansHtml`<span style="font:800 ${FS * 0.42}px/1 var(--nh-font);color:#FFFFFF;letter-spacing:-.01em">${esc(chip)}</span>`;
     else ins.innerHTML = `<div style="width:${FS * 0.5}px;height:${FS * 0.5}px">${checkSvg("#FFFFFF", 3.4)}</div>`;
@@ -330,7 +337,7 @@ const SCENES = {
       const parts = l.split(/(\*[^*]+\*)/).filter(Boolean);
       e.innerHTML = parts.map((p) => p.startsWith("*")
         ? `<span class="mk-w" data-mark style="position:relative;overflow:visible"><span style="position:relative">` +
-          `<i style="position:absolute;left:-.16em;right:-.16em;top:.04em;bottom:-.02em;border-radius:.16em;background:var(--nh-orange-grad);transform-origin:0 50%;transform:scaleX(0)"></i>` +
+          `<i style="position:absolute;left:-.16em;right:-.16em;top:.04em;bottom:-.02em;border-radius:.16em;background:var(--nh-red-glass);transform-origin:0 50%;transform:scaleX(0)"></i>` +
           `<b style="position:relative;font-weight:inherit">${esc(p.slice(1, -1))}</b>` +
           `<b style="position:absolute;left:0;top:0;font-weight:inherit;color:#FFFFFF;clip-path:inset(0 100% 0 0)">${esc(p.slice(1, -1))}</b></span></span>`
         : p.trim().split(/\s+/).map((w) => `<span class="mk-w"><span>${esc(w)}</span></span>`).join(" ")).join(" ");
@@ -354,7 +361,7 @@ const SCENES = {
     const txt = el(pill, "", { position: "absolute", left: px(50 * S), right: px(140 * S), top: 0, bottom: 0, display: "flex", alignItems: "center",
       font: `600 ${40 * S}px/1 var(--nh-font)`, color: INK, whiteSpace: "nowrap", overflow: "hidden" });
     const BTN = 92 * S, bx = CX + PW / 2 - 20 * S - BTN / 2;
-    const btn = el(stage, "mk", { width: px(BTN), height: px(BTN), borderRadius: "50%", background: INK, display: "grid", placeItems: "center" },
+    const btn = el(stage, "mk nh-lens", { width: px(BTN), height: px(BTN), borderRadius: "50%", background: "var(--nh-ink-glass)", display: "grid", placeItems: "center" },
       `<svg viewBox="0 0 24 24" style="width:46%;height:46%"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
     const cur = el(stage, "mk", { width: px(54 * S), height: px(54 * S) },
       `<svg viewBox="0 0 24 24" style="width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 5px rgba(32,43,56,.3))"><path d="M4 2.5l15.5 9.3-6.6 1.6 3.9 7.1-2.6 1.4-3.9-7.2L5.6 19z" fill="${INK}" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/></svg>`);
@@ -382,19 +389,19 @@ const SCENES = {
     const G = { dot: [64, 64, 32, INK], check: [200, 200, 100, INK], button: [540, 150, 75, INK], slider: [640, 30, 15, INK],
       toggle: [240, 136, 68, INK], chart: [680, 420, 44, INK] };
     const bad = states.find((s) => !G[s]); if (bad) { window.__error = `morph: unknown state "${bad}" (use ${Object.keys(G).join(", ")})`; }
-    const shape = el(stage, "mk", { background: INK });
+    const shape = el(stage, "mk mk-morph", { background: "var(--nh-ink-glass)" });
     const content = {};
     const box = (css = {}, html = "") => el(stage, "mk", { display: "grid", placeItems: "center", ...css }, html);
     content.check = box({ width: px(96 * S), height: px(96 * S) }, checkSvg("#FFFFFF", 3));
     content.button = box({ font: `700 ${50 * S}px/1 var(--nh-font)`, color: "#FFFFFF", letterSpacing: "-.01em" },
       `<span>${esc(label)}<span style="display:inline-block;margin-left:.45em;color:${ORANGE}">→</span></span>`);
     const sl = box({ width: px(640 * S), height: px(80 * S), display: "block" });
-    const slFill = el(sl, "", { position: "absolute", left: 0, top: px(25 * S), height: px(30 * S), borderRadius: px(15 * S), background: "var(--nh-orange-grad)" });
-    const slKnob = el(sl, "", { position: "absolute", top: 0, width: px(80 * S), height: px(80 * S), borderRadius: "50%", background: "#FFFFFF", boxShadow: `0 0 0 ${5 * S}px ${INK}, 0 8px 18px rgba(32,43,56,.3)` });
+    const slFill = el(sl, "", { position: "absolute", left: 0, top: px(25 * S), height: px(30 * S), borderRadius: px(15 * S), background: "var(--nh-red-glass)" });
+    const slKnob = el(sl, "mk-knob", { position: "absolute", top: 0, width: px(80 * S), height: px(80 * S), borderRadius: "50%", background: "#FFFFFF", boxShadow: `0 0 0 ${5 * S}px ${INK}` });   /* no drop shadow (decision 3), 2026-12-13 */
     content.slider = sl;
     const tg = box({ width: px(240 * S), height: px(136 * S), display: "block" });
-    const tgOn = el(tg, "", { position: "absolute", inset: 0, borderRadius: px(68 * S), background: "var(--nh-orange-grad)", opacity: 0 });
-    const tgKnob = el(tg, "", { position: "absolute", top: px(14 * S), width: px(108 * S), height: px(108 * S), borderRadius: "50%", background: "#FFFFFF", boxShadow: "0 4px 12px rgba(32,43,56,.25)" });
+    const tgOn = el(tg, "", { position: "absolute", inset: 0, borderRadius: px(68 * S), background: "var(--nh-red-glass)", opacity: 0 });
+    const tgKnob = el(tg, "mk-knob", { position: "absolute", top: px(14 * S), width: px(108 * S), height: px(108 * S), borderRadius: "50%", background: "#FFFFFF", boxShadow: "inset 0 -2px 0 rgba(32,43,56,.10)" });
     content.toggle = tg;
     content.chart = box({ width: px(600 * S), height: px(340 * S), display: "block" },
       `<svg viewBox="0 0 600 340" style="width:100%;height:100%;overflow:visible"><path id="mkline" d="M20 300 C 120 290, 150 210, 230 220 S 360 150, 420 120 S 520 40, 580 36" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle id="mkend" cx="580" cy="36" r="18" fill="${ORANGE}"/></svg>`);
@@ -427,7 +434,7 @@ const SCENES = {
     if (dotEnd) text = text.slice(0, -1);
     const FS = parseFloat(str("size", "260")) * S;
     const line = el(stage, "mk", { font: `800 ${FS}px/1 var(--nh-font)`, letterSpacing: "-.045em" },
-      esc(text) + (dotEnd ? `<i style="display:inline-block;width:.2em;height:.2em;border-radius:50%;background:var(--nh-orange-grad);margin-left:.06em"></i>` : ""));
+      esc(text) + (dotEnd ? `<i style="display:inline-block;width:.2em;height:.2em;border-radius:50%;background:var(--nh-red-glass);margin-left:.06em"></i>` : ""));
     const kick = str("kicker", "At Nutrition Hub") ? el(stage, "mk nh-kicker", { fontSize: px(32 * S) }, esc(str("kicker", "At Nutrition Hub"))) : null;
     const TW = line.offsetWidth, D = parseFloat(str("dur", "3.4"));
     return { dur: D, sfx: [{ t: 0.05, sfx: "whoosh", gain: -4, what: "big scroll" }],
@@ -454,7 +461,7 @@ const SCENES = {
     const mid = el(stage, "mk", { width: px(400 * S), height: px(400 * S), display: "grid", placeItems: "center" });
     if (pic) mid.appendChild(img(pic, { maxWidth: "100%", maxHeight: "100%", objectFit: "contain", filter: "drop-shadow(0 30px 40px rgba(32,43,56,.25))" }));
     else { const disc = el(mid, "nh-glass", { width: px(380 * S), height: px(380 * S), borderRadius: "50%", display: "grid", placeItems: "center" });
-      el(disc, "", { width: px(72 * S), height: px(72 * S), borderRadius: "50%", background: "var(--nh-orange-grad)", boxShadow: "0 14px 30px -12px rgba(211,2,4,.7)" }); }
+      el(disc, "", { width: px(72 * S), height: px(72 * S), borderRadius: "50%", background: "var(--nh-red-glass)", boxShadow: "var(--nh-gloss-rim)" }); }
     const cap = str("caption", "") ? words(stage, str("caption", ""), { font: `700 ${46 * S}px/1.2 var(--nh-font)`, letterSpacing: "-.02em" }) : null;
     return { dur: 3.6, sfx: [{ t: 0.3, sfx: "pop", what: "ring centre" }],
       seek(t) {
@@ -470,8 +477,8 @@ const SCENES = {
     const CW = 860 * S, PW = 760 * S, PH = 100 * S, cy = TRANSPARENT ? SLOT_Y : CY;
     const card = el(stage, "mk-card nh-glass", { width: px(CW), height: px(250 * S), left: px(CX - CW / 2), top: px(cy - 125 * S) });
     el(card, "", { position: "absolute", left: px(50 * S), top: px(38 * S), font: `600 ${34 * S}px/1 var(--nh-font)`, color: SLATE }, esc(label));
-    const track = el(card, "", { position: "absolute", left: px(50 * S), top: px(104 * S), width: px(PW), height: px(PH), borderRadius: px(PH / 2), background: "#DCE5EE", overflow: "hidden" });
-    const fill = el(track, "", { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: px(PH / 2), background: "var(--nh-orange-grad)" });
+    const track = el(card, "", { position: "absolute", left: px(50 * S), top: px(104 * S), width: px(PW), height: px(PH), borderRadius: px(PH / 2), background: "var(--nh-track-glass)", overflow: "hidden" });
+    const fill = el(track, "", { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: px(PH / 2), background: "var(--nh-red-glass)" });
     const pct = el(track, "", { position: "absolute", top: 0, bottom: 0, display: "flex", alignItems: "center", font: `800 ${40 * S}px/1 var(--nh-font)`, color: "#FFFFFF", fontVariantNumeric: "tabular-nums" });
     const fin = el(track, "", { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: px(16 * S), font: `800 ${40 * S}px/1 var(--nh-font)`, color: "#FFFFFF", opacity: 0 },
       `<span style="width:${44 * S}px;height:${44 * S}px;display:inline-block">${checkSvg("#FFFFFF", 3.4)}</span>${esc(done)}`);
@@ -505,8 +512,8 @@ const SCENES = {
         : `<svg viewBox="${-R * 2} ${-R * 2} ${R * 4} ${R * 4}" style="width:100%;height:100%;overflow:visible"><g class="rays">${rays}</g><circle r="${R}" fill="${ORANGE}"/></svg>`);
     el(card, "", { position: "absolute", left: px(sx + R * 2.2), top: px(46 * S), font: `700 ${40 * S}px/1 var(--nh-font)`, color: INK, letterSpacing: "-.02em" }, esc(label));
     const TW = CW - (sx + R * 2.2) - 50 * S, TH = 54 * S;
-    const track = el(card, "", { position: "absolute", left: px(sx + R * 2.2), top: px(120 * S), width: px(TW), height: px(TH), borderRadius: px(TH / 2), background: "#DCE5EE", overflow: "hidden" });
-    const fill = el(track, "", { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: px(TH / 2), background: "var(--nh-orange-grad)" });
+    const track = el(card, "", { position: "absolute", left: px(sx + R * 2.2), top: px(120 * S), width: px(TW), height: px(TH), borderRadius: px(TH / 2), background: "var(--nh-track-glass)", overflow: "hidden" });
+    const fill = el(track, "", { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: px(TH / 2), background: "var(--nh-red-glass)" });
     const tag = el(card, "mk nh-chip", { fontSize: px(24 * S) }, esc(low));
     return { dur: D, sfx: [{ t: 0.12, sfx: "pop", what: "meter in" }, { t: DR + 0.05, sfx: "whoosh", gain: -8, what: "sunlight drains" }],
       seek(t) {
@@ -531,15 +538,15 @@ const SCENES = {
     // speaker the card is kept inside the Reels safe area (its bottom at or above 78% of the height)
     const CH = pad * 2 + (title ? 56 * S : 0) + n * RH + (src ? 76 * S : 0), cy = TRANSPARENT ? Math.min(SLOT_Y, H * 0.78 - CH / 2) : CY;
     const card = el(stage, "mk-card nh-glass", { width: px(CW), height: px(CH), left: px(CX - CW / 2), top: px(cy - CH / 2) });
-    if (title) el(card, "nh-kicker", { position: "absolute", left: px(pad), top: px(pad), fontSize: px(24 * S) }, esc(title));
+    if (title) el(card, "nh-kicker", { position: "absolute", left: px(pad), top: px(pad), fontSize: px(30 * S) }, esc(title));
     const D0 = 64 * S, x0 = pad + D0 / 2, top0 = pad + (title ? 56 * S : 0) + RH / 2;
-    const line = el(card, "", { position: "absolute", left: px(x0 - 3 * S), top: px(top0), width: px(6 * S), height: px((n - 1) * RH), borderRadius: px(3 * S), background: "#DCE5EE" });
-    const lfill = el(line, "", { position: "absolute", left: 0, right: 0, top: 0, borderRadius: px(3 * S), background: "var(--nh-orange-grad)" });
+    const line = el(card, "", { position: "absolute", left: px(x0 - 3 * S), top: px(top0), width: px(6 * S), height: px((n - 1) * RH), borderRadius: px(3 * S), background: "var(--nh-track-glass)" });
+    const lfill = el(line, "", { position: "absolute", left: 0, right: 0, top: 0, borderRadius: px(3 * S), background: "var(--nh-red-glass)" });
     const rows = items.map(([w, sub], i) => {
       const y = top0 + i * RH;
-      const dot = el(card, "", { position: "absolute", left: px(x0 - D0 / 2), top: px(y - D0 / 2), width: px(D0), height: px(D0), borderRadius: "50%", background: "#DCE5EE",
+      const dot = el(card, "", { position: "absolute", left: px(x0 - D0 / 2), top: px(y - D0 / 2), width: px(D0), height: px(D0), borderRadius: "50%", background: "var(--nh-track-glass)",
         display: "grid", placeItems: "center", font: `800 ${30 * S}px/1 var(--nh-font)`, color: INK }, String(i + 1));
-      const on = el(dot, "", { position: "absolute", inset: 0, borderRadius: "50%", background: "var(--nh-orange-grad)", opacity: 0, display: "grid", placeItems: "center" },
+      const on = el(dot, "", { position: "absolute", inset: 0, borderRadius: "50%", background: "var(--nh-red-glass)", opacity: 0, display: "grid", placeItems: "center" },
         `<span style="width:${30 * S}px;height:${30 * S}px;display:inline-block">${checkSvg("#FFFFFF", 3.6)}</span>`);
       const txt = el(card, "", { position: "absolute", left: px(x0 + D0 / 2 + 30 * S), top: px(y - 36 * S), whiteSpace: "nowrap" },
         `<div style="font:800 ${58 * S}px/1 var(--nh-font);letter-spacing:-.025em;color:${INK}">${esc(w)}</div>` +
@@ -569,10 +576,10 @@ const SCENES = {
     const big = !TRANSPARENT && str("big", "1") !== "0", CW = 900 * S, CH = (300 + (src ? 70 : 0)) * S;
     const cy = TRANSPARENT ? SLOT_Y : CY - (big ? 160 * S : 0), top = cy - CH / 2;
     const card = el(stage, "mk-card nh-glass", { width: px(CW), height: px(CH), left: px(CX - CW / 2), top: px(top) });
-    el(card, "nh-kicker", { position: "absolute", left: px(48 * S), top: px(42 * S), fontSize: px(24 * S), color: MIST }, esc(label));
+    el(card, "nh-kicker", { position: "absolute", left: px(48 * S), top: px(42 * S), fontSize: px(30 * S), color: MIST }, esc(label));
     const TW = CW - 80 * S, OW = TW / n, TH = 120 * S;
-    const track = el(card, "", { position: "absolute", left: px(40 * S), top: px(96 * S), width: px(TW), height: px(TH), borderRadius: px(TH / 2), background: ICE });
-    const sel = el(track, "", { position: "absolute", top: px(10 * S), height: px(TH - 20 * S), borderRadius: px((TH - 20 * S) / 2), background: "var(--nh-orange-grad)" });
+    const track = el(card, "", { position: "absolute", left: px(40 * S), top: px(96 * S), width: px(TW), height: px(TH), borderRadius: px(TH / 2), background: "var(--nh-track-glass)" });
+    const sel = el(track, "", { position: "absolute", top: px(10 * S), height: px(TH - 20 * S), borderRadius: px((TH - 20 * S) / 2), background: "var(--nh-red-glass)" });
     const opts = items.map((o, i) => el(track, "", { position: "absolute", top: 0, left: px(i * OW), width: px(OW), height: px(TH), display: "grid", placeItems: "center",
       font: `700 ${(n > 5 ? 34 : 44) * S}px/1 var(--nh-font)`, letterSpacing: "-.01em", color: SLATE }, esc(o)));
     const bigEl = big ? el(stage, "mk", { left: 0, right: 0, top: px(top + CH + 80 * S), textAlign: "center", font: `800 ${220 * S}px/1 var(--nh-font)`,
@@ -680,7 +687,7 @@ const SCENES = {
     const cxq = clamp(parseFloat(str("x", "0.7")) || 0.7, 0.25, 0.75) * W;
     const top = P.has("top") ? clamp(parseFloat(str("top")), 0.3, 0.8) * H : (TRANSPARENT ? 1436 / 1920 * H - RH : CY - RH / 2);   // with its source line, ends by the 1500 px floor
     const zig = Array.from({ length: 25 }, (_, j) => { const i = 24 - j; return `${(i * 100 / 24).toFixed(2)}% ${(i % 2 ? 100 : 100 - (18 * S * 100) / RH).toFixed(2)}%`; }).join(",");   // torn edge, right to left
-    const paper = el(stage, "mk", { left: px(cxq - RW / 2), top: px(top), width: px(RW), height: px(RH), background: "linear-gradient(180deg,#FFFFFF,#F3F5F8)",
+    const paper = el(stage, "mk mk-gl nh-lens", { left: px(cxq - RW / 2), top: px(top), width: px(RW), height: px(RH), background: "var(--nh-tile-glass)",
       clipPath: `polygon(0 0,100% 0,${zig})`, overflow: "hidden" });
     const k = el(paper, "nh-kicker", { position: "absolute", left: px(stamp ? 32 * S : 0), right: 0, top: px(22 * S), textAlign: stamp ? "left" : "center",
       fontSize: px(30 * S), color: SLATE }, "NUTRITION HUB");   // with a stamp the kicker moves left, so the stamp clears it
@@ -726,10 +733,10 @@ const SCENES = {
     if (TRANSPARENT && !P.has("y")) cyq = 1500 / 1920 * H - D / 2 - 12 * S;
     if (side && !P.has("x")) cxq = (W - (D + 24 * S + BW)) / 2 + BW + 24 * S + D / 2;
     const b = el(stage, "mk", { left: px(cxq - D / 2), top: px(cyq - D / 2), width: px(D), height: px(D) });
-    const rg = el(b, "", { position: "absolute", inset: 0, borderRadius: "50%", background: INK },
+    const rg = el(b, "nh-lens", { position: "absolute", inset: 0, borderRadius: "50%", background: "var(--nh-ink-glass)" },
       `<svg viewBox="0 0 200 200" width="100%" height="100%"><defs><path id="bdg" d="M100,100 m-79,0 a79,79 0 1,1 158,0 a79,79 0 1,1 -158,0"/></defs>` +   // ring words drawn at 30 px or more (size 380 at least)
       `<text style="font-family: var(--nh-font)" font-weight="700" font-size="16" letter-spacing="2" fill="#EAF0F6"><textPath href="#bdg" textLength="490">${esc(ring.toUpperCase())}</textPath></text></svg>`);
-    const disc = el(b, "", { position: "absolute", inset: px(D * 0.15), borderRadius: "50%", background: "linear-gradient(180deg,#FFFFFF,#EEF2F7)",
+    const disc = el(b, "mk-gl", { position: "absolute", inset: px(D * 0.15), borderRadius: "50%", background: "var(--nh-tile-glass)",
       boxShadow: `inset 0 0 0 ${3 * S}px ${ORANGE}` });
     const c1 = el(disc, "nh-kicker", { position: "absolute", left: 0, right: 0, top: "22%", textAlign: "center", fontSize: px(Math.max(30 * S, D * 0.075)), color: ORANGE }, "COMMENT");
     const fsW = Math.min(D * 0.26, (D * 0.62) / Math.max(2.2, word.length * 0.62));
@@ -740,7 +747,7 @@ const SCENES = {
       bub = el(stage, "mk nh-glass", { left: px(side ? cxq - D / 2 - 24 * S - BW : cxq - BW / 2), top: px(side ? cyq - 52 * S : cyq + D / 2 + 40 * S),
         width: px(BW), height: px(104 * S), borderRadius: px(30 * S),
         display: "flex", alignItems: "center", gap: px(22 * S), padding: `0 ${30 * S}px`, boxSizing: "border-box" },
-        `<span style="width:${56 * S}px;height:${56 * S}px;border-radius:50%;background:${INK};color:#fff;display:grid;place-items:center;font:700 ${26 * S}px/1 var(--nh-font)">Y</span>` +
+        `<span style="width:${56 * S}px;height:${56 * S}px;border-radius:50%;background:var(--nh-ink-glass);color:#fff;display:grid;place-items:center;font:700 ${26 * S}px/1 var(--nh-font)">Y</span>` +
         `<span style="flex:1"><span style="display:block;font:600 ${30 * S}px/1.1 var(--nh-font);color:${SLATE}">you · now</span>` +
         `<span style="display:block;font:800 ${40 * S}px/1.1 var(--nh-font);color:${INK}">${esc(word)}</span></span>` +
         `<span style="width:${40 * S}px;height:${40 * S}px;display:inline-block"><svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="${ORANGE}" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span>`);
@@ -803,11 +810,11 @@ const SCENES = {
     const tiles = Array.from({ length: n }, (_, i) => {
       const t = el(box, "mk-tile nh-glass", { position: "absolute", left: px(i * (TW + gap)), top: px(kh), width: px(TW), height: px(TH),
         borderRadius: px(30 * S * f), display: "grid", placeItems: "center", overflow: "hidden" });
-      const fill = el(t, "", { position: "absolute", inset: 0, borderRadius: "inherit", background: "var(--nh-orange-grad)", opacity: 0 });
+      const fill = el(t, "", { position: "absolute", inset: 0, borderRadius: "inherit", background: "var(--nh-red-glass)", opacity: 0 });
       const num = el(t, "", { position: "relative", font: `800 ${Math.round(TW * 0.46)}px/1 var(--nh-font)`, letterSpacing: "-.02em",
         color: i + 1 <= at ? INK : SLATE }, String(i + 1).padStart(2, "0"));
       const ck = i + 1 < at ? el(t, "", { position: "absolute", right: px(10 * S * f), top: px(10 * S * f), width: px(30 * S * f), height: px(30 * S * f),
-        borderRadius: "50%", background: "var(--nh-orange-grad)", display: "grid", placeItems: "center", opacity: 0 },
+        borderRadius: "50%", background: "var(--nh-red-glass)", display: "grid", placeItems: "center", opacity: 0 },
         `<span style="width:${18 * S * f}px;height:${18 * S * f}px;display:inline-block">${checkSvg("#FFFFFF", 3.6)}</span>`) : null;
       return { t, fill, num, ck }; });
     let pill = null, nm = null;
@@ -917,7 +924,7 @@ const SCENES = {
     const hEl = handle ? bareLine(handle, cy - PH / 2 - 70 * S, 34) : null;
     const note = str("note", ""), nEl = note ? bareLine(note, cy + PH / 2 + 34 * S, 30, 600, CX, 30) : null;
     const pill = el(stage, "mk nh-glass", { left: px(CX - W1 / 2), top: px(cy - PH / 2), width: px(W1), height: px(PH), borderRadius: px(PH / 2), overflow: "hidden" });
-    const fill = el(pill, "", { position: "absolute", inset: 0, borderRadius: "inherit", background: "var(--nh-orange-grad)" });
+    const fill = el(pill, "", { position: "absolute", inset: 0, borderRadius: "inherit", background: "var(--nh-red-glass)" });
     const t1 = el(pill, "", { position: "absolute", inset: 0, display: "grid", placeItems: "center", font: PF, color: "#FFFFFF", whiteSpace: "nowrap" }, esc(LBL));
     const t2 = el(pill, "", { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: px(14 * S), font: PF,
       color: INK, whiteSpace: "nowrap", opacity: 0 }, `<span style="width:${34 * S}px;height:${34 * S}px;display:inline-block">${checkSvg("#D30204", 3.4)}</span>${esc(DONE)}`);
@@ -964,7 +971,7 @@ const SCENES = {
     if (pillTxt) {
       const PF = `700 ${44 * S}px/1 var(--nh-font)`, [pw] = measure(esc(pillTxt), PF, { whiteSpace: "nowrap" });
       pill = el(stage, "mk", { left: px(left ? X0 : CX - (pw + 64 * S) / 2), top: px(y + 18 * S), width: px(pw + 64 * S), height: px(84 * S), borderRadius: px(42 * S),
-        display: "grid", placeItems: "center", whiteSpace: "nowrap", font: PF, color: "#FFFFFF", background: "var(--nh-orange-grad)" }, esc(pillTxt));
+        display: "grid", placeItems: "center", whiteSpace: "nowrap", font: PF, color: "#FFFFFF", background: "var(--nh-red-glass)" }, esc(pillTxt));
     }
     const D = 0.5 + lines.length * 0.22 + 2.4;
     return { dur: D, sfx: [...lines.map((l, i) => ({ t: 0.15 + i * 0.22, sfx: "tick", what: "line: " + l })),
@@ -1065,8 +1072,8 @@ const SCENES = {
     const block = (i, f0, f1, bg, fg, text) => el(card, "", { position: "absolute", left: px(X(f0) + 3 * S), top: px(y0 + i * (TH + GAP)), width: px((f1 - f0) * tw - 6 * S),
       height: px(TH), borderRadius: px(18 * S), background: bg, color: fg, display: "flex", alignItems: "center", paddingLeft: px(22 * S), boxSizing: "border-box",
       font: `700 ${30 * S}px/1 var(--nh-font)`, whiteSpace: "nowrap", overflow: "hidden", transformOrigin: "0 50%" }, esc(text));
-    const you = dark ? "#3A4757" : "#DCE5EE", youT = dark ? "#FFFFFF" : INK;
-    const B = [block(0, 0, C1, you, youT, labels[0] || "You"), block(0, C1, C2, "var(--nh-orange-grad)", "#FFFFFF", labels[1] || "The clip"),
+    const you = dark ? "var(--nh-ink-glass)" : "var(--nh-track-glass)", youT = dark ? "#FFFFFF" : INK;
+    const B = [block(0, 0, C1, you, youT, labels[0] || "You"), block(0, C1, C2, "var(--nh-red-glass)", "#FFFFFF", labels[1] || "The clip"),
       block(0, C2, 1, you, youT, labels[2] || "You"), block(1, 0, 1, dark ? "#E9EEF4" : INK, dark ? INK : "#FFFFFF", "Your voice"),
       block(2, C1 - J, C2 + L, "linear-gradient(180deg, rgba(252,43,22,.85), rgba(211,2,4,.85))", "#FFFFFF", "Clip sound")];
     const brk = [];
@@ -1133,23 +1140,23 @@ const SCENES = {
     const title = str("title", "This week"), src = str("source", "");
     const CW = 900 * S, CH = (290 + (r1 ? 180 : 0) + (src ? 70 : 0)) * S, cy = TRANSPARENT ? SLOT_Y : CY, top = cy - CH / 2;
     const card = el(stage, "mk-card nh-glass", { width: px(CW), height: px(CH), left: px(CX - CW / 2), top: px(top) });
-    if (title) el(card, "nh-kicker", { position: "absolute", left: px(48 * S), top: px(42 * S), fontSize: px(24 * S), color: MIST }, esc(title));
+    if (title) el(card, "nh-kicker", { position: "absolute", left: px(48 * S), top: px(42 * S), fontSize: px(30 * S), color: MIST }, esc(title));
     const gap = 12 * S, DW = (CW - 72 * S - gap * (n - 1)) / n;
     const pills = days.map((d, i) => {
       const x = el(card, "mk-light", { position: "absolute", left: px(36 * S + i * (DW + gap)), top: px(96 * S), width: px(DW), height: px(150 * S), borderRadius: px(30 * S),
-        background: ICE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: px(14 * S) });
+        background: "var(--nh-tile-glass)", boxShadow: "var(--nh-gloss-rim)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: px(14 * S) });
       el(x, "", { font: `600 ${(n > 7 ? 22 : 28) * S}px/1 var(--nh-font)`, color: SLATE }, esc(d));
-      const dot = el(x, "", { width: px(22 * S), height: px(22 * S), borderRadius: "50%", background: "var(--nh-orange-grad)", opacity: 0 });
+      const dot = el(x, "", { width: px(22 * S), height: px(22 * S), borderRadius: "50%", background: "var(--nh-red-glass)", opacity: 0 });
       return { x, dot }; });
     let row = null, ck = null;
     if (r1) {
       row = el(card, "mk-light", { position: "absolute", left: px(36 * S), right: px(36 * S), top: px(290 * S), height: px(130 * S), borderRadius: px(28 * S),
-        background: "rgba(255,255,255,.9)", overflow: "hidden" });
-      el(row, "", { position: "absolute", left: 0, top: 0, bottom: 0, width: px(12 * S), background: "var(--nh-orange-grad)" });
+        background: "var(--nh-tile-glass)", boxShadow: "var(--nh-gloss-rim)", overflow: "hidden" });
+      el(row, "", { position: "absolute", left: 0, top: 0, bottom: 0, width: px(12 * S), background: "var(--nh-red-glass)" });
       el(row, "", { position: "absolute", left: px(44 * S), top: px((r2 ? 28 : 46) * S), font: `800 ${40 * S}px/1 var(--nh-font)`, letterSpacing: "-.01em", color: INK }, esc(r1));
       if (r2) el(row, "", { position: "absolute", left: px(44 * S), top: px(80 * S), font: `500 ${28 * S}px/1 var(--nh-font)`, color: SLATE }, esc(r2));
       ck = el(row, "", { position: "absolute", right: px(32 * S), top: px(37 * S), width: px(56 * S), height: px(56 * S), borderRadius: "50%",
-        background: "var(--nh-orange-grad)", display: "grid", placeItems: "center" }, `<span style="width:${30 * S}px;height:${30 * S}px;display:inline-block">${checkSvg("#FFFFFF", 3.4)}</span>`);
+        background: "var(--nh-red-glass)", display: "grid", placeItems: "center" }, `<span style="width:${30 * S}px;height:${30 * S}px;display:inline-block">${checkSvg("#FFFFFF", 3.4)}</span>`);
     }
     cardSource(card, src, CH - 64 * S);
     const ttl = stageTitle(top);
@@ -1159,7 +1166,7 @@ const SCENES = {
         ttl(t);
         const c = easeOut(prog(t, 0.08, 0.6)); card.style.opacity = c; card.style.transform = `translateY(${(1 - c) * 24}px) scale(${0.96 + 0.04 * c})`;
         pills.forEach((d, i) => { const a = spring(t, T[i], 14); d.dot.style.opacity = a; d.dot.style.transform = `scale(${a})`;
-          d.x.style.background = a > 0.5 ? "#FFFFFF" : ICE; d.x.style.boxShadow = a > 0.5 ? `inset 0 0 0 ${2 * S}px rgba(211,2,4,.25)` : "none"; });
+          d.x.style.boxShadow = a > 0.5 ? `inset 0 0 0 ${2 * S}px rgba(211,2,4,.35), inset 0 1.5px 0 rgba(255,255,255,.75)` : "var(--nh-gloss-rim)"; });
         if (row) { const r = easeOut(prog(t, RA, 0.5)); row.style.opacity = r; row.style.transform = `translateX(${(1 - r) * -30 * S}px)`;
           const q = spring(t, RA + 0.45, 12); ck.style.transform = `scale(${q})`;
           const path = ck.querySelector("path"); path.setAttribute("stroke-dasharray", "1"); path.setAttribute("stroke-dashoffset", String(1 - easeOut(prog(t, RA + 0.55, 0.3)))); }
@@ -1196,7 +1203,7 @@ const SCENES = {
       if (imgs[i]) { const b = el(c, "", { position: "absolute", inset: px(10 * S), borderRadius: px(20 * S), overflow: "hidden" }); b.appendChild(img(imgs[i], { width: "100%", height: "100%", objectFit: "cover" })); }
       else { const [w, l] = items[i] || ["", ""];
         c.innerHTML = sansHtml`<div style="position:absolute;inset:${34 * S}px;display:flex;flex-direction:column;justify-content:space-between">
-          <i style="width:${30 * S}px;height:${30 * S}px;border-radius:50%;background:var(--nh-orange-grad)"></i>
+          <i style="width:${30 * S}px;height:${30 * S}px;border-radius:50%;background:var(--nh-red-glass)"></i>
           <div><div class="nh-kicker" style="font-size:${30 * S}px;letter-spacing:.12em">${esc(w)}</div><div style="margin-top:${12 * S}px;font:800 ${lineSize(l || "")}px/1.02 var(--nh-font);letter-spacing:-.03em;color:${INK}">${esc(l || "")}</div></div></div>`; }   // short values read big, and always fit the card
       c._txt = imgs[i] ? null : c.firstElementChild.lastElementChild;
       return c; });
@@ -1233,7 +1240,7 @@ const SCENES = {
     const tiles = Array.from({ length: count }, (_, i) => {
       const t = el(col, "mk-tile", { left: 0, width: px(cw), height: px(th), borderRadius: px(22 * S) });
       if (imgs.length) t.appendChild(img(imgs[i % imgs.length], { width: "100%", height: "100%", objectFit: "cover" }));
-      else t.innerHTML = `<div class="mk-ph${i % 5 === 2 ? " is-orange" : ""}" style="font-size:${20 * S}px">Photo ${(i % 6) + 1}</div>`;
+      else t.innerHTML = `<div class="mk-ph${i % 5 === 2 ? " is-orange" : ""}" style="font-size:${30 * S}px">Photo ${(i % 6) + 1}</div>`;
       return t; });
     const FS = 58 * S;
     const L = words(stage, str("left", "The ones"), { font: `800 ${FS}px/1.05 var(--nh-font)`, letterSpacing: "-.035em" });
@@ -1285,7 +1292,7 @@ const SCENES = {
       kickEl = kick ? el(stage, BL ? "mk" : "mk nh-kicker mk-onglass", { left: px(TX), width: px(TW + 4 * S), textAlign: FLIP ? "right" : "left", top: px(top0), font: KF, ...KCSS, whiteSpace: "nowrap", ...(look || { color: "#D30204" }) }, esc(kick)) : null;
       subEl = sub ? el(stage, BL ? "mk" : "mk mk-onglass", { left: px(TX), width: px(TW + 4 * S), textAlign: FLIP ? "right" : "left", top: px(top0 + kh + (kick ? 10 * S : 0)), font: SF, whiteSpace: "nowrap", ...(look || { color: SLATE }) }, esc(sub)) : null;
     } else {
-      kickEl = kick ? el(stage, "mk nh-kicker mk-onglass", { left: 0, right: 0, top: px(Y - CHt / 2 + 54 * S), textAlign: "center", fontSize: px(26 * S), color: "#D30204" }, esc(kick)) : null;
+      kickEl = kick ? el(stage, "mk nh-kicker mk-onglass", { left: 0, right: 0, top: px(Y - CHt / 2 + 54 * S), textAlign: "center", fontSize: px(30 * S), color: "#D30204" }, esc(kick)) : null;
       subEl = sub ? el(stage, "mk mk-onglass", { left: 0, right: 0, top: px(midY + BH / 2 + 22 * S), textAlign: "center", font: SF, color: SLATE }, esc(sub)) : null;
     }
     const clip = el(stage, "", { position: "absolute", left: px(BX), top: px(midY - BH / 2), width: 0, height: px(BH), overflow: "hidden" });
@@ -1341,7 +1348,7 @@ const SCENES = {
   tracking: { overlay: true, build() {
     const text = str("text", "ORIGINAL"), D = parseFloat(str("dur", "3.0"));
     const y = P.has("y") ? H * parseFloat(P.get("y")) : TRANSPARENT ? (LAND ? H * 0.2 : H * 0.24) : CY;   // ?y=0.74: low, under the face
-    const chip = TRANSPARENT ? el(stage, "mk", { height: px(108 * S), borderRadius: px(54 * S), background: "rgba(255,255,255,.94)" }) : null;
+    const chip = TRANSPARENT ? el(stage, "mk nh-lens", { height: px(108 * S), borderRadius: px(54 * S), background: "var(--nh-tile-glass)" }) : null;
     // long text: shrink the type and the final spacing so the line always fits the frame (a sentence ran off both edges)
     let FSZ = 56 * S, SP1 = 0.85;
     const widthAt = (sp) => measure(esc(text).toUpperCase(), `600 ${FSZ}px/1 var(--nh-font)`, { letterSpacing: `${sp}em`, paddingLeft: `${sp}em` })[0];
@@ -1363,9 +1370,9 @@ const SCENES = {
   banner: { overlay: true, build() {
     const top = str("top", "Label check"), line = str("line", "Comment *LABEL* for the full guide"), D = parseFloat(str("dur", "5"));
     const y = Math.max(300 * S, LAND ? H * 0.12 : 300 * S);
-    const a = el(stage, "mk", { padding: `${16 * S}px ${28 * S}px`, borderRadius: px(14 * S), background: INK, color: "#FFFFFF", display: "flex", alignItems: "center", gap: px(14 * S),
+    const a = el(stage, "mk nh-lens", { padding: `${16 * S}px ${28 * S}px`, borderRadius: px(14 * S), background: "var(--nh-ink-glass)", color: "#FFFFFF", display: "flex", alignItems: "center", gap: px(14 * S),
       font: `800 ${38 * S}px/1 var(--nh-font)`, letterSpacing: ".06em", textTransform: "uppercase" }, `<i class="nh-dot"></i>${esc(top)}`);
-    const b = el(stage, "mk", { padding: `${16 * S}px ${28 * S}px`, borderRadius: px(14 * S), background: "#FFFFFF", color: INK,
+    const b = el(stage, "mk mk-gl nh-lens", { padding: `${16 * S}px ${28 * S}px`, borderRadius: px(14 * S), background: "var(--nh-tile-glass)", color: INK,
       font: `700 ${36 * S}px/1 var(--nh-font)`, letterSpacing: "-.005em" }, esc(line).replace(/\*(.+?)\*/g, `<b style="color:var(--nh-orange-text);font-weight:800">“$1”</b>`));
     return { dur: D, sfx: [{ t: 0.12, sfx: "pop", what: "comment banner" }],
       seek(t) {
@@ -1383,16 +1390,19 @@ const SCENES = {
     const card = el(stage, "mk-card nh-glass", { width: px(CW), left: px(KX - CW / 2), padding: `${(TOP !== null ? 30 : 46) * S}px ${40 * S}px`, textAlign: "center", whiteSpace: "normal" },
       `<div style="font:800 ${64 * S}px/1.05 var(--nh-font);letter-spacing:-.035em;color:${INK}">${esc(title)}</div>
        ${sub ? `<div style="margin-top:${12 * S}px;font:500 ${32 * S}px/1.3 var(--nh-font);color:${SLATE}">${esc(sub)}</div>` : ""}`);
-    const pill = el(stage, "mk", { padding: `${(TOP !== null ? 22 : 26) * S}px ${54 * S}px`, borderRadius: px(60 * S), background: "var(--nh-orange-grad)", color: "#FFFFFF",
+    const pill = el(stage, "mk nh-lens", { padding: `${(TOP !== null ? 22 : 26) * S}px ${54 * S}px`, borderRadius: px(60 * S), background: "var(--nh-red-glass)", color: "#FFFFFF",
       font: `700 ${40 * S}px/1 var(--nh-font)`, boxShadow: "inset 0 1.5px 0 rgba(255,255,255,.45)" },
       P.has("pill") ? esc(P.get("pill")) : `Comment <b style="font-weight:800;letter-spacing:.04em;margin-left:.25em">${esc(key)}</b>`);   // ?pill= for any other ask
     const chip = el(stage, "mk", { font: `600 ${34 * S}px/1.2 var(--nh-font)`, letterSpacing: ".02em", ...BARE() }, esc(handle));   // bare: no glass for small text
     // ?tap=1.1 presses the pill at that time (a light press and a porcelain ring) and swaps it to its done state:
     // a porcelain pill with ink words and a red check (?after=, default "Following"). For a "Follow" ask: ?pill=Follow
     const TAP = P.has("tap") ? parseFloat(P.get("tap")) : null;
-    let done = null, ring = null;
+    let done = null, ring = null, redL = null;
     if (TAP !== null) {
-      done = el(pill, "", { position: "absolute", inset: 0, borderRadius: "inherit", background: "linear-gradient(150deg, #FFFFFF, " + ICE + ")", color: INK,
+      // the red glass moves to its own layer, so it can fade out under the clear done glass (glass motion, 2026-12-13)
+      redL = el(pill, "", { position: "absolute", inset: 0, borderRadius: "inherit", background: "var(--nh-red-glass)", zIndex: -1 });
+      pill.style.background = "transparent"; pill.style.isolation = "isolate";
+      done = el(pill, "mk-gl", { position: "absolute", inset: 0, borderRadius: "inherit", background: "var(--nh-tile-glass)", color: INK,
         display: "flex", alignItems: "center", justifyContent: "center", gap: px(14 * S), opacity: 0 },
         `<span style="width:${34 * S}px;height:${34 * S}px;display:inline-block">${checkSvg(ORANGE, 3.4)}</span>${esc(str("after", "Following"))}`);
       pill.style.position = "absolute"; pill.style.overflow = "visible"; pill.style.textAlign = "center"; pill.style.boxSizing = "border-box";
@@ -1412,7 +1422,7 @@ const SCENES = {
         const p = spring(t, 0.55, 15);
         let press = 1;
         if (TAP !== null) { const d = prog(t, TAP - 0.06, 0.12), u = spring(t, TAP + 0.06, 18); press = 1 - 0.06 * easeOut(d) + 0.06 * u * (d >= 1 ? 1 : 0);
-          const sw = spring(t, TAP + 0.04, 16); done.style.opacity = sw; pill.style.color = `rgba(255,255,255,${1 - clamp(sw * 2)})`;   // the old label never shows through done.querySelector("path").setAttribute("stroke-dasharray", "1");
+          const sw = spring(t, TAP + 0.04, 16); done.style.opacity = sw; redL.style.opacity = 1 - sw; pill.style.color = `rgba(255,255,255,${1 - clamp(sw * 2)})`;   // the old label never shows through done.querySelector("path").setAttribute("stroke-dasharray", "1");
           done.querySelector("path").setAttribute("stroke-dashoffset", String(1 - easeOut(prog(t, TAP + 0.12, 0.35))));
           const r = prog(t, TAP, 0.55); ring.style.opacity = r > 0 && r < 1 ? (1 - r) * 0.9 : 0; ring.style.transform = `scale(${1 + 0.35 * easeOut(r)})`; }
         pill.style.opacity = clamp(p * 2); setXY(pill, KX, pillY, 0.5, 0.5, `scale(${(0.85 + 0.15 * p) * press})`);
@@ -1456,13 +1466,13 @@ const SCENES = {
     const kick = el(stage, "mk nh-kicker", {}, esc(str("label", "Example figure")));
     const num = el(stage, "mk", { font: `800 ${NS}px/1 var(--nh-font)`, letterSpacing: "-.045em", fontVariantNumeric: "tabular-nums" });
     const line = words(stage, str("text", "adults in the example group"), { font: `700 ${(LAND ? 50 : 54) * S}px/1.15 var(--nh-font)`, letterSpacing: "-.025em", color: INK });
-    const src = el(stage, "mk", { font: `500 ${26 * S}px/1.3 var(--nh-font)`, color: SLATE, whiteSpace: LAND ? "normal" : "nowrap", width: LAND ? px(760 * S) : "auto" },
-      `<b style="color:var(--nh-orange-text);letter-spacing:.08em;font-size:.8em;margin-right:.6em">SOURCE</b>${esc(str("source", "Example: use a real, sourced number"))}`);
+    const src = el(stage, "mk", { font: `500 ${30 * S}px/1.3 var(--nh-font)`, color: SLATE, whiteSpace: LAND ? "normal" : "nowrap", width: LAND ? px(760 * S) : "auto" },
+      `<b style="color:var(--nh-orange-text);letter-spacing:.06em;font-size:1em;margin-right:.5em">SOURCE</b>${esc(str("source", "Example: use a real, sourced number"))}`);
     const PITCH = (LAND ? 74 : 80) * S, DOT = PITCH * 0.66, GW = PITCH * (NG - 1);
     const GX = LAND ? CX + 400 * S : CX, GY = LAND ? CY : CY + 160 * S;     // 9:16: grid ends above the bottom 420 px
     const dots = Array.from({ length: N }, (_, k) => { const r = Math.floor(k / NG), c = k % NG;
-      const d = el(stage, "mk", { width: px(DOT), height: px(DOT), borderRadius: "50%", background: "#DCE5EE" });
-      const f = el(d, "", { position: "absolute", inset: 0, borderRadius: "50%", background: "var(--nh-orange-grad)", opacity: 0 });
+      const d = el(stage, "mk", { width: px(DOT), height: px(DOT), borderRadius: "50%", background: "var(--nh-track-glass)" });
+      const f = el(d, "", { position: "absolute", inset: 0, borderRadius: "50%", background: "var(--nh-red-glass)", opacity: 0 });
       d._xy = [GX - GW / 2 + c * PITCH, GY - GW / 2 + r * PITCH]; d._in = 0.25 + r * 0.03 + c * 0.012; d._f = f; return d; });
     const F0 = 1.05, FD = 0.9 + 0.5 * clamp(FILL / N);
     return { dur: F0 + FD + 1.5, sfx: [{ t: 0.25, sfx: "pop", gain: -3, what: "dot grid" }, { t: F0, sfx: "riser", gain: -6, what: "share fills" },
@@ -1497,7 +1507,7 @@ const SCENES = {
     const WS = Math.min(...items.map(([w]) => { const [ww] = measure(esc(w), `800 ${128 * S}px/1 var(--nh-font)`, { letterSpacing: "-.04em" }); return 128 * S * fit(ww, bw - 168 * S); }));
     const bands = items.map(([w, l], i) => {
       const b = el(stage, "mk-band", { position: "absolute", left: px(LAND ? i * bw : 0), top: px(top(i)), width: px(bw + 1), height: px(bhOf(i) + 1), background: BG[i], overflow: "hidden" });
-      const red = el(b, "", { position: "absolute", inset: 0, background: "var(--nh-orange-grad)", opacity: 0 });
+      const red = el(b, "", { position: "absolute", inset: 0, background: "var(--nh-red-glass)", opacity: 0 });
       const num = el(b, "mk nh-kicker", { fontSize: px(30 * S) }, String(i + 1).padStart(2, "0"));
       const word = words(b, w, { font: `800 ${WS}px/1 var(--nh-font)`, letterSpacing: "-.04em", color: INK });
       const sub = el(b, "mk", { font: `600 ${(LAND ? 36 : 42) * S}px/1.25 var(--nh-font)`, color: SLATE, whiteSpace: "normal", width: px(bw - 168 * S) }, esc(l || ""));
@@ -1528,7 +1538,7 @@ const SCENES = {
       : [[-300, -560, 230, 280, -5], [250, -600, 260, 190, 4], [330, -300, 190, 230, 6], [-350, 300, 250, 190, 4], [300, 340, 210, 260, -5], [-40, 620, 230, 160, 2], [-360, -250, 170, 200, -3]];
     const tiles = L.map(([x, y, w, h, r], i) => { const e = el(stage, "mk-tile", { width: px(w * S), height: px(h * S), border: `${6 * S}px solid #FFFFFF`, borderRadius: px(20 * S), boxSizing: "border-box" });
       if (imgs.length) e.appendChild(img(imgs[i % imgs.length], { width: "100%", height: "100%", objectFit: "cover", borderRadius: px(14 * S) }));
-      else e.innerHTML = `<div class="mk-ph${i === 2 ? " is-orange" : ""}" style="font-size:${18 * S}px;border-radius:${14 * S}px">Photo</div>`;
+      else e.innerHTML = `<div class="mk-ph${i === 2 ? " is-orange" : ""}" style="font-size:${26 * S}px;border-radius:${14 * S}px">Photo</div>`;
       e._g = [x * S, y * S, r, 0.6 + (i % 3) * 0.25]; return e; });
     const lines = str("text", "Worth knowing|before you buy").split("|");
     const heads = lines.map((l) => words(stage, l, { font: `800 ${80 * S}px/1.08 var(--nh-font)`, letterSpacing: "-.035em" }));
@@ -1554,7 +1564,7 @@ const SCENES = {
     const tiles = items.map(([name, amt], i) => {
       const tile = el(stage, "mk-card nh-glass", { left: px(x0 + i * (TW + gap)), top: px(top), width: px(TW), height: px(TH), borderRadius: px(34 * k) });
       const D = 150 * k, ph = el(tile, "", { position: "absolute", left: px((TW - D) / 2), top: px(22 * k), width: px(D), height: px(D), borderRadius: "50%",
-        overflow: "hidden", background: ICE, display: "grid", placeItems: "center" });
+        overflow: "hidden", background: "var(--nh-tile-glass)", boxShadow: "var(--nh-gloss-rim)", display: "grid", placeItems: "center" });
       if (imgs[i]) ph.appendChild(img(imgs[i], { width: "104%", height: "104%", objectFit: "contain", display: "block" }));
       el(tile, "", { position: "absolute", left: 0, right: 0, top: px(190 * k), textAlign: "center", font: `700 ${28 * k}px/1.1 var(--nh-font)`, color: SLATE }, esc(name || ""));
       el(tile, "", { position: "absolute", left: 0, right: 0, top: px(232 * k), textAlign: "center", font: `800 ${40 * k}px/1 var(--nh-font)`,
@@ -1579,7 +1589,7 @@ const SCENES = {
       const c = el(stage, "mk-card nh-glass", { left: px(CX - CW / 2), top: px(PY - R - CHh / 2), width: px(CW), height: px(CHh), borderRadius: px(30 * S),
         transformOrigin: `50% ${R + CHh / 2}px` });
       const pad = 14 * S, ph = el(c, "", { position: "absolute", left: px(pad), right: px(pad), top: px(pad), bottom: px(labels[i] ? 62 * S : pad),
-        borderRadius: px(20 * S), overflow: "hidden", background: ICE, display: "grid", placeItems: "center" });
+        borderRadius: px(20 * S), overflow: "hidden", background: "var(--nh-tile-glass)", boxShadow: "var(--nh-gloss-rim)", display: "grid", placeItems: "center" });
       if (imgs[i]) ph.appendChild(img(imgs[i], { width: "94%", height: "94%", objectFit: "contain", display: "block" }));
       if (labels[i]) el(c, "", { position: "absolute", left: 0, right: 0, bottom: px(20 * S), textAlign: "center", font: `700 ${28 * S}px/1 var(--nh-font)`, color: INK }, esc(labels[i]));
       return c; });
@@ -1629,8 +1639,8 @@ const SCENES = {
     const inner = el(box, "", { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: px(10 * S) },
       (kicker ? `<div class="nh-kicker" style="font-size:${30 * S}px">${esc(kicker)}</div>` : "") +   // small text 30 px or more (owner size check, 2026-12-03)
       `<div style="font:800 ${70 * S}px/1.05 var(--nh-font);letter-spacing:-.035em;color:${INK};white-space:nowrap">${esc(title)}</div>`);
-    const hs = [0, 1, 2, 3].map(() => el(stage, "mk", { width: px(22 * S), height: px(22 * S), borderRadius: px(5 * S), background: "var(--nh-orange-grad)" }));
-    const scan = el(stage, "mk", { height: px(6 * S), borderRadius: px(3 * S), background: "var(--nh-orange-grad)" });
+    const hs = [0, 1, 2, 3].map(() => el(stage, "mk", { width: px(22 * S), height: px(22 * S), borderRadius: px(5 * S), background: "var(--nh-red-glass)" }));
+    const scan = el(stage, "mk", { height: px(6 * S), borderRadius: px(3 * S), background: "var(--nh-red-glass)" });
     const chipEls = chips.map((c, i) => el(stage, "mk nh-chip", { fontSize: px(30 * S) }, (i === 0 ? '<span class="nh-dot"></span>' : "") + esc(c)));
     const R0 = [CX - 470 * S, H * 0.2, CX + 470 * S, H * 0.86], R1 = [pcx - PW / 2 - 24 * S, pcy - PHh / 2 - 24 * S, pcx + PW / 2 + 24 * S, pcy + PHh / 2 + 24 * S];
     const R2 = [CX - 450 * S, H * 0.15, CX + 450 * S, H * 0.15 + 220 * S];

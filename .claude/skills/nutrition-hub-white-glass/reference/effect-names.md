@@ -67,6 +67,7 @@ footage, is kept out of this public repo).
 |---|---|---|
 | B-roll Cutaway | Cut to b-roll on the word it shows, then back | `broll.py` |
 | White Dip | A 0.4 s dip to white, into b-roll or into the end card | `broll.py --transition white` |
+| Room Dip | The White Dip in the Glass UI style (2026-12-13): the picture melts into its own blurred, dimmed room and sharpens out on the other side, 0.4 s | `broll.py --transition white --room take` (`timeline.py` sets `--room` under `"style": "glass-ui"`) |
 | Soft Dissolve | A 0.25 s dissolve | `broll.py --transition soft` |
 | Before + After | A light bar wipes from before to after (edits and products only) | `fx.py wipe` |
 | Watch the Line | Before + After in R18's attention style: the line keeps swinging with a glass handle, labels and a headline pill on top | `fx.py wipe --mode line --words "Before,After" --text "Same reel. Watch the line."` |
@@ -75,7 +76,7 @@ footage, is kept out of this public repo).
 | Focus Pull | The frame defocuses into the cut and sharpens out of it over 0.5 s, with a soft air whoosh (R26, 2026-12-10) | b-roll `"transition": "focus"`, or `broll.py --transition focus` |
 | Flash In | The new shot opens over-exposed and settles in 0.24 s, an impact on the cut (R26's 22.6, 34.0 and 40.6 s cuts; an option only on the owner's pick: motion.md bans flashes by default; under 3 a second) | b-roll `"transition": "flashin"` |
 | Light Leak | A soft colour flare sweeps left to right across the cut in 0.5 s, a whoosh riding it (R26 at 26.4 s; an option only on the owner's pick) | b-roll `"transition": "leak"`, `"leak_color": "red"` (Logo Red highlight), `"sky"` (with Sky Type) or `"ice"` |
-| Stripe Wipe | Diagonal Logo Red and porcelain stripes sweep in from the top left, scroll over the cut and part again in 0.68 s; a swish in, a lighter one out (R27, 2026-12-10; an option per video, decision 24) | b-roll `"transition": "stripes"`, `"stripe_color": "red"` or `"ink"` (`broll.py --transition stripes`) |
+| Stripe Wipe | Diagonal Logo Red and porcelain stripes sweep in from the top left, scroll over the cut and part again in 0.68 s; a swish in, a lighter one out (R27, 2026-12-10; an option per video, decision 24) | b-roll `"transition": "stripes"`, `"stripe_color": "red"` or `"ink"` (`broll.py --transition stripes`); in Glass UI the porcelain bands turn clear over a blurred copy (`--room`, 2026-12-13) |
 | Split Stack | The example on top, you below, a thin porcelain seam between: the face stays on screen while the example plays (R25, 2026-12-10) | b-roll entry `"layout": "split"` (`"share"` 0.5, `"face"` 0.33, `"seam"` 4) in `broll.py` or `edit.json` |
 | J-Cut / L-Cut Sound | A b-roll clip's own sound under your voice, starting before its picture (J: hear it first) or ringing on after the cut back to you (L) (R25, 2026-12-10) | b-roll entry `"nat": -16, "j": 0.5, "l": 0.6`; `sfx.py --broll plan.json` mixes it |
 | Whip Slide | The take pushes off sideways and the next one pushes in, with real motion blur, in 6 frames (0.2 s), on a join between two takes; a swish on it (R3, owner's OK 2026-12-03) | `"moves": [{"move": "whip", "at": 6.2, "dir": "left"}]` (`slide.py --whip 6.2`); it finds the exact join within 4 frames |
@@ -327,7 +328,9 @@ explainer cutaways made of cut paper, in `templates/paper-cut.html?scene=NAME`. 
 warm sheet (#F7F2E8), brand papers only (white, cream, ink, Logo Red, deep red, rose, ice, slate), stopped down to
 12 fps with a small re-placement wobble per step, like hand-moved stop motion. Paper pieces carry a soft paper shadow:
 that sets aside "no drop shadows" for paper only; glass keeps none. The rule for a reel: **glass over the speaker,
-paper for full-screen cutaways** (b-roll track, `"room": "stage"`). Common: `bg=paper|ink|rose`, `kicker`, `fps`, `dur`.
+paper for full-screen cutaways** (b-roll track, `"room": "stage"`). In the Glass UI style the paper pieces stand in the
+speaker's blurred room instead (`bg=room`, added by `timeline.py`; owner, 2026-12-13: "use glass ui like background for
+papercut animations"). Common: `bg=paper|ink|rose|room`, `kicker`, `fps`, `dur`.
 
 | Name | Scene | What it is | Main parameters |
 |---|---|---|---|

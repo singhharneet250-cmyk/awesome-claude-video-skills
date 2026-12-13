@@ -38,5 +38,38 @@
 .nh-stage .mk-band[style*="background: rgb(255, 255, 255)"], .nh-stage .mk-band[style*="background-color: rgb(255, 255, 255)"] { background: rgba(255, 255, 255, .16) !important; }
 .nh-stage .mk-band[style*="background: rgb(234, 240, 246)"], .nh-stage .mk-band[style*="background-color: rgb(234, 240, 246)"] { background: rgba(255, 255, 255, .09) !important; }
 .nh-stage .mk-band[style*="background: rgb(220, 229, 238)"], .nh-stage .mk-band[style*="background-color: rgb(220, 229, 238)"] { background: rgba(255, 255, 255, .03) !important; }
+/* photo, logo and strip slots with no picture given: clear glass with white labels (owner, 2026-12-13: "Use glass effects";
+   before, the label turned white on a white tile and vanished) */
+.mk-tile { background: transparent !important; box-shadow: none !important; }
+.mk-ph:not(.is-orange) { background: linear-gradient(160deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .08) 100%) !important;
+  color: rgba(255, 255, 255, .9) !important; -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important;   /* clear: no colour boost */
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45), inset 0 1.5px 0 rgba(255, 255, 255, .8), inset 0 -1.5px 0 rgba(255, 255, 255, .25) !important; }
+/* 3D Bars: the ceramic bars turn to glass; the pick still fills Logo Red */
+.u3-barf { background: linear-gradient(180deg, rgba(255, 255, 255, .36) 0%, rgba(255, 255, 255, .14) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5), inset 0 1.5px 0 rgba(255, 255, 255, .85) !important; }
+.u3-bars { background: linear-gradient(180deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .07) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .32) !important; }
+.u3-bart { background: linear-gradient(135deg, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .28) 100%) !important; }
 .u3-slab { background: linear-gradient(135deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .10) 100%) !important; }
 .u3-floor { opacity: .25; }
+/* Shape Morph in Glass UI (2026-12-13): the ink shape becomes clear glass, the slider knob a white ring. */
+.mk-morph { background: linear-gradient(160deg, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, .09) 100%) !important;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .42), inset 0 1.5px 0 rgba(255, 255, 255, .7); }
+.mk-knob { box-shadow: 0 0 0 4px rgba(255, 255, 255, .55) !important; }
+/* ink type set as a gradient fill (Event Title, 2026-12-13) turns white in the room, like every other word here */
+.nh-stage { --nh-ink-grad: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 55%, #E4EBF3 100%); }
+
+/* Every b-roll template in the room (owner, 2026-12-13: "Glass ui blurred- room background for every animation style
+   used in the b rolls"). The overlay templates used as beats (headline-wall, ui-world, chat-takeover, phone-mockup) mark
+   their stage is-transparent, whose near-white over-footage fill outranked the room's clear one: white words on white */
+.nh-stage.is-transparent { --nh-glass-fill: linear-gradient(160deg, rgba(255, 255, 255, .17) 0%, rgba(255, 255, 255, .07) 100%); }
+/* Winter Wellness: its ink words white, the frost wipe a clear glass band that blurs the room as it passes (was a white sheet) */
+.h3d .face, .panel .title, .panel .tag, .chip2, .contact .call { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; }
+.panel .src, .chip2 small, .contact .sub, .disclaim { color: rgba(255, 255, 255, .84) !important; -webkit-text-fill-color: rgba(255, 255, 255, .84) !important; }
+.panel .tag { background: rgba(255, 255, 255, .16) !important; }
+.panel .tag.on { background: var(--nh-red-glass) !important; }
+#wipe.wipe { background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .14) 25%, rgba(255, 255, 255, .24) 50%,
+  rgba(255, 255, 255, .14) 75%, rgba(255, 255, 255, 0) 100%) !important; -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); }
+/* Paper Cut has no stage: timeline.py puts the room on the page and adds ?bg=room (no sheet); if the sheet is still
+   there (an old cache), hide it */
+#pc > #bg, #pc > #vig-r { display: none !important; }

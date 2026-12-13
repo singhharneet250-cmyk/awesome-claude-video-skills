@@ -70,8 +70,9 @@ edit.json (paths are relative to the file; every track is optional):
                                            Liquid Glass cards, ink words, rose-to-ice tint); render stops until it is set.
                                            Under glass-ui every other card takes the Glass UI skin and the b-roll beats
                                            sit in the speaker's blurred room
-  "beat_room": "ink"                       Glass UI room for the b-roll beats: "take" (default, the speaker's room
-                                           blurred) or "ink" (the dark ink studio); "room" on one beat, "stage" = white
+  "beat_room": "ink"                       Glass UI room for the b-roll beats, transitions and cut-out stills: "take"
+                                           (default, the speaker's room blurred) or "ink" (the dark ink studio); "room"
+                                           on one entry, "stage" = white (2026-12-13: Paper Cut gets ?bg=room, broll.py --room)
   "look": "aura-red"                       glass cards and captions: liquid (default), aura-rose or aura-red; ask the owner
   "type": "sky"                            Sky Type (R26): display words in Bebas with R26's sky-blue diagonal grade, in every
                                            template and behind the head (owner, 2026-12-10); leave out for the brand type
@@ -89,6 +90,7 @@ import argparse
 import numpy as np
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -818,8 +820,18 @@ def beat_room(e, b, work):
         bg = f'#0B1118 url("{jpg.resolve().as_uri()}") center / cover no-repeat'
     looks = SK / "assets" / "looks"
     css.write_text((looks / "glass-ui.css").read_text() + (looks / "glass-ui-room.css").read_text()
-                   + f"\n.nh-stage {{ background: {bg} !important; }}\n")
+                   + f"\n.nh-stage, html {{ background: {bg} !important; }}\n")
     return key, css
+
+
+def beat_tpl(b, css):
+    """The page a beat renders. In the Glass UI room a Paper Cut beat drops its paper sheet (?bg=room) so the room shows
+    under the paper pieces (owner, 2026-12-13: "Glass ui blurred- room background for every animation style used in the
+    b rolls"); templates with a stage take the room from the CSS alone."""
+    t = b["template"]
+    if css and t.partition("?")[0] == "paper-cut.html" and not re.search(r"[?&]bg=", t):
+        t += ("&" if "?" in t else "?") + "bg=room"
+    return t
 
 
 def beat_file(e, b, work, ext, blur=()):
@@ -829,7 +841,7 @@ def beat_file(e, b, work, ext, blur=()):
 def render_beat(e, b, i, work, blur):
     key, css = beat_room(e, b, work)
     beat = media(work, "beat", b["template"] + key, ".mp4", blur)
-    run([*CJS(), SK / "templates" / b["template"], "--out", beat, *blur, *(["--css", css] if css else [])],
+    run([*CJS(), SK / "templates" / beat_tpl(b, css), "--out", beat, *blur, *(["--css", css] if css else [])],
         f"render beat {bname(b)}" + (" (Glass UI room)" if css else ""))
     b["_file"] = str(beat)
     return beat
@@ -1592,8 +1604,10 @@ def render(e, preview=False):
                                     | ({"glow": e["glow"]} if e.get("glow") and not b.get("template") else {})
                                     for b in e["broll"]]))
         nxt = work / "02_broll.mp4"
-        run([PY, HERE / "broll.py", cur, nxt, "--spec", spec, "--plan-out", work / "broll_plan.json",
-             *(["--hold-start", "0"] if e.get("continues") else [])], "b-roll cutaways")   # a middle part has no hook
+        room = e.get("beat_room", "take")    # Glass UI: the transitions and cut-out stills in the speaker's room too (2026-12-13)
+        room = ["--room", room] if e.get("style") == "glass-ui" and not look_css(e.get("look", "liquid")) and room in ("take", "ink") else []
+        run([PY, HERE / "broll.py", cur, nxt, "--spec", spec, "--plan-out", work / "broll_plan.json", *room,
+             *(["--hold-start", "0"] if e.get("continues") else [])], "b-roll cutaways" + (" (Glass UI room)" if room else ""))   # a middle part has no hook
         cur = advance(cur, nxt)
     for i, f in enumerate(sorted(e.get("effects", []), key=lambda f: f["start"])):
         nxt = work / f"03_fx{i}_{f['effect']}.mp4"
