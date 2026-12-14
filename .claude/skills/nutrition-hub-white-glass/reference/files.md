@@ -8,7 +8,8 @@ reference/*.md                 §1-§7, §9, §10, this list and decisions 16 an
 assets/logo/nutrition-hub-logo.png   ORIGINAL logo (never modify)
 assets/brand.css               tokens, components and motion primitives
 assets/gradients.js            brand gradients on type, fills and icons, added to every page by render.cjs; ?type=sky = Sky Type (R26)
-templates/reel-9x16.html       full branded reel (edit the SCENE object)
+templates/reel-9x16.html       full branded reel (edit the SCENE object); as an end card ("from": 8.15): ?cta= ?contact= ?note=,
+                               ?duration=12.5 holds it longer so a long note (disclaimers) can be read (2026-12-14)
 templates/cover-9x16.html      reel cover: a still from the reel + its title in the lockup style (lead + 1-2 big lines);
                                ?pair=sans (the owner's cover default since 2026-12-03): Anton slam + Montserrat tracked line,
                                kept inside the profile grid's 3:4 crop and off the face; ?guides=1 shows the crop;

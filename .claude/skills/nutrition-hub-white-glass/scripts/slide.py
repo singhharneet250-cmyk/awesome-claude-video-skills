@@ -203,14 +203,17 @@ class Flash(Whip):
 
 
 # ---------------------------------------------------------------- slide aside and back
-def word_sprite(text, maxw, maxsize):
-    """One word block: capitals, each line in the white-to-ice gradient, with the soft caption shadow."""
+def word_sprite(text, maxw, maxsize, color=None):
+    """One word block: capitals, each line in the white-to-ice gradient, with the soft caption shadow. color="sky" (Sky
+    Type, 2026-12-14): Bebas Neue in the sky grade, like the words behind the head."""
     lines = [ln.strip().upper() for ln in str(text).split("|") if ln.strip()]
-    probe = ImageFont.truetype(FONT, 100)
+    face = str(fx.word_face("bebas")[0]) if color == "sky" else FONT
+    grad = fx.SKY_GRAD if color == "sky" else fx.WHITE_GRAD
+    probe = ImageFont.truetype(face, 100)
     widest = max(probe.getlength(ln) for ln in lines)
     size = int(min(maxsize, 100 * maxw / max(1.0, widest)))
-    font = ImageFont.truetype(FONT, size)
-    lh = int(size * 1.0)
+    font = ImageFont.truetype(face, size)
+    lh = int(size * (0.92 if color == "sky" else 1.0))
     sprites = []
     for ln in lines:
         w = int(font.getlength(ln)) + 2 * int(size * 0.2)
@@ -221,7 +224,7 @@ def word_sprite(text, maxw, maxsize):
         sh = sh.filter(ImageFilter.GaussianBlur(size * 0.09))
         shadow = Image.new("RGBA", (w, h), (8, 10, 16, 0)); shadow.putalpha(sh.point(lambda v: int(v * 0.42)))
         im = Image.alpha_composite(im, shadow)
-        im = fx.text_grad(im, (w / 2, h / 2), ln, font, "mm", fx.WHITE_GRAD)
+        im = fx.text_grad(im, (w / 2, h / 2), ln, font, "mm", grad)
         sprites.append(np.asarray(im).astype(np.float32) / 255)
     return sprites, lh, size
 
@@ -239,7 +242,7 @@ class Aside:
         maxw = min(maxw, 0.62 * self.W)
         self.words = []
         for i, wd in enumerate(sorted(m.get("words", []), key=lambda w: float(w["at"]))):
-            sp, lh, size = word_sprite(wd["text"], maxw, float(m.get("size", 150)))
+            sp, lh, size = word_sprite(wd["text"], maxw, float(m.get("size", 150)), m.get("color"))
             self.words.append({"at": float(wd["at"]), "sp": sp, "lh": lh, "text": wd["text"]})
         for a, b in zip(self.words, self.words[1:]):
             a["out"] = b["at"] - 0.22                                               # gone before the next one rises in

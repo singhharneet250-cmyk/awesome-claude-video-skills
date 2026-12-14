@@ -172,6 +172,8 @@ if (params.get("transparent") === "1") document.getElementById("stage").classLis
 // the end card's call to action and contact can be set per video: ?cta=DM%20for%20guidance&contact=9914571175
 SCENE.note = SCENE.note || "";                       // ?note= a small line under the call to action (e.g. the varied-diet line)
 ["cta", "contact", "note"].forEach((k) => { if (params.has(k)) SCENE[k] = params.get(k); });
+// ?duration=12.5 holds the end card longer so a long note (disclaimers) can be read: the note lands at 9.5 s (2026-12-14)
+if (params.has("duration")) SCENE.duration = Math.max(11, parseFloat(params.get("duration")) || 11);
 
 document.querySelectorAll("[data-text]").forEach((el) => { el.textContent = NH.get(el.dataset.text) ?? ""; });
 // a long call to action (wider than ~640 px on one line) splits into two even lines, and the pill hugs them

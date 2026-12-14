@@ -262,8 +262,11 @@ def load(path):
                 [x for x in (e.get("endcard"), e.get("hook")) if isinstance(x, dict) and x.get("template")]:
             item["template"] = sky(item["template"])
         for f in e.get("effects", []):
-            if f.get("effect") in ("behind", "escape") and not f.get("color"):
+            if f.get("effect") in ("behind", "escape", "panel") and not f.get("color"):
                 f["color"] = "sky"
+        for m in e.get("moves", []):            # the Slide Aside word too (2026-12-14)
+            if m.get("move") == "aside" and not m.get("color"):
+                m["color"] = "sky"
     return e
 
 
@@ -1105,7 +1108,8 @@ def beats(e):
             sounds.append((f["start"] + dt, snd))
         if f["effect"] == "behind" and f.get("reveal") == "type":      # Typed Word Behind: typing, not a slam
             sounds[-1] = (f["start"] + 0.02, "type")
-        if f.get("word_at") is not None and f["effect"] != "silhouette":
+        one_panel = f["effect"] == "panel" and ";" not in str(f.get("text", ""))   # one pair: no slide across
+        if f.get("word_at") is not None and f["effect"] != "silhouette" and not one_panel:
             at_ = float(f["word_at"])                          # what happens on word_at depends on the effect
             sounds += ([(at_, "whoosh"), (at_ + 0.2, "type")] if f["effect"] == "panel" else
                        [(at_, "fizz")] if f["effect"] == "dust" else [(at_ + 0.12, f.get("word_sfx", "thud"))])

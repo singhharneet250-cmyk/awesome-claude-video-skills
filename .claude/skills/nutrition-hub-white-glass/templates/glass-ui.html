@@ -198,8 +198,11 @@ const SCENES = {
     const srcLines = src ? Math.ceil(textW(src, 500, 30 * S) / (W - 144 * S)) : 0;            // it wraps past the safe width
     const floor = num("floor", 1500) * S - (srcLines ? (16 + 38 * srcLines) * S : 0);
     let k = SC; const full = (168 * n + 27 * (n - 1)) * S;
-    if (top + full * k > floor) k = Math.max(0.6, (floor - top) / full);            // fit above the floor (decision 18)
-    const PW = num("w", 750) * S * k, PH = 168 * S * k, GAP = 27 * S * k, R = 36 * S * k, TS = 111 * S * k;
+    if (top + full * k > floor) k = Math.max(0.5, (floor - top) / full);            // fit above the floor (decision 18)
+    // the height fit shrinks the rows, not the width (2026-12-14, creatine checklist: 3 rows took k 0.6, the pills
+    // shrank to 450 px, the words to the 40 px floor and the green ticks covered their ends; k stopped at 0.6 also let
+    // the source line fall past the floor): rows keep the asked width ?w=, so the words keep their size and room
+    const PW = Math.min(num("w", 750) * S * SC, W - 144 * S), PH = 168 * S * k, GAP = 27 * S * k, R = 36 * S * k, TS = 111 * S * k;
     const x0 = clamp(num("x", CX / S) * S, PW / 2 + 40 * S, W - PW / 2 - 40 * S) - PW / 2;
     const fs0 = 75 * S * k;
     // ?hot=|90 %+&hot_at=,1.8 lights a part of a pill's words in the key red #FC472D with a small pop when it is said
@@ -268,7 +271,10 @@ const SCENES = {
     const p = glassPiece(stage, x0, y0, PW, PH, R, { from: "vline" });
     // ?word_op= / ?small_op= a little see-through: the big word and the small words (owner, 2026-12-12: "Use 80 and 70 %")
     const wop = num("word_op", 1), sop = num("small_op", 1);
-    el(p.inner, "gu", { left: px(pad), top: px((PH - f) / 2 - f * 0.05), ...font(700, f, "-.04em"), opacity: wop }, esc(word));
+    const wEl = el(p.inner, "gu", { left: px(pad), top: px((PH - f) / 2 - f * 0.05), ...font(700, f, "-.04em"), opacity: wop }, esc(word));
+    // ?word_color=sky grades the big word in Sky Type with ?type=sky (owner, 2026-12-14: "Use sky for big words too";
+    // Sky Type alone leaves words on a pill as they are)
+    if (str("word_color", "") === "sky") wEl.dataset.nhSky = "1";
     const sf = 42 * S * SC, small = [];
     const add = (text, x, y, a, op = 1, align = "left") => { if (!text) return;
       const w0 = textW(text, 600, sf, -0.02);
@@ -864,7 +870,13 @@ const d3Rig = (sc) => {
 const build = () => {
   const sc = make();
   window.__duration = sc.dur;
-  window.__sfx = window.__cues = sc.cues || [];   // render.cjs and timeline.py read window.__sfx (the cues were silent under __cues alone; fixed 2026-12-12)
+  // ?pops=first keeps only the first landing pop ("island") and lets the later rows land silently while their ticks and
+  // stamps carry the sound; ?pops=none drops them all (2026-12-14: the creatine reel ran 6.3 sound beats per 10 s, the
+  // Director's ceiling is 5)
+  const POPS = str("pops", "all");
+  let isl = 0;
+  const cues = (sc.cues || []).filter((c) => c.sfx !== "island" || POPS === "all" || (POPS === "first" && isl++ === 0));
+  window.__sfx = window.__cues = cues;   // render.cjs and timeline.py read window.__sfx (the cues were silent under __cues alone; fixed 2026-12-12)
   const tilt = D3 ? d3Rig(sc) : null;
   window.__seek = (t) => { const tt = Math.max(0, Math.min(t, sc.dur)); sc.seek(tt); if (tilt) tilt(tt); };
   document.fonts.ready.then(() => window.__seek(0));

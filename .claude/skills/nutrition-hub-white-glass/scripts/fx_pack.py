@@ -1339,7 +1339,8 @@ class SidePanel:
         bold = fx.find_font().replace("SemiBold", "Bold")
         self.small_path = bold if Path(bold).is_file() else fx.find_font()
         self.serif = str(fx.word_face(getattr(a, "font", None) or "serif")[0])   # upright Instrument Serif (their BRANDING)
-        self.t2 = a.word_at if a.word_at is not None else (a.s + (a.e - a.s) / 2 if len(pairs) == 2 else None)
+        # the slide across exists only with a second pair (2026-12-14: one pair with --word-at crashed on the missing pair)
+        self.t2 = (a.word_at if a.word_at is not None else a.s + (a.e - a.s) / 2) if len(pairs) == 2 else None
         self.side, self.items = None, []
         rgb_top, rgb_bot = (34, 45, 59), (16, 22, 30)              # ink ramp, top to bottom (no blue cast)
         g = np.linspace(0, 1, H, dtype=np.float32)[:, None]
@@ -1367,7 +1368,8 @@ class SidePanel:
             c = np.nonzero(sp[..., 3].max(0) > 0.01)[0]
             return sp[:, max(0, c.min() - 2):c.max() + 2]
         return {"small": trim(_word_sprite(small, spx, sf, fx.WHITE_GRAD)), "small_cuts": _cuts(small, sf),
-                "big": [trim(_word_sprite(l, bpx, bf, fx.WHITE_GRAD)) for l in lines],
+                # --color sky: the big line in Sky Type (owner, 2026-12-14: "Use sky for big words too"); else white to ice
+                "big": [trim(_word_sprite(l, bpx, bf, fx.SKY_GRAD if getattr(self.a, "color", None) == "sky" else fx.WHITE_GRAD)) for l in lines],
                 "big_cuts": [_cuts(l, bf) for l in lines], "n_small": len(small), "n_big": [len(l) for l in lines]}
 
     def _x0(self, side, k):
