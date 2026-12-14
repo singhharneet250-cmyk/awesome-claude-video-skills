@@ -94,7 +94,7 @@ const P = new URLSearchParams(location.search);
 if (P.get("layout")) SCENE.layout = P.get("layout");
 if (P.get("top")) SCENE.top = parseFloat(P.get("top"));
 if (P.get("bottom")) SCENE.bottom = parseFloat(P.get("bottom"));
-// per-video copy: ?message= ?reply= ?kicker= ?label= (keep "Example chat" unless the chat is real and shared with consent)
+// per-video copy: ?message= ?reply= ?kicker= ?label= (?pace= below) (keep "Example chat" unless the chat is real and shared with consent)
 ["message", "reply", "kicker", "label"].forEach((k) => { if (P.has(k)) SCENE[k] = P.get(k); });
 if (P.has("hold")) SCENE.hold = parseFloat(P.get("hold"));
 if (P.has("cps")) SCENE.cps = parseFloat(P.get("cps"));       // typing speed, to fit the chat to its spoken line
@@ -130,17 +130,19 @@ if (full) { panel.style.transform = ""; }
 
 /* ---- timeline (seconds) ---- */
 const T = {};
+// ?pace=0.6 runs every step faster (0.4-1), so the whole chat fits a short spoken line (2026-12-14: 4.3 s on the creatine CTA)
+const K = Math.min(1, Math.max(0.4, parseFloat(P.get("pace") || "1")));
 T.panel = SCENE.start;
-T.pick = T.panel + 0.85;
-T.compose = comment ? T.panel + 0.15 : T.pick + 0.5;
-T.type = T.compose + 0.35;
+T.pick = T.panel + 0.85 * K;
+T.compose = comment ? T.panel + 0.15 : T.pick + 0.5 * K;
+T.type = T.compose + 0.35 * K;
 T.typed = T.type + SCENE.message.length / SCENE.cps;
-T.send = T.typed + 0.3;
-T.sent = T.send + 0.35;
-T.dots = SCENE.reply ? T.sent + 0.5 : null;
-T.reply = SCENE.reply ? T.dots + 0.9 : null;
-T.out = (SCENE.reply ? T.reply : T.sent) + SCENE.hold + 0.45;
-T.end = T.out + 0.45;
+T.send = T.typed + 0.3 * K;
+T.sent = T.send + 0.35 * K;
+T.dots = SCENE.reply ? T.sent + 0.5 * K : null;
+T.reply = SCENE.reply ? T.dots + 0.9 * K : null;
+T.out = (SCENE.reply ? T.reply : T.sent) + SCENE.hold + 0.45 * K;
+T.end = T.out + 0.45 * K;
 
 /* cubic-bezier easing, as in brand.css */
 function bezier(x1, y1, x2, y2) {
@@ -172,7 +174,7 @@ const els = { backdrop: document.getElementById("backdrop"), sent: document.getE
 function render(t) {
   // panel in / out
   const pin = easeOut(prog(t, T.panel, 0.75));
-  const pout = easeIn(prog(t, T.out, 0.45));
+  const pout = easeIn(prog(t, T.out, 0.45 * K));
   panel.style.opacity = pin * (1 - pout);
   panel.style.transform = `scale(${FIT * (0.96 + 0.04 * pin) * (1 - 0.02 * pout)})`;
   els.backdrop.style.opacity = full ? easeOut(prog(t, T.panel - 0.1, 0.5)) * (1 - pout) : 0;

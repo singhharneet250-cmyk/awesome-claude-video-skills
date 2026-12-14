@@ -35,6 +35,7 @@
 
   OVERLAYS (render with --transparent; real glass from glass.py through timeline.py: strength 0.9, no tint, no gradient):
     stack    Glass Stack: pills with an icon tile and a word, one per beat ("No advance / No security / Just a promise"); ?hot= lights part of a pill red as it is said
+             ?mark=x,check&mark_at= stamps a verdict per pill: a red ✕ that strikes the words through (a myth) or a green tick (a checklist)
     hook     Hook Pill: one huge word in a glass pill that opens from a line, small words scattered around it
     fill     Fill Card: a glass card where a picture fills left to right while a percentage counts; the rest can turn red
     label    Label Card: a back label rebuilt in clear glass (title, serving line, value columns), the spoken row swept
@@ -43,6 +44,13 @@
     cta      Comment Pill: one or two small lead lines, then the comment word in a glass pill with a chat tile
     word     Sand Word: one huge warm word with small words above and below (no glass)
     float    Icon Float: dark tiles with red icons floating around the head, for a hook with a word behind the head
+  B-ROLL BEATS (full screen; in the Glass UI style they sit in the speaker's blurred room, 2026-12-14):
+  (flat 2D drafts: the realistic 3D versions are templates/studio-3d.html, recommended; owner 2026-12-14: "Make
+   animation realistic with professional studio graphics". These stay as a light, fast fallback.)
+    scoop    Scoop Drop: a scoop pours powder into a glass with little water; it clouds and settles; a glass pill asks
+             (?word=Ki hunda?&icon=siren&tag1=Creatine&tag2=Ghatt paani&level=0.16&drop_at=&ask_at=)
+    cell     Water In: a push through into a glass muscle cell; water drops stream in, the creatine (red Cr discs) pulls
+             them, the water rises and the cell plumps (?title=&tag=&source=&drops=18&fill_from=0.2&fill_to=0.8)
   FULL SCREEN (or over a top-down shot with --transparent):
     notify   Notify Stack: colourful notification pills stacking on a desk cutting mat (bg=mat) or the footage
 
@@ -197,11 +205,16 @@ const SCENES = {
     // ?hot=|90 %+&hot_at=,1.8 lights a part of a pill's words in the key red #FC472D with a small pop when it is said
     // (one entry per pill, | between pills; a new picture inside a long pill, 2026-12-12)
     const hots = str("hot", "").split("|"), hotAt = str("hot_at", "").split(",").map((v) => parseFloat(v)), lit = [];
+    // ?mark=x,x&mark_at=1.2,2.0 stamps a verdict on a pill as it is said (2026-12-14): "x" a Logo Red disc with a white
+    // cross that slams on at the pill's right end while a red line strikes the words through (a myth); "check" a green
+    // disc with a tick (a checklist ticking itself off). One entry per pill; an empty entry leaves that pill unmarked.
+    const marks = str("mark", "").split(",").map((v) => v.trim().toLowerCase()), markAt = str("mark_at", "").split(",").map((v) => parseFloat(v)), stamps = [];
     const pieces = items.map((it, i) => {
       const y = top + i * (PH + GAP);
       const p = glassPiece(stage, x0, y, PW, PH, R);
       tile(p.inner, it.icon, it.color, TS, { left: px(51 * S * k), top: px((PH - TS) / 2) });
-      const room = PW - (51 + 57) * S * k - TS - 36 * S * k;
+      const mk = ["x", "check"].includes(marks[i]) && isFinite(markAt[i]) ? marks[i] : "", SS = 104 * S * k;
+      const room = PW - (51 + 57) * S * k - TS - 36 * S * k - (mk ? SS + 30 * S * k : 0);
       const h = (hots[i] || "").trim(), j = h ? it.text.indexOf(h) : -1;
       // a highlight that ends the line pops 10 % wider from its left edge: the fit leaves room for the pop
       const popW = j >= 0 && j + h.length >= it.text.length && isFinite(hotAt[i]) ? 0.1 * textW(h, 600, fs0) : 0;
@@ -214,6 +227,16 @@ const SCENES = {
       const te = el(p.inner, "gu", { left: px(51 * S * k + TS + 57 * S * k), top: px((PH - fs) / 2 - fs * 0.04), ...font(600, fs, "-.035em") }, html);
       const sp = te.querySelector(".gu-hot");
       if (sp) lit.push({ sp, t: hotAt[i], what: h });
+      if (mk) {
+        const [ca, cb] = mk === "x" ? TILE.logo : TILE.green;
+        const st = el(p.inner, "gu", { left: px(PW - 46 * S * k - SS), top: px((PH - SS) / 2), width: px(SS), height: px(SS), borderRadius: "50%",
+          display: "flex", alignItems: "center", justifyContent: "center", background: `linear-gradient(180deg, ${ca} 0%, ${cb} 100%)`,
+          boxShadow: "inset 0 2px 0 rgba(255, 255, 255, .28)", opacity: 0 }, icon(mk, SS * 0.6, "#FFFFFF", 3));
+        const strike = mk === "x" ? el(p.inner, "gu", { left: px(51 * S * k + TS + 52 * S * k), top: px((PH - fs) / 2 + fs * 0.54 - 4 * S * k), height: px(8 * S * k), width: 0,
+          borderRadius: px(4 * S * k), background: "linear-gradient(180deg, #FC472D, #D30204)" }) : null;
+        stamps.push({ st, strike, te, t: markAt[i], w: Math.min(textW(it.text, 600, fs), room) + 10 * S * k, sfx: mk === "x" ? "stamp" : "check",
+          what: `${mk === "x" ? "✕" : "✓"} ${it.text}` });
+      }
       return p;
     });
     // the source line centres on the stack but may run as wide as the safe width x 72-1008 (§7), wrapping balanced past it
@@ -225,8 +248,13 @@ const SCENES = {
         if (srcEl) srcEl.style.opacity = easeOut(prog(t, AT[0] + 0.3, 0.4)) * (1 - easeIO(prog(t, OUT, 0.28)));
         lit.forEach(({ sp, t: a }) => { const u = easeOut(prog(t, a, 0.25));
           sp.style.color = `rgb(${255 - 3 * u}, ${255 - 184 * u}, ${255 - 210 * u})`;
-          sp.style.transform = `scale(${1 + 0.1 * Math.sin(Math.PI * Math.min(1, prog(t, a, 0.3)))})`; }); },
-      cues: [...AT.map((a, i) => ({ t: a, sfx: "island", what: items[i].text })), ...lit.map(({ t: a, what }) => ({ t: a, sfx: "tick", what }))] };
+          sp.style.transform = `scale(${1 + 0.1 * Math.sin(Math.PI * Math.min(1, prog(t, a, 0.3)))})`; });
+        stamps.forEach(({ st, strike, te, t: a, w }) => { const u = easeOut(prog(t, a, 0.18));
+          st.style.opacity = Math.min(1, prog(t, a, 0.05));
+          st.style.transform = `scale(${1.7 - 0.7 * u}) rotate(${-14 + 8 * u}deg)`;
+          if (strike) { strike.style.width = px(w * easeOut(prog(t, a + 0.06, 0.22))); te.style.opacity = 1 - 0.42 * easeOut(prog(t, a + 0.06, 0.3)); } }); },
+      cues: [...AT.map((a, i) => ({ t: a, sfx: "island", what: items[i].text })), ...lit.map(({ t: a, what }) => ({ t: a, sfx: "tick", what })),
+        ...stamps.map(({ t: a, what, sfx }) => ({ t: a, sfx, what }))] };
   },
 
   /* Hook Pill: one huge word in a glass pill that opens from a thin line; small words scattered around it */
@@ -554,6 +582,162 @@ const SCENES = {
   },
 
   /* Notify Stack: colourful notification pills stacking (on our own cutting-mat desk with bg=mat) */
+  /* Scoop Drop (2026-12-14, the creatine + low-water reel): a clear glass with only a little water; a scoop swings in
+     over it and pours its powder in, the powder clouds the low water and settles, then a glass pill asks the question.
+     A b-roll beat in the Glass UI room (full screen); our own drawing, no product or brand on the scoop. */
+  scoop() {
+    const at = num("at", 0.15), dropAt = num("drop_at", at + 0.6), askAt = num("ask_at", dropAt + 1.25);
+    const level = clamp(num("level", 0.16), 0.05, 0.9), GX = CX, GH = 600 * S * SC, GTW = 440 * S * SC, GBW = 340 * S * SC;
+    const GY0 = num("y", 980) * S - GH / 2, GY1 = GY0 + GH, BR = 34 * S * SC;
+    const sv = (parent, inner) => { const e = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      e.setAttribute("width", W); e.setAttribute("height", H); Object.assign(e.style, { position: "absolute", left: 0, top: 0, overflow: "visible" });
+      e.innerHTML = inner; parent.appendChild(e); return e; };
+    const xl = (y) => GX - lerp(GTW, GBW, (y - GY0) / GH) / 2, xr = (y) => 2 * GX - xl(y);
+    const body = `M ${xl(GY0)} ${GY0} L ${xl(GY1 - BR)} ${GY1 - BR} Q ${xl(GY1)} ${GY1} ${xl(GY1) + BR} ${GY1} L ${xr(GY1) - BR} ${GY1} Q ${xr(GY1)} ${GY1} ${xr(GY1 - BR)} ${GY1 - BR} L ${xr(GY0)} ${GY0}`;
+    const g = sv(stage, `<defs>
+        <linearGradient id="sgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD3FF" stop-opacity=".78"/><stop offset="1" stop-color="#2A7FE6" stop-opacity=".9"/></linearGradient>
+        <linearGradient id="sgg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".2"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity=".05"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".16"/></linearGradient>
+        <clipPath id="sgc"><path d="${body} Z"/></clipPath></defs>
+      <path d="${body} Z" fill="url(#sgg)"/>
+      <g clip-path="url(#sgc)"><path id="sgwater" fill="url(#sgw)"/><path id="sgline" fill="none" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="${4 * S}"/>
+        <ellipse id="sgcloud" cx="${GX}" rx="${GBW * 0.42}" fill="#FFFFFF" opacity="0"/><ellipse id="sgheap" cx="${GX}" fill="#FFFFFF" opacity="0"/></g>
+      <path d="${body}" fill="none" stroke="#FFFFFF" stroke-opacity=".78" stroke-width="${5 * S}" stroke-linejoin="round"/>
+      <rect x="${xl(GY1) + 10 * S}" y="${GY1 - 26 * S}" width="${GBW - 20 * S}" height="${18 * S}" rx="${9 * S}" fill="#FFFFFF" opacity=".28"/>
+      <path d="M ${xl(GY0) + 34 * S} ${GY0 + 40 * S} L ${xl(GY1 - 90 * S) + 30 * S} ${GY1 - 90 * S}" stroke="#FFFFFF" stroke-opacity=".42" stroke-width="${14 * S}" stroke-linecap="round"/>
+      <ellipse cx="${GX}" cy="${GY0}" rx="${GTW / 2}" ry="${16 * S}" fill="none" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="${4 * S}"/>`);
+    const water = g.querySelector("#sgwater"), line = g.querySelector("#sgline"), cloud = g.querySelector("#sgcloud"), heap = g.querySelector("#sgheap");
+    const WY = GY1 - level * GH;
+    // the scoop: our own plain white scoop (a cup and a handle), pouring to the left
+    const SCW = 190 * S * SC, scoop = el(stage, "gu", { left: 0, top: 0, width: 0, height: 0 });
+    sv(scoop, `<defs><linearGradient id="ssc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D6DEE8"/></linearGradient></defs>
+      <rect x="${SCW * 0.42}" y="${-SCW * 0.13}" width="${SCW * 1.2}" height="${SCW * 0.18}" rx="${SCW * 0.09}" fill="url(#ssc)" transform="rotate(-18 ${SCW * 0.42} 0)"/>
+      <path d="M ${-SCW / 2} 0 A ${SCW / 2} ${SCW * 0.62} 0 0 0 ${SCW / 2} 0 Z" fill="url(#ssc)"/>
+      <ellipse cx="0" cy="0" rx="${SCW / 2}" ry="${SCW * 0.14}" fill="#F2F5F9" stroke="#FFFFFF" stroke-width="${3 * S}"/>
+      <ellipse id="ssp" cx="0" cy="${-SCW * 0.03}" rx="${SCW * 0.4}" ry="${SCW * 0.13}" fill="#FFFFFF"/>`);
+    const powder = scoop.querySelector("#ssp");
+    // the powder stream: grains from the scoop's lip into the water
+    const NG = 54, grains = Array.from({ length: NG }, (_, i) => ({ e: el(stage, "gu", { width: px((5 + (i * 7) % 6) * S), height: px((5 + (i * 7) % 6) * S),
+      borderRadius: "50%", background: "#FFFFFF", opacity: 0 }), t0: dropAt + 0.08 + i * 0.011, dx: ((i * 37) % 21 - 10) * S * 1.3 }));
+    const sx0 = GX + 430 * S, sy0 = GY0 - 330 * S, sx1 = GX + 70 * S, sy1 = GY0 - 120 * S;
+    const lip = { x: sx1 - SCW * 0.48, y: sy1 + 8 * S };
+    // the bare tags (small text, no glass; decision 17) and the question pill
+    const tagF = 34 * S, tag = (text, x, y, a, align) => { const e = el(stage, "gu", { left: px(align === "right" ? x - textW(text, 600, tagF, -0.01) : x), top: px(y),
+      ...font(600, tagF, "-.01em"), opacity: 0 }, esc(text)); return { e, a }; };
+    const tags = [tag(str("tag1", "Creatine"), sx1 + SCW * 0.2, sy1 - 150 * S, at + 0.35), tag(str("tag2", "Ghatt paani"), xr(WY) + 28 * S, WY - 22 * S, at + 0.15)];
+    const tick = el(stage, "gu", { left: px(xr(WY) + 4 * S), top: px(WY - 2 * S), width: px(18 * S), height: px(4 * S), background: "#FFFFFF", borderRadius: px(2 * S), opacity: 0 });
+    const word = str("word", "Ki hunda?"), fsW = 82 * S * SC, TS = 112 * S * SC, PH = 168 * S * SC;
+    const PW = Math.min(W - 144 * S, textW(word, 700, fsW, -0.035) + TS + (51 + 57 + 54) * S * SC), py = GY1 + 70 * S;
+    const ask = glassPiece(stage, CX - PW / 2, py, PW, PH, 40 * S * SC);
+    tile(ask.inner, str("icon", "siren"), "logo", TS, { left: px(51 * S * SC), top: px((PH - TS) / 2) });
+    el(ask.inner, "gu", { left: px(51 * S * SC + TS + 50 * S * SC), top: px((PH - fsW) / 2 - fsW * 0.04), ...font(700, fsW, "-.035em") }, esc(word));
+    const OUT = num("out", askAt + 1.4), END = OUT + 0.35;
+    return { dur: END, seek: (t) => {
+      const fade = 1 - easeIO(prog(t, OUT, 0.3));
+      g.style.opacity = easeOut(prog(t, at - 0.1, 0.3)) * fade;
+      g.style.transform = `translateY(${(1 - easeOut(prog(t, at - 0.1, 0.4))) * 40 * S}px)`;
+      // the scoop flies in, tilts to pour, then lifts away
+      const u = easeOut4(prog(t, at, 0.5)), tilt = easeIO(prog(t, dropAt - 0.12, 0.3)), back = easeIO(prog(t, dropAt + 0.85, 0.4));
+      const x = lerp(sx0, sx1, u) + back * 380 * S, y = lerp(sy0, sy1, u) - back * 260 * S;
+      scoop.style.transform = `translate(${x}px, ${y}px) rotate(${-78 * tilt * (1 - back * 0.4)}deg)`;
+      scoop.style.opacity = Math.min(prog(t, at, 0.08), 1 - prog(t, dropAt + 1.05, 0.2)) * fade;
+      powder.style.opacity = 1 - prog(t, dropAt + 0.05, 0.5);
+      // the low water: a gentle wave, stirred when the powder lands
+      const hit = prog(t, dropAt + 0.3, 0.12) * (1 - prog(t, dropAt + 0.9, 0.8)), A = (3 + 9 * hit) * S, wy = WY - 6 * S * hit;
+      let d = `M ${xl(wy) - 20 * S} ${GY1 + 40 * S} L ${xl(wy) - 20 * S} ${wy}`, l = "";
+      for (let i = 0; i <= 24; i++) { const xx = lerp(xl(wy) - 20 * S, xr(wy) + 20 * S, i / 24), yy = wy + A * Math.sin(i * 0.9 + t * 7);
+        d += ` L ${xx} ${yy}`; l += `${i ? " L" : "M"} ${xx} ${yy}`; }
+      water.setAttribute("d", d + ` L ${xr(wy) + 20 * S} ${GY1 + 40 * S} Z`); line.setAttribute("d", l);
+      // the powder clouds the water, then part of it settles as a white heap (low water: it doesn't dissolve well)
+      const cl = easeOut(prog(t, dropAt + 0.3, 0.6));
+      cloud.setAttribute("cy", wy + (GY1 - wy) * 0.55); cloud.setAttribute("ry", (GY1 - wy) * 0.42);
+      cloud.setAttribute("opacity", (0.34 * cl * (1 - 0.35 * prog(t, dropAt + 1.2, 1))).toFixed(3));
+      heap.setAttribute("cy", GY1 - 6 * S); heap.setAttribute("rx", 120 * S * easeOut(prog(t, dropAt + 0.55, 0.9)));
+      heap.setAttribute("ry", 22 * S * easeOut(prog(t, dropAt + 0.55, 0.9))); heap.setAttribute("opacity", 0.82);
+      grains.forEach(({ e, t0, dx }) => { const k = (t - t0) / 0.5;
+        if (k < 0 || k > 1) { e.style.opacity = 0; return; }
+        const yy = lip.y + (WY - lip.y) * k * k, xx = lip.x + dx * k;
+        e.style.opacity = (1 - prog(k, 0.85, 0.15)) * fade; e.style.transform = `translate(${xx}px, ${yy}px)`; });
+      tags.forEach(({ e, a }) => { const q = easeOut(prog(t, a, 0.25)); e.style.opacity = q * fade * (1 - prog(t, askAt - 0.1, 0.25) * 0.0); e.style.transform = `translateY(${(1 - q) * 10 * S}px)`; });
+      tick.style.opacity = easeOut(prog(t, at + 0.15, 0.25)) * fade;
+      ask.seek(t, askAt, OUT);
+    }, cues: [{ t: at, sfx: "whoosh", what: "scoop in" }, { t: dropAt + 0.3, sfx: "fizz", what: "powder into the low water" },
+      { t: askAt, sfx: "island", what: word }] };
+  },
+
+  /* Water In (2026-12-14, the creatine + low-water reel): the camera pushes through into a glass muscle cell; water
+     drops stream in from every side, the creatine inside (Logo Red "Cr" discs) pulls them, the water rises and the
+     cell plumps up. The push is inside the graphic: the footage is never zoomed (§5). A b-roll beat in the room. */
+  cell() {
+    const at = num("at", 0.1), fillFrom = num("fill_from", 0.2), fillTo = num("fill_to", 0.8), n = Math.round(num("drops", 18));
+    const CW = 860 * S * SC, CH = 500 * S * SC, CY = num("y", 1010) * S;
+    const world = el(stage, "gu", { left: 0, top: 0, width: px(W), height: px(H), transformOrigin: `${CX}px ${CY}px` });
+    const cellBox = el(world, "gu", { left: px(CX - CW / 2), top: px(CY - CH / 2), width: px(CW), height: px(CH), transformOrigin: "50% 50%" });
+    const cell = el(cellBox, "gu nh-glass nh-lens", { left: 0, top: 0, width: px(CW), height: px(CH), borderRadius: px(CH / 2), overflow: "hidden" });
+    const water = el(cell, "gu", { left: 0, bottom: 0, top: "auto", width: px(CW), height: 0, background: "linear-gradient(180deg, rgba(159,211,255,.62) 0%, rgba(42,127,230,.72) 100%)" });
+    const surf = el(cell, "gu", { left: 0, width: px(CW), height: px(5 * S), background: "rgba(255,255,255,.7)", borderRadius: px(3 * S) });
+    // the fibres: faint lengthwise lines, as in a muscle fibre
+    for (let i = 1; i <= 5; i++) el(cell, "gu", { left: px(CW * 0.12), top: px(CH * i / 6 - 2 * S), width: px(CW * 0.76), height: px(4 * S),
+      borderRadius: px(2 * S), background: "rgba(255,255,255,.2)" });
+    const CRS = 86 * S * SC, crPos = [[0.27, 0.36], [0.5, 0.62], [0.72, 0.34], [0.38, 0.7], [0.63, 0.45]];
+    const crs = crPos.map(([u, v], i) => el(cell, "gu", { left: px(CW * u - CRS / 2), top: px(CH * v - CRS / 2), width: px(CRS), height: px(CRS), borderRadius: "50%",
+      display: "flex", alignItems: "center", justifyContent: "center", background: `linear-gradient(180deg, ${TILE.logo[0]}, ${TILE.logo[1]})`,
+      boxShadow: "inset 0 2px 0 rgba(255,255,255,.3)", ...font(700, 36 * S * SC, "-.02em") }, "Cr"));
+    // the drops: from a ring outside the cell to just inside its wall, speeding up as they are pulled in
+    const DW = 44 * S * SC, DH = 62 * S * SC;
+    const dropSvg = `<svg width="${DW}" height="${DH}" viewBox="0 0 44 62"><defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE3FF"/><stop offset="1" stop-color="#3C8CEB"/></linearGradient></defs>
+      <path d="M22 2 C 30 18, 42 30, 42 42 A 20 20 0 0 1 2 42 C 2 30, 14 18, 22 2 Z" fill="url(#dg)" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="2"/>
+      <ellipse cx="14" cy="40" rx="5" ry="9" fill="#FFFFFF" opacity=".55"/></svg>`;
+    const drops = Array.from({ length: n }, (_, i) => {
+      const ang = (i / n) * Math.PI * 2 + 0.35 * Math.sin(i * 2.3), rr = 1 + 0.18 * ((i * 5) % 3);
+      const x0 = CX + Math.cos(ang) * 600 * S * rr, y0 = CY + Math.sin(ang) * 520 * S * rr;
+      const x1 = CX + Math.cos(ang) * CW * 0.36, y1 = CY + Math.sin(ang) * CH * 0.3;
+      const t0 = at + 0.6 + (i * 7 % n) * (1.7 / n), e = el(world, "gu", { left: px(-DW / 2), top: px(-DH / 2), width: px(DW), height: px(DH), opacity: 0 }, dropSvg);
+      return { e, x0, y0, x1, y1, t0, rot: Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI - 90 + 180 };
+    });
+    // a few big soft drops fly past the lens at the start: the push through (inside the graphic)
+    const fly = [[-0.34, -0.2], [0.3, -0.28], [0.38, 0.22], [-0.3, 0.3], [0.05, -0.38]].map(([u, v], i) => ({ u, v,
+      e: el(stage, "gu", { left: px(-DW / 2), top: px(-DH / 2), width: px(DW), height: px(DH), opacity: 0 }, dropSvg), d: i * 0.05 }));
+    // the title pill (Island Pop) and the bare tags and source (decision 17)
+    const title = str("title", "Paani → muscles de andar"), fsT = 64 * S * SC, TS = 104 * S * SC, PH = 150 * S * SC;
+    const PW = Math.min(W - 144 * S, textW(title, 600, fsT, -0.035) + TS + (46 + 50 + 50) * S * SC);
+    const tp = glassPiece(stage, CX - PW / 2, num("title_y", 330) * S, PW, PH, 38 * S * SC);
+    tile(tp.inner, str("icon", "droplets"), str("icon_color", "sky"), TS, { left: px(46 * S * SC), top: px((PH - TS) / 2) });
+    el(tp.inner, "gu", { left: px(46 * S * SC + TS + 44 * S * SC), top: px((PH - fsT) / 2 - fsT * 0.04), ...font(600, fsT, "-.035em") }, esc(title));
+    const tagF = 34 * S, crTag = el(stage, "gu", { left: px(CX - textW(str("tag", "Creatine pulls water in"), 600, tagF, -0.01) / 2), top: px(CY + CH / 2 + 46 * S),
+      ...font(600, tagF, "-.01em"), opacity: 0 }, esc(str("tag", "Creatine pulls water in")));
+    const src = str("source", ""), srcEl = src ? el(stage, "gu", { left: px(72 * S), width: px(W - 144 * S), top: px(num("source_y", 1520) * S), textAlign: "center",
+      whiteSpace: "normal", ...font(500, 30 * S, "0"), lineHeight: "1.25", opacity: 0 }, esc(src)) : null;
+    const tagAt = num("tag_at", at + 1.2), OUT = num("out", at + 2.9), END = OUT + 0.35;
+    return { dur: END, seek: (t) => {
+      const fade = 1 - easeIO(prog(t, OUT, 0.3)), push = easeOut4(prog(t, at, 0.8));
+      world.style.transform = `scale(${lerp(0.4, 1, push) + 0.03 * prog(t, at + 0.8, OUT - at)})`;
+      world.style.filter = `blur(${(1 - push) * 12 * S}px)`;
+      world.style.opacity = Math.min(1, prog(t, at, 0.18)) * fade;
+      fly.forEach(({ u, v, e, d }) => { const k = prog(t, at + d, 0.55);
+        e.style.opacity = k > 0 && k < 1 ? Math.sin(Math.PI * k) * 0.8 : 0;
+        e.style.transform = `translate(${CX + u * W * (0.2 + 1.6 * k)}px, ${CY + v * H * (0.15 + 1.3 * k)}px) scale(${1 + 5 * k})`;
+        e.style.filter = `blur(${(2 + 14 * k) * S}px)`; });
+      let landed = 0;
+      drops.forEach((dp) => { const k = prog(t, dp.t0, 0.62), q = k * k;
+        if (k >= 1) landed++;
+        const mx = lerp(dp.x0, dp.x1, 0.5) + (dp.y1 - dp.y0) * 0.18, my = lerp(dp.y0, dp.y1, 0.5) - (dp.x1 - dp.x0) * 0.18;
+        const x = (1 - q) * (1 - q) * dp.x0 + 2 * (1 - q) * q * mx + q * q * dp.x1, y = (1 - q) * (1 - q) * dp.y0 + 2 * (1 - q) * q * my + q * q * dp.y1;
+        dp.e.style.opacity = t < dp.t0 ? 0 : Math.min(prog(t, dp.t0, 0.1), 1 - prog(k, 0.82, 0.18));
+        dp.e.style.transform = `translate(${x}px, ${y}px) rotate(${dp.rot}deg) scale(${1 - 0.35 * prog(k, 0.7, 0.3)})`; });
+      const f = lerp(fillFrom, fillTo, easeOut(landed / n)), wh = f * CH;
+      water.style.height = px(wh); surf.style.top = px(CH - wh - 2 * S);
+      surf.style.transform = `translateY(${Math.sin(t * 6) * 3 * S}px)`;
+      const plump = easeOut(landed / n);
+      cellBox.style.transform = `scale(${lerp(0.95, 1.02, plump)}, ${lerp(0.84, 1.02, plump)})`;
+      crs.forEach((c, i) => { const pulse = Math.max(0, Math.sin((t - at - 0.6 - i * 0.23) * 5.2)) * prog(t, at + 0.6, 0.2) * (1 - prog(t, OUT - 0.3, 0.3));
+        c.style.transform = `scale(${1 + 0.1 * pulse}) translateY(${Math.sin(t * 1.8 + i) * 4 * S}px)`; });
+      tp.seek(t, at + 0.25, OUT);
+      const q = easeOut(prog(t, tagAt, 0.3)); crTag.style.opacity = 0.9 * q * fade; crTag.style.transform = `translateY(${(1 - q) * 10 * S}px)`;
+      if (srcEl) srcEl.style.opacity = 0.84 * easeOut(prog(t, at + 0.6, 0.4)) * fade;
+    }, cues: [{ t: at, sfx: "whoosh", what: "push into the cell" }, { t: at + 0.25, sfx: "island", what: title },
+      ...[0, 0.55, 1.1].map((d) => ({ t: at + 1.2 + d, sfx: "drop", what: "drops in" }))] };
+  },
+
   notify() {
     const items = parseItems("items", "target:orange:You set a goal,scan-line:purple:You read the label,message-circle:indigo:You ask in store,dumbbell:teal:You train and eat right");
     const n = items.length, AT = times("at", n, 0.3, 0.9);

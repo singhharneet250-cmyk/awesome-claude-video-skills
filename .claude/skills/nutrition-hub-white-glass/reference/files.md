@@ -17,7 +17,8 @@ templates/cover-9x16.html      reel cover: a still from the reel + its title in 
                                the still from the 4K camera original and render with --size 2160x3840 (lossless PNG)
 templates/overlay-callout.html transparent glass callout for footage
 templates/hook-slam.html       10 s hook: Bebas slams + Inter lines with a serif accent + pills + logo; ?scheme= colour schemes
-templates/chat-takeover.html   chat sequence overlay (R4): ?layout=top (above the head, ?bottom=), full (takeover) or comment (R7)
+templates/chat-takeover.html   chat sequence overlay (R4): ?layout=top (above the head, ?bottom=), full (takeover) or comment (R7); ?pace=0.6 runs every step
+                               faster so the chat fits a short spoken line (2026-12-14)
 templates/headline-wall.html   R7: real headlines on porcelain cards pop in around the speaker
 templates/phone-mockup.html    R7: a porcelain phone swings in beside the head with a real screenshot or photo
 templates/ui-world.html        R7: glass UI cards act out a task (prompt, progress, filmstrip, preview)
@@ -25,6 +26,9 @@ templates/motion-kit.html      R8–R27 + tested films: the motion-kit beats and
 templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): tilt, flip, phone, fold, stack, carousel, bars, prism (§4 P)
 templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene=): stack, hook, fill, label, connect, cta, word, float,
                                notify; white words, coloured icon tiles, Island Pop entries. A "+" in a ?param= is written %2B
+templates/studio-3d.html       realistic 3D b-roll beats in a PBR studio (three.js, wg3d.js; 2026-12-14): ?scene=scoop (Scoop Drop),
+                               cell (Water In); in the Glass UI style it draws the speaker's blurred room inside the scene so
+                               the glass and water refract it; words go on top as Glass UI overlays
 templates/paper-cut.html       Paper Cut kit (2026-12-12): full-screen cut-paper cutaways at 12 fps (?scene=tub, scale, chain)
 assets/fonts/                  Instrument Serif Italic, Bebas Neue, Anton, Montserrat (SIL OFL 1.1), with licences and SOURCE.md
 templates/molecule-3d.html     realistic 3D molecule (ceramic + frosted glass, studio light, real-camera blur)

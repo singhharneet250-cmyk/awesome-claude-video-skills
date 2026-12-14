@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Nutrition Hub studio 3D b-roll</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; }
+  .nh-stage { position: absolute; inset: 0; background: linear-gradient(180deg, #FFFFFF 0%, #EAF0F6 100%); }
+  #out { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+</style>
+</head>
+<body>
+<!--
+  Studio 3D b-roll (2026-12-14, owner: "Make animation realistic with professional studio graphics"): physically
+  based 3D beats rendered with assets/wg3d.js (studio environment reflections, a soft key light and contact shadow,
+  real refraction through glass and water, optional motion blur and depth of field with ?samples=). Every frame is a
+  pure function of time, so render.cjs can seek any frame.
+
+  The room: in the Glass UI style timeline.py gives a b-roll beat the speaker's own room, blurred, as the page
+  background (beat_room). This page reads that picture and draws it inside the 3D scene, so the glass and the water
+  refract the real room (software GL can't refract an HTML background). ?room=/abs/path.jpg sets it directly; without
+  one the house stage (white to ice) is used.
+
+  SCENES
+    scoop   Scoop Drop: a clear glass tumbler with a little water; a white measuring scoop swings in and pours its
+            powder; the grains rain down, splash the low water, cloud it milky and settle in a heap on the bottom.
+            ?level=0.16 (water, share of the glass) ?drop_at=0.75 (the pour starts) ?dur=2.7
+    cell    Water In: a bundle of striated muscle fibres; the camera pushes in on one fibre, whose wall turns to
+            clear glass; inside it creatine molecules (the real computed conformer, assets/molecules/creatine.json);
+            water beads stream in through the wall from both sides, gather round the creatine, and the fibre swells.
+            ?dur=3.1 ?drops=46
+  Words and sources are not drawn here: lay a Glass UI pill over the beat as an overlay (real glass, white words).
+
+    node ../scripts/render.cjs "studio-3d.html?scene=scoop" --still 1.4 --out scoop.png
+    node ../scripts/render.cjs "studio-3d.html?scene=cell&samples=6" --out cell.mp4
+  Our own drawing: no product, label or brand on the scoop or the glass. The cell is an illustration, not a
+  micrograph (creatine draws water into muscle cells: ISSN position stand, Kreider et al., 2017).
+-->
+<div class="nh-stage" id="stage"></div>
+<canvas id="out"></canvas>
+<script type="importmap">
+{ "imports": { "three": "../assets/vendor/three/three.module.min.js", "three/addons/": "../assets/vendor/three/addons/" } }
+</script>
+<script type="module">
+import { createStage, buildMolecule, span, ease, clamp01, materials, THREE } from "../assets/wg3d.js";
+
+const P = new URLSearchParams(location.search);
+const NAME = (P.get("scene") || "scoop").toLowerCase();
+const num = (k, d) => (P.has(k) && P.get(k) !== "" && isFinite(+P.get(k)) ? +P.get(k) : d);
+const lerp = (a, b, u) => a + (b - a) * u;
+const smooth = (x) => x * x * (3 - 2 * x);
+// a fixed pseudo-random sequence: the same grains and beads on every frame and every render
+const rnd = (i, k = 0) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+try {
+  const stage = createStage({ out: document.getElementById("out"), width: 1080, height: 1920, fov: 30,
+    exposure: num("exposure", 1.0), shadowOpacity: 0.14, envIntensity: 1.0, keyIntensity: 2.2, fillIntensity: 0.45 });
+  const { scene, camera, renderer } = stage;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  /* ---------- the room behind the 3D, drawn inside the scene so glass and water refract it ---------- */
+  // read when the first frame is drawn, not at load: render.cjs adds the room's CSS (--css) after the page is built
+  const roomUrl = () => {
+    if (P.get("room")) { const r = P.get("room"); return /^[a-z]+:/i.test(r) ? r : "file://" + r; }
+    for (const e of [document.documentElement, document.getElementById("stage")]) {
+      const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(e).backgroundImage || "");
+      if (m) return m[1];
+    }
+    return null;
+  };
+  const studioBackdrop = () => {
+    const c = document.createElement("canvas"); c.width = 270; c.height = 480;
+    const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 480);
+    gr.addColorStop(0, "#FFFFFF"); gr.addColorStop(1, "#EAF0F6"); g.fillStyle = gr; g.fillRect(0, 0, 270, 480);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  scene.background = studioBackdrop();
+  renderer.setClearColor(0x000000, 1);
+  let roomLoaded = null;
+  async function useRoom() {          // the room picture in the scene; the environment dims a little over the dark room
+    const u = roomUrl();
+    if (!u || u === roomLoaded) return;
+    roomLoaded = u;
+    try {
+      const bg = await new THREE.TextureLoader().loadAsync(u);
+      bg.colorSpace = THREE.SRGBColorSpace;
+      scene.background = bg;
+      scene.environmentIntensity = 0.85;   // so the glass rims read as highlights, not white panes
+    } catch (e) { console.warn("room picture not loaded, house stage used", e); }
+  }
+  await useRoom();
+
+  /* ---------- materials ---------- */
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: "#FFFFFF", metalness: 0, roughness: 0.02, transmission: 1, thickness: 0.12,
+    ior: 1.5, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: num("glass_env", 1.0), side: THREE[P.get("glass_side") || "FrontSide"] });
+  const waterMat = new THREE.MeshPhysicalMaterial({ color: "#F1F9FF", metalness: 0, roughness: 0.02, transmission: 1, thickness: 0.7,
+    ior: 1.33, attenuationColor: new THREE.Color("#4FA6F2"), attenuationDistance: 0.9, specularIntensity: 1, envMapIntensity: 1.4,
+    side: THREE.DoubleSide });
+  const plasticMat = new THREE.MeshPhysicalMaterial({ color: "#F6F7F9", roughness: 0.34, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25,
+    sheen: 0.4, sheenColor: new THREE.Color("#FFFFFF"), side: THREE.DoubleSide });
+  const powderMat = new THREE.MeshStandardMaterial({ color: "#FBFBFA", roughness: 0.95, metalness: 0 });
+
+  const D = num("dur", NAME === "cell" ? 3.1 : 2.7);
+  let update = () => {};
+
+  if (NAME === "scoop") {
+    /* ---------- Scoop Drop ---------- */
+    const H = 3.0, RT = 1.05, RB = 0.86, WALL = 0.055, BASE = 0.26, level = clamp01(num("level", 0.16));
+    const rIn = (y) => lerp(RB, RT, y / H) - WALL;                 // the inner wall's radius at height y
+    // the glass: one closed lathe profile (outside up, round lip, inside down, thick base)
+    const prof = [];
+    prof.push(new THREE.Vector2(0.0001, 0));
+    for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI / 2; prof.push(new THREE.Vector2(RB - 0.05 + 0.05 * Math.sin(a), 0.05 - 0.05 * Math.cos(a))); }
+    prof.push(new THREE.Vector2(RT, H - 0.02));
+    for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; prof.push(new THREE.Vector2(RT - WALL / 2 + (WALL / 2) * Math.cos(a), H - 0.02 + (WALL / 2) * Math.sin(a))); }
+    prof.push(new THREE.Vector2(rIn(BASE + 0.04), BASE + 0.04));
+    prof.push(new THREE.Vector2(rIn(BASE) - 0.04, BASE));
+    prof.push(new THREE.Vector2(0.0001, BASE));
+    const glass = new THREE.Mesh(new THREE.LatheGeometry(prof, 128), glassMat);
+    glass.castShadow = true;
+    scene.add(glass);
+
+    // the water: a solid (side and bottom) plus a rippling surface ring
+    const WY = BASE + level * (H - BASE), inset = 0.004;
+    const wprof = [new THREE.Vector2(0.0001, BASE + 0.002), new THREE.Vector2(rIn(BASE) - 0.045, BASE + 0.002),
+      new THREE.Vector2(rIn(BASE + 0.04) - inset, BASE + 0.04), new THREE.Vector2(rIn(WY) - inset, WY)];
+    const wside = new THREE.Mesh(new THREE.LatheGeometry(wprof, 128), waterMat);
+    scene.add(wside);
+    const surfGeo = new THREE.BufferGeometry();     // a fresh geometry: a CircleGeometry's own 130 normals broke the lighting
+    // a polar grid for the surface (rings x segments), so the ripple can move every vertex
+    const RINGS = 28, SEG = 128, sp = [], si = [];
+    for (let r = 0; r <= RINGS; r++) for (let s = 0; s <= SEG; s++) sp.push(0, 0, 0);
+    for (let r = 0; r < RINGS; r++) for (let s = 0; s < SEG; s++) {
+      const a = r * (SEG + 1) + s, b = a + SEG + 1; si.push(a, b, a + 1, b, b + 1, a + 1); }
+    surfGeo.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)); surfGeo.setIndex(si);
+    surfGeo.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(sp.length), 3));
+    // the surface: the same water, but its mirror of the studio toned down (at a grazing angle the bright studio
+    // environment turned it into a white disc)
+    const surfMat = waterMat.clone(); surfMat.envMapIntensity = 0.32; surfMat.color = new THREE.Color("#D8EEFF"); surfMat.thickness = 0.25;
+    const surf = new THREE.Mesh(surfGeo, surfMat);
+    scene.add(surf);
+    const sPos = surfGeo.attributes.position;
+    // the milky cloud the powder makes in so little water, and the heap that settles
+    const cloudMat = new THREE.MeshStandardMaterial({ color: "#FFFFFF", emissive: "#BFC6CC", roughness: 1, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+    const cloud = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0.0001, BASE + 0.01), new THREE.Vector2(rIn(BASE) - 0.06, BASE + 0.01),
+      new THREE.Vector2(rIn(WY) - 0.03, WY - 0.03), new THREE.Vector2(0.0001, WY - 0.03)], 96), cloudMat);
+    scene.add(cloud);
+    const heapGeo = new THREE.SphereGeometry(1, 64, 24, 0, Math.PI * 2, 0, Math.PI / 2);
+    const hp = heapGeo.attributes.position;
+    for (let i = 0; i < hp.count; i++) { const k = 1 + 0.07 * (rnd(i, 3) - 0.5); hp.setXYZ(i, hp.getX(i) * k, hp.getY(i) * k, hp.getZ(i) * k); }
+    heapGeo.computeVertexNormals();
+    const heap = new THREE.Mesh(heapGeo, new THREE.MeshStandardMaterial({ color: "#E9EEF2", roughness: 1, metalness: 0 }));
+    heap.position.set(0.08, BASE, 0.05);
+    scene.add(heap);
+
+    // the scoop: a round cup with a lip and a flat handle (our own plain white scoop, no brand)
+    const scoop = new THREE.Group(), cupR = 0.36;
+    const cprof = [];
+    for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI / 2; cprof.push(new THREE.Vector2(0.0001 + cupR * Math.sin(a), -cupR * 0.95 * Math.cos(a))); }
+    for (let i = 16; i >= 0; i--) { const a = (i / 16) * Math.PI / 2; cprof.push(new THREE.Vector2(0.0001 + (cupR - 0.022) * Math.sin(a), -(cupR - 0.022) * 0.95 * Math.cos(a) + 0.001)); }
+    const cup = new THREE.Mesh(new THREE.LatheGeometry(cprof, 96), plasticMat);
+    cup.castShadow = true;
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(cupR - 0.011, 0.016, 16, 96), plasticMat);
+    lip.rotation.x = Math.PI / 2;
+    const hShape = new THREE.Shape(); const HL = 1.15, HW = 0.11;
+    hShape.moveTo(0, -HW * 0.8); hShape.lineTo(HL, -HW); hShape.absarc(HL, 0, HW, -Math.PI / 2, Math.PI / 2, false); hShape.lineTo(0, HW * 0.8); hShape.lineTo(0, -HW * 0.8);
+    const handle = new THREE.Mesh(new THREE.ExtrudeGeometry(hShape, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3, curveSegments: 24 }), plasticMat);
+    handle.rotation.x = Math.PI / 2; handle.position.set(cupR - 0.04, 0.02, 0.0175); handle.rotation.y = -0.3; handle.castShadow = true;
+    const mound = new THREE.Mesh(heapGeo, powderMat);
+    mound.scale.set(cupR - 0.03, 0.12, cupR - 0.03);
+    scoop.add(cup, lip, handle, mound);
+    scene.add(scoop);
+
+    // the grains: one instanced mesh, each grain on its own fixed path
+    const N = Math.round(num("grains", 4200));
+    const grains = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), powderMat, N);
+    grains.castShadow = false;
+    scene.add(grains);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SV = new THREE.Vector3();
+
+    const dropAt = num("drop_at", 0.75), pourDur = 0.55;
+    // the scoop's pose over time: in from the upper right, tilt to pour, then away
+    const pose = (t) => {
+      const u = span(t, 0.05, 0.6), back = span(t, dropAt + pourDur + 0.25, 0.55, ease.in);
+      const tilt = smooth(clamp01((t - dropAt + 0.15) / 0.35)) * (1 - 0.35 * back);
+      return { x: lerp(2.6, 0.5, u) + 2.4 * back, y: lerp(H + 2.4, H + 0.75, u) + 1.7 * back, z: lerp(0.6, 0.15, u), rz: 1.85 * tilt, ry: lerp(-0.5, -0.15, u) };
+    };
+    const lipPoint = (t) => {                       // where the powder leaves the cup: its rim on the pouring side
+      const p = pose(t), o = new THREE.Object3D();
+      o.position.set(p.x, p.y, p.z); o.rotation.set(0, p.ry, p.rz); o.updateMatrixWorld();
+      return new THREE.Vector3(-cupR, 0, 0).applyMatrix4(o.matrixWorld);
+    };
+    const gInfo = Array.from({ length: N }, (_, i) => ({ t0: dropAt + 0.05 + pourDur * Math.pow(rnd(i), 1.3), vx: (rnd(i, 1) - 0.5) * 0.45, vz: (rnd(i, 2) - 0.5) * 0.45,
+      s: 0.004 + 0.007 * Math.pow(rnd(i, 4), 2), sinkX: (rnd(i, 5) - 0.5) * 1.1, sinkZ: (rnd(i, 6) - 0.5) * 1.1, sink: 0.45 + 0.6 * rnd(i, 7) }));
+    const lipCache = new Map();
+    const lipAt = (t) => { const k = Math.round(t * 240); if (!lipCache.has(k)) lipCache.set(k, lipPoint(k / 240)); return lipCache.get(k); };
+
+    camera.fov = 30; camera.updateProjectionMatrix();
+    const target = new THREE.Vector3(0, 1.75, 0);
+    stage.focusTarget.copy(target).setY(1.2);
+    stage.lightFrom(new THREE.Vector3(0, 0, 0), { x: -0.9, y: 10, z: 1.6 });     // high overhead: a small contact shadow under the glass
+
+    update = (t) => {
+      // camera: a slow push and a few degrees of orbit, the glass in the upper two thirds of the frame
+      const a = lerp(-0.16, 0.1, ease.float(clamp01(t / D))), dist = lerp(14.4, 13.2, ease.out(clamp01(t / D)));
+      camera.position.set(Math.sin(a) * dist, num("cam_y", 3.1), Math.cos(a) * dist);
+      camera.lookAt(target);
+      stage.shift(num("shift", 230));
+      const p = pose(t);
+      scoop.position.set(p.x, p.y, p.z); scoop.rotation.set(0, p.ry, p.rz);
+      scoop.visible = t > 0.02 && t < dropAt + pourDur + 1.0;
+      mound.scale.y = 0.12 * (1 - clamp01((t - dropAt) / (pourDur + 0.1)));
+      mound.visible = mound.scale.y > 0.004;
+      // grains: fall from the lip, hit the water, sink slowly while drifting, then rest on the bottom
+      let landed = 0;
+      for (let i = 0; i < N; i++) {
+        const g = gInfo[i], dt = t - g.t0;     // (grains under the surface are softened by the water around them)
+        if (dt < 0) { M.makeScale(0, 0, 0); grains.setMatrixAt(i, M); continue; }
+        const L = lipAt(g.t0), tHit = Math.sqrt(Math.max(0, 2 * (L.y - WY) / 9.8));
+        if (dt < tHit) {
+          V.set(L.x + g.vx * dt, L.y - 0.5 * 9.8 * dt * dt, L.z + g.vz * dt);
+        } else {
+          const ds = dt - tHit, k = 1 - Math.exp(-ds * 2.2);
+          const hx = L.x + g.vx * tHit, hz = L.z + g.vz * tHit;
+          const y = Math.max(BASE + 0.02 + 0.05 * rnd(i, 8), WY - g.sink * ds * (1.4 - 0.5 * k));
+          const tx = lerp(hx, g.sinkX * 0.55, k), tz = lerp(hz, g.sinkZ * 0.55, k);
+          const rr = Math.hypot(tx, tz), lim = rIn(y) - 0.05;
+          V.set(rr > lim ? tx * lim / rr : tx, y, rr > lim ? tz * lim / rr : tz);
+          landed++;
+        }
+        Q.setFromAxisAngle(SV.set(rnd(i, 9), rnd(i, 10), rnd(i, 11)).normalize(), dt * 6 + i);
+        M.compose(V, Q, SV.setScalar(g.s * (dt < tHit ? 1 : 0.8))); grains.setMatrixAt(i, M);
+      }
+      grains.instanceMatrix.needsUpdate = true;
+      // ripples from the grains landing; a slow slosh underneath
+      const hitAmt = clamp01((t - dropAt - 0.3) / 0.2) * Math.exp(-Math.max(0, t - dropAt - 0.5) * 1.6);
+      for (let r = 0; r <= RINGS; r++) {
+        const rr = (r / RINGS) * (rIn(WY) - inset);
+        for (let s = 0; s <= SEG; s++) {
+          const ang = (s / SEG) * Math.PI * 2, x = Math.cos(ang) * rr, z = Math.sin(ang) * rr;
+          const d = Math.hypot(x - 0.45, z - 0.1);
+          const y = WY + 0.006 * Math.sin(ang * 2 + t * 2.2) * (rr / RT) + 0.03 * hitAmt * Math.sin(d * 22 - t * 16) * Math.exp(-d * 1.8);
+          sPos.setXYZ(r * (SEG + 1) + s, x, y, z);
+        }
+      }
+      sPos.needsUpdate = true; surfGeo.computeVertexNormals();
+      const cl = clamp01((t - dropAt - 0.35) / 0.8);
+      cloudMat.opacity = 0.62 * smooth(cl);
+      const hk = smooth(clamp01((t - dropAt - 0.6) / 1.2));
+      heap.scale.set(0.42 * hk + 0.001, 0.1 * hk + 0.001, 0.38 * hk + 0.001);
+    };
+  } else {
+    /* ---------- Water In: muscle fibres, a push in, water beads into the cell ---------- */
+    const FR = 0.62, LEN = 40;
+    // striations: fine bands across the fibre (a colour map and a bump map from one canvas)
+    const stripes = (() => {
+      const c = document.createElement("canvas"); c.width = 64; c.height = 1024;
+      const g = c.getContext("2d");
+      for (let y = 0; y < 1024; y++) {
+        // A and I bands of a sarcomere: a broad dark band, a thin light one with a fine Z line in it
+        const ph = (y / 1024 * 60) % 1, band = ph < 0.55 ? 0.74 : (Math.abs(ph - 0.78) < 0.03 ? 0.8 : 1);
+        const l = Math.round(115 + 140 * band * (0.94 + 0.06 * Math.sin(y * 0.37))); g.fillStyle = `rgb(${l},${l},${l})`; g.fillRect(0, y, 64, 1);
+      }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, num("stripes", 9)); t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8; return t;
+    })();
+    const muscleMat = new THREE.MeshPhysicalMaterial({ color: "#B4162A", roughness: 0.42, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.3,
+      sheen: 0.6, sheenColor: new THREE.Color("#FF8C8C"), sheenRoughness: 0.5, map: stripes, bumpMap: stripes, bumpScale: num("bump", 1.2) });
+    const fibreGeo = new THREE.CylinderGeometry(FR, FR, LEN, 96, 1, true);
+    const bundle = new THREE.Group();
+    // a fascicle: fibres packed in a rough hexagon; index 0, front and centre, is the cell the camera goes to
+    const offs = [[0, 1.25], [1.3, 1.2], [-1.32, 1.18], [0.66, 0.06], [-0.65, 0.05], [1.96, 0.04], [-1.97, 0.08], [0, -1.1], [1.31, -1.12],
+      [-1.3, -1.1], [2.62, 1.16], [-2.6, 1.2], [0.65, -2.2], [-0.66, -2.2]];
+    offs.forEach(([x, z], i) => { if (i === 0) return;              // the front fibre is the glass cell, below
+      const m = new THREE.Mesh(fibreGeo, muscleMat); m.position.set(x, 0.3 * rnd(i, 1), z); m.rotation.y = Math.PI + (rnd(i, 2) - 0.5) * 0.8;   // the UV seam faces away
+      m.castShadow = m.receiveShadow = true; bundle.add(m); });
+    scene.add(bundle);
+    // the cell: the front fibre, its wall crossfading from muscle to clear glass as the camera arrives
+    const [cx, cz] = offs[0];
+    const cellMus = new THREE.Mesh(fibreGeo, muscleMat.clone()); cellMus.material.transparent = true;
+    const cellGlass = new THREE.Mesh(fibreGeo, new THREE.MeshPhysicalMaterial({ color: "#FFE3E7", map: stripes, roughness: 0.05, metalness: 0, transmission: 1, thickness: 0.25,
+      ior: 1.4, attenuationColor: new THREE.Color("#F7B0B8"), attenuationDistance: 2.2, clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 1,
+      envMapIntensity: 1.3, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    const cell = new THREE.Group(); cell.add(cellMus, cellGlass); cell.position.set(cx, 0, cz); cellMus.rotation.y = cellGlass.rotation.y = Math.PI;
+    scene.add(cell);
+    // inside: the creatine (the real computed conformer) and a faint fluid that turns bluer as the water comes in
+    const data = await (await fetch("../assets/molecules/creatine.json")).json();
+    const mols = [[0, 1.6, 0.0], [0.05, -0.2, 1.4], [-0.04, -2.0, 2.6]].map(([dx, y, ry]) => {
+      const m = buildMolecule(data, { hydrogens: true }); const g = new THREE.Group(); g.add(m.group); m.group.position.copy(m.center).multiplyScalar(-1);
+      g.scale.setScalar(0.13); g.position.set(dx, y * 0.8, 0); g.rotation.y = ry; cell.add(g); return g; });
+    const fluidMat = new THREE.MeshPhysicalMaterial({ color: "#8FC6FF", roughness: 0.2, transparent: true, opacity: 0, depthWrite: false, side: THREE.BackSide });
+    const fluid = new THREE.Mesh(new THREE.CylinderGeometry(FR * 0.94, FR * 0.94, LEN, 64, 1, true), fluidMat); cell.add(fluid);
+    // the water beads: from outside the cell on both sides to a spot beside a creatine molecule
+    const NB = Math.round(num("drops", 46));
+    const beadGeo = new THREE.SphereGeometry(1, 32, 20);
+    // water beads: a glossy see-through blue with the studio's reflections. Not a transmission material: three.js
+    // draws nothing transmissive inside another transmissive object (the beads vanished inside the cell), so they are
+    // drawn after the cell wall, which writes no depth
+    const beadMat = new THREE.MeshPhysicalMaterial({ color: "#9CD2FF", roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02,
+      transparent: true, opacity: 0.72, envMapIntensity: 2.2, specularIntensity: 1, emissive: new THREE.Color("#1F6FD6"), emissiveIntensity: 0.25,
+      sheen: 0.6, sheenColor: new THREE.Color("#FFFFFF"), depthWrite: false });
+    const beads = Array.from({ length: NB }, (_, i) => {
+      const side = i % 2 ? 1 : -1, y0 = lerp(-3.2, 3.2, rnd(i, 1)), m = new THREE.Mesh(beadGeo, beadMat);
+      const mol = mols[i % 3].position;
+      const a1 = rnd(i, 3) * Math.PI * 2, r1 = 0.18 + 0.2 * rnd(i, 4);
+      m.castShadow = false; scene.add(m);
+      return { m, t0: 0.85 + 1.5 * rnd(i, 2), s: 0.07 + 0.05 * rnd(i, 5),
+        from: new THREE.Vector3(cx + side * (1.6 + 1.4 * rnd(i, 6)), y0, cz + 0.6 + 1.6 * rnd(i, 7)),
+        to: new THREE.Vector3(cx + mol.x + Math.cos(a1) * r1, mol.y + (rnd(i, 8) - 0.5) * 0.9, cz + Math.sin(a1) * r1 * 0.6) };
+    });
+    camera.fov = 30; camera.updateProjectionMatrix();
+    stage.lightFrom(new THREE.Vector3(cx, 0, cz), { x: -3, y: 6, z: 6 });
+    stage.floor.visible = false;
+    bundle.rotation.z = cell.rotation.z = 0;
+    const Vc = new THREE.Vector3();
+    update = (t) => {
+      // the push: from a wide view of the bundle to one fibre filling the middle of the frame (the zoom through is the
+      // camera in the 3D scene, never a zoom on footage)
+      const u = ease.out(clamp01(t / 1.15)), drift = clamp01((t - 1.15) / (D - 1.15));
+      camera.position.set(lerp(-3.2, cx - 0.35, u) + 0.3 * drift, lerp(2.6, 0.3, u), lerp(30, cz + 7.2, u) - 0.35 * drift);
+      Vc.set(lerp(0, cx, u), lerp(0, 0.05, u), lerp(0, cz, u)); camera.lookAt(Vc);
+      stage.focusTarget.set(cx, 0, cz + FR);
+      const reveal = smooth(clamp01((t - 0.55) / 0.55));
+      cellMus.material.opacity = 1 - reveal; cellMus.visible = reveal < 0.999;
+      cellGlass.material.opacity = reveal; cellGlass.visible = reveal > 0.001;
+      let landed = 0;
+      beads.forEach((b) => { const k = clamp01((t - b.t0) / 0.75), q = ease.in(k) * 0.6 + k * 0.4;
+        b.m.visible = t >= b.t0;
+        if (k >= 1) landed++;
+        b.m.position.lerpVectors(b.from, b.to, q);
+        const stretch = k > 0 && k < 1 ? 1.35 : 1; b.m.scale.set(b.s, b.s * stretch, b.s); });
+      const fill = smooth(landed / NB);
+      fluidMat.opacity = 0.3 * fill * reveal;
+      const swell = 1 + 0.1 * fill; cell.scale.set(swell, 1, swell);
+      mols.forEach((m, i) => { m.rotation.y += 0; m.rotation.set(0.3 * Math.sin(t * 0.7 + i), t * 0.5 + i * 2, 0); });
+      bundle.rotation.y = 0.02 * Math.sin(t * 0.5);
+    };
+  }
+
+  const cam = { samples: num("samples", 1), shutter: 0.5, aperture: num("aperture", 0.05) };
+  window.__duration = D;
+  window.__sfx = NAME === "scoop" ? [{ t: 0.05, sfx: "whoosh", what: "scoop in" }, { t: num("drop_at", 0.75) + 0.35, sfx: "fizz", what: "powder into the low water" }]
+    : [{ t: 0.0, sfx: "whoosh", what: "push into the fibre" }, { t: 1.1, sfx: "drop", what: "water beads" }, { t: 1.8, sfx: "drop", what: "water beads" }];
+  window.__seek = async (t) => { await useRoom(); stage.frame(Math.max(0, Math.min(t, D)), update, cam); };
+  window.__seek(P.has("t") ? parseFloat(P.get("t")) : 0);
+} catch (e) {
+  window.__error = String(e && e.stack || e);
+  console.error(window.__error);
+}
+</script>
+</body>
+</html>

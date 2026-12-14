@@ -73,3 +73,5 @@
 /* Paper Cut has no stage: timeline.py puts the room on the page and adds ?bg=room (no sheet); if the sheet is still
    there (an old cache), hide it */
 #pc > #bg, #pc > #vig-r { display: none !important; }
+/* Chat Takeover as a beat (2026-12-14): the room replaces its near-white full-screen backdrop, or the white words sat on white */
+#backdrop { background: rgba(11, 17, 24, .10) !important; }
