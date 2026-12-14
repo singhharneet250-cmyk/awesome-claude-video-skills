@@ -349,7 +349,9 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         a connector word. The owner picked this Inter lead line, option A, over R30's serif lead, B (2026-12-11: "A");
         `"lead": "serif"` stays an option on the owner's ask, and `"none"` turns the lead off. §6.
       - An aura look (`aura-rose`, `aura-red`) still wins over the skin when the owner picks one (decision 13).
-26. **Fonts per video** *(2026-12-11: "Make it flexible for different fonts use")*. Inter stays the default, and each
+26. **Fonts per video** *(2026-12-11: "Make it flexible for different fonts use")*. **Inter Display is the default since
+    2026-12-14** (the owner picked the plan's Upgrade on the post-workout reel; it replaced Inter: fonts.json
+    `"default"`, and timeline.py sets it when edit.json has no `"font"`; `"font": "inter"` brings Inter back), and each
     video can take another free face for its cards and captions. The faces are listed in `assets/fonts/fonts.json`
     (`python3 scripts/fonts.py` prints them with their measures). All are SIL OFL, free for business use, and bundled,
     except Inter and Inter Display, which come with the system.
@@ -409,10 +411,10 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
-| Type | Inter; accents Instrument Serif Italic and Bebas Neue; another free face per video (`"font"`, asked in the plan) | 2026-11-25; 2026-12-11 | §3, 26 |
+| Type | Inter Display (Inter before 2026-12-14); accents Instrument Serif Italic and Bebas Neue; another free face per video (`"font"`, asked in the plan) | 2026-11-25; 2026-12-11; 2026-12-14 | §3, 26 |
 | Big type, ribbons, beams | the white scheme at 70 %: white words and beam; numbers, key words and ribbons in a red from the logo's H, light on a dark or red room, deep on a light one (`--red`, `--opacity`); Glass Type an option | 2026-12-10 | 15 |
 | Cover type | Anton slam + Montserrat tracked line (`cover-9x16.html?pair=sans`), no "!" badge | 2026-12-03 | 15 |
-| Captions | Inter Bold 62 (or the video's `"font"`, sized to look the same), bare, Roman script, about 3 words, beside the head, `{top}`/`{low}` per cue, no serif words; in Glass UI: flat white, typed in as spoken, light red key word, an Inter lead line | 2026-11-27; 2026-12-11 | 6, 25, 26, §6 |
+| Captions | Inter Display Bold 63, sized to look like Inter 62 (2026-12-14; or the video's `"font"`, sized to look the same), bare, Roman script, about 3 words, beside the head, `{top}`/`{low}` per cue, no serif words; in Glass UI: flat white, typed in as spoken, light red key word, an Inter lead line | 2026-11-27; 2026-12-11; 2026-12-14 | 6, 25, 26, §6 |
 | Look | asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13 |
 | Cards | below the chest, above y 1500, glass on the calm side (`freespace.py`) | 2026-12-03 | 18, 19 |
 | Big numbers and words | room made on a tight shot: Frame Down (`--frame down`) or Frame Escape | 2026-12-10 | 24 |

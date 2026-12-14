@@ -249,6 +249,9 @@ def load(path):
     if e.get("words"):
         e["_words"] = (base / e["words"]).resolve()
     global CARD_FONT
+    if "font" not in e:     # the house face, fonts.json "default": Inter Display since 2026-12-14 (it replaced Inter)
+        import fonts
+        e["font"] = fonts.registry().get("default", "inter")
     keys = [k for k in (e.get("font"), (e.get("captions") or {}).get("font")) if k]
     if keys:
         import fonts

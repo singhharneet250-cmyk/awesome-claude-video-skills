@@ -10,7 +10,7 @@
     "is for big words, not small labels); track = em given back to the cards' tight tracking (set for Inter, -.03em) where",
     "the face's letters sit closer; glass_fsp = the Glass UI caption tracking in px at 62 px."
   ],
-  "default": "inter",
+  "default": "inter-display",
   "recommended": "inter-display",
   "fonts": {
     "inter": {
