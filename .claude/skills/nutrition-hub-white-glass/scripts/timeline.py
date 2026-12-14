@@ -1883,14 +1883,15 @@ def direct(e):
     sounds += [s for mi in mv for s in mi["sounds"]]
     sounds = sorted(s for s in sounds if 0 <= s[0] <= D + 0.01)
     starts = {c["start"] for c in lk} | {c.get("fill", c["start"]) for c in lk} | {c[0] for c in cues}
-    pics = {0.0} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in fx} | starts \
+    lands = {float(f["word_at"]) for f in fx if f.get("word_at") is not None}   # an effect's word landing is a new picture (2026-12-14)
+    pics = {0.0} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in fx} | lands | starts \
         | {x for o in ov for x in (o["start"], min(o["start"] + o.get("_dur", 0), D))} \
         | {o["start"] + float(x) for o in ov for x in o.get("beats", [])} | {float(x) for x in e.get("cuts", [])} \
         | {b["start"] + float(x) for b in br for x in b.get("beats", [])} | {x for mi in mv for x in mi["pics"]}
     pics = sorted(x for x in pics if 0 <= x <= D)
     seq = pics + [D]
     gaps = sorted(((b - a, a, b) for a, b in zip(seq, seq[1:])), reverse=True)
-    beats_ = sorted({b["start"] for b in br} | {f["start"] for f in fx} | {o["start"] for o in ov} | {o["start"] + float(x) for o in ov for x in o.get("beats", [])}
+    beats_ = sorted({b["start"] for b in br} | {f["start"] for f in fx} | lands | {o["start"] for o in ov} | {o["start"] + float(x) for o in ov for x in o.get("beats", [])}
                     | {b["start"] + float(x) for b in br for x in b.get("beats", [])}
                     | {c.get("fill", c["start"]) for c in lk} | {x for mi in mv for x in mi["pics"]})
     rh = sorted(((b - a, a, b) for a, b in zip([0.0] + beats_, beats_ + [D])), reverse=True)

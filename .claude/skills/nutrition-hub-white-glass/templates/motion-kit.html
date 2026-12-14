@@ -1551,12 +1551,14 @@ const SCENES = {
   /* Icon Row (owner, 2026-11-30, from R21 and R24's icon chips): real photos in round frames on glass tiles pop in one by
      one on their words, at chest height, each tile with its name and amount; one source pill under the row (every number
      carries its source, SKILL.md §8). Over the speaker the row stays inside the Reels safe area.
-     ?items=Tuna|≈ 750 g;Salmon|≈ 800 g  ?imgs=/abs/a.png,/abs/b.png  ?times=0.3,2.3  ?source=  ?size=1  ?top=0.535 */
+     ?items=Tuna|≈ 750 g;Salmon|≈ 800 g  ?imgs=/abs/a.png,/abs/b.png  ?times=0.3,2.3  ?source=  ?size=1  ?top=0.535
+     ?out=2.1 (2026-12-14, post-workout reel): the row sinks and fades out from that second (0.28 s) instead of ending
+     1 s after the last tile, so it can leave before a cut; an amount left empty ("Samose|") shows the name alone. */
   icons: { overlay: true, build() {
     const items = list("items", "Tuna|≈ 750 g;Salmon|≈ 800 g;Red meat|≈ 600 g;Chicken|≈ 1 kg", ";").map((x) => x.split("|").map((y) => y.trim()));
     const imgs = list("imgs", ""), n = items.length, TT = list("times", "").map(parseFloat), src = str("source", "");
     const T = items.map((_, i) => (Number.isFinite(TT[i]) ? TT[i] : 0.4 + i * 0.5));
-    const k = parseFloat(str("size", "1")) * S, TW = 212 * k, TH = 300 * k;
+    const k = parseFloat(str("size", "1")) * S, TW = 212 * k, TH = (items.some((x) => x[1]) ? 300 : 248) * k;   // no amounts: a shorter tile
     const gap = Math.max(12 * S, Math.min(30 * k, (W - 60 * S - n * TW) / Math.max(1, n - 1)));
     const rowW = n * TW + (n - 1) * gap, x0 = CX - rowW / 2, SPH = src ? 70 * k : 0;
     const cy = TRANSPARENT ? Math.min(SLOT_Y, H * 0.78 - (TH + SPH) / 2) : CY;
@@ -1571,11 +1573,14 @@ const SCENES = {
         letterSpacing: "-.02em", color: INK, whiteSpace: "nowrap" }, esc(amt || ""));
       return tile; });
     const pill = src ? bareLine(src, top + TH + 26 * k) : null;   // the source stays readable on a phone: about 28 px drawn, bare (no glass for small text)
-    return { dur: T[n - 1] + 1.0, sfx: T.map((x, i) => ({ t: x + 0.02, sfx: "pop", what: "icon " + (items[i][0] || i + 1) })),
+    const OUT = parseFloat(str("out", "NaN")), HASOUT = Number.isFinite(OUT);
+    // with ?out= and ?hold=0 the page ends at out + 0.3 (the overlay exit, 0.4 s, runs with the sink)
+    return { dur: HASOUT ? OUT - 0.1 : T[n - 1] + 1.0, sfx: T.map((x, i) => ({ t: x + 0.02, sfx: "pop", what: "icon " + (items[i][0] || i + 1) })),
       seek(t) {
+        const ex = HASOUT ? 1 - prog(t, OUT, 0.28) ** 2 : 1;
         tiles.forEach((e, i) => { const a = spring(t, T[i], 14), fl = Math.sin(t * 1.6 + i * 0.9) * 3 * k * clamp((t - T[i] - 0.6) / 0.8);
-          e.style.opacity = clamp(a * 1.4); e.style.transform = `translateY(${(1 - a) * 30 * k + fl}px) scale(${0.86 + 0.14 * a})`; });
-        if (pill) { const p = easeOut(prog(t, T[0] + 0.3, 0.5)); pill.style.opacity = p; pill.style.transform = `translateY(${(1 - p) * 12 * k}px)`; }
+          e.style.opacity = clamp(a * 1.4) * ex; e.style.transform = `translateY(${(1 - a) * 30 * k + fl + (1 - ex) * 26 * k}px) scale(${(0.86 + 0.14 * a) * (0.92 + 0.08 * ex)})`; });
+        if (pill) { const p = easeOut(prog(t, T[0] + 0.3, 0.5)) * ex; pill.style.opacity = p; pill.style.transform = `translateY(${(1 - p) * 12 * k}px)`; }
       } }; } },
 
   /* Card Fan (owner, 2026-11-30, from R23): real photos on glass cards deal out in a fan from behind the speaker's head.

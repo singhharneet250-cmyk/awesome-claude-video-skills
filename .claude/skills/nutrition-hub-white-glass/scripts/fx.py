@@ -636,7 +636,7 @@ def word_face(font):
     return HERE.parent / "assets" / "fonts" / FONT_FILES.get(font or "bebas", FONT_FILES["bebas"]), font in ("serif", "serif-italic")
 
 
-def escape_word(word, face, W, H, top_t, stops=None, width=0.84, font=None):
+def escape_word(word, face, W, H, top_t, stops=None, width=0.84, font=None, over=False):
     """The frame break's word: Bebas Neue capitals in the Logo Red gradient, as wide as the stage allows, sitting
     just above the frame so the head that breaks out of the frame covers its lower part (owner, 2026-11-27).
     font="anton": the heavier condensed face of R29's BRANDS / SLAPS / DON'T, the same height at the same width with
@@ -652,6 +652,8 @@ def escape_word(word, face, W, H, top_t, stops=None, width=0.84, font=None):
     l, tp, r, b = font.getbbox(word)
     head_top = (face["chin"] - 1.55 * face["fh"]) * H             # the top of the head (turban included), roughly
     cy = max(0.13 * H + (b - tp) / 2, head_top + 0.18 * face["fh"] * H)   # the head covers the lower part of the word
+    if over:          # over=True (Spotlight Beam in Frame Down, 2026-12-14): the word sits over the head, the turban
+        cy = max(0.13 * H + (b - tp) / 2, head_top - (b - tp) / 2 + 0.06 * face["fh"] * H)   # just touching its foot
     cy = min(cy, top_t - (b - tp) / 2 - 0.02 * H)                   # and the word stays above the frame
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     im = text_grad(im, (W / 2, cy), word, font, anchor="mm", stops=stops or ORANGE_GRAD)

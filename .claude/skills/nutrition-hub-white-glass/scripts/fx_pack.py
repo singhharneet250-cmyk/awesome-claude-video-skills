@@ -786,7 +786,8 @@ class Spotlight:
                 room = room * (1 - beam) + self.grad * beam
         if a.word:
             if "w" not in self.cache:
-                layer, alpha = fx.escape_word(a.word, face, W, H, 0.62 * H, fx.type_grad(a, "word"), 0.92, getattr(a, "font", None))
+                layer, alpha = fx.escape_word(a.word, face, W, H, 0.62 * H, fx.type_grad(a, "word"), 0.92, getattr(a, "font", None),
+                                               over=getattr(a, "frame", None) == "down")   # Frame Down: over the head
                 ys, xs = np.nonzero(alpha > 0.002)
                 y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
                 self.cache["w"] = (np.dstack([layer[y0:y1, x0:x1], alpha[y0:y1, x0:x1]]).astype(np.float32), (x0 + x1) / 2, (y0 + y1) / 2)
