@@ -24,6 +24,8 @@
   .fill.red { background-image: linear-gradient(180deg, #EF0706 0%, #FC2B16 18%, #FB0F0A 34%, #D30204 52%, #9A0102 70%, #930102 100%); }   /* red text gradient */
   /* on a light stage the bright red reads at about 2:1; the deep ramp (Logo Red to the logo's deep red) keeps 3:1+ */
   .fill.red-deep { background-image: linear-gradient(180deg, #D30204 0%, #A80103 55%, #7E0102 100%); }
+  /* Sky Type (R26) for a reel cut in it (2026-12-14): the same diagonal sky grade as gradients.js and fx.SKY_GRAD */
+  .fill.sky { background-image: linear-gradient(100deg, #3896DE 0%, #5AB4E7 40%, #BEE6F8 58%, #70C4EE 72%, #96D6F3 100%); }
   .shadow { filter: drop-shadow(0 3px 10px rgba(11, 17, 24, .55)) drop-shadow(0 1px 2px rgba(11, 17, 24, .35)); }
   .guide { position: absolute; left: 0; right: 0; border-top: 3px dashed rgba(211, 2, 4, .8); }
 </style>
@@ -65,7 +67,7 @@
                        "|" breaks the slam into lines of one size
   ?punch_style=slam    the title as a Bebas slam too (owner, 2026-12-03: "aukha behind the head with slam hook in red
                        gradient"); ?punch_tone=red the Logo Red text gradient, red-deep (Logo Red to the logo's deep red) on a light
-                       stage, where the bright ramp measures about 2:1 and the deep one 3:1; also ink, light; ?slam_tone, ?over_tone
+                       stage, where the bright ramp measures about 2:1 and the deep one 3:1; also ink, light, sky (Sky Type, 2026-12-14); ?slam_tone, ?over_tone
   ?badge_on=punch      which group carries the "!" (punch, over or slam; default the last group)
   ?pair=sans           the owner's cover pairing (2026-12-03: "Use sans + sans for making cover image"; the Sans + Sans
                        example of reference/typography-pairings.md): slams (?punch_style=slam, ?slam) in Anton, the
@@ -124,7 +126,8 @@ function build() {
   const slam = String(P.get("slam") || "").split("|").filter((x) => x.trim());
   // where the "!" goes: ?badge_on=punch|over|slam, else on the last group (slam, then over, then the title)
   const bOn = P.get("badge_on") || (slam.length ? "slam" : over.length ? "over" : "punch");
-  const tone = (t, light) => t === "red" ? "fill red" : t === "red-deep" ? "fill red-deep" : t === "ink" ? "fill ink" : t === "light" ? "fill shadow" : light;
+  const tone = (t, light) => t === "red" ? "fill red" : t === "red-deep" ? "fill red-deep" : t === "ink" ? "fill ink" : t === "light" ? "fill shadow" :
+    t === "sky" ? "fill sky shadow" : light;
   // a group of big lines: Inter ExtraBold (-.03em, 0.98) or a Bebas Neue slam (.01em, 0.86, §3); lines wider than the
   // frame shrink to fit; a slam group keeps one size for all its lines (the widest decides)
   // faces: Inter ExtraBold (the lockup), Bebas Neue or Anton (slams), Montserrat tracked capitals (?pair=sans, the quiet line)
