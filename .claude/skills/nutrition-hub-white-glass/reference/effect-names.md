@@ -291,6 +291,8 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 | Timeline Editor | Drag-and-trim page before the final render, with the style locked (`timeline.py edit`) |
 | Final Render | Builds the reel from the timeline and runs the quality check (`timeline.py render`) |
 | Export to Resolve | The same edit as a real timeline for DaVinci Resolve, Premiere or Kdenlive, plus captions as SRT (`timeline.py export`) |
+| iPhone kit | The reel for Premiere on iPhone: the reel without captions, voice, music and SFX as separate files, a see-through test card, the captions as SRT and the caption font (`timeline.py export --to iphone`, 2026-12-15) |
+| Export to Premiere | The reel as an Adobe Premiere Pro project: every layer on its own track (glass cards and captions with alpha), voice, music and SFX stems, markers, captions as SRT and the house grade as a LUT (`timeline.py export --to premiere`, 2026-12-14) |
 | Rhythm Check | Warns when nothing new appears for over 6 s (`timeline.py check`) and on frozen stretches (`qa.py`) |
 | Motion Tracking | Follows the head and hands, and finds gesture moments (`motion_track.py`) |
 | Cut-out (Matte) | Plain-wall key, a cut-out video, or ghost-editor's matte (`person_matte.py`) |

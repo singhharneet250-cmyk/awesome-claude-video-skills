@@ -61,6 +61,9 @@ other skill, plugin or default. In short:
 13. When a video needs b-roll the footage doesn't have (an event, a place, an activity, a product in use), ask the
     owner to upload the relevant videos (owner, 2026-12-10). It goes in edit.json as a `"need"` entry and is the first
     question in the plan card, with a stand-in offered; the final render waits for it (the skill's decision 23).
+14. Ask before applying a new effect, tool or conversion to a video (owner, 2026-12-15: "Yes as me before applying this
+    effect in video"): offer it with a still or sample and apply it only on the OK. That covers the BT.709 conversion
+    of the Premiere/iPhone export files and the exports themselves (the skill's decision 29).
 
 **Work lean and smooth** (owner, 2026-12-05: "use less tokens with more effective results. Make process smoother"):
 

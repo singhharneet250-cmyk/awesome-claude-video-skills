@@ -79,7 +79,13 @@ scripts/fx_pack.py             R7 pack for fx.py: sticky text, before + after wi
 scripts/person_matte.py        person mattes for fx.py: head shape from the face track, plain-wall key, or a matte video
 scripts/motion_track.py        head (full frame rate) and hand tracking, gesture / hands-up / head-move moments, --preview
 scripts/timeline.py            one edit.json timeline for the whole edit: check (rules + drawing), edit (drag-and-trim page), render (every step,
-                               the music mixed in, then qa.py), music (the music and delivery again), export (.otio for DaVinci Resolve)
+                               the music mixed in, then qa.py), music (the music and delivery again), export (.otio for DaVinci Resolve;
+                               --to premiere: the Premiere Pro project folder, premiere.py)
+scripts/premiere.py            Adobe Premiere Pro export (2026-12-14): Final Cut 7 XML, media with alpha layers, voice/music/SFX stems,
+                               markers, captions .srt, the house grade as a .cube LUT, READ ME (timeline.py export --to premiere);
+                               phone_kit(): the kit for Premiere on iPhone, which can't open the XML: the reel without
+                               captions, AAC stems, a see-through test card, .srt, fonts (timeline.py export --to iphone)
+                               (bottom_blur.py --layer: the band alone with alpha; sfx.py --stem: the sounds alone)
                                plan (2026-12-05): check + beats + direct + looks (+ --stills) in one go, writes edit.plan.md
 scripts/cover_frame.py         the reel cover at 4K: find the camera-original frame, rebuild it with the reel's look, render, crop the 4:5 slide 1
 scripts/pack.py                the publishing pack: draft pack.json from the edit, then the text (carousel and thumbnail only when asked: --carousel, --thumbnail)

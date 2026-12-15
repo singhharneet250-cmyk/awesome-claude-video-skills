@@ -80,7 +80,10 @@
     It wraps and resizes the text from 62 px down to 46 px, at most 3 lines, and picks the calmest slot that
     fits, measured by edge energy behind the text, with side slots preferred and the chest and bottom last.
     It keeps the previous caption's slot unless another is clearly better, never covers the face, and
-    follows the person as they move. The words take the slot's own background: ink on a light wall,
+    follows the person as they move. Under `timeline.py` it also never covers an overlay while it shows, or an
+    effect's big word: the top band each word effect fills (across and dust to y 360, bignum 600, escape 560,
+    behind 760, spotlight 820) and, for an effect with a `"source"`, its source line (y 1420–1530). Added
+    2026-12-14, after "vich ghatto-ghatt" sat on the 25–40 Big Number and "zaroor rakho" on GALTI #2. The words take the slot's own background: ink on a light wall,
     white elsewhere, and a strong shadow on busy ground. Use it with `--max-words 2` or `3`.
     `--prefer left|right|top|chest|bottom` uses one slot whenever the caption fits there; for example,
     `--prefer bottom` puts captions in the blur band. With no face (a faceless video) it falls back to `bottom`.

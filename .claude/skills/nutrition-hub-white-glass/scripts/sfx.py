@@ -862,6 +862,8 @@ def main():
     ap.add_argument("--level", type=float, default=0.0, help="raise or lower every sound (dB)")
     ap.add_argument("--no-master", action="store_true", help="keep the voice level as it is (no loudnorm)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--stem", metavar="WAV", help="write only the placed sounds (no voice, no mastering) at their levels against "
+                    "the video's voice: the SFX track of a Premiere or Resolve export (2026-12-14)")
     ap.add_argument("--kit", metavar="DIR", help="export the kit as WAV files")
     ap.add_argument("--preview", metavar="WAV", help="write every sound once, to listen to")
     a = ap.parse_args()
@@ -884,7 +886,7 @@ def main():
         write_wav(a.preview, np.concatenate(parts), peak_db=-6)
         print(f"wrote {a.preview}")
         return
-    if not a.video or not a.out:
+    if not a.video or not (a.out or a.stem):
         sys.exit("Give a video and an output: sfx.py final.mp4 out.mp4 --cues ... (or --kit DIR / --preview kit.wav)")
 
     dur, has_audio = probe(a.video)
@@ -930,11 +932,20 @@ def main():
     if a.dry_run:
         return
 
+    if a.stem:                                          # the sounds alone, for an editor's SFX track (2026-12-14)
+        base = np.zeros_like(base)
     out = mix(base, kept, ref, a.level)
     for c in nat:                                       # the b-rolls' own sound, under the voice
         start = int(round(c["t"] * SR)); x = c["x"] * 10 ** ((ref + c["gain"] + a.level) / 20)
         end = min(len(out), start + len(x))
         out[start:end] += x[:end - start]
+    if a.stem:
+        r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "pcm_s24le",
+                            str(a.stem)], input=out.astype(np.float32).tobytes(), capture_output=True)
+        if r.returncode:
+            sys.exit("ffmpeg failed:\n" + r.stderr.decode(errors="replace")[-2000:])
+        print(f"wrote {a.stem} (the sounds alone, peak {20 * np.log10(max(1e-9, np.max(np.abs(out)))):.1f} dBFS)")
+        return
     master = voice is not None and not a.no_master
     if not master and np.max(np.abs(out)) > 0.89:        # keep a little headroom without a mastering pass
         out *= 0.89 / np.max(np.abs(out))
