@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Editorial cover</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; }
+  body { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 38%, #F8F9FA 70%, #F1F3F5 100%); }
+  #person { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+  #back, #fore { position: absolute; inset: 0; }
+  #back { z-index: 1; } #fore { z-index: 3; }
+  .ln { position: absolute; white-space: nowrap; font-family: "Red Hat Display"; line-height: 1; }
+  .ink { background: linear-gradient(180deg, #23272E 0%, #121418 55%, #0B0D10 100%); -webkit-background-clip: text;
+         background-clip: text; color: transparent; }
+  .paper { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 55%, #ECEFF3 100%); -webkit-background-clip: text;
+           background-clip: text; color: transparent; }
+  .acc { background: linear-gradient(180deg, var(--acc-hi) 0%, var(--acc) 45%, var(--acc-lo) 100%); -webkit-background-clip: text;
+         background-clip: text; color: transparent; }
+  .hl { position: absolute; }
+  .rule { position: absolute; height: 0; border-top: 2px solid rgba(18, 20, 24, .55); }
+  .small { position: absolute; white-space: nowrap; font-family: "Red Hat Display"; font-weight: 500; color: #2A2E35; line-height: 1; }
+</style>
+</head>
+<body>
+<div id="back"></div>
+<img id="person" alt="">
+<div id="fore"></div>
+<script>
+/* The editorial cover (owner, 2026-12-17: "This is the refrence for the new cover style", with Depth Scatter: "u can
+   also use depth scatter too for this cover"). Measured on the owner's two reference covers ("Don't overthink your
+   diet.", "Quality matters more than hype."): a white studio, a series line at the top (a small left word, a thin rule,
+   "nutrition • training • recovery" on the right), a heavy Red Hat Display headline left-aligned in ink, one line on a
+   flat highlight block in heavy italic, and the speaker cut out at the bottom right, fading into white. Every place
+   below is a fraction of the 9:16 frame, set so the words sit inside Instagram's 3:4 grid crop (0.125-0.875 H).
+   Depth Scatter: ?back= a big word behind the head (the person layer covers it), ?front= a word in front on the chest.
+
+   ?person=/abs/person.png  the speaker, cut out and placed on a full-frame transparent PNG (cover_frame.py editorial)
+   ?rule_l=for lifters  ?rule_r=nutrition|training|recovery     the series line (30 px or more, decision 17)
+   ?lines=Muscle|*nahi grow*|kar rahe?   the headline; *...* is the highlighted line (heavy italic on the block)
+   ?px=165 (font px at 1080 wide)  ?x=0.042  ?top=0.205 (the first line's box top)  ?lh=0.97
+   ?hl=#4EE2F4  the block colour (the reel's key, decision 31; the reference used #F9EA4E and #C8281E); the italic
+                word is ink on a light block and white on a dark one
+   ?back=3 ?back_px=560 ?back_cx=0.80 ?back_top=0.31 ?back_tone=accent|ink|ghost   behind the head
+   ?front=galtiyan ?front_px=120 ?front_cx=0.76 ?front_top=0.66 ?front_tone=paper|ink|accent   on the chest
+   ?back_box=x0,y0,x1,y1 / ?front_box=...  fit the word's ink inside this box (fractions of the frame), centred; set by
+              cover_frame.py editorial from the free space beside the speaker and the chest (back_box/front_box "auto")
+   ?layers=words  only the words, on magenta, no person (cover_frame.py check measures them)
+   ?guides=1  the 3:4 grid crop lines, for checking */
+const P = new URLSearchParams(location.search);
+const W = innerWidth, H = innerHeight, S = W / 1080;
+window.__duration = 0.1; window.__seek = () => {};
+window.__logoStatus = "loading";
+const num = (k, d) => parseFloat(P.get(k) || d);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const rgb = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+const hex = (v) => "#" + v.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("");
+const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+                     return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+const key = rgb(P.get("hl")) || [211, 2, 4];
+{ const st = document.documentElement.style;
+  // on white a light key (cyan, yellow) needs its deep side for the big shapes; a dark key (Logo Red) keeps its own ramp
+  const light = lum(key) > 0.45;
+  st.setProperty("--acc", hex(light ? key.map((x) => x * 0.82) : key));
+  st.setProperty("--acc-hi", hex(light ? key : key.map((x) => x + (255 - x) * 0.25)));
+  st.setProperty("--acc-lo", hex(key.map((x) => x * (light ? 0.6 : 0.62)))); }
+
+function word(parent, text, px, italic, klass, left, top) {
+  const el = document.createElement("div"); el.className = "ln " + klass;
+  el.style.font = `${italic ? "italic " : ""}900 ${px}px "Red Hat Display"`; el.style.letterSpacing = "-0.035em";
+  el.style.left = `${left}px`; el.style.top = `${top}px`; el.textContent = text; parent.appendChild(el); return el;
+}
+// fit one word's ink inside a box: font size from the glyphs' real bounds, then the line box placed so the ink lands there
+function fitBox(el, box, italic) {
+  const [x0, y0, x1, y1] = box.split(",").map(Number), cv = document.createElement("canvas").getContext("2d");
+  cv.font = `${italic ? "italic " : ""}900 100px "Red Hat Display"`; cv.letterSpacing = "-3.5px";
+  const m = cv.measureText(el.textContent);
+  const iw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, ih = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+  const k = Math.min((x1 - x0) * W / iw, (y1 - y0) * H / ih), px = 100 * k;
+  el.style.font = `${italic ? "italic " : ""}900 ${px}px "Red Hat Display"`;
+  const fA = m.fontBoundingBoxAscent * k, fD = m.fontBoundingBoxDescent * k;
+  const inkTop = (y0 + y1) / 2 * H - ih * k / 2, inkLeft = (x0 + x1) / 2 * W - iw * k / 2;
+  el.style.lineHeight = "normal";                      // the font shorthand sets it so: the baseline sits fA below the top
+  el.style.top = `${inkTop - fA + m.actualBoundingBoxAscent * k}px`;
+  el.style.left = `${inkLeft + m.actualBoundingBoxLeft * k}px`;
+}
+function build() {
+  if (P.get("layers") === "words") { document.body.style.background = "#FF00FF"; person.style.display = "none"; }
+  const fore = document.getElementById("fore"), back = document.getElementById("back");
+  // the series line
+  const sp = Math.max(30, num("rule_px", "30")) * S, ry = H * num("rule_y", "0.163");
+  const l = document.createElement("div"); l.className = "small"; l.style.font = `500 ${sp}px "Red Hat Display"`;
+  l.textContent = P.get("rule_l") ?? "for lifters"; l.style.left = `${W * num("x", "0.042")}px`; fore.appendChild(l);
+  const r = document.createElement("div"); r.className = "small"; r.style.font = l.style.font;
+  r.textContent = (P.get("rule_r") ?? "nutrition|training|recovery").split("|").join("  •  "); fore.appendChild(r);
+  r.style.left = `${W * 0.958 - r.offsetWidth}px`;
+  for (const el of [l, r]) el.style.top = `${ry - sp * 0.5}px`;
+  const x0 = W * num("x", "0.042") + l.offsetWidth + sp * 1.1, x1 = W * 0.958 - r.offsetWidth - sp * 1.1;
+  if (x1 > x0 + 40) { const ru = document.createElement("div"); ru.className = "rule";
+    Object.assign(ru.style, { left: `${x0}px`, width: `${x1 - x0}px`, top: `${ry}px` }); fore.appendChild(ru); }
+  // the headline
+  const px = num("px", "165") * S, lh = num("lh", "0.97"), x = W * num("x", "0.042");
+  let y = H * num("top", "0.205");
+  const lines = String(P.get("lines") || "Muscle|*nahi grow*|kar rahe?").split("|");
+  const dark = lum(key) < 0.3;
+  for (const raw of lines) {
+    const hi = /^\*.*\*$/.test(raw.trim()), t = raw.trim().replace(/^\*|\*$/g, "");
+    if (hi) {
+      const block = document.createElement("div"); block.className = "hl"; block.style.background = hex(key);
+      fore.appendChild(block);
+      const el = word(fore, t, px, true, dark ? "paper" : "ink", x + px * 0.06, y);
+      Object.assign(block.style, { left: `${x - px * 0.07}px`, top: `${y + px * 0.06}px`,
+        width: `${el.offsetWidth + px * 0.2}px`, height: `${px * 1.06}px` });
+    } else word(fore, t, px, false, "ink", x, y);
+    y += px * lh * (hi ? 1.04 : 1);
+  }
+  window.__headBottom = y / H;
+  // Depth Scatter
+  const tone = (t, d) => ({ accent: "acc", ink: "ink", paper: "paper", ghost: "ink" })[t || d];
+  if (P.get("back")) {
+    const bp = num("back_px", "560") * S, el = word(back, P.get("back"), bp, false, tone(P.get("back_tone"), "accent"), 0, H * num("back_top", "0.31"));
+    el.style.left = `${W * num("back_cx", "0.80") - el.offsetWidth / 2}px`;
+    if (P.get("back_box")) fitBox(el, P.get("back_box"), false);
+    if (P.get("back_tone") === "ghost") el.style.opacity = "0.10";
+  }
+  if (P.get("front")) {
+    const fp = num("front_px", "120") * S, el = word(fore, P.get("front"), fp, true, tone(P.get("front_tone"), "paper"), 0, H * num("front_top", "0.66"));
+    el.style.left = `${W * num("front_cx", "0.76") - el.offsetWidth / 2}px`;
+    if (P.get("front_box")) fitBox(el, P.get("front_box"), true);
+  }
+  if (P.get("guides")) for (const g of [0.125, 0.875]) { const d = document.createElement("div");
+    Object.assign(d.style, { position: "absolute", left: 0, right: 0, top: `${H * g}px`, borderTop: "3px dashed #00A0FF", zIndex: 9 }); fore.appendChild(d); }
+}
+const person = document.getElementById("person");
+const load = (el, k) => new Promise((res) => { if (!P.get(k)) { el.style.display = "none"; return res(); } el.onload = el.onerror = res; el.src = "file://" + P.get(k); });
+const faces = ['900 120px "Red Hat Display"', 'italic 900 120px "Red Hat Display"', '500 40px "Red Hat Display"'].map((f) => document.fonts.load(f).catch(() => null));
+Promise.all([document.fonts.ready, ...faces, load(person, "person")]).then(() => { build(); window.__logoStatus = "none"; });
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 {
- "_about": "Fluent Emoji 3D (Microsoft, MIT; packaged by LobeHub as @lobehub/fluent-emoji-3d 1.1.0, MIT), 256x256 WebP. A curated set for R31's 3D icons (2026-12-17). name -> Unicode code points.",
+ "_about": "Fluent Emoji 3D (Microsoft, MIT; packaged by LobeHub as @lobehub/fluent-emoji-3d 1.1.0, MIT), 256x256 WebP. A curated set for R31's 3D icons (2026-12-17). name -> Unicode code points. samosa.webp is not Fluent: an original Nutrition Hub illustration in the same 3D style (2026-12-17; Unicode has no samosa).",
  "emoji": {
   "sparkles": "2728",
   "movie-camera": "1f3a5",
@@ -64,6 +64,7 @@
   "package": "1f4e6",
   "mobile": "1f4f1",
   "clipboard": "1f4cb",
-  "lightning": "26a1"
+  "lightning": "26a1",
+  "samosa": "original"
  }
 }

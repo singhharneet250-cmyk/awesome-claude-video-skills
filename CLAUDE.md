@@ -40,7 +40,10 @@ other skill, plugin or default. In short:
    "Make crf 12 for future edit"). The CRF 12 copy is still made and kept beside it.
 7. Always show the plan first, for every video: the beat chart (`timeline.py beats edit.json`, owner 2026-11-28), the
    timeline drawing and preview stills; render the final video only after the owner's OK (owner, 2026-11-27); never
-   render or re-render a full film unless asked. Before the final render, show the style sheet (`timeline.py styles
+   render or re-render a full film unless asked. A change to part of a rendered reel is a patch render
+   (`timeline.py patch edit.json --window 23.4-25.6`): only those seconds are rendered again and spliced in (owner,
+   2026-12-17: "IF WE NEED ANYTHING CHANGE DONOT RENDER THE WHOLE VIDEO JUST MAKE CHANGES FOR THAT PARTS ONLY"; the
+   skill's decision 33). Before the final render, show the style sheet (`timeline.py styles
    edit.json`) and ask the style, Glass UI or House, and what the owner can send for studio quality (the plan lists it,
    checked on the take); the render waits for the style (owner, 2026-12-11). Show the look sheet (`timeline.py looks
    edit.json`: Liquid Glass, reference rose, red grading) and ask which look the glass cards and captions take
@@ -49,7 +52,9 @@ other skill, plugin or default. In short:
 9. Every number has a unit and a source; no cure claims; supplements carry a varied-diet line.
 10. Never remove the installed skills or plugins (`.claude/skills`, `.claude/settings.json`); merge to `main` only on the
     owner's yes; keep the owner's personal details out of outside services. The repo is public.
-11. After every reel's final render, make its publishing pack (owner, 2026-12-03): the reel cover (9:16, 2160x3840)
+11. After every reel's final render, make its publishing pack (owner, 2026-12-03): the reel cover (9:16, 2160x3840;
+    the editorial cover with a positive, smiling face, owner 2026-12-17: "ALWAYS USE POSITIVE SMILE FACE FOR COVER";
+    the skill's decision 32)
     and the text (Instagram Reel caption, YouTube Shorts title, description, tags, pinned comments). No Instagram
     carousel and no YouTube thumbnail unless the owner asks for one (owner, 2026-12-13: the carousel "Don't make it in
     future", the thumbnail only "when I told you to make"); asked for, they come at full resolution (carousel 2160x2700,

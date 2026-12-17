@@ -28,6 +28,14 @@
     `\frx`/`\fry` with `\org` at the caption's centre, re-injected after each `\r` so the gradient strips, the key word
     and the type-on all turn together. Place and size are unchanged, so the placement checks hold. Tested on the
     protein-label take: the swing reads at 2-4 frames, the rest is a soft perspective that stays easy to read.
+  - **Bigger captions and depth** *(owner, 2026-12-17, on the first R31 test reel: "Increase captions size and add 3d
+    effects for better visibility"; picked 1.6x from a size sheet of 1.0x to 1.8x)*: `--size 1.6`
+    (`"captions": {"size": 1.6}`) scales the caption face and everything that follows it (line breaks, fitter, tracking);
+    `--depth 7` (`"depth": 7`, in px) adds an extruded side in the key colour's deep shade (22 %) under and right of each
+    word, with a thin outline and a 1.2 px soft edge in place of the wide shadow, so the letters read as solid 3D blocks
+    over a busy room. Use with `--d3`. Both are per-video options, offered on the size sheet; 1.0 and no depth stay the
+    defaults. A fix came with it: the `{low}`/`{top}` cue path drew every caption at 62 px whatever the face; it now uses
+    the face's measured size (Inter Display 63, as intended).
   - **Glass UI captions** *(owner, 2026-12-11: "Also make the captions match Glass UI"; decision 25)*: `--style glass`,
     added by `timeline.py` itself when `"style": "glass-ui"` and the look is `liquid` (an aura look keeps its own
     caption colours, as its cards keep their skin). Still bare words in Inter Bold 62 with the house shadow, beside the

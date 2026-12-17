@@ -452,10 +452,11 @@ def line_width(text, fs, spacing=-1.5):
     return ImageFont.truetype(MEAS["file"], fs * MEAS["em"]).getlength(text) + spacing * len(text)
 
 
-def render_ass_text(tokens, span, lines=None, fs=62, times=None, alphas=None, fsp=0.0):
+def render_ass_text(tokens, span, lines=None, fs=None, times=None, alphas=None, fsp=0.0):
     """times: per token, ms after the caption start when it is spoken (type-on); alphas: the style's (outline, shadow);
     fsp: letter spacing in pixels at fs 62 (Glass UI), kept after every {\\r}."""
     lines = lines or wrap(tokens)
+    fs = fs or BASE_FS
     sp = f"\\fsp{fsp * fs / 62:g}" if fsp else ""
     reset = (RESET if fs == BASE_FS else RESET[:-1] + f"\\fs{fs}}}")[:-1] + sp + "}"
     ifs = fs / MEAS["scale"]                    # the Inter size this matches: the serif accent is sized against Inter
@@ -501,7 +502,7 @@ def srt_stamp(t: float) -> str:
 def style_header() -> str:
     text = STYLE_FILE.read_text(encoding="utf-8")
     head = text.split("[Events]")[0].rstrip()
-    if FONT and FONT["key"] != "inter":         # every style in the chosen font, sized to look like Inter's
+    if FONT and (FONT["key"] != "inter" or MEAS.get("scale", 1.0) != 1.0):   # the chosen font and size, set like Inter's
         out = []
         for line in head.splitlines():
             if line.startswith("Style:"):
@@ -549,6 +550,11 @@ def main():
     ap.add_argument("--lead", choices=["none", "sans", "serif"], default="none",
                     help="a connector word that starts a caption (and, but, te, ki, par, fir...) goes small on its own line "
                          "above it, as in R30: sans = Inter SemiBold (default look), serif = Instrument Serif (R30's own)")
+    ap.add_argument("--size", type=float, default=1.0,
+                    help="caption size, times the house size (owner, 2026-12-17: \"Increase captions size\"; 1.4 = 40 %% bigger)")
+    ap.add_argument("--depth", type=float, default=0.0,
+                    help="3D depth: a solid extruded edge this many px deep under each word, in a deep shade of the key "
+                         "colour (owner, 2026-12-17: \"add 3d effects for better visibility\"; 7 reads at 1080x1920)")
     ap.add_argument("--d3", action="store_true",
                     help="3D captions: each caption swings in from a 3D turn and rests turned toward the speaker (2026-12-12)")
     args = ap.parse_args()
@@ -563,6 +569,9 @@ def main():
     FONT = fonts.get(args.font)
     if FONT["key"] != "inter":
         MEAS.update(fonts.metrics(FONT["key"]))
+    if args.size != 1.0:                        # bigger (or smaller) captions: every size below follows the scale
+        MEAS["scale"] = MEAS.get("scale", 1.0) * args.size
+    if FONT["key"] != "inter" or args.size != 1.0:
         BASE_FS = round(62 * MEAS["scale"])
         LINE_CHARS = round(28 * 0.56 * 62 / (MEAS["char_w"] * BASE_FS))   # the same line width as Inter's 28
         GLASS_FSP = FONT["glass_fsp"]
@@ -678,6 +687,8 @@ def main():
         if span: accents.add(acc)
         margin_v = POSITIONS.get(own or args.position, POSITIONS["bottom"])
         alphas = alphas_of[STYLES[style]] if type_on else None
+        if args.depth and alphas:               # the extruded edge stays solid as the word types in
+            alphas = (alphas[0], "10")
         first_event = len(events)
         fsp = GLASS_FSP if style == "glass" else 0.0
         times = [(w["start"] - start) * 1000 for w in cap] if type_on else None
@@ -687,7 +698,8 @@ def main():
             n_lines, fs_ = len(slot["lines"]), slot["fs"]
             top = slot["y"] - n_lines * fs_ * 1.2 / 2
         else:
-            text = render_ass_text(tokens, span, times=times, alphas=alphas, fsp=fsp)
+            text = render_ass_text(tokens, span, fs=BASE_FS, times=times, alphas=alphas, fsp=fsp)   # the font's own size
+            # (2026-12-17: a {low}/{top} caption was drawn at 62 whatever the font or --size)
             n_lines, fs_ = len(wrap(tokens)), BASE_FS
             top = 1920 - margin_v - n_lines * fs_ * 1.2
         if lead:                                # the small lead line, its letters typed in while it is spoken (R30)
@@ -714,6 +726,13 @@ def main():
                                       top, fs_ * 1.2, n_lines,
                                       LOOK["base"] if LOOK and style not in ("ink", "pill", "paper") else RAMPS[style],
                                       key_ramp(LOOK["accent"] if LOOK and LOOK["accent"] and style not in ("ink", "pill", "paper") and not args.accent else acc))
+        if args.depth:                          # 3D depth (2026-12-17): an offset, nearly opaque edge in a deep key shade
+            dk = args.accent or "#3A0A0A"
+            r_, g_, b_ = (int(dk[i:i + 2], 16) for i in (1, 3, 5))
+            deep = "&H{:02X}{:02X}{:02X}&".format(round(b_ * .22), round(g_ * .22), round(r_ * .22))
+            dtags = f"\\xshad{args.depth * .45:.1f}\\yshad{args.depth:.1f}\\4c{deep}\\4a&H10&\\bord2.5"
+            # a crisp edge reads as depth; the soft legibility blur would turn it into a dark plate
+            events[first_event:] = [d3_line(x.replace("\\blur6", "\\blur1.2"), dtags) for x in events[first_event:]]
         if args.d3:                             # 3D captions: the same turn on the lead line and every gradient strip
             cx3 = slot["x"] if slot else 540                 # one pivot for the caption and its lead line: its centre
             tags = d3_tags(cx3, n, (e - s) * 1000) + f"\\org({cx3},{round(top + n_lines * fs_ * 1.2 / 2)})"
