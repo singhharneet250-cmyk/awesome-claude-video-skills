@@ -2008,6 +2008,10 @@ def deliver(e, mixed, out, png, preview=False):
     encode.deliver(mixed, out)
     qa = subprocess.run([PY, HERE / "qa.py", out, "--source", e["_src"]], capture_output=True, text=True)
     print(qa.stdout.strip())
+    try:
+        verify(e, out)                          # the frame-by-frame reel check (2026-12-17)
+    except Exception as err:                    # a check must never cost a finished render
+        print(f"WARN  the reel check didn't run: {err}")
     if e.get("_accent"):                 # fresh looks (2026-12-17): the next auto pick skips the last two keys
         hist = Path(os.environ.get("NH_PALETTE_HISTORY", "/home/user/nutrition-hub-reels/palette-history.json"))
         if hist.parent.is_dir():
@@ -2021,6 +2025,209 @@ def deliver(e, mixed, out, png, preview=False):
                       "name": e.get("_accent_name", "")})
             hist.write_text(json.dumps(h[-20:], indent=1) + "\n")
     print(f"\nwrote {out} ({out.stat().st_size / 1e6:.0f} MB)\ntimeline: {png}")
+
+
+def verify(e, out=None):
+    """The finished reel checked frame by frame (owner, 2026-12-17: "YES DO ALL FOUR"; the caption "vich" sat on the
+    protein card in the first R31 reel and was caught by eye). Runs after every render and patch:
+      - captions: the film's own captions.ass drawn alone (libass on black, so the exact shapes, 3D turns included),
+        sampled through every caption line, against each card's box (overlay_box) while it shows, and the face
+      - face: every 0.5 s outside b-roll, a face found in the graded take must still be found in the reel; two misses
+        in a row are reported with what was on screen
+      - flashes: more than 3 light/dark flashes in any second (a whole-frame swing of 10 % or more each way)
+      - safe area: words below y 1590 (Instagram's caption and audio bar) or in the right rail (x 960+, y 1000-1650)
+        where the like, comment and share buttons sit; cards below y 1500 (decision 18)
+    Prints PASS / WARN lines and writes <out>-verify.jpg with the flagged frames marked."""
+    import cv2
+    base, work = e["_base"], e["_base"] / "timeline_work"
+    out = Path(out or (base / e.get("out", "final.mp4")).resolve())
+    D, _, _, _ = check(e)
+    res, marks = [], []
+    def say(ok, msg):
+        res.append(("PASS" if ok else "WARN") + "  " + msg)
+    W, H, FPS = 1080, 1920, 10
+    body = probe(e["_src"])["dur"]
+    # the captions alone, 10 frames a second
+    cap = np.zeros((int(body * FPS) + 1, 1), bool)
+    capbox = {}
+    ass = work / "captions.ass"
+    if ass.is_file():
+        esc = str(ass).replace(":", r"\:")
+        p = subprocess.Popen(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"color=c=black:s={W}x{H}:r={FPS}:d={body:.2f}",
+                              "-vf", f"ass={esc}:fontsdir={SK / 'assets' / 'fonts'},scale=540:960,format=gray", "-f", "rawvideo", "-"],
+                             stdout=subprocess.PIPE)
+        k = 0
+        while True:
+            buf = p.stdout.read(540 * 960)
+            if len(buf) < 540 * 960:
+                break
+            m = np.frombuffer(buf, np.uint8).reshape(960, 540) > 60
+            if m.any():
+                ys, xs = np.nonzero(m)
+                capbox[k] = (xs.min() * 2, ys.min() * 2, xs.max() * 2, ys.max() * 2, m)
+            k += 1
+        p.wait()
+    blur = ["--blur", str(int(e["motion_blur"]))] if int(e.get("motion_blur", 1)) > 1 else []
+    look = e.get("look", "liquid")
+    def card_frames(o):
+        """The card's own pixels, 10 a second (540x960): its rendered content and glass shapes, read back."""
+        global SS
+        css = look_css(look, e.get("style"), o["template"])
+        gkey = o["template"] + ((f" @look={look}" if look != "liquid" else " @style=glass-ui") if css else "")
+        files, keep = [], SS
+        for key, ext in ((gkey, ".glass.mov"), (o["template"], ".mask.mov"), (o["template"], ".mov")):
+            for ss in (int(e.get("ss", 2)), 1):             # also renders named before the @ss key (2026-12-17)
+                SS = ss
+                f = media(work, "overlay", key, ext, blur)
+                if f.is_file():
+                    files.append(f); break
+        SS = keep
+        if not files:
+            return None
+        fr = None
+        for f in files:
+            r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-vf", f"fps={FPS},alphaextract,scale=540:960",
+                                "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True)
+            a = np.frombuffer(r.stdout, np.uint8)
+            a = a[:a.size // (540 * 960) * 540 * 960].reshape(-1, 960, 540) > 40
+            fr = a if fr is None else (np.concatenate([fr, np.zeros((max(0, len(a) - len(fr)), 960, 540), bool)])[:max(len(fr), len(a))] |
+                                       np.concatenate([a, np.zeros((max(0, len(fr) - len(a)), 960, 540), bool)])[:max(len(fr), len(a))])
+        return fr
+    boxes = []
+    for o in e.get("overlays", []):
+        name = o["template"].split("&")[0][:48]
+        fr = card_frames(o)
+        if fr is not None and fr.any():
+            ys = np.nonzero(fr.any(axis=(0, 2)))[0]
+            xs = np.nonzero(fr.any(axis=(0, 1)))[0]
+            boxes.append((o["start"], o["start"] + o["_dur"], (xs.min() * 2, ys.min() * 2, xs.max() * 2, ys.max() * 2), name, fr))
+        else:
+            bx = overlay_box(o["template"], o["_dur"], work)
+            if bx:
+                boxes.append((o["start"], o["start"] + o["_dur"], bx, name, None))
+    broll = [(b["start"], b["end"]) for b in e.get("broll", [])]
+    in_broll = lambda t: any(a <= t <= z for a, z in broll)
+    # captions over cards, and in the bottom bar or the right rail
+    hits, low, rail = [], [], []
+    for k, (x0, y0, x1, y1, m) in capbox.items():
+        t = k / FPS
+        for a, z, (bx0, by0, bx1, by1), name, fr in boxes:
+            if fr is not None:                            # the card's pixels at this very moment
+                i = int(round((t - a) * FPS))
+                if 0 <= i < len(fr) and (m & fr[i]).sum() > 0.02 * m.sum():
+                    hits.append((t, name, (x0, y0, x1, y1)))
+            elif a + 0.2 <= t <= z - 0.2:
+                sub = m[max(0, by0 // 2 + 8):by1 // 2 - 8, max(0, bx0 // 2 + 8):bx1 // 2 - 8]
+                if sub.size and sub.sum() > 0.02 * m.sum():
+                    hits.append((t, name, (x0, y0, x1, y1)))
+        if y1 > 1590:
+            low.append(t)
+        if x1 > 960 and y1 > 1000 and y0 < 1650:
+            rail.append(t)
+    def spans(ts):
+        out_, cur = [], None
+        for t in sorted(ts):
+            if cur and t - cur[1] <= 0.15:
+                cur[1] = t
+            else:
+                cur = [t, t]; out_.append(cur)
+        return ", ".join(f"{a:.1f}-{b:.1f} s" if b > a else f"{a:.1f} s" for a, b in out_)
+    if hits:
+        seen = {}
+        for t, name, bx in hits:
+            seen.setdefault(name, []).append(t)
+        for name, ts in seen.items():
+            say(False, f"a caption sits on a card ({name}) at {spans(ts)}: drop it there (hand over to the card) or move it")
+            marks.append((ts[0], "caption on a card"))
+    else:
+        say(True, "no caption on a card")
+    say(not low, "captions above Instagram's bottom bar (y 1590)" + (f"; below it at {spans(low)}" if low else ""))
+    say(not rail, "captions clear of the right-hand buttons" + (f"; in them at {spans(rail)}" if rail else ""))
+    deep = [(name, bx) for a, z, bx, name, _ in boxes if bx[3] > 1500 + 8]
+    say(not deep, "cards end above y 1500" + ("; " + ", ".join(f"{n} to y {bx[3]}" for n, bx in deep) if deep else ""))
+    # face kept, captions off the face, flashes
+    face = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    def faces(img):
+        g = cv2.cvtColor(cv2.resize(img, (540, 960)), cv2.COLOR_BGR2GRAY)
+        f = face.detectMultiScale(g, 1.1, 5, minSize=(45, 45))
+        return [tuple(int(v * 2) for v in r) for r in f]
+    ref = work / "01_graded.mp4"
+    A, B = cv2.VideoCapture(str(out)), cv2.VideoCapture(str(ref)) if ref.is_file() else None
+    lum, miss, onface, prev = [], [], [], None
+    n = 0
+    while True:
+        ok, fa = A.read()
+        if not ok:
+            break
+        fb = None
+        if B is not None:
+            okb, fb = B.read()
+            fb = fb if okb else None
+        t = n / 30
+        lum.append(float(cv2.cvtColor(cv2.resize(fa, (90, 160)), cv2.COLOR_BGR2GRAY).mean()) / 255)
+        if n % 15 == 0 and t < body - 0.5 and fb is not None and not in_broll(t):
+            fr, fg = faces(fa), faces(fb)
+            if fg and not fr:
+                miss.append(t)
+            k = int(round(t * FPS))
+            if fr and k in capbox:
+                x, y, w, h = max(fr, key=lambda r: r[2] * r[3])
+                m = capbox[k][4][y // 2:(y + h) // 2, x // 2:(x + w) // 2]
+                if m.sum() > 40:
+                    onface.append(t)
+        n += 1
+    runs, cur = [], []
+    for t in miss:
+        if cur and t - cur[-1] <= 0.55:
+            cur.append(t)
+        else:
+            if len(cur) >= 2:
+                runs.append(cur)
+            cur = [t]
+    if len(cur) >= 2:
+        runs.append(cur)
+    if runs:
+        for r in runs:
+            on = [b[3] for b in boxes if b[0] <= r[0] <= b[1]] + [f["effect"] for f in e.get("effects", []) if f["start"] <= r[0] <= f["end"]]
+            say(False, f"the face is hidden at {r[0]:.1f}-{r[-1]:.1f} s" + (f" (on screen: {', '.join(on)})" if on else ""))
+            marks.append((r[0], "face hidden"))
+    else:
+        say(True, "the face is never hidden outside b-roll")
+    if onface:
+        say(False, f"a caption crosses the face at {spans(onface)}: put it beside the head")
+        marks.append((onface[0], "caption on the face"))
+    else:
+        say(True, "captions stay off the face")
+    L = np.array(lum)
+    d = np.diff(L)
+    ev = [i / 30 for i in range(1, len(d)) if abs(d[i]) > 0.10 and abs(d[i - 1]) <= 0.10]
+    sign = {i / 30: np.sign(d[i]) for i in range(len(d))}
+    worst, wt = 0, 0
+    for t0 in ev:
+        win = [t for t in ev if t0 <= t < t0 + 1]
+        flips = sum(1 for a_, b_ in zip(win, win[1:]) if sign.get(a_, 0) != sign.get(b_, 0))
+        if flips // 2 + 1 > worst:
+            worst, wt = flips // 2 + 1, t0
+    say(worst <= 3, f"flashes: at most {worst} in any second (3 is the safe limit)" + (f", at {wt:.1f} s" if worst > 3 else ""))
+    if worst > 3:
+        marks.append((wt, "flashes"))
+    # the sheet
+    if marks:
+        tiles = []
+        for t, why in marks[:8]:
+            A.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
+            ok, f = A.read()
+            if ok:
+                f = cv2.resize(f, (360, 640))
+                cv2.rectangle(f, (0, 0), (359, 639), (40, 40, 230), 6)
+                cv2.putText(f, f"{t:.1f}s {why}", (10, 625), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
+                tiles.append(f)
+        if tiles:
+            sheet = out.with_name(out.stem + "-verify.jpg")
+            cv2.imwrite(str(sheet), np.hstack(tiles), [cv2.IMWRITE_JPEG_QUALITY, 88])
+            res.append(f"INFO  flagged frames: {sheet}")
+    print("Reel check (timeline.py verify)\n" + "\n".join(res))
+    return res
 
 
 def ass_shift(src, dst, a, b):
@@ -2431,7 +2638,7 @@ def plan(e, motion=False, with_looks=True, stills=False):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["plan", "check", "beats", "direct", "edit", "looks", "styles", "fonts", "render", "patch", "music", "export"]); ap.add_argument("edit")
+    ap.add_argument("action", choices=["plan", "check", "beats", "direct", "edit", "looks", "styles", "fonts", "render", "patch", "verify", "music", "export"]); ap.add_argument("edit")
     ap.add_argument("--window", help="patch: the seconds that changed, e.g. 23.4-25.6 (grown to whole items)")
     ap.add_argument("--recaption", action="store_true", help="patch: the captions changed too: make them again for the window")
     ap.add_argument("--fonts", help="fonts: the keys to show, comma-separated (default: all in assets/fonts/fonts.json)")
@@ -2449,6 +2656,9 @@ def main():
     ap.add_argument("--preview", action="store_true", help="render: a fast, small 720x1280 preview of the whole reel to check the edit")
     a = ap.parse_args()
     e = load(a.edit)
+    if a.action == "verify":
+        verify(e)
+        return
     if a.action == "patch":
         if not a.window:
             die("patch needs --window, the seconds that changed, e.g. --window 23.4-25.6")

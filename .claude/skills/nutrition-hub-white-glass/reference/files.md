@@ -75,6 +75,9 @@ scripts/score.py               original music made in code (no licence): 120 BPM
                                --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build);
                                --mood energy: bright and driving (four-on-the-floor kick, claps, pumping bass, pluck, risers; 2026-12-12)
 scripts/bg_drama.py            Background Drama: the room behind the speaker deeper and richer, the person untouched (medium | strong | max)
+scripts/timeline.py verify     the frame-by-frame reel check after every render and patch (2026-12-17)
+scripts/transcribe.py          word timings for captions: IndicWhisper Punjabi (MIT, CTranslate2) with a draft Roman
+                               Punjabi spelling per word; --lang hi/en for the regular Whisper (2026-12-17)
 scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cover (2026-12-17, decision 32): the
                                smile finder, the cover with its three colour samples, and the cover QA
 templates/cover-editorial.html the editorial cover: white studio, Red Hat Display headline, highlight block, Depth Scatter
