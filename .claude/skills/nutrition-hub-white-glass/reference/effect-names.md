@@ -306,7 +306,7 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 | Cover 4K | The reel cover rebuilt from the camera original at 2160x3840 with the reel's look, then its 4:5 slide 1 (`cover_frame.py frame / render / crop`) |
 | Publishing Pack | The post-text draft after every reel (`pack.py draft`, then `pack.py build`); the carousel (2160x2700, `--carousel`) and YouTube thumbnail (3840x2160, `--thumbnail`) only when the owner asks (2026-12-13) |
 | Product Frame Escape | The house product image (2026-12-04): the real product breaking out of a white-rimmed ink card, the name huge and red behind the lid, a centre blur behind the ingredients line, the logo and contact plate (`product_frame.py make`, decision 21) |
-| Reference Study | A reference reel studied frame by frame (captions, transitions, movement, sound), saved as an R-number in the reference library (`reference/style-references.md`, R1–R26) |
+| Reference Study | A reference reel studied frame by frame (captions, transitions, movement, sound), saved as an R-number in the reference library (`reference/style-references.md`, R1–R31) |
 | Deep Research | Reference reels checked against the web and published research: what is proven, what is folklore (the `deep-research` skill) |
 
 ## Connected skills and apps
@@ -341,6 +341,48 @@ papercut animations"). Common: `bg=paper|ink|rose|room`, `kicker`, `fps`, `dur`.
 | Tub Flip | `tub` | A paper tub drops in, front label "25 g PROTEIN"; it turns round to the back label (serving rows) and a red "?" stamp lands | `big`, `word`, `rows=Name\|value;…`, `flip` (s), `tag_front`, `tag_back` |
 | Scoop & Scale | `scale` | A red scoop pours into a bowl on a kitchen scale, the display counts to the grams, a red tag pins on | `grams`, `fill_at`, `fill_dur`, `tag`, `tag_at`, `note` |
 | Chain Cut | `chain` | A bead chain (amino acids) is snipped by paper scissors into short pieces that spring apart, a red tag ("Pre-digested") | `title`, `beads`, `tag`, `snip_at` |
+
+## Pro editor pack (R31, 2026-12-17, options per video)
+
+Measured on the owner's four R31 reels and rebuilt exactly (`reference/style-references.md`, R31). The UI pieces take
+the reference look by default and any house theme with `?theme=` (`house`, `glass-ui`, `red`, `ink`, `sky`) or
+`?accent=#hex`; render them with `render.cjs --ss 2 --blur 4` (decision 30). Each is offered with a still or a sample
+and used on the owner's OK (decision 29).
+
+| Name | What it is | Where |
+|---|---|---|
+| Money Card | A white card, a grey label and a big pink-red value that counts up, a source line under it | `pro-kit.html?scene=counter&label=&to=&unit=&source=` |
+| Selection Tags | Teal tags with square green corner handles, as if selected in an editor, flash in one by one | `pro-kit.html?scene=tags&items=A,B` |
+| Emoji Chips | Dark glass chips with a 3D emoji; a hand drags each one in, lifted, and sets it down; `&kicker=LIKE` puts a word above, `&cursor=click` swaps the hand for an arrow that double-clicks | `pro-kit.html?scene=chips&items=biceps:24 g protein,…` |
+| Question Card | A white question card with an emoji avatar and a reply pill; the answer can type in | `pro-kit.html?scene=question&q=&answer=` |
+| Chat Bubbles | A grey and a blue chat bubble with big emoji avatars, curved tails; each bubble slides to its avatar in 3 frames | `pro-kit.html?scene=chat&rows=a\|…;b\|…` |
+| Mosaic Tiles | Blue "?" tiles resolve from pixel blocks; each can flip to an answer (emoji and label) | `pro-kit.html?scene=tiles&answers=egg:Eggs,…&flip_at=` |
+| Rolling Price Tag | A square blue price label in a grey frame; every digit rolls in its own column with motion blur | `pro-kit.html?scene=price&to=1499` |
+| Feature Card | A tall white card: an icon in a turning orbit, a title, a bars or timeline panel, four icon tiles, a footer | `pro-kit.html?scene=feature` |
+| Orbit Map | A photo or emoji in the middle of three rings, emoji satellites with label pills turning round it | `pro-kit.html?scene=orbit` |
+| Tall Stack | 1-3 tall condensed lines behind the head, each stretched to the same width, a kicker above; lands hot (ice-cyan cooling to white) in the reference theme, `--enter rise` for the line-by-line rise, `--pull 1` for the focus pull before it; the echo: `--lines "PROTEIN\|PROTEIN"` | `fx_pro.py stack --matte` |
+| Split Background | The room behind the speaker splits into two plates along a slanted white line, a label on each | `fx_pro.py bgsplit --labels "YES\|NO"` |
+| Card Behind | The room blurs and dims; a b-roll plays in a rounded card behind the head | `fx_pro.py bgcard --clip` |
+| Viewfinder Inset | Corner brackets open and a b-roll inset focuses in while the speaker talks; `--behind` keeps the head in front | `fx_pro.py inset --clip --place top\|chest` |
+| Shrink to Circle | The frame closes to a circle on the theme canvas with chips round it | `fx_pro.py circle --tags "A\|B\|C"` |
+| Neon Echo Pass | The phrase lands in white condensed caps on a whip (2 frames), then echoes as a big cyan neon outline in a serif, wider than the frame (2 frames), before the caption | `fx_pro.py neon --text` |
+| Decode Headline | On a full-frame cutaway the spoken line types in at the top through scrambled letters | `fx_pro.py headline --text --key` |
+| Pixel Sweep | A band of pixel blocks crosses the frame in 0.55 s and carries the next shot in | `fx_pro.py sweep --at T` |
+| X-ray Flash | 1 pixel frame, 3 inverted high-key frames and a white frame, then the cut | `fx_pro.py xray --at T` |
+
+## Posters (R31 design images, 2026-12-17; stills, made and shown straight away)
+
+| Name | What it is | Where |
+|---|---|---|
+| Sport Poster | A gym poster: the trust header with the original logo, a heavy italic title (black, then red), a slanted red ribbon, the cut-out person and product, red check rows, the contact strip. One big word = the hero layout (centred, the head in front of its middle letters); a second title line or check rows = the tile layout (title top left, the person lower right) | `poster.html?style=sport&title=&title2=&kicker=&ribbon=A\|B&checks=A\|B&photo=&product=&logo=1&phone=&handle=` |
+| Swiss Poster | White page, a thin top rule with a label and dot tags, a huge tight headline (Red Hat Display Black) with `*words*` on a yellow highlighter in italic, the cut-out person at the bottom | `poster.html?style=swiss&layout=left\|center&head=Don't\|*overthink*\|your\|diet.&photo=` |
+| Swiss Grid | Twelve short statements in a 3 x 4 grid, each with a small tracked label and highlighted words | `poster.html?style=grid&cards=label::text with *key*;;…` |
+
+Render: `node scripts/render.cjs "templates/poster.html?…" --still 0.05 --size 1080x1350 --ss 2 --keep-ss --flat --out post.png`
+(2160x2700; `--size 1080x1920` gives 2160x3840). `--flat` keeps the reference's flat highlighter and red; drop it for a
+house theme. Themes: `reference` (the images' own colours: red #D10403, highlighter #FEEC03), `house` (Logo Red, brand
+ink, a red highlighter with white words), `ink` (dark canvas). A real poster needs a proper cut-out photo (a studio
+shot, arms crossed, as the images); a talking-head frame works with soft sides (`photo_fade`, on by default).
 
 ## Not available (they break the Liquid Glass rules)
 

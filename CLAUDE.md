@@ -64,6 +64,12 @@ other skill, plugin or default. In short:
 14. Ask before applying a new effect, tool or conversion to a video (owner, 2026-12-15: "Yes as me before applying this
     effect in video"): offer it with a still or sample and apply it only on the OK. That covers the BT.709 conversion
     of the Premiere/iPhone export files and the exports themselves (the skill's decision 29).
+15. Always the high-quality UI effects (owner, 2026-12-17: "Always go for the high quality ui effects", "I want exact
+    details and style with high quality"): vector HTML rendered with `render.cjs --ss 2 --blur 4`, real glass. The R31
+    pro editor pack (`templates/pro-kit.html`, `scripts/fx_pro.py`) keeps the reference's exact sizes, colours and
+    timings, and its fonts matched to the reels' own letters (owner, 2026-12-17: "use the similar fonts they used in
+    the reference video": Anton stacks, Saira ExtraCondensed captions, Geist kickers and chips, PT Serif Bold Italic
+    neon), any house theme one switch away; each piece is still offered per video (the skill's decision 30).
 
 **Work lean and smooth** (owner, 2026-12-05: "use less tokens with more effective results. Make process smoother"):
 

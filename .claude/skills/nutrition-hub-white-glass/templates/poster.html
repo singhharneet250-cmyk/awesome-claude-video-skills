@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>Nutrition Hub poster</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<style>
+  /* Posters after the owner's eight R31 design images (2026-12-17: "the sports and Swiss poster template isn't built
+     yet. ALSO MAKE IT"). Three styles, one page:
+       ?style=sport  the gym poster: a trust header with the ORIGINAL logo, a heavy italic title in black and red, a
+                     slanted red ribbon, the cut-out person and product, red check rows, the contact strip
+       ?style=swiss  the editorial poster: a thin top rule with a label and tags, a huge tight grotesque headline with
+                     the key words on a highlighter, the cut-out person at the bottom
+       ?style=grid   the Swiss text grid: 3 x 4 small statements, each with a tracked label and highlighted words
+     Measured on the images: the sport red is #D10403 (light #F51F1D, deep #A90201: the logo's own red), the Swiss
+     highlighter #FEEC03 on ink #010100, label grey #282728, white canvases. Fonts matched to the images' letters:
+     sport titles Barlow Condensed Black Italic, the Swiss headline Red Hat Display Black at -0.05em with its Italic
+     for the highlighted words, small type Geist and Inter Display.
+     Size: render.cjs --size 1080x1350 (4:5) or 1080x1920 (9:16), --ss 2 --keep-ss for 2160x2700 / 2160x3840; the
+     reference look renders --flat (the exact flat highlighter). ?theme=reference (default) | house | ink, ?accent=#hex.
+     Text: "|" breaks a line; *word* puts a word on the highlighter (Swiss) or in red (sport). Photos are paths or
+     file URLs: ?photo= a cut-out person (PNG with alpha), ?product= a cut-out product. No logo or contact unless
+     passed or ?logo=1 (CLAUDE.md 1: ask first); the logo is always the original file. */
+  html, body { margin: 0; width: 100%; height: 100%; background: #FEFEFE; }
+  .nh-stage { position: relative; overflow: hidden; }
+  .pk { position: absolute; }
+  .bars span { display: block; }
+  .rh { font-family: "Red Hat Display", "Inter Display", sans-serif; }
+  .bc { font-family: "Barlow Condensed", "Anton", sans-serif; font-style: italic; font-weight: 900; }
+  /* the highlighter: a bar about 0.8 of the line, set a little low (the images' bar runs from above the x-height to
+     just under the baseline), so it never covers the line above */
+  .mark { background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 62% / 100% 78%; color: var(--markText);
+          font-style: italic; border-radius: .09em; padding: 0 .1em; margin: 0 -.04em;
+          -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .grid .mark { font-style: normal; }
+  .fade { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%),
+            linear-gradient(180deg, #000 82%, transparent 100%);
+          -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .tick { display: grid; place-items: center; border-radius: 50%; }
+</style>
+</head>
+<body>
+<div class="nh-stage" id="stage"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const str = (k, d) => (P.get(k) ?? d);
+const num = (k, d) => { const v = parseFloat(P.get(k)); return isFinite(v) ? v : d; };
+const W = 1080, H = Math.round(window.innerHeight * 1080 / window.innerWidth) || 1350;
+const stage = document.getElementById("stage");
+stage.style.width = W + "px"; stage.style.height = H + "px";
+const STYLE = str("style", "sport"), TALL = H > 1600;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const fileURL = (p) => !p ? "" : /^(file|https?|data):/.test(p) ? p : (p.startsWith("/") ? "file://" + p : p);
+const marks = (s, cls) => esc(s).replace(/\*([^*]+)\*/g, `<span class="${cls}">$1</span>`);
+
+// themes: reference = the images' own colours; house = Logo Red and brand ink; ink = a dark canvas
+const TH = {
+  reference: { canvas: "#FEFEFE", ink: "#010100", label: "#282728", mark: "#FEEC03", markText: "#010100",
+               red: ["#F51F1D", "#D10403", "#A90201"], title: "linear-gradient(180deg, #3A3A3A 0%, #050505 38%, #1C1C1C 58%, #6A6A6A 74%, #0A0A0A 100%)",
+               streak: "#E4E4E4", rule: "#282728" },
+  house:     { canvas: "#FFFFFF", ink: "#121922", label: "#596879", mark: "#D30204", markText: "#FFFFFF",
+               red: ["#FC2B16", "#D30204", "#940102"], title: "linear-gradient(180deg, #46668C 0%, #202B38 55%, #121922 100%)",
+               streak: "#E9EDF2", rule: "#202B38" },
+  ink:       { canvas: "#0E1622", ink: "#FFFFFF", label: "#AEB9C6", mark: "#FEEC03", markText: "#010100",
+               red: ["#FF4A3A", "#E2140F", "#A90201"], title: "linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 55%, #C9D3DE 100%)",
+               streak: "#1A2636", rule: "#AEB9C6" },
+};
+const T = Object.assign({}, TH[str("theme", "reference")] || TH.reference);
+const acc = P.get("accent");
+if (acc) { T.red = [acc, acc, acc]; if (STYLE !== "sport") T.mark = acc; }
+stage.style.background = T.canvas;
+stage.style.setProperty("--mark", T.mark); stage.style.setProperty("--markText", T.markText);
+const redRamp = `linear-gradient(180deg, ${T.red[0]} 0%, ${T.red[1]} 55%, ${T.red[2]} 100%)`;
+
+function el(parent, css = {}, html = "", cls = "pk") {
+  const e = document.createElement("div"); e.className = cls; Object.assign(e.style, css); e.innerHTML = html;
+  parent.appendChild(e); return e;
+}
+function img(parent, src, css) { const i = document.createElement("img"); i.src = src; i.className = "pk"; Object.assign(i.style, css); parent.appendChild(i); return i; }
+// fit a one-line element to a width by its font size (measured after the fonts load)
+function fit(e, maxW, maxSize, minSize = 20) {
+  // measured on the content (max-content), so a block that fills its parent still fits by its letters
+  e.style.width = "max-content"; e.style.marginLeft = e.style.marginRight = "auto";
+  let s = maxSize; e.style.fontSize = s + "px"; e.style.whiteSpace = "nowrap";
+  while (e.scrollWidth > maxW && s > minSize) { s -= 2; e.style.fontSize = s + "px"; }
+  return s;
+}
+const grad = (e, g) => { e.style.backgroundImage = g; e.style.webkitBackgroundClip = e.style.backgroundClip = "text"; e.style.color = "transparent";
+  e.style.padding = "0.08em 0.14em"; e.style.margin = "-0.08em -0.14em"; };
+
+// the original logo only (CLAUDE.md 1); render.cjs fails the render if it does not load
+const LOGO = fileURL(str("logo_src", P.get("logo") && P.get("logo") !== "1" ? P.get("logo") : "../assets/logo/nutrition-hub-logo.png"));
+const SHOW_LOGO = P.get("logo") !== null && P.get("logo") !== "0";
+window.__logoStatus = SHOW_LOGO ? "loading" : "none";
+const waits = [];
+
+const PHONE_SVG = `<svg viewBox="0 0 24 24" width="60%" height="60%"><path fill="#fff" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>`;
+const TICK_SVG = `<svg viewBox="0 0 24 24" width="62%" height="62%"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CROSS_SVG = `<svg viewBox="0 0 24 24" width="56%" height="56%"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>`;
+
+/* ------------------------------------------------------------------ sport */
+function sport() {
+  const g = stage, M = 44;
+  // soft grey brush streaks behind the title (the images' painted background), never over the person
+  el(g, { left: 0, top: 0, width: W + "px", height: H + "px", zIndex: 0 },
+    `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><filter id="bl" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="14"/></filter></defs>
+     <g filter="url(#bl)" fill="${T.streak}" opacity=".9">
+       <path d="M-40 ${H * .27} C ${W * .3} ${H * .2}, ${W * .6} ${H * .19}, ${W + 40} ${H * .11} L ${W + 40} ${H * .2} C ${W * .62} ${H * .27}, ${W * .3} ${H * .3}, -40 ${H * .36} Z"/>
+       <path d="M-40 ${H * .5} C ${W * .25} ${H * .46}, ${W * .5} ${H * .47}, ${W * .7} ${H * .42} L ${W * .74} ${H * .47} C ${W * .5} ${H * .53}, ${W * .2} ${H * .55}, -40 ${H * .58} Z" opacity=".7"/>
+     </g></svg>`);
+  // header: logo left, trust items right with red rules
+  const HH = TALL ? 176 : 150;
+  if (SHOW_LOGO) {
+    const lg = img(g, LOGO, { left: M + "px", top: "18px", height: (HH - 30) + "px", zIndex: 9 });
+    waits.push(new Promise((r) => { lg.onload = () => { window.__logoStatus = "ok"; r(); }; lg.onerror = () => { window.__logoStatus = "missing"; r(); }; }));
+  }
+  const trust = str("trust", "Genuine|Supplements;Expert|Guidance;Trusted|by Lifters").split(";").filter(Boolean);
+  if (trust.length && str("trust", "x") !== "") {
+    const cw = 204, x0 = W - M - trust.length * cw;
+    trust.forEach((t, i) => {
+      el(g, { left: x0 + i * cw + "px", top: "30px", width: cw + "px", height: (HH - 60) + "px", display: "grid", placeItems: "center",
+        font: `700 27px/1.12 "Geist", "Inter Display", sans-serif`, color: T.ink, textAlign: "center", zIndex: 9 },
+        t.split("|").map(esc).join("<br>"));
+      el(g, { left: x0 + i * cw - 1 + "px", top: (HH / 2 - 34) + "px", width: "3px", height: "68px", background: T.red[1], zIndex: 9 });
+    });
+  }
+  // kicker, title, red line. Two layouts, as the images: one big word = the hero (centred, the head in front of its
+  // middle letters); a two-line title or check rows = the tile (title top left, the person lower on the right)
+  const tilt = num("tilt", -4);
+  const kick = str("kicker", "HIGH-QUALITY");
+  const checksIn = str("checks", "").split("|").filter(Boolean);
+  const TWO = !!str("title2", "") || checksIn.length > 0;
+  const ALIGN = str("align", TWO ? "left" : "center");
+  let y = HH + (TALL ? 40 : 14);
+  const box = el(g, { left: (ALIGN === "left" ? M : 0) + "px", top: y + "px", width: (ALIGN === "left" ? W * .9 : W) + "px", transform: `rotate(${tilt}deg)`,
+    transformOrigin: ALIGN === "left" ? "0 0" : "50% 0", zIndex: P.get("behind") === "0" ? 6 : 2 });
+  if (kick) {
+    const k = el(box, { position: "relative", textAlign: "center", fontSize: "74px", lineHeight: ".9", color: T.ink }, esc(kick), "bc");
+    k.style.letterSpacing = "-.005em";
+  }
+  const t1 = el(box, { position: "relative", textAlign: "center", lineHeight: ".86", marginTop: "-4px" }, marks(str("title", "PROTEIN"), "red"), "bc");
+  const t2txt = str("title2", "");
+  const t2 = t2txt ? el(box, { position: "relative", textAlign: "center", lineHeight: ".9", marginTop: "-6px" }, marks(t2txt, "red"), "bc") : null;
+  // ribbon: white words on a slanted red block, with the brush underline
+  const rib = str("ribbon", "FOR|REAL|RESULTS.");
+  let ribEl = null;
+  if (rib) {
+    const lines = rib.split("|");
+    ribEl = el(g, { right: (num("ribbon_x", 0.06) * W) + "px", top: (num("ribbon_y", TALL ? .52 : .53) * H) + "px", transform: `rotate(${tilt * 1.9}deg) skewX(-10deg)`,
+      transformOrigin: "100% 50%", background: redRamp, padding: "18px 34px 16px 40px", zIndex: 7, borderRadius: "4px",
+      boxShadow: `inset 0 -6px 0 ${T.red[2]}` },
+      lines.map((l, i) => `<div style="font-size:${i === 0 && lines.length > 2 ? 64 : 86}px;line-height:.9;color:#fff">${esc(l)}</div>`).join(""), "pk bc");
+    el(g, { right: (num("ribbon_x", 0.06) * W - 10) + "px", top: (num("ribbon_y", TALL ? .52 : .53) * H + 76 * lines.length + 70) + "px", width: "300px", height: "26px",
+      transform: `rotate(${tilt * 1.9}deg)`, zIndex: 7 },
+      `<svg width="300" height="26" viewBox="0 0 300 26"><path d="M4 20 C 90 6, 200 2, 296 4 C 210 10, 110 16, 10 25 Z" fill="${T.red[1]}"/></svg>`);
+  }
+  // check rows (?checks=A|B|C, ?marks=x for crosses)
+  const checks = checksIn;
+  if (checks.length) {
+    const cy0 = num("checks_y", TWO ? (TALL ? .44 : .5) : .36) * H, cx0 = num("checks_x", TWO ? .05 : .62) * W;
+    checks.forEach((c, i) => {
+      const row = el(g, { left: cx0 + "px", top: cy0 + i * 74 + "px", display: "flex", alignItems: "center", gap: "14px", zIndex: 8 });
+      el(row, { position: "relative", width: "50px", height: "50px", background: redRamp }, str("marks", "tick") === "x" ? CROSS_SVG : TICK_SVG, "tick");
+      el(row, { position: "relative", fontSize: "46px", lineHeight: "1", color: T.ink }, esc(c.toUpperCase()), "bc");
+    });
+  }
+  // the person and the product (cut-outs), standing on the footer
+  const FOOT = (P.get("phone") || P.get("handle")) ? (TALL ? 260 : 210) : 40;
+  const photo = fileURL(str("photo", ""));
+  if (photo) {
+    const ph = num("photo_h", TWO ? (TALL ? .46 : .48) : (TALL ? .6 : .66)) * H;
+    const pi = img(g, photo, { height: ph + "px", left: "50%", bottom: FOOT - 2 + "px", transform: `translateX(${(num("photo_x", TWO ? .66 : .5) - .5) * W - 0}px) translateX(-50%)`, zIndex: 4 });
+    if (P.get("photo_fade") !== "0") pi.classList.add("fade");     // a cut-out from a frame-filling take: soft sides and foot
+    waits.push(new Promise((r) => { pi.onload = pi.onerror = r; }));
+  }
+  const product = fileURL(str("product", ""));
+  if (product) {
+    const pr = img(g, product, { height: num("product_h", TWO ? .3 : .36) * H + "px", left: num("product_x", TWO ? .24 : .36) * W + "px", bottom: FOOT + 10 + "px",
+      transform: "translateX(-50%)", zIndex: 5 });
+    waits.push(new Promise((r) => { pr.onload = pr.onerror = r; }));
+  }
+  // the contact strip (only when passed: the owner's details never live in the template)
+  if (FOOT > 40) {
+    const f = el(g, { left: "0px", bottom: "0px", width: W + "px", height: FOOT + "px", background: T.canvas, zIndex: 9, textAlign: "center" });
+    el(f, { left: "0", right: "0", top: "22px", font: `800 32px/1 "Geist", "Inter Display", sans-serif`, color: T.ink, letterSpacing: ".005em" },
+      esc(str("footline", "FOR SUPPLEMENTS GUIDANCE & BUY GENUINE PRODUCTS")));
+    const cu = el(f, { left: "0", right: "0", top: "70px", display: "flex", alignItems: "center", justifyContent: "center", gap: "26px" });
+    const line = () => el(cu, { position: "relative", width: "190px", height: "3px", background: T.red[1] });
+    line(); el(cu, { position: "relative", font: `800 30px/1 "Geist", sans-serif`, letterSpacing: ".26em", color: T.red[1] }, esc(str("contact", "CONTACT US"))); line();
+    const row = el(f, { left: "0", right: "0", top: TALL ? "130px" : "120px", display: "flex", alignItems: "center", justifyContent: "center", gap: "30px" });
+    const item = (ic, txt) => { const it = el(row, { position: "relative", display: "flex", alignItems: "center", gap: "14px" });
+      el(it, { position: "relative", width: "56px", height: "56px", background: redRamp }, ic, "tick");
+      el(it, { position: "relative", font: `700 42px/1 "Geist", "Inter Display", sans-serif`, color: T.ink, fontVariantNumeric: "tabular-nums" }, esc(txt)); };
+    if (P.get("phone")) item(PHONE_SVG, P.get("phone"));
+    if (P.get("phone") && P.get("handle")) el(row, { position: "relative", width: "3px", height: "56px", background: T.ink, opacity: ".8" });
+    if (P.get("handle")) item(`<span style="font:800 32px/1 'Geist',sans-serif;color:#fff;margin-top:-3px">@</span>`, P.get("handle").replace(/^@/, ""));
+  }
+  return () => {
+    for (const r of box.querySelectorAll(".red")) { r.style.color = "transparent"; }
+    const max = ALIGN === "left" ? W * .86 : W - 2 * M;
+    if (box.firstChild && kick) fit(box.firstChild, max * .78, TALL ? 92 : 78);
+    fit(t1, max, num("size", TALL ? 330 : 290), 80); grad(t1, T.title);
+    t1.querySelectorAll(".red").forEach((r) => grad(r, redRamp));
+    if (t2) { fit(t2, max, num("size2", TALL ? 220 : 190), 60); grad(t2, redRamp); }
+    if (ALIGN === "left") [...box.children].forEach((c) => { c.style.marginLeft = "0"; c.style.textAlign = "left"; });
+  };
+}
+
+/* ------------------------------------------------------------------ swiss */
+function topBar(g, M, y) {
+  const lab = str("label", "for lifters"), tags = str("tags", "nutrition|training|recovery").split("|").filter(Boolean);
+  const font = `500 ${TALL ? 30 : 27}px/1 "Red Hat Display", "Inter Display", sans-serif`;
+  const l = el(g, { left: M + "px", top: y + "px", font, color: T.label }, esc(lab));
+  const r = el(g, { right: M + "px", top: y + "px", font, color: T.label, whiteSpace: "nowrap" }, tags.map(esc).join(`<span style="margin:0 .55em">•</span>`));
+  const rule = el(g, { top: y + (TALL ? 16 : 14) + "px", height: "2px", background: T.rule, opacity: ".85" });
+  return () => { const a = l.offsetLeft + l.offsetWidth + 26, b = r.offsetLeft - 26; rule.style.left = a + "px"; rule.style.width = Math.max(0, b - a) + "px"; };
+}
+function swiss() {
+  const g = stage, M = TALL ? 76 : 64, lay = str("layout", "left");
+  const done = [topBar(g, M, TALL ? 92 : 60)];
+  const lines = str("head", "Build|muscle|with the|*basics.*").split("|");
+  const colW = lay === "center" ? W - 2 * M : (W - 2 * M) * num("col", .78);
+  const hd = el(g, { left: M + "px", top: (TALL ? 200 : 140) + "px", width: colW + "px", textAlign: lay === "center" ? "center" : "left",
+    font: `900 100px/.95 "Red Hat Display", "Inter Display", sans-serif`, letterSpacing: "-.05em", color: T.ink, zIndex: 3 },
+    lines.map((l) => `<div style="white-space:nowrap">${marks(l, "mark")}</div>`).join(""), "pk rh");
+  if (lay === "center") hd.style.left = M + "px";
+  const photo = fileURL(str("photo", ""));
+  if (photo) {
+    const ph = num("photo_h", lay === "center" ? .56 : .62) * H;
+    const css = { height: ph + "px", bottom: "0px", zIndex: 2 };
+    if (lay === "center") Object.assign(css, { left: "50%", transform: "translateX(-50%)" });
+    else Object.assign(css, { right: num("photo_r", -.06) * W + "px" });
+    const pi = img(g, photo, css); waits.push(new Promise((r) => { pi.onload = pi.onerror = r; }));
+    if (P.get("photo_fade") !== "0") pi.classList.add("fade");
+  }
+  if (SHOW_LOGO) {
+    const lg = img(g, LOGO, { left: M + "px", bottom: (TALL ? 70 : 48) + "px", height: (TALL ? 118 : 96) + "px", zIndex: 5 });
+    waits.push(new Promise((r) => { lg.onload = () => { window.__logoStatus = "ok"; r(); }; lg.onerror = () => { window.__logoStatus = "missing"; r(); }; }));
+  }
+  const handle = P.get("handle");
+  if (handle) el(g, { left: M + "px", bottom: (TALL ? 40 : 26) + "px", font: `600 26px/1 "Red Hat Display", sans-serif`, color: T.label, zIndex: 5 }, "@" + esc(handle.replace(/^@/, "")));
+  return () => {
+    done.forEach((f) => f());
+    // the size that fits the longest line in the column, capped by ?size= and by the height above the photo
+    let s = num("size", TALL ? 210 : 176); hd.style.fontSize = s + "px";
+    const room = (photo ? (lay === "center" ? .42 : .62) : .8) * H;
+    while ((hd.scrollWidth > colW + 2 || [...hd.children].some((d) => d.scrollWidth > colW + 2) || hd.offsetHeight > room) && s > 40) { s -= 2; hd.style.fontSize = s + "px"; }
+  };
+}
+
+/* ------------------------------------------------------------------ grid */
+function grid() {
+  const g = stage, M = 56, cols = num("cols", 3);
+  const done = [topBar(g, M, 44)];
+  const cards = str("cards", "smart supplement choices::Not every supplement *deserves* your money.;;training · nutrition · recovery::More protein *doesn't* always mean more muscle.;;supplement science::Are you eating *enough* protein?;;label first::Read the *label* before you buy.;;know your food::Carbs *are not* the enemy.;;supplement science::Creatine *is safe* for healthy adults.;;build muscle the right way::Consistent *diet beats* fancy supplements.;;know the difference::Whey *is not* just protein.;;performance nutrition::Recovery *is where* your muscles grow.;;fat loss fact::You can't out-train *a bad diet.*;;supplement smarter::Quality *over* quantity.;;the truth about gainers::Mass gainers *are not* magic.")
+    .split(";;").filter(Boolean).map((c) => { const [l, ...t] = c.split("::"); return { l, t: t.join("::") }; });
+  stage.classList.add("grid");
+  const rows = Math.ceil(cards.length / cols), top = 110, cw = (W - 2 * M) / cols, ch = (H - top - M) / rows;
+  const labs = [];
+  const els = cards.map((c, i) => {
+    const x = M + (i % cols) * cw, y = top + Math.floor(i / cols) * ch;
+    labs.push(el(g, { left: x + "px", top: y + "px", font: `700 15px/1 "Red Hat Display", sans-serif`, letterSpacing: ".14em",
+      textTransform: "uppercase", color: T.label, opacity: ".75", whiteSpace: "nowrap" }, esc(c.l)));
+    return el(g, { left: x + "px", top: y + 30 + "px", width: cw - 26 + "px", font: `800 48px/1.04 "Red Hat Display", sans-serif`, letterSpacing: "-.035em", color: T.ink },
+      marks(c.t, "mark"));
+  });
+  return () => { done.forEach((f) => f());
+    labs.forEach((l) => { let z = 15; while (l.scrollWidth > cw - 26 && z > 9) { z -= .5; l.style.fontSize = z + "px"; } });
+    let s = num("size", 52); const fits = () => els.every((e) => e.offsetHeight <= ch - 46);
+    els.forEach((e) => e.style.fontSize = s + "px"); while (!fits() && s > 18) { s -= 1; els.forEach((e) => e.style.fontSize = s + "px"); } };
+}
+
+const finish = ({ sport, swiss, grid })[STYLE]?.() || sport();
+window.__duration = 0.1;
+window.__seek = () => {};
+window.__nhFontReady = Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('900 100px "Red Hat Display"'),
+  document.fonts.load('800 italic 100px "Red Hat Display"'), document.fonts.load('500 30px "Red Hat Display"'),
+  document.fonts.load('700 30px "Geist"'), document.fonts.ready, ...waits]).then(() => { finish(); if (window.__logoStatus === "loading") window.__logoStatus = "ok"; });
+</script>
+</body>
+</html>

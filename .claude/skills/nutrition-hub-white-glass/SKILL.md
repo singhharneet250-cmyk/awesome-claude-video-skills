@@ -47,8 +47,10 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | An effect the owner names ("Whip Slide", "Echo Stack", "Mic Blur") | `reference/effect-names.md` |
 | The publishing pack: cover and text (carousel or thumbnail only when asked) | `reference/publishing-pack.md` (decision 16 in full) |
 | A product image or post | `reference/product-images.md` (decision 21 in full) |
+| A sport or Swiss poster (R31 design images) | `reference/effect-names.md` (Posters) and `templates/poster.html` |
 | Hook, retention, the Director's report | `reference/direction.md` |
 | A style from the owner's reference reels | `reference/style-references.md` |
+| A pro editor UI piece or footage effect (Money Card, Selection Tags, Mosaic Tiles, Tall Stack, Pixel Sweep...) | `reference/effect-names.md` (Pro editor pack), `reference/style-references.md` (R31) |
 | A font pairing or font upgrade, or another font for a video | `reference/typography-pairings.md`, decision 26 (`assets/fonts/fonts.json`) |
 | Tested ffmpeg recipes for footage | `reference/footage-editing.md` |
 | What to film for b-roll | `reference/broll-shot-list.md` |
@@ -406,6 +408,22 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       (`"bt709": false` in edit.json keeps them as rendered);
     - the Premiere Pro export and the iPhone kit: made when the owner asks, or offered in the plan's question card.
     The reel's own delivery conversion (`encode.deliver`, 2026-12-12) is already the owner's default and stays.
+30. **High-quality UI effects, in the reference's exact style** *(2026-12-17: "Always go for the high quality ui
+    effects", "I want exact details and style with high quality", after the four R31 reels)*.
+    - Every UI piece is drawn as vector HTML and rendered with `render.cjs --ss 2 --blur 4`: drawn at twice the size,
+      scaled back with Lanczos, with motion blur. Glass is real glass (`--real-glass`), never a flat blur. Icons are
+      vector (Lucide) or Fluent 3D emoji, never upscaled bitmaps.
+    - The R31 pro editor pack (`templates/pro-kit.html`, `scripts/fx_pro.py`) keeps the reference's exact sizes,
+      colours and timings by default (`?theme=reference`), and any house theme is one switch away (`?theme=`,
+      `--theme`, `--accent`). For these pieces this sets aside the house colours and the no-glow-beside-words rule.
+      The fixed rules stay: the original logo only, no Memoji, emoji or system UI from Apple, no creator or brand logos.
+    - Each piece stays an option per video (decision 29): offered with a still or a sample, used on the OK. Cards
+      still sit below the chest; a taller one (Question Card, Chat Bubbles) uses the blur slot to y 1600 (decision 14).
+    - **The reference's own fonts** *(2026-12-17: "Also use the similar fonts they used in the reference video")*: each
+      text role was matched against the reels' letters (same words, same height; shape overlap and width) and the
+      closest free face (SIL OFL) is the reference theme's: stacks Anton, captions and the neon caps Saira
+      ExtraCondensed ExtraBold, kickers Geist Bold, chip labels Geist SemiBold, the neon echo PT Serif Bold Italic, tags
+      and price Archivo, cards, questions and chat Inter Display. House themes keep their own fonts.
 
 ## Current defaults (one row per default)
 
@@ -437,6 +455,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Product image | the frame-escape post, 2160x2700 | 2026-12-04 | 21 |
 | B-roll the talk needs | asked for: `"need"` entries, first question in the plan card | 2026-12-10 | 23 |
 | Owner's asks and upgrades | an ask overrides a default for that job; every plan carries an **Upgrade (recommended)** beside **Current** | 2026-12-10 | 22 |
+| UI pieces | vector HTML, `render.cjs --ss 2 --blur 4`, real glass; R31 pieces in the reference look, any theme on request | 2026-12-17 | 30 |
 
 ## Standard workflow (every reel from footage)
 

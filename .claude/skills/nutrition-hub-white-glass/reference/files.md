@@ -31,7 +31,21 @@ templates/studio-3d.html       realistic 3D b-roll beats in a PBR studio (three.
                                cell (Water In); in the Glass UI style it draws the speaker's blurred room inside the scene so
                                the glass and water refract it; words go on top as Glass UI overlays
 templates/paper-cut.html       Paper Cut kit (2026-12-12): full-screen cut-paper cutaways at 12 fps (?scene=tub, scale, chain)
-assets/fonts/                  Instrument Serif Italic, Bebas Neue, Anton, Montserrat (SIL OFL 1.1), with licences and SOURCE.md
+templates/pro-kit.html         Pro editor pack UI (R31, 2026-12-17) by name (?scene=): counter (Money Card), tags (Selection Tags),
+                               chips (Emoji Chips), question (Question Card), chat (Chat Bubbles), tiles (Mosaic Tiles), price
+                               (Rolling Price Tag), feature (Feature Card), orbit (Orbit Map); the reference look by default,
+                               ?theme=house|glass-ui|red|ink|sky or ?accent=#hex for any theme; ?at ?out ?x ?y ?scale ?top ?source;
+                               render with --ss 2 --blur 4 (decision 30); window.__sfx carries its sound cues
+templates/poster.html          R31 posters (2026-12-17), after the owner's eight design images: ?style=sport (trust header with the
+                               original logo, heavy italic title in black and red, slanted red ribbon, cut-out person and
+                               product, red check rows, contact strip), ?style=swiss (top rule, huge tight headline, *words* on a
+                               highlighter, person at the bottom; ?layout=left|center), ?style=grid (12 statements with labels);
+                               ?theme=reference|house|ink, ?accent=; 4:5 and 9:16 via render.cjs --size, --ss 2 --keep-ss
+assets/emoji/                  Fluent 3D emoji (MIT, LICENSE.txt), 64 WebP files listed in emoji.json; ?emoji names in pro-kit
+assets/themes.js               the R31 themes (reference = default, white, house, glass-ui, red, ink, sky): colours, fonts and canvases
+assets/fonts/                  Instrument Serif Italic, Bebas Neue, Anton, Montserrat; R31 matched faces Geist, Saira ExtraCondensed,
+                               PT Serif Bold Italic (2026-12-17); and for R31 Archivo (variable width), Big
+                               Shoulders Display Black, League Gothic, Barlow Condensed Black Italic (SIL OFL 1.1), with licences and SOURCE.md
 templates/molecule-3d.html     realistic 3D molecule (ceramic + frosted glass, studio light, real-camera blur)
 templates/product-hero-3d.html real product photo in a 3D studio (shadow, reflection, parallax)
 templates/winter-wellness.html 48 s 3D science reel (owner brief 2026-11-26): snow, generic softgels/tablets/powder, bone,
@@ -45,7 +59,8 @@ assets/looks/                  look skins (render.cjs --css): aura-rose, aura-re
                                speaker's blurred room; timeline.py adds the room picture). The class mk-onglass marks words
                                that sit over a card but outside it, so the skins reach them
 scripts/make_molecule.py       SMILES → verified 3D molecule JSON (needs RDKit)
-scripts/render.cjs             HTML → MP4 / ProRes 4444 / VP9-alpha / PNG (Playwright + ffmpeg); --blur motion blur; --font KEY; real-glass passes
+scripts/render.cjs             HTML → MP4 / ProRes 4444 / VP9-alpha / PNG (Playwright + ffmpeg); --blur motion blur; --font KEY; real-glass passes;
+                               --ss 2 supersampling (drawn at 2x, Lanczos back; 2026-12-17), --keep-ss keeps a still at 2x
 scripts/captions.py            word timings / SRT → Liquid Glass .ass captions (+ .srt sidecar); --style pill (Black Pills) or paper (Paper Pills);
                                --style glass (Glass UI: typed in as spoken, light red key word, --lead sans|serif|none);
                                --font KEY (another face, sized to look like Inter 62; decision 26)
@@ -54,11 +69,14 @@ assets/fonts/fonts.json        the faces a video can use, with their libass and 
 scripts/caption_colors.py      reads a video and picks caption colours to match it (used by captions.py --match)
 scripts/bottom_blur.py         R6 bottom blur band for footage: progressive blur + dark or light fade (--auto follows the person)
 scripts/broll.py               b-roll cutaways over a talking head: on spoken words or set times; cut, white dip, dissolve or Focus Pull (R26); Split Stack (R25), Triple Stack (R26), flicks; "need" entries ask the owner for footage (decision 23)
-scripts/sfx.py                 original SFX kit (31 synthesised sounds) + mixer: cue sheets, b-roll plans, levels under the voice, b-roll J/L-cut sound (R25), -14 LUFS master
+scripts/sfx.py                 original SFX kit (41 synthesised sounds; R31 added sub, air, pixel, xray, dclick, uiblip, crack, decode) + mixer: cue sheets, b-roll plans, levels under the voice, b-roll J/L-cut sound (R25), -14 LUFS master
 scripts/score.py               original music made in code (no licence): 120 BPM pad, FM pluck arpeggio, bells, sub pulse, swells on cuts;
                                --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build);
                                --mood energy: bright and driving (four-on-the-floor kick, claps, pumping bass, pluck, risers; 2026-12-12)
 scripts/bg_drama.py            Background Drama: the room behind the speaker deeper and richer, the person untouched (medium | strong | max)
+scripts/fx_pro.py              R31 pro editor pack on footage (2026-12-17): stack (Tall Stack), bgsplit, bgcard, inset (Viewfinder
+                               Inset, --behind), circle, neon, headline (Decode Headline), sweep (Pixel Sweep), xray (X-ray Flash);
+                               --theme, --accent, --font; writes <out>.sfx.json for sfx.py --cues
 scripts/fx.py                  person-aware effects: orbit (spheres or word chips around the head) and frame escape, plus the pack below;
                                --seq "WORD@t|WORD@t" swaps the word behind the head (Behind Sequence, escape and behind)
                                --frame down (2026-12-10): the speaker scales down over a clean plate of the room
