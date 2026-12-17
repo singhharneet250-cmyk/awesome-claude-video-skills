@@ -287,6 +287,300 @@ def cmd_render(a):
     print("wrote", out, "(2160x3840) and", small, "(1080x1920)")
 
 
+def still_matte(frame_png, out_png):
+    """A clean 4K matte for one still (2026-12-17, the first editorial cover: the video matte kept a block of beige wall
+    beside the beard): BiRefNet-lite (MIT, onnx-community/BiRefNet_lite-ONNX, the model person_cutout.py's guide uses)
+    on the frame at 1024, then a guided filter on the 4K picture (radius 8 px) for the beard and the turban's edge."""
+    import onnxruntime as ort
+    from huggingface_hub import hf_hub_download
+    f = cv2.cvtColor(cv2.imread(str(frame_png)), cv2.COLOR_BGR2RGB)
+    so = ort.SessionOptions(); so.intra_op_num_threads = 4; so.enable_mem_pattern = False
+    sess = ort.InferenceSession(hf_hub_download("onnx-community/BiRefNet_lite-ONNX", "onnx/model.onnx"), so,
+                                providers=["CPUExecutionProvider"])
+    mean, std = np.array([0.485, 0.456, 0.406], np.float32), np.array([0.229, 0.224, 0.225], np.float32)
+    x = (cv2.resize(f, (1024, 1024), interpolation=cv2.INTER_AREA).astype(np.float32) / 255 - mean) / std
+    o = sess.run(None, {sess.get_inputs()[0].name: x.transpose(2, 0, 1)[None]})[-1][0, 0]
+    a = cv2.resize((1 / (1 + np.exp(-o))).astype(np.float32), (f.shape[1], f.shape[0]), interpolation=cv2.INTER_CUBIC)
+    g = cv2.cvtColor(f, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
+    a = np.clip(guided(g, a, 8, 1e-4), 0, 1)
+    cv2.imwrite(str(out_png), (a * 255 + 0.5).astype(np.uint8))
+    return a
+
+
+def person_layer(front, out, turban_w=0.244, head_x=0.79, head_top=0.406, fade=(0.80, 0.875), W=2160, H=3840, alpha=None):
+    """The editorial cover's speaker: the whole-person cut-out (front4k.png from `frame --no-escape`), cleaned (the
+    largest body only, the edge choked by 2 px so no room colour rims it on white), scaled so the turban (or head) is
+    turban_w of the frame wide, its centre at head_x and its top at head_top (the reference covers' place), and faded
+    into white over the fade rows. Writes a full-frame RGBA PNG for cover-editorial.html."""
+    im = np.asarray(Image.open(front).convert("RGBA"), np.float32) / 255
+    a = im[..., 3] if alpha is None else alpha
+    n, lab, st, _ = cv2.connectedComponentsWithStats((a > 0.5).astype(np.uint8), 8)
+    if n > 1:
+        keep = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+        a = a * cv2.dilate((lab == keep).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(np.float32)
+    a = cv2.GaussianBlur(cv2.erode(a, np.ones((5, 5), np.uint8)), (0, 0), 1.2)
+    # decontaminate the rim: the edge pixels carry the room's colour (a blue chair showed as a lilac fringe on white),
+    # so they take the colour of the solid body just inside them
+    solid = (a > 0.97).astype(np.float32)
+    rim = (a > 0.01) & (a <= 0.97)
+    num = cv2.GaussianBlur(im[..., :3] * solid[..., None], (0, 0), 9)
+    den = cv2.GaussianBlur(solid, (0, 0), 9)[..., None]
+    inner = num / np.maximum(den, 1e-4)
+    im = im.copy()
+    im[..., :3][rim & (den[..., 0] > 0.02)] = inner[rim & (den[..., 0] > 0.02)]
+    # room colour that the matte kept as solid along the outline: blue-violet pixels (hue 200-300°) within 70 px of
+    # the edge take the colour from further inside (no skin, turban or sweater hue sits in that range)
+    hsv = cv2.cvtColor((im[..., :3] * 255).astype(np.uint8), cv2.COLOR_RGB2HSV)
+    near = cv2.distanceTransform((a > 0.5).astype(np.uint8), cv2.DIST_L2, 5) < 70
+    # mid-to-bright only: a dark beard's hue is noise, and catching it painted the jaw beige (first editorial cover)
+    blue = near & (a > 0.01) & (hsv[..., 0] >= 100) & (hsv[..., 0] <= 150) & (hsv[..., 1] > 35) & (hsv[..., 2] > 110)
+    if blue.any():
+        deep = (cv2.distanceTransform((a > 0.5).astype(np.uint8), cv2.DIST_L2, 5) > 90).astype(np.float32)
+        far = cv2.GaussianBlur(im[..., :3] * deep[..., None], (0, 0), 30) / np.maximum(cv2.GaussianBlur(deep, (0, 0), 30), 1e-4)[..., None]
+        im[..., :3][blue] = far[blue]
+    rows = np.nonzero((a > 0.5).sum(1) > 0)[0]
+    top = int(rows.min())
+    band = a[top:top + int(0.12 * a.shape[0])] > 0.5
+    widths = band.sum(1)
+    r = int(np.argmax(widths)); xs = np.nonzero(band[r])[0]
+    tw, cx = widths[r], (xs.min() + xs.max()) / 2
+    k = turban_w * W / tw
+    sw, sh = int(round(im.shape[1] * k)), int(round(im.shape[0] * k))
+    rgb = cv2.resize(im[..., :3], (sw, sh), interpolation=cv2.INTER_AREA)
+    al = cv2.resize(a, (sw, sh), interpolation=cv2.INTER_AREA)
+    ox, oy = int(round(head_x * W - cx * k)), int(round(head_top * H - top * k))
+    canvas = np.zeros((H, W, 4), np.float32)
+    x0, y0, x1, y1 = max(0, ox), max(0, oy), min(W, ox + sw), min(H, oy + sh)
+    canvas[y0:y1, x0:x1, :3] = rgb[y0 - oy:y1 - oy, x0 - ox:x1 - ox]
+    canvas[y0:y1, x0:x1, 3] = al[y0 - oy:y1 - oy, x0 - ox:x1 - ox]
+    yy = np.arange(H, dtype=np.float32)[:, None] / H
+    f = np.clip((fade[1] - yy) / (fade[1] - fade[0]), 0, 1)
+    canvas[..., 3] *= f * f * (3 - 2 * f)
+    Image.fromarray((canvas * 255 + 0.5).astype(np.uint8), "RGBA").save(out)
+    return {"scale": round(k, 3), "turban_px": int(tw)}
+
+
+def body_rows(lay):
+    """Per row of the 1080x1920 frame, the speaker's left and right edge (alpha over 0.5), or None."""
+    al = cv2.resize(np.asarray(Image.open(lay))[..., 3], (1080, 1920), interpolation=cv2.INTER_AREA) > 127
+    out = []
+    for row in al:
+        xs = np.nonzero(row)[0]
+        out.append((xs.min() / 1080, xs.max() / 1080) if len(xs) else None)
+    return out
+
+
+def auto_boxes(q, lay):
+    """Depth Scatter placed from the picture (owner's markup, 2026-12-17: the 3 in the open space, separate, and the
+    word on the chest): "back_box": "auto" fits the big word into the free space left of the speaker over the
+    back_band rows (default 0.49-0.84 H) with a 4.5 % gap to the body; "front_box": "auto" fits the chest word across
+    the body over the front_band rows (default 0.638-0.705 H), 3.5 % in from its left edge and clear of the frame edge."""
+    rows = body_rows(lay)
+    if q.get("back_box") == "auto":
+        y0, y1 = (float(v) for v in q.pop("back_band", (0.49, 0.84)))
+        lefts = [r[0] for r in rows[int(y0 * 1920):int(y1 * 1920)] if r]
+        x1 = (min(lefts) if lefts else 0.96) - 0.045
+        if x1 - 0.04 < 0.15:
+            print("back word: under 15 % of the width is free beside the speaker; set back_box by hand")
+            q.pop("back_box")
+        else:
+            q["back_box"] = f"0.04,{y0},{x1:.4f},{y1}"
+    if q.get("front_box") == "auto":
+        y0, y1 = (float(v) for v in q.pop("front_band", (0.638, 0.705)))
+        span = [r for r in rows[int(y0 * 1920):int(y1 * 1920)] if r]
+        if span:
+            x0 = max(r[0] for r in span) + 0.035
+            x1 = min(min(r[1] for r in span), 1.0) - 0.035
+            q["front_box"] = f"{x0:.4f},{y0},{x1:.4f},{y1}"
+        else:
+            q.pop("front_box")
+
+
+def cmd_check(a):
+    """Cover QA (owner, 2026-12-17: "ALSO ADD MORE SUPPORTING TOOLS TO IMPROVE OVERALL QUALITY"). On an editorial cover
+    it re-renders the words alone and checks, writing a marked-up check image beside the cover:
+      - every word inside Instagram's 3:4 grid crop (0.125-0.875 H) and 3 % from the sides
+      - no word over the face; each word fully on the body (the chest word) or clear of it by 2 % (Depth Scatter)
+      - contrast of each word against what is around it, 3:1 or more
+      - the face: a smile, both eyes open, sharp (decision 32)
+      - the cut-out's rim: no room colour (blue-violet or wall beige) left along the outline"""
+    fd = Path(a.frame_dir).resolve()
+    q = json.load(open(fd / "editorial_last.json"))
+    cover = cv2.imread(a.cover)
+    c1 = cv2.resize(cover, (1080, 1920), interpolation=cv2.INTER_AREA)
+    tmp = fd / "_words.png"
+    r = subprocess.run(["node", str(HERE / "render.cjs"),
+                        f"{SKILL / 'templates/cover-editorial.html'}?{u.urlencode(dict(q, layers='words'))}",
+                        "--still", "0", "--size", "1080x1920", "--out", str(tmp)], capture_output=True, text=True)
+    if r.returncode:
+        die("the words layer didn't render:\n" + r.stderr[-800:])
+    w = cv2.imread(str(tmp)).astype(np.int16)
+    words = (np.abs(w - np.array([255, 0, 255])).sum(2) > 60).astype(np.uint8)
+    body = cv2.resize(np.asarray(Image.open(q["person"]))[..., 3], (1080, 1920), interpolation=cv2.INTER_AREA) > 127
+    res, marks = [], c1.copy()
+    def say(ok, msg):
+        res.append(("PASS" if ok else "WARN") + "  " + msg)
+    ys, xs = np.nonzero(words)
+    say(ys.min() >= 0.125 * 1920 + 8 and ys.max() <= 0.875 * 1920 - 8,
+        f"words inside the 3:4 grid crop (rows {ys.min() / 1920:.3f}-{ys.max() / 1920:.3f} H)")
+    say(xs.min() >= 0.03 * 1080 and xs.max() <= 0.97 * 1080, f"words 3 % from the sides ({xs.min() / 1080:.3f}-{xs.max() / 1080:.3f} W)")
+    g = cv2.cvtColor(c1, cv2.COLOR_BGR2GRAY)
+    D = cv2.data.haarcascades
+    fs = cv2.CascadeClassifier(D + "haarcascade_frontalface_default.xml").detectMultiScale(g, 1.1, 6, minSize=(80, 80))
+    if len(fs):
+        x, y, fw, fh = max(fs, key=lambda t: t[2] * t[3])
+        cv2.rectangle(marks, (x, y), (x + fw, y + fh), (0, 200, 255), 3)
+        say(words[y:y + fh, x:x + fw].sum() == 0, "no word over the face")
+        _, _, wts = cv2.CascadeClassifier(D + "haarcascade_smile.xml").detectMultiScale3(
+            g[y + fh // 2:y + fh, x:x + fw], 1.1, 20, minSize=(fw // 4, fh // 8), outputRejectLevels=True)
+        sm = float(max(wts)) if len(wts) else 0.0
+        eyes = len(cv2.CascadeClassifier(D + "haarcascade_eye.xml").detectMultiScale(g[y:y + fh // 2, x:x + fw], 1.1, 8))
+        say(sm >= 3.0 and eyes >= 2, f"a smile with both eyes open (smile {sm:.1f}, eyes {eyes})")
+        k = cover.shape[1] / 1080
+        face4 = cv2.cvtColor(cover[int(y * k):int((y + fh) * k), int(x * k):int((x + fw) * k)], cv2.COLOR_BGR2GRAY)
+        sharp = cv2.Laplacian(face4, cv2.CV_64F).var()
+        say(sharp >= 40, f"the face is sharp (Laplacian variance {sharp:.0f}, 40 or more)")
+    else:
+        say(False, "no face found on the cover")
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(words, np.ones((25, 25), np.uint8)), 8)
+    lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    lum = lambda bgr: float((lin(bgr / 255.0) * [0.0722, 0.7152, 0.2126]).sum())
+    for i in range(1, n):
+        x, y, bw, bh, area = st[i]
+        if bw * bh < 900 or bh < 40:                 # specks and the thin rule of the series line
+            continue
+        m = (lab == i) & (words > 0)
+        on = (m & body).sum() / max(m.sum(), 1)
+        ring = cv2.dilate(m.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool) & ~cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+        a_, b_ = lum(np.median(c1[cv2.erode(m.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0], 0)), lum(np.median(c1[ring], 0))
+        con = (max(a_, b_) + 0.05) / (min(a_, b_) + 0.05)
+        if 0.02 < on < 0.9:
+            gap_ok = False; how = f"{on:.0%} on the body: half on, half off"
+        elif on <= 0.02:
+            dist = cv2.distanceTransform((~body).astype(np.uint8), cv2.DIST_L2, 5)
+            gap = float(dist[m].min()) / 1080
+            gap_ok = gap >= 0.02 or bh < 120          # small words (the series line) may sit near the body
+            how = f"clear of the body by {gap:.3f} W"
+        else:
+            gap_ok, how = True, "on the body"
+        ok = gap_ok and con >= 3
+        cv2.rectangle(marks, (x, y), (x + bw, y + bh), (60, 200, 60) if ok else (40, 40, 230), 3)
+        say(ok, f"word at ({x / 1080:.2f}, {y / 1920:.2f}) {bw}x{bh}px: {how}, contrast {con:.1f}:1")
+    rim = np.asarray(Image.open(q["person"]).convert("RGBA"))
+    ra = rim[..., 3]
+    band = (ra > 50) & (ra < 220)
+    if band.sum():
+        hsv = cv2.cvtColor(np.ascontiguousarray(rim[..., :3]), cv2.COLOR_RGB2HSV)[band]
+        bad = ((hsv[:, 0] >= 100) & (hsv[:, 0] <= 150) & (hsv[:, 1] > 35) & (hsv[:, 2] > 110)).mean()
+        say(bad < 0.01, f"cut-out rim free of room colour ({bad:.2%} blue-violet)")
+    for gy in (0.125, 0.875):
+        cv2.line(marks, (0, int(gy * 1920)), (1080, int(gy * 1920)), (255, 160, 0), 2)
+    out = Path(a.cover).with_name(Path(a.cover).stem + "-check.jpg")
+    cv2.imwrite(str(out), marks, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    print("\n".join(res)); print("wrote", out)
+    tmp.unlink(missing_ok=True)
+
+
+THREE = (("A", None, "the reel key"), ("B", "#D30204", "Logo Red"), ("C", "#FEEC03", "Highlighter yellow"))
+
+
+def cmd_editorial(a):
+    """One editorial cover, or with --three the three to choose from (owner, 2026-12-17: "ALWAYS SUGGEST ALL THE THREE
+    TYPE FOR FUTURE WORK TOO"): A the reel's auto key (params "hl"), B Logo Red, C the reference's highlighter yellow
+    (its big number in ink), each at 4K, and one labelled sheet beside them."""
+    if a.three:
+        base, outs = json.load(open(a.params)), []
+        out = Path(a.out)
+        for k, hl, name in THREE:
+            q = dict(base, hl=hl or base.get("hl", "#4EE2F4"))
+            if k == "C" and q.get("back_tone", "accent") == "accent":
+                q["back_tone"] = "ink"
+            pj = out.with_name(f"{out.stem}-{k}.json"); json.dump(q, open(pj, "w"))
+            o = out.with_name(f"{out.stem.replace('-4K', '')}-{k}-4K.png")
+            cmd_editorial(types.SimpleNamespace(params=str(pj), frame_dir=a.frame_dir, out=str(o), three=False))
+            outs.append((o, f"{k}  {name}"))
+        tiles = [cv2.resize(cv2.imread(str(o)), (540, 960)) for o, _ in outs]
+        sheet = np.full((1040, 1660, 3), 255, np.uint8)
+        for i, (t, (_, label)) in enumerate(zip(tiles, outs)):
+            sheet[:960, i * 560:i * 560 + 540] = t
+            cv2.putText(sheet, label, (i * 560 + 8, 1010), cv2.FONT_HERSHEY_SIMPLEX, 0.72, (30, 30, 30), 2, cv2.LINE_AA)
+        sp = out.with_name(f"{out.stem.replace('-4K', '')}-Samples.jpg")
+        cv2.imwrite(str(sp), sheet, [cv2.IMWRITE_JPEG_QUALITY, 92])
+        print("wrote", sp, "- show it and ask A, B or C")
+        return
+    q = json.load(open(a.params))
+    fd = Path(a.frame_dir).resolve()
+    front = fd / "front4k.png"
+    if not front.is_file():
+        die("no front4k.png: run `frame ... --no-escape` first (the editorial cover needs the whole person)")
+    lay = fd / "person_editorial.png"
+    alpha = None
+    if q.pop("matte", "birefnet") == "birefnet":          # the clean still matte; "video" keeps the take's matte
+        mp = fd / "matte_birefnet.png"
+        alpha = (cv2.imread(str(mp), cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255 if mp.is_file()
+                 else still_matte(fd / "frame4k.png", mp))
+    info = person_layer(front, lay, float(q.pop("turban_w", 0.244)), float(q.pop("head_x", 0.79)),
+                        float(q.pop("head_top", 0.406)), tuple(float(v) for v in q.pop("fade", (0.80, 0.875))),
+                        alpha=alpha)
+    q.setdefault("person", str(lay))
+    auto_boxes(q, lay)
+    q = {k: str(v) for k, v in q.items() if v is not None}
+    json.dump(q, open(fd / "editorial_last.json", "w"), indent=1)        # what `check` re-renders
+    out = Path(a.out)
+    r = subprocess.run(["node", str(HERE / "render.cjs"), f"{SKILL / 'templates/cover-editorial.html'}?{u.urlencode(q)}",
+                        "--still", "0", "--size", "2160x3840", "--out", str(out)], capture_output=True, text=True)
+    if r.returncode:
+        die("the cover didn't render:\n" + r.stderr[-1200:])
+    small = out.with_name(out.stem.replace("-4K", "") + "-1080.png") if "-4K" in out.stem else out.with_name(out.stem + "-1080.png")
+    Image.open(out).convert("RGB").resize((1080, 1920), Image.LANCZOS).save(small)
+    print("wrote", out, "(2160x3840) and", small, "(1080x1920); person", info)
+
+
+def cmd_smiles(a):
+    """The cover's face (owner, 2026-12-17: "ALWAYS USE POSITIVE SMILE FACE FOR COVER"): every clip scanned every 3rd
+    frame for a frontal face with a smile (OpenCV's Haar smile detector, its strongest weight in the lower half of the
+    face) and both eyes open; the best, at least 20 frames apart, go on a numbered contact sheet to pick from by eye.
+    Then `frame --source <clip> --source-frame <n>` builds the 4K cover frame from it."""
+    D = cv2.data.haarcascades
+    face, smile, eye = (cv2.CascadeClassifier(D + f) for f in ("haarcascade_frontalface_default.xml",
+                                                               "haarcascade_smile.xml", "haarcascade_eye.xml"))
+    res = []
+    for p in a.clips:
+        c = cv2.VideoCapture(p); n = 0
+        while c.grab():
+            if n % 3 == 0:
+                ok, f = c.retrieve()
+                g = cv2.cvtColor(cv2.resize(f, (540, int(540 * f.shape[0] / f.shape[1]))), cv2.COLOR_BGR2GRAY)
+                fs = face.detectMultiScale(g, 1.1, 6, minSize=(120, 120))
+                if len(fs):
+                    x, y, w, h = max(fs, key=lambda r: r[2] * r[3])
+                    _, _, wts = smile.detectMultiScale3(g[y + h // 2:y + h, x:x + w], 1.1, 20, minSize=(w // 4, h // 8),
+                                                        outputRejectLevels=True)
+                    e = len(eye.detectMultiScale(g[y:y + h // 2, x:x + w], 1.1, 8, minSize=(w // 8, w // 8)))
+                    res.append((e >= 2, float(max(wts)) if len(wts) else 0.0, p, n, (x, y, w, h)))
+            n += 1
+    res.sort(key=lambda r: (-r[0], -r[1]))
+    pick = []
+    for r in res:
+        if all(not (r[2] == q[2] and abs(r[3] - q[3]) < 20) for q in pick):
+            pick.append(r)
+        if len(pick) == a.n:
+            break
+    tiles = []
+    for i, (eyes, sc, p, n, (x, y, w, h)) in enumerate(pick):
+        c = cv2.VideoCapture(p); c.set(cv2.CAP_PROP_POS_FRAMES, n); ok, f = c.read()
+        k = f.shape[1] / 540; cx, cy = (x + w / 2) * k, (y + h / 2) * k; half = 1.6 * w * k
+        y0, x0 = int(max(0, cy - half)), int(max(0, cx - half * 0.75))
+        t = cv2.resize(f[y0:int(cy + half * 1.2), x0:int(cx + half * 0.75)], (320, 440))
+        cv2.putText(t, f"{i + 1} {Path(p).stem} f{n}", (6, 428), 0, 0.6, (0, 255, 255), 2)
+        tiles.append(t)
+        print(f"{i + 1:2d}  {p}  frame {n}  smile {sc:.2f}  eyes {'open' if eyes else '?'}")
+    while len(tiles) % 6:
+        tiles.append(np.zeros_like(tiles[0]))
+    cv2.imwrite(a.out, np.vstack([np.hstack(tiles[i:i + 6]) for i in range(0, len(tiles), 6)]))
+    print("wrote", a.out, "- pick a warm, open smile with the eyes on the lens")
+
+
 def text_rows(cover, frame):
     """The rows the words cover: where the cover differs from the bare frame."""
     d = np.abs(cover - frame).max(2) > 0.12
@@ -348,11 +642,18 @@ def main():
     f.add_argument("--out", default="cover")
     r = sub.add_parser("render")
     r.add_argument("params"); r.add_argument("--frame-dir", default="cover"); r.add_argument("--out", required=True)
+    ck = sub.add_parser("check")
+    ck.add_argument("cover"); ck.add_argument("--frame-dir", default="cover")
+    sm = sub.add_parser("smiles")
+    sm.add_argument("clips", nargs="+"); sm.add_argument("--out", default="smiles.jpg"); sm.add_argument("--n", type=int, default=12)
+    e = sub.add_parser("editorial")
+    e.add_argument("params"); e.add_argument("--frame-dir", default="cover"); e.add_argument("--out", required=True)
+    e.add_argument("--three", action="store_true", help="the three colour samples (A reel key, B Logo Red, C yellow)")
     c = sub.add_parser("crop")
     c.add_argument("cover"); c.add_argument("--frame-dir", default="cover"); c.add_argument("--out", required=True)
     c.add_argument("--margin", type=int, default=100); c.add_argument("--y0", type=int)
     a = ap.parse_args()
-    {"frame": cmd_frame, "render": cmd_render, "crop": cmd_crop}[a.cmd](a)
+    {"frame": cmd_frame, "render": cmd_render, "smiles": cmd_smiles, "editorial": cmd_editorial, "check": cmd_check, "crop": cmd_crop}[a.cmd](a)
 
 
 if __name__ == "__main__":

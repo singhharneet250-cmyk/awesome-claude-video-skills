@@ -110,7 +110,22 @@ const lum = (hex) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >>
   return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
 function themed(name) {
-  if (name === "reference" || !THEMES[name]) return REF;
+  if (name === "reference" || !THEMES[name]) {
+    // auto colour (owner, 2026-12-17: "Auto adjust the colour scheme too", "To give fresh looks"): ?accent= recolours the
+    // reference's key parts (the money value, tags, the reply bubble, tiles, the price label, the feature accent); the
+    // white cards, dark chips, grey question card and the green handles keep the reference's own colours
+    const acc = P.get("accent");
+    if (!acc || !/^#[0-9a-f]{6}$/i.test(acc)) return REF;
+    const hi = shade(acc, 0.22), lo = shade(acc, -0.12), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const dk = shade(acc, -0.42), [r, g, bb] = rgb(acc), [dr, dg, db] = rgb(dk);
+    const light = lum(acc) > 0.45;                     // a light key (cyan, lime) reads on dark fills: those take its deep shade
+    return Object.assign({}, REF, {
+      value: light ? [shade(acc, -0.18), shade(acc, -0.38)] : [hi, lo], valueGlow: `rgba(${r}, ${g}, ${bb}, .34)`, cardGlow: `rgba(${r}, ${g}, ${bb}, .10)`,
+      tagFill: [`rgba(${dr}, ${dg}, ${db}, .92)`, `rgba(${Math.round(dr * .85)}, ${Math.round(dg * .85)}, ${Math.round(db * .85)}, .92)`],
+      tagRim: shade(acc, 0.6), bubbleB: light ? [shade(acc, -0.2), shade(acc, -0.36)] : [hi, lo],
+      tile: [hi, lo], price: [hi, lo], accent: [hi, lo], accentText: [shade(acc, -0.2), shade(acc, -0.35)], rim: shade(acc, 0.45),
+      caret: acc, onKey: "#FFFFFF" });
+  }
   const T = THEMES[name];
   const acc = P.get("accent");
   let key = T.key.map((s) => s[1]);

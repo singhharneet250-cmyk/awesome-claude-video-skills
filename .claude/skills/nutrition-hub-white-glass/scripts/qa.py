@@ -98,10 +98,10 @@ def check_streams(info, expect, path=None):
     crf = encode.x264_crf(path) if path else None
     if crf is not None:
         if crf <= encode.FINAL_CRF:
-            report("PASS", "quality", f"maximum-quality encode (x264 CRF {crf:g}), {vbr:.1f} Mbit/s video")
+            report("PASS", "quality", f"delivery-quality encode (x264 CRF {crf:g}), {vbr:.1f} Mbit/s video")
         else:
             report("WARN", "quality", f"x264 CRF {crf:g} at {vbr:.1f} Mbit/s: deliver with encode.py deliver "
-                                      f"(CRF {encode.FINAL_CRF}, the owner's maximum-quality default)")
+                                      f"(CRF {encode.FINAL_CRF}, the owner's delivery default)")
     else:
         need = 20.0 * (w * h) / (1080 * 1920)
         if vbr >= need:

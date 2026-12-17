@@ -347,7 +347,9 @@ papercut animations"). Common: `bg=paper|ink|rose|room`, `kicker`, `fps`, `dur`.
 Measured on the owner's four R31 reels and rebuilt exactly (`reference/style-references.md`, R31). The UI pieces take
 the reference look by default and any house theme with `?theme=` (`house`, `glass-ui`, `red`, `ink`, `sky`) or
 `?accent=#hex`; render them with `render.cjs --ss 2 --blur 4` (decision 30). Each is offered with a still or a sample
-and used on the owner's OK (decision 29).
+and used on the owner's OK (decision 29). In edit.json the footage pieces are effects named `pro-stack`, `pro-bgsplit`,
+`pro-bgcard`, `pro-inset`, `pro-circle`, `pro-neon`, `pro-headline`, `pro-sweep` and `pro-xray`, the UI pieces are
+overlays `pro-kit.html?scene=…`, and `"accent": "auto"` gives them all one key colour picked from the take (decision 31).
 
 | Name | What it is | Where |
 |---|---|---|
@@ -361,7 +363,7 @@ and used on the owner's OK (decision 29).
 | Feature Card | A tall white card: an icon in a turning orbit, a title, a bars or timeline panel, four icon tiles, a footer | `pro-kit.html?scene=feature` |
 | Orbit Map | A photo or emoji in the middle of three rings, emoji satellites with label pills turning round it | `pro-kit.html?scene=orbit` |
 | Tall Stack | 1-3 tall condensed lines behind the head, each stretched to the same width, a kicker above; lands hot (ice-cyan cooling to white) in the reference theme, `--enter rise` for the line-by-line rise, `--pull 1` for the focus pull before it; the echo: `--lines "PROTEIN\|PROTEIN"` | `fx_pro.py stack --matte` |
-| Split Background | The room behind the speaker splits into two plates along a slanted white line, a label on each | `fx_pro.py bgsplit --labels "YES\|NO"` |
+| Split Background | The room behind the speaker splits into two plates along a slanted white line, a label on each; `--icons` pops an emoji or picture in under each label (0.17 of the width, kept clear of the head: an icon that would touch the turban slides out to the plate's edge) | `fx_pro.py bgsplit --labels "YES\|NO" --icons "samosa\|cup-straw"` |
 | Card Behind | The room blurs and dims; a b-roll plays in a rounded card behind the head | `fx_pro.py bgcard --clip` |
 | Viewfinder Inset | Corner brackets open and a b-roll inset focuses in while the speaker talks; `--behind` keeps the head in front | `fx_pro.py inset --clip --place top\|chest` |
 | Shrink to Circle | The frame closes to a circle on the theme canvas with chips round it | `fx_pro.py circle --tags "A\|B\|C"` |

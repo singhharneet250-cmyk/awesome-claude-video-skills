@@ -45,6 +45,16 @@ edit.json (paths are relative to the file; every track is optional):
                                            speaker stays on screen there, and the final render waits for the upload
   "effects":  [{"effect": "orbit", "start": 6, "end": 9.5, "words": "Whey,Creatine"},
                {"effect": "escape", "start": 1, "end": 4, "matte": "wall"}],
+               {"effect": "pro-stack", "start": 0.25, "end": 3.3, "lines": "NAHI|GROW?", "key": 2, "kicker": "...", "pull": 1},
+                                           the R31 pro pack over footage (fx_pro.py, 2026-12-17): pro-stack, pro-bgsplit,
+                                           pro-bgcard, pro-inset, pro-circle, pro-neon, pro-headline, pro-sweep and pro-xray
+                                           ("at": the join for a sweep or an x-ray); "matte": a matte video, or left out to
+                                           make one; "theme" (reference by default) and "accent" per effect
+  "accent": "auto",                        the key colour of the R31 pieces, the pro-kit cards and the caption key words:
+                                           a hex, or "auto" = picked from the take (fx_pro.py palette: no clash with the room,
+                                           the clothes or the skin, 3:1 on the dimmed room), skipping the last two reels'
+                                           keys (palette-history.json in the reels repo; owner 2026-12-17: "Auto adjust the
+                                           colour scheme too", "To give fresh looks")
   "moves":    [{"move": "whip", "at": 6.236, "dir": "left"},                      Whip Slide on a cut (slide.py)
                {"move": "aside", "start": 25.25, "end": 28.65, "words": [{"text": "Weight|training", "at": 25.4}]}],
                                            Slide Aside and Back: the speaker slides over, one big word, then back
@@ -96,6 +106,8 @@ import argparse
 import numpy as np
 import hashlib
 import json
+import math
+import os
 import re
 import shutil
 import subprocess
@@ -150,6 +162,16 @@ EFFECTS = ("orbit", "escape", "behind", "sticky", "wipe", "pullback", "scatter",
            "colorpop", "spotlight", "ribbon", "silhouette", "dust", "bignum", "iconpop",           # R28/R29 options (2026-12-10)
            "across", "panel")
 NEEDS_MATTE = ("escape", "bgswap", "behind", "frames", "outline", "textbody", "colorpop", "spotlight", "ribbon", "silhouette", "bignum", "panel")
+# The R31 pro editor pack over footage (fx_pro.py, 2026-12-17): "effect": "pro-stack" and so on, the reference look by
+# default ("theme"), the key colour from "accent" (a hex, or "auto" in edit.json: picked from the take, fresh per video)
+PRO = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-inset", "pro-circle", "pro-neon", "pro-headline", "pro-sweep", "pro-xray")
+PRO_MATTE = ("pro-stack", "pro-bgsplit", "pro-bgcard")
+PRO_ON_BROLL = ("pro-headline", "pro-sweep", "pro-xray")       # on a cutaway, or on the join into one
+PRO_SHORT = ("pro-neon", "pro-sweep", "pro-xray")              # a few frames: not held to FX_MIN
+PRO_KEYS = ("lines", "kicker", "key", "outline", "width", "top", "bottom", "opacity", "dim", "enter", "pull", "text", "y",
+            "frames", "glow", "dir", "dur", "block", "after", "clip", "clip_in", "split", "labels", "tag", "place", "w",
+            "card_y", "card_aspect", "tags", "d", "left", "right", "slant", "font", "theme", "accent", "icons")
+PRO_FLAGS = ("light", "follow", "behind", "small")
 RHYTHM_GAP = 6.0     # measured: the references change the picture every 1-2.5 s (motion pieces), 4-6 s (talking heads)
 MOVES = {"whip": "Whip Slide", "aside": "Slide Aside and Back",    # slide.py (owner's OK, 2026-12-03)
          "glitch": "Glitch Cut", "flash": "Light Wipe"}             # R30 Glass UI style (owner, 2026-12-11)
@@ -182,6 +204,17 @@ def bname(b):
 
 def die(msg):
     sys.exit(msg)
+
+
+def cached(out, what):
+    """True when a rendered graphic is already there: media() names each one by everything that made it (the page and
+    its settings, the template, shared styles and scripts, looks, renderer, font, motion blur and supersampling), so
+    the same name is the same picture (2026-12-17: every render drew every overlay again, the slowest part)."""
+    p = Path(out)
+    if p.is_file() and p.stat().st_size > 0:
+        print(f"→ {what} (cached)")
+        return True
+    return False
 
 
 def run(cmd, what):
@@ -254,6 +287,23 @@ def load(path):
             die(f"b-roll at {b.get('start')} s needs a \"file\" or a \"template\" (a motion-kit beat).")
     if e.get("words"):
         e["_words"] = (base / e["words"]).resolve()
+    if e.get("accent") == "auto":       # owner, 2026-12-17: "Auto adjust the colour scheme too", "To give fresh looks"
+        import fx_pro
+        hist, reel = fx_pro.palette_history(), Path(e.get("out", "final.mp4")).stem
+        own = [x for x in hist if x.get("reel") == reel]
+        if own:                         # a re-render or patch of this reel keeps the colour it was delivered in
+            e["_accent"], e["_accent_name"] = own[-1]["accent"], own[-1].get("name", "")
+        else:                           # a fresh look: skip the last two other reels' keys
+            recent = [x["accent"] for x in hist if x.get("reel") != reel][-2:]
+            pick = fx_pro.auto_palette(e["_src"], recent)
+            e["_accent"], e["_accent_name"], e["_accent_table"] = pick["accent"], pick["name"], pick["table"]
+    elif e.get("accent"):
+        e["_accent"], e["_accent_name"] = e["accent"], e["accent"]
+    if e.get("_accent"):                # the R31 UI pieces take the same key colour
+        from urllib.parse import quote
+        for item in e.get("overlays", []) + [b for b in e.get("broll", []) if b.get("template")]:
+            if item["template"].startswith("pro-kit.html") and "accent=" not in item["template"]:
+                item["template"] += ("&" if "?" in item["template"] else "?") + "accent=" + quote(e["_accent"])
     global CARD_FONT
     if "font" not in e:     # the house face, fonts.json "default": Inter Display since 2026-12-14 (it replaced Inter)
         import fonts
@@ -344,14 +394,24 @@ def check(e, motion=False):
     seen = {}
     for f in e.get("effects", []):
         tag = f"{f.get('effect')} {f['start']:.2f}-{f['end']:.2f}"
-        if f.get("effect") not in EFFECTS:
-            bad("FAIL", f"{tag}: effect must be one of {', '.join(EFFECTS)}")
-        if f["end"] - f["start"] < FX_MIN or f["end"] > D or f["start"] < 0:
+        if f.get("effect") not in EFFECTS + PRO:
+            bad("FAIL", f"{tag}: effect must be one of {', '.join(EFFECTS + PRO)}")
+        if (f.get("effect") not in PRO_SHORT and f["end"] - f["start"] < FX_MIN) or f["end"] > D or f["start"] < 0:
             bad("FAIL", f"{tag}: needs at least {FX_MIN} s inside the take")
-        if any(b["start"] < f["end"] and f["start"] < b["end"] for b in br):
+        if f.get("effect") not in PRO_ON_BROLL and any(b["start"] < f["end"] and f["start"] < b["end"] for b in br):
             bad("FAIL", f"{tag}: overlaps b-roll; effects follow the speaker, who isn't on screen then")
         if f.get("effect") in NEEDS_MATTE and f.get("matte") in (None, "head"):
             bad("FAIL", f"{tag}: needs \"matte\": \"wall\" or a cut-out / matte video")
+        if (f.get("effect") in PRO_MATTE or f.get("effect") == "pro-inset" and f.get("behind")) and f.get("matte") in ("wall", "head"):
+            bad("FAIL", f"{tag}: needs a matte video (\"matte\": a file, or leave it out to make one)")
+        if f.get("effect") in ("pro-stack",) and not f.get("lines"):
+            bad("FAIL", f"{tag}: Tall Stack needs \"lines\": \"LINE|LINE\"")
+        if f.get("effect") in ("pro-neon", "pro-headline") and not f.get("text"):
+            bad("FAIL", f"{tag}: needs \"text\"")
+        if f.get("effect") in ("pro-inset", "pro-bgcard") and not f.get("clip"):
+            bad("FAIL", f"{tag}: needs \"clip\" (the b-roll inside it)")
+        if f.get("effect") in PRO_ON_BROLL[1:] and not any(abs(b[k] - f.get("at", f["start"])) < 0.05 for b in br for k in ("start", "end")):
+            bad("WARN", f"{tag}: a Pixel Sweep or X-ray Flash sits on a join: put \"at\" on a b-roll start or end")
         if f.get("effect") == "bignum" and not (f.get("word") and f.get("text")):
             bad("FAIL", f"{tag}: a big number needs \"word\" (the number) and \"text\" (its unit)")
         if f.get("effect") == "bignum" and not f.get("source"):
@@ -675,6 +735,7 @@ def media(work, kind, key, ext, blur=()):
     """A rendered file named by what made it (template, settings, the card font), so an old render is never picked up
     by mistake."""
     key += f"@font={CARD_FONT}" if CARD_FONT else ""
+    key += f"@ss={SS}" if SS != 1 else ""            # a preview-quality render is never picked up by a final one
     key += tpl_stamp(key)
     return work / f"{kind}-{hashlib.sha1((key + ' '.join(map(str, blur))).encode()).hexdigest()[:10]}{ext}"
 
@@ -691,8 +752,9 @@ def tpl_stamp(key):
         return ""
     if page not in _STAMPS:
         h = hashlib.sha1()
-        for f in (SK / "templates" / page, SK / "assets" / "brand.css"):
-            if f.is_file():
+        for f in (SK / "templates" / page, SK / "assets" / "brand.css", *sorted((SK / "assets").glob("*.js")),
+                  *sorted((SK / "assets" / "looks").glob("*.css")), HERE / "render.cjs"):
+            if f.is_file():                     # the page, the shared styles and scripts, the looks and the renderer
                 h.update(f.read_bytes())
         _STAMPS[page] = "@tpl=" + h.hexdigest()[:10]
     return _STAMPS[page]
@@ -704,8 +766,11 @@ def tpl_stamp(key):
 CARD_FONT = None
 
 
+SS = 1     # supersampling for render.cjs: 2 on a final render (decision 30: the high-quality UI), 1 on previews
+
+
 def CJS():
-    return ["node", HERE / "render.cjs", *(["--font", CARD_FONT] if CARD_FONT else [])]
+    return ["node", HERE / "render.cjs", *(["--font", CARD_FONT] if CARD_FONT else []), *(["--ss", str(SS)] if SS > 1 else [])]
 
 
 def cap_font(e):
@@ -776,6 +841,10 @@ def caption_cmd(e, cur, ass, work, look=None):
         cmd += ["--max-words", str(mw)]
     if cap.get("keywords"):
         cmd += ["--keywords", ",".join(cap["keywords"])]
+    if e.get("_accent") and not cap.get("accent"):   # auto colour (2026-12-17): the key words take the video's key colour
+        cmd += ["--accent", e["_accent"]]
+    elif cap.get("accent"):
+        cmd += ["--accent", cap["accent"]]
     if cap.get("style"):                       # footage | strong | ink: e.g. "strong" for a darker halo on a red wall
         cmd += ["--style", cap["style"]]
     elif e.get("style") == "glass-ui" and (look or e.get("look", "liquid")) == "liquid":
@@ -788,6 +857,10 @@ def caption_cmd(e, cur, ass, work, look=None):
         cmd += ["--type-on" if cap["type_on"] else "--no-type-on"]
     if cap.get("d3"):                          # 3D captions (owner, 2026-12-12: "Make used captions in 3d")
         cmd += ["--d3"]
+    if cap.get("size"):                        # bigger captions (owner, 2026-12-17: "Increase captions size")
+        cmd += ["--size", str(cap["size"])]
+    if cap.get("depth"):                       # 3D depth on the words (owner, 2026-12-17: "add 3d effects for better visibility")
+        cmd += ["--depth", str(cap["depth"])]
     if cap_font(e):
         cmd += ["--font", cap_font(e)]
     if cap.get("serif_words"):                 # serif accent words: NOT for the owner's videos (standing decision 6)
@@ -1030,6 +1103,14 @@ def page_info(template):
         return {"d": 0, "s": []}
 
 
+PRO_NAMES = {"pro-stack": "Tall Stack", "pro-bgsplit": "Split Background", "pro-bgcard": "Card Behind",
+             "pro-inset": "Viewfinder Inset", "pro-circle": "Shrink to Circle", "pro-neon": "Neon Echo Pass",
+             "pro-headline": "Decode Headline", "pro-sweep": "Pixel Sweep", "pro-xray": "X-ray Flash"}
+PRO_SCENES = {"counter": "Money Card", "tags": "Selection Tags", "chips": "Emoji Chips", "question": "Question Card",
+              "chat": "Chat Bubbles", "tiles": "Mosaic Tiles", "price": "Rolling Price Tag", "feature": "Feature Card",
+              "orbit": "Orbit Map"}
+
+
 def describe(template):
     """A beat's name and its main words, from the template URL (e.g. 'Word Wheel: Vitamin D3, 01 / 05')."""
     from urllib.parse import parse_qsl
@@ -1037,6 +1118,17 @@ def describe(template):
     P = dict(parse_qsl(q, keep_blank_values=True))
     base = page.replace(".html", "")
     name = NAMES.get(P.get("scene", ""), NAMES.get(base, base))
+    if base == "pro-kit":                                           # the R31 pro editor pack (2026-12-17)
+        name = PRO_SCENES.get(P.get("scene", "counter"), "Pro Kit")
+        if P.get("items"):                                          # "emoji:Words" -> the words
+            P["items"] = ", ".join(i.split(":")[-1] for i in P["items"].split(","))
+        if P.get("rows"):                                           # chat "a|text;b|text" -> the texts
+            P["text"] = " / ".join(r.split("|", 1)[-1] for r in P["rows"].split(";"))
+        if P.get("q"):
+            P["text"] = P["q"]
+        if P.get("scene") == "counter":
+            P["text"] = f"{P.get('prefix', '')}{P.get('to', '')}{P.get('unit', '')}, {P.get('label', '')}"
+            P.pop("label", None)
     if base == "glass-ui":                                          # the Glass UI style (R30, decision 25)
         name = GUI_NAMES.get(P.get("scene", "stack"), "Glass UI")
         if P.get("items"):                                          # "icon:colour:Words" -> the words
@@ -1108,8 +1200,11 @@ def beats(e):
                 "across": ("tap", 0.14), "panel": ("whoosh", 0.02)}
     for f in e.get("effects", []):
         seq_ = [x.rpartition("@") for x in str(f.get("seq", "")).split("|") if "@" in x]   # R26 word sequence behind the head
-        words = (f.get("words") or f.get("word") or f.get("text") or " / ".join(w for w, _, _ in seq_)).replace(",", " / ")
-        nm = ("Typed Word Behind" if f["effect"] == "behind" and f.get("reveal") == "type" else
+        words = (f.get("words") or f.get("word") or f.get("text") or f.get("lines") or f.get("labels") or f.get("tags")
+                 or (Path(f["clip"]).stem if f.get("clip") else "") or " / ".join(w for w, _, _ in seq_)).replace(",", " / ").replace("|", " / ")
+        if f["effect"] == "pro-stack" and f.get("kicker"):
+            words = f"{f['kicker']} / {words}"
+        nm = PRO_NAMES.get(f["effect"]) or ("Typed Word Behind" if f["effect"] == "behind" and f.get("reveal") == "type" else
               "Outline Number" if f["effect"] == "bignum" and f.get("stroke") else NAMES.get(f["effect"], f["effect"]))
         nm += f" ({f['font'].replace('-', ' ').title()})" if f.get("font") else ""
         nm += {"clear": ", Glass", "red": ", Red Glass"}.get(f.get("glass"), "")       # Glass Type (owner, 2026-12-10)
@@ -1587,6 +1682,8 @@ def render(e, preview=False, plate_only=False):
     plate_only (2026-12-14, the Premiere export): stop after the b-roll, effects and moves and return that picture and its
     sound cues; the glass, captions and end card then go on their own tracks (premiere.py)."""
     import os
+    global SS
+    SS = 1 if preview else int(e.get("ss", 2))
     if preview:
         os.environ["NH_PREVIEW"] = "1"                       # every script it runs encodes fast (encode.py)
         encode.WORK = encode.PREVIEW_WORK
@@ -1600,7 +1697,7 @@ def render(e, preview=False, plate_only=False):
     D, info, issues, png = check(e)
     for lvl, msg in issues:
         print(f"{lvl}  {msg}")
-    if any(lvl == "FAIL" for lvl, _ in issues):
+    if any(lvl == "FAIL" for lvl, _ in issues) and not e.get("_patch"):    # a patch window may cut a rule's context
         die("Fix the FAIL lines in edit.json first.")
     base = e["_base"]
     work = base / "timeline_work"
@@ -1636,6 +1733,34 @@ def render(e, preview=False, plate_only=False):
         cur = advance(cur, nxt)
     for i, f in enumerate(sorted(e.get("effects", []), key=lambda f: f["start"])):
         nxt = work / f"03_fx{i}_{f['effect']}.mp4"
+        if f["effect"] in PRO:                                   # R31 pro pack (fx_pro.py)
+            eff = f["effect"][4:]
+            at = f"{f.get('at', f['start'])}" if eff in ("sweep", "xray") else f"{f['start']}-{f['end']}"
+            cmd = [PY, HERE / "fx_pro.py", eff, cur, nxt, "--at", at]
+            for k in PRO_KEYS:
+                v = f.get(k, e.get("_accent") if k == "accent" else None)
+                if v is None:
+                    continue
+                if k == "clip":
+                    v = str((base / v).resolve())
+                cmd += [f"--{k.replace('_', '-')}", str(v)]
+            cmd += [f"--{k}" for k in PRO_FLAGS if f.get(k)]
+            if eff in ("stack", "bgsplit", "bgcard", "inset"):
+                m = f.get("matte")
+                if m in (None, "auto"):
+                    m = work / f"person_matte_{Path(e['source']).stem}.mp4"
+                    if not m.is_file():
+                        src = work / "01_graded.mp4" if (work / "01_graded.mp4").is_file() else e["_src"]
+                        run([PY, HERE / "person_cutout.py", src, work / "_cutout_unused.mp4", "--no-grade", "--matte-out", m],
+                            "the person's matte for the R31 pieces (about 20 minutes, once)")
+                else:
+                    m = (base / m).resolve()
+                if eff != "inset" or f.get("behind"):
+                    cmd += ["--matte", str(m)]
+            run(cmd, f"{f['effect']} {f['start']}-{f['end']} s")
+            cues.append((nxt.with_suffix(".sfx.json"), 0))
+            cur = advance(cur, nxt)
+            continue
         cmd = [PY, HERE / "fx.py", f["effect"], cur, nxt, "--at", f"{f['start']}-{f['end']}"]
         for k in ("words", "matte", "tilt", "spheres", "radius", "stage", "text", "badge", "anchor", "bg", "before", "mode", "top", "word", "word_at", "word_sfx", "seq", "bars", "color", "items", "list_title", "images", "layout",
                   "tone", "shape", "source", "icons", "frame", "scale", "font", "reveal", "stroke", "glass", "opacity", "scheme", "red"):
@@ -1676,7 +1801,9 @@ def render(e, preview=False, plate_only=False):
         cur = advance(cur, nxt)
     cap = e.get("captions")
     ass = None
-    if cap:
+    if cap and e.get("_ass"):                   # a patch: the full film's own captions, shifted to the window
+        ass = Path(e["_ass"])
+    elif cap:
         ass = work / "captions.ass"
         run(caption_cmd(e, cur, ass, work), "captions")
         if cap.get("blur"):
@@ -1689,14 +1816,17 @@ def render(e, preview=False, plate_only=False):
             look = e.get("look", "liquid"); css = look_css(look, e.get("style"), o["template"])
             mov = media(work, "overlay", o["template"] + ((f" @look={look}" if look != "liquid" else " @style=glass-ui") if css else ""), ".glass.mov", blur)
             mask = media(work, "overlay", o["template"], ".mask.mov", blur)
-            run([*CJS(), tpl, "--transparent", "--real-glass", "--out", mov, *blur, *(["--css", css] if css else [])],
-                f"render overlay {o['template']}" + (f" ({LOOKS.get(look) if look != 'liquid' else 'Glass UI skin'})" if css else ""))
-            run([*CJS(), tpl, "--transparent", "--glass-mask", "--out", mask, *blur], "render its glass shapes")
+            what = f"render overlay {o['template']}" + (f" ({LOOKS.get(look) if look != 'liquid' else 'Glass UI skin'})" if css else "")
+            if not cached(mov, what):
+                run([*CJS(), tpl, "--transparent", "--real-glass", "--out", mov, *blur, *(["--css", css] if css else [])], what)
+            if not cached(mask, "render its glass shapes"):
+                run([*CJS(), tpl, "--transparent", "--glass-mask", "--out", mask, *blur], "render its glass shapes")
             run([PY, HERE / "glass.py", cur, nxt, "--content", mov, "--mask", mask, "--at", str(o["start"]), *glass_args(o, look, e.get("style"))],
                 "real glass over the footage")
         else:                                   # "glass": "flat": the near-opaque panels, as rendered
             mov = media(work, "overlay", o["template"], ".mov", blur)
-            run([*CJS(), tpl, "--transparent", "--out", mov, *blur], f"render overlay {o['template']}")
+            if not cached(mov, f"render overlay {o['template']}"):
+                run([*CJS(), tpl, "--transparent", "--out", mov, *blur], f"render overlay {o['template']}")
             run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-itsoffset", str(o["start"]), "-i", mov, "-filter_complex",
                  "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
                  "-c:a", "copy", nxt], "composite overlay")
@@ -1713,8 +1843,9 @@ def render(e, preview=False, plate_only=False):
         if o.get("front"):                      # 3D Camera Captions: the same page's front layer, over the speaker
             ftpl = o["template"].replace("layer=back", "layer=front")
             fmov = media(work, "overlay", ftpl, ".mov", blur)
-            run([*CJS(), SK / "templates" / ftpl, "--transparent", "--out", fmov, *blur],
-                f"render the front layer of {o['template'][:40]}")
+            if not cached(fmov, f"render the front layer of {o['template'][:40]}"):
+                run([*CJS(), SK / "templates" / ftpl, "--transparent", "--out", fmov, *blur],
+                    f"render the front layer of {o['template'][:40]}")
             fin = work / f"05_overlay{i}_front.mp4"
             run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", nxt, "-itsoffset", str(o["start"]), "-i", fmov, "-filter_complex",
                  "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
@@ -1727,7 +1858,8 @@ def render(e, preview=False, plate_only=False):
         tpl = "lockup-captions.html?data=" + quote(json.dumps(data, ensure_ascii=False)) + \
               "".join(f"&{k}={lk[k]}" for k in ("tone", "accent", "pair") if lk.get(k))
         mov = media(work, "lockups", tpl, ".mov", blur)
-        run([*CJS(), SK / "templates" / tpl, "--transparent", "--out", mov, *blur], "render the lockup captions")
+        if not cached(mov, "render the lockup captions"):
+            run([*CJS(), SK / "templates" / tpl, "--transparent", "--out", mov, *blur], "render the lockup captions")
         nxt = work / "05_lockups.mp4"
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-i", mov, "-filter_complex",
              "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK, "-c:a", "copy", nxt], "lay in the lockup captions")
@@ -1738,10 +1870,13 @@ def render(e, preview=False, plate_only=False):
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-vf", f"ass={esc}:fontsdir={SK / 'assets' / 'fonts'}",
              *encode.WORK, "-c:a", "copy", nxt], "burn captions")
         cur = advance(cur, nxt)
+    if e.get("_patch"):                         # the window's picture, for patch() to splice in
+        return cur
     if e.get("endcard"):
         ec = e["endcard"]
         card = media(work, "endcard", f"{ec['template']}@{ec.get('from', 0)}", ".mp4", blur)
-        run([*CJS(), SK / "templates" / ec["template"], "--from", str(ec.get("from", 0)), "--out", card, *blur], "render end card")
+        if not cached(card, "render end card"):
+            run([*CJS(), SK / "templates" / ec["template"], "--from", str(ec.get("from", 0)), "--out", card, *blur], "render end card")
         main_d, X = probe(cur)["dur"], 0.4
         off = round(main_d - X, 3)
         if card.with_suffix(".sfx.json").is_file():
@@ -1869,14 +2004,201 @@ def deliver(e, mixed, out, png, preview=False):
         encode.preview(mixed, pv)
         print(f"\nwrote the preview {pv} ({pv.stat().st_size / 1e6:.0f} MB, 720x1280; not for posting)\ntimeline: {png}")
         return pv
-    print("→ maximum-quality delivery encode (x264 High, CRF 2, slower)", flush=True)
+    print(f"→ delivery encode (x264 High, CRF {encode.FINAL_CRF}, slow: one compact file, owner 2026-12-17)", flush=True)
     encode.deliver(mixed, out)
-    lite = encode.light_name(out)                  # and always its CRF 12 copy (owner, 2026-12-03)
-    print(f"→ CRF 12 copy {lite.name}", flush=True)
-    encode.light(mixed, lite)
     qa = subprocess.run([PY, HERE / "qa.py", out, "--source", e["_src"]], capture_output=True, text=True)
     print(qa.stdout.strip())
-    print(f"\nwrote {out}\nand its CRF 12 copy {lite} ({lite.stat().st_size / 1e6:.0f} MB)\ntimeline: {png}")
+    if e.get("_accent"):                 # fresh looks (2026-12-17): the next auto pick skips the last two keys
+        hist = Path(os.environ.get("NH_PALETTE_HISTORY", "/home/user/nutrition-hub-reels/palette-history.json"))
+        if hist.parent.is_dir():
+            import datetime
+            try:
+                h = json.loads(hist.read_text())
+            except (OSError, ValueError):
+                h = []
+            h = [x for x in h if x.get("reel") != Path(out).stem]          # one entry per reel
+            h.append({"date": datetime.date.today().isoformat(), "reel": Path(out).stem, "accent": e["_accent"],
+                      "name": e.get("_accent_name", "")})
+            hist.write_text(json.dumps(h[-20:], indent=1) + "\n")
+    print(f"\nwrote {out} ({out.stat().st_size / 1e6:.0f} MB)\ntimeline: {png}")
+
+
+def ass_shift(src, dst, a, b):
+    """A libass file moved to a window: every Dialogue line's times less a, lines outside a..b dropped. Each line's
+    animation tags (\\t, \\fad, \\move) are relative to its own start, so they come along unchanged."""
+    def ts(x):
+        h, m, sec = x.split(":"); return int(h) * 3600 + int(m) * 60 + float(sec)
+    def fmt(t):
+        t = max(0.0, t); h = int(t // 3600); m = int(t % 3600 // 60); return f"{h}:{m:02d}:{t % 60:05.2f}"
+    out = []
+    for line in Path(src).read_text(encoding="utf-8").splitlines():
+        if line.startswith("Dialogue:"):
+            head, rest = line.split(":", 1)
+            f = rest.split(",", 9)
+            s0, s1 = ts(f[1].strip()), ts(f[2].strip())
+            if s1 <= a or s0 >= b:
+                continue
+            f[1], f[2] = fmt(s0 - a), fmt(s1 - a)
+            line = head + ":" + ",".join(f)
+        out.append(line)
+    Path(dst).write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+def patch(e, at, recaption=False):
+    """Patch render (owner, 2026-12-17: "ALSO ADD SKILLS TO IMPROVES VIDEO EDITING PERFORMANCE TOO"): after a change to
+    a few seconds of a finished reel (an icon, a card, a b-roll, an effect), re-render only those seconds and splice
+    them into the delivered film, instead of the whole render again (about an hour on a 46 s R31 reel; a patch is
+    minutes). The window grows to cover every effect, overlay, b-roll and caption it touches, whole, plus 0.5 s of
+    lead-in; that stretch of the take (and its matte) is cut out losslessly and rendered with the same edit, the same
+    colour and the film's own captions; its frames replace the old ones in timeline_work/09_music.mov (kept lossless,
+    so the next patch starts from it), and the delivery file (CRF 14) and QA are made again from that. The
+    sound is kept as it was: a change that adds or moves a sound needs the full render."""
+    base, work = e["_base"], e["_base"] / "timeline_work"
+    full = work / "09_music.mov"
+    if not full.is_file():
+        die("patch starts from a finished render (timeline_work/09_music.mov): run timeline.py render first.")
+    if not (work / "captions.ass").is_file() and e.get("captions") and not recaption:
+        die("the film's captions.ass is missing: patch with --recaption, or render in full.")
+    t0, t1 = (float(v) for v in at.split("-"))
+    D, _, _, png = check(e)                     # also gives each overlay its length (_dur)
+    D = probe(e["_src"])["dur"]
+    if t1 > D - 0.45:
+        die(f"the window reaches the end card (the body ends at {D:.2f} s): render the whole reel.")
+    items = [(f["start"], f["end"]) for f in e.get("effects", [])] + \
+            [(o["start"], o["start"] + o["_dur"]) for o in e.get("overlays", [])] + \
+            [(b["start"], b["end"]) for b in e.get("broll", [])] + \
+            [(m["start"], m["end"]) for m in e.get("moves", []) if "start" in m and "end" in m]
+    caps = []
+    for line in (work / "captions.ass").read_text(encoding="utf-8").splitlines() if (work / "captions.ass").is_file() else []:
+        if line.startswith("Dialogue:"):
+            f = line.split(":", 1)[1].split(",", 9)
+            hms = lambda x: sum(float(p) * k for p, k in zip(x.strip().split(":"), (3600, 60, 1)))
+            caps.append((hms(f[1]), hms(f[2])))
+    # the splice: the changed seconds plus every effect, card, b-roll or move they touch, whole (a changed item is
+    # replaced everywhere it shows); the render range: the splice plus every item and caption line touching it, whole,
+    # so the frames on both sides of each splice edge come out as they were
+    hit = lambda lo, hi, spans: [(x, y) for x, y in spans if x < hi and y > lo]
+    s0, s1 = min([t0] + [x for x, _ in hit(t0, t1, items)]), max([t1] + [y for _, y in hit(t0, t1, items)])
+    s0, s1 = max(0.0, math.floor(s0 * 30) / 30), min(D - 0.45, math.ceil(s1 * 30) / 30)
+    touch = hit(s0, s1, items + caps)
+    a = min([s0] + [x for x, _ in touch]) - 0.5
+    b = max([s1] + [y for _, y in touch]) + 0.3
+    a, b = max(0.0, math.floor(a * 30) / 30), min(D, math.ceil(b * 30) / 30)
+    pd = work / "patch"
+    if pd.exists():
+        shutil.rmtree(pd)
+    pd.mkdir()
+    print(f"patch: splice {s0:.2f}-{s1:.2f} s (asked {t0:.2f}-{t1:.2f}), rendered from {a:.2f}-{b:.2f} s")
+    def cut(src, dst):
+        run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-ss", f"{a:.4f}", "-i", str(src), "-t", f"{b - a:.4f}",
+             "-c:v", "libx264", "-qp", "0", "-preset", "ultrafast", "-c:a", "pcm_s16le", str(dst)], f"cut {Path(src).name} {a:.2f}-{b:.2f} s")
+        return str(dst)
+    raw = json.loads(e["_path"].read_text())
+    sub = {k: v for k, v in raw.items() if k not in ("endcard", "music", "sfx", "broll", "effects", "overlays", "moves")}
+    sub.update(source=cut(e["_src"], pd / "take.mov"), out="patch.mp4", continues=True)
+    if e.get("_accent"):
+        sub["accent"] = e["_accent"]
+    if raw.get("words"):
+        sub["words"] = str((base / raw["words"]).resolve())
+    inside = lambda x0, x1: x0 >= a - 1e-3 and x1 <= b + 1e-3
+    def shift(item):
+        item = dict(item)
+        for k in ("start", "end", "at", "word_at"):
+            if isinstance(item.get(k), (int, float)):
+                item[k] = round(item[k] - a, 4)
+        return item
+    mattes = {}
+    def matte(m):
+        src = (base / m).resolve()
+        if src not in mattes:
+            mattes[src] = cut(src, pd / f"matte{len(mattes)}.mov")
+        return mattes[src]
+    sub["effects"] = []
+    for f in raw.get("effects", []):
+        if not inside(f["start"], f["end"]):
+            continue
+        g = shift(f)
+        if f.get("matte") and f["matte"] != "auto" and f["matte"] not in ("wall", "head", "stage", "blur"):
+            g["matte"] = matte(f["matte"])
+        elif f.get("matte") == "auto":
+            g["matte"] = matte(work / f"person_matte_{Path(e['source']).stem}.mp4")
+        for k in ("clip", "images", "bg", "before"):
+            if isinstance(g.get(k), str) and k in ("clip", "bg", "before") and not g[k] in ("wall", "head", "stage", "blur"):
+                g[k] = str((base / g[k]).resolve())
+        sub["effects"].append(g)
+    sub["overlays"] = []
+    for o, oo in zip(raw.get("overlays", []), e.get("overlays", [])):
+        if inside(oo["start"], oo["start"] + oo["_dur"]):
+            g = shift(o)
+            if isinstance(g.get("behind"), str):
+                g["behind"] = matte(g["behind"])          # the matte that puts the speaker back in front, cut to the window
+            sub["overlays"].append(g)
+    if (raw.get("lockups") or {}).get("cues"):
+        die("patch doesn't move lockup captions yet: render the whole reel.")
+    bb_ = raw.get("bottom_blur")
+    if isinstance(bb_, dict) and bb_.get("when"):
+        sub["bottom_blur"] = dict(bb_, when=",".join(f"{float(x) - a:.3f}-{float(y) - a:.3f}" for x, y in
+                                                     (w.split("-") for w in bb_["when"].split(","))))
+    sub["broll"] = []
+    for bb in raw.get("broll", []):
+        if inside(bb["start"], bb["end"]):
+            g = shift(bb)
+            if g.get("file"):
+                g["file"] = str((base / g["file"]).resolve())
+            if g.get("files"):
+                g["files"] = [str((base / x).resolve()) for x in g["files"]]
+            sub["broll"].append(g)
+    sub["moves"] = [shift(m) for m in raw.get("moves", []) if "start" in m and inside(m["start"], m["end"])]
+    if recaption and raw.get("words", "").endswith(".srt"):     # the cues moved to the window, for captions.py
+        def t2s(x):
+            h, m, r_ = x.replace(",", ".").split(":"); return int(h) * 3600 + int(m) * 60 + float(r_)
+        def s2t(t):
+            t = max(0.0, t); return f"{int(t // 3600):02d}:{int(t % 3600 // 60):02d}:{t % 60:06.3f}".replace(".", ",")
+        blocks, n = [], 0
+        for blk in (base / raw["words"]).read_text(encoding="utf-8").strip().split("\n\n"):
+            ls = blk.strip().splitlines()
+            if len(ls) < 3 or "-->" not in ls[1]:
+                continue
+            x0, x1 = (t2s(v.strip()) for v in ls[1].split("-->"))
+            if x1 <= a or x0 >= b:
+                continue
+            n += 1
+            blocks.append(f"{n}\n{s2t(x0 - a)} --> {s2t(x1 - a)}\n" + "\n".join(ls[2:]))
+        (pd / "captions.srt").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
+        sub["words"] = str(pd / "captions.srt")
+    elif e.get("captions"):
+        ass_shift(work / "captions.ass", pd / "captions.ass", a, b)
+    (pd / "timeline_work").mkdir()
+    for f in work.iterdir():                  # the film's rendered graphics, reused (named by what made them)
+        if re.match(r"^[a-z]+-[0-9a-f]{10}\.", f.name) and f.is_file():
+            os.link(f, pd / "timeline_work" / f.name)
+    sp = pd / "edit.patch.json"
+    sp.write_text(json.dumps(sub, indent=1, ensure_ascii=False))
+    se = load(sp)
+    se["_patch"] = True
+    if e.get("captions") and not recaption:
+        se["_ass"] = str(pd / "captions.ass")
+    pic = render(se)
+    n0, n1, m0 = round(s0 * 30), round(s1 * 30), round((s0 - a) * 30)
+    parts, labels = [], []
+    if n0 > 0:
+        parts.append(f"[0:v]trim=start_frame=0:end_frame={n0},setpts=PTS-STARTPTS[p0]"); labels.append("[p0]")
+    parts.append(f"[1:v]fps=30,format=yuv420p,trim=start_frame={m0}:end_frame={m0 + n1 - n0},setpts=PTS-STARTPTS[p1]"); labels.append("[p1]")
+    parts.append(f"[0:v]trim=start_frame={n1},setpts=PTS-STARTPTS[p2]"); labels.append("[p2]")
+    fc = ";".join(parts) + ";" + "".join(labels) + f"concat=n={len(labels)}:v=1:a=0[v]"
+    new = work / "09_music.patched.mov"
+    run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", str(full), "-i", str(pic), "-filter_complex", fc,
+         "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-qp", "0", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+         "-c:a", "copy", str(new)], f"splice the new {s0:.2f}-{s1:.2f} s into the film")
+    if abs(probe(new)["dur"] - probe(full)["dur"]) > 0.05:
+        die(f"the patched film is {probe(new)['dur']:.2f} s, the film was {probe(full)['dur']:.2f} s: kept the old one.")
+    new.replace(full)
+    out = (base / e.get("out", "final.mp4")).resolve()
+    for f in (pd / "timeline_work").iterdir():  # graphics the patch drew go into the reel's cache for the next run
+        if re.match(r"^[a-z]+-[0-9a-f]{10}\.", f.name) and f.is_file() and not (work / f.name).exists():
+            shutil.move(str(f), work / f.name)
+    shutil.rmtree(pd, ignore_errors=True)
+    return deliver(e, full, out, png)
 
 
 def direct(e):
@@ -2109,11 +2431,13 @@ def plan(e, motion=False, with_looks=True, stills=False):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["plan", "check", "beats", "direct", "edit", "looks", "styles", "fonts", "render", "music", "export"]); ap.add_argument("edit")
+    ap.add_argument("action", choices=["plan", "check", "beats", "direct", "edit", "looks", "styles", "fonts", "render", "patch", "music", "export"]); ap.add_argument("edit")
+    ap.add_argument("--window", help="patch: the seconds that changed, e.g. 23.4-25.6 (grown to whole items)")
+    ap.add_argument("--recaption", action="store_true", help="patch: the captions changed too: make them again for the window")
     ap.add_argument("--fonts", help="fonts: the keys to show, comma-separated (default: all in assets/fonts/fonts.json)")
     ap.add_argument("--no-looks", action="store_true", help="plan: skip the look sheet (it renders a few frames, about a minute)")
     ap.add_argument("--stills", action="store_true", help="plan: also a fast preview render and one still per beat (minutes)")
-    ap.add_argument("--out", help="music: write the master (and its CRF 12 copy) here instead of the edit's \"out\"")
+    ap.add_argument("--out", help="music: write the delivery file here instead of the edit's \"out\"")
     ap.add_argument("--at", type=float, help="looks: a time with a glass card on screen (default: the first one)")
     ap.add_argument("--caption-at", type=float, help="looks: a time with a caption (default: the first with a key word)")
     ap.add_argument("--no-render", action="store_true", help="export: don't render missing media (they import offline)")
@@ -2125,6 +2449,11 @@ def main():
     ap.add_argument("--preview", action="store_true", help="render: a fast, small 720x1280 preview of the whole reel to check the edit")
     a = ap.parse_args()
     e = load(a.edit)
+    if a.action == "patch":
+        if not a.window:
+            die("patch needs --window, the seconds that changed, e.g. --window 23.4-25.6")
+        patch(e, a.window, a.recaption)
+        return
     if a.action == "plan":
         out, D, n, nf, nw, score, fixes, show, pv = plan(e, a.motion, not a.no_looks, a.stills)
         print(f"plan: {D:.1f} s, {n} beats, rules {nf} FAIL / {nw} WARN, Director {score}/100, {len(fixes)} fix(es)")

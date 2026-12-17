@@ -41,7 +41,8 @@ templates/poster.html          R31 posters (2026-12-17), after the owner's eight
                                product, red check rows, contact strip), ?style=swiss (top rule, huge tight headline, *words* on a
                                highlighter, person at the bottom; ?layout=left|center), ?style=grid (12 statements with labels);
                                ?theme=reference|house|ink, ?accent=; 4:5 and 9:16 via render.cjs --size, --ss 2 --keep-ss
-assets/emoji/                  Fluent 3D emoji (MIT, LICENSE.txt), 64 WebP files listed in emoji.json; ?emoji names in pro-kit
+assets/emoji/                  Fluent 3D emoji (MIT, LICENSE.txt), 64 WebP files listed in emoji.json, plus our own samosa.webp
+                               (drawn 2026-12-17 in the same 3D style, marked "original"); ?emoji names in pro-kit
 assets/themes.js               the R31 themes (reference = default, white, house, glass-ui, red, ink, sky): colours, fonts and canvases
 assets/fonts/                  Instrument Serif Italic, Bebas Neue, Anton, Montserrat; R31 matched faces Geist, Saira ExtraCondensed,
                                PT Serif Bold Italic (2026-12-17); and for R31 Archivo (variable width), Big
@@ -74,9 +75,13 @@ scripts/score.py               original music made in code (no licence): 120 BPM
                                --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build);
                                --mood energy: bright and driving (four-on-the-floor kick, claps, pumping bass, pluck, risers; 2026-12-12)
 scripts/bg_drama.py            Background Drama: the room behind the speaker deeper and richer, the person untouched (medium | strong | max)
+scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cover (2026-12-17, decision 32): the
+                               smile finder, the cover with its three colour samples, and the cover QA
+templates/cover-editorial.html the editorial cover: white studio, Red Hat Display headline, highlight block, Depth Scatter
 scripts/fx_pro.py              R31 pro editor pack on footage (2026-12-17): stack (Tall Stack), bgsplit, bgcard, inset (Viewfinder
                                Inset, --behind), circle, neon, headline (Decode Headline), sweep (Pixel Sweep), xray (X-ray Flash);
                                --theme, --accent, --font; writes <out>.sfx.json for sfx.py --cues
+                               fx_pro.py palette take.mp4 --swatch pick.png: the auto key colour for a take (decision 31)
 scripts/fx.py                  person-aware effects: orbit (spheres or word chips around the head) and frame escape, plus the pack below;
                                --seq "WORD@t|WORD@t" swaps the word behind the head (Behind Sequence, escape and behind)
                                --frame down (2026-12-10): the speaker scales down over a clean plate of the room

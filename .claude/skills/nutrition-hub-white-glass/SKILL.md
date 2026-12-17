@@ -100,13 +100,14 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
 8. **Quality**: full HD at maximum quality, the biggest clean file the platforms accept (`encode.py`: CRF 4 steps,
    CRF 2 delivery, AAC 320k; owner 2026-11-27 "export size as maximum as possible"), -14 LUFS; ask for the original
    camera file, not a WhatsApp copy (§7).
-   Every reel comes in two versions (owner, 2026-12-03: "Always make crf 2 version", "Crf 12 version"): the CRF 2 master
-   and its CRF 12 copy (`encode.py light`; `timeline.py render` writes both, the copy as `<out>-CRF12.mp4`). Measured on
-   the 33 s creatine reel: CRF 12 = 72 MB against 258 MB (SSIM 0.995, PSNR 51 dB vs the master, visually identical);
-   CRF 16 = 31 MB, CRF 18 = 20 MB, CRF 20 = 14 MB (fits WhatsApp's 16 MB) on request. The CRF 2 master is the one sent:
-   a download link to it in the private reels repo (owner, 2026-12-12: "Don't send me crf 12 instead of it sent me the
-   link to download master copy", made the default; it replaced "Make crf 12 for future edit"). The CRF 12 copy is still
-   made and kept beside it, and sent only on request.
+   **One compact file since 2026-12-17** *(owner: "MAKE REEL COMPACT IN SIZE TO IT TAKE LESS TIME WITHOUT EFFECTING
+   THE HIGH QUAILTY", picked CRF 14 from a whole-reel test; "DONOT MAKE CRF 2")*: `timeline.py render` writes one file,
+   x264 High CRF 14, preset slow, AAC 320k. Measured on the 48.7 s R31 test reel against the CRF 2 master: 78 MB
+   against 342 MB, SSIM 0.994, PSNR 49.7 dB (worst frame SSIM 0.988), no visible difference at 2x on text, a food chart,
+   a fork and the turban; encode 90 s against 210 s + 134 s for the old pair. About 13 Mbit/s: above what Instagram
+   keeps and YouTube's 8 Mbit/s for 1080p30. That file is the one sent, as a download link in the private reels repo.
+   It replaced the CRF 2 master + CRF 12 copy pair (2026-12-03 to 2026-12-17); no CRF 2 is made any more. For WhatsApp's
+   16 MB cap, a CRF 20 copy on request.
 9. **Process**: **always show the plan first (timeline drawing and preview stills) and render the final video only
    after the owner's OK** *(owner, 2026-11-27: "Always show me your plan then after my permission render the final
    video")*, for every edit, however short; never re-render or render a full film unless the owner asks for it; tell
@@ -424,6 +425,55 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       closest free face (SIL OFL) is the reference theme's: stacks Anton, captions and the neon caps Saira
       ExtraCondensed ExtraBold, kickers Geist Bold, chip labels Geist SemiBold, the neon echo PT Serif Bold Italic, tags
       and price Archivo, cards, questions and chat Inter Display. House themes keep their own fonts.
+31. **Auto colour, a fresh look per video** *(2026-12-17, on the first R31 test reel: "Auto adjust the colour scheme
+    too", "To give fresh looks")*. `"accent": "auto"` in edit.json picks the key colour from the take
+    (`fx_pro.py palette take.mp4 --swatch`): it scores nine keys (Logo Red, Coral, Ice Cyan, Electric Blue, Lime,
+    Highlighter, Mint, Tangerine, Violet) on hue clash with the room, the clothes and the turban, on skin tones and on
+    3:1 contrast over the dimmed room, and skips the keys of the last two reels (`palette-history.json` in the reels
+    repo, written after each final render). The pick colours the R31 pieces, the pro-kit cards and the caption key
+    words; the logo stays the original, and Logo Red stays the brand's own colour everywhere else. The plan shows
+    the ranking swatch and asks it as **Upgrade (recommended)** beside Logo Red. On the owner's beige-wall room the
+    pick was Ice Cyan (Logo Red and Coral sit on the turban and sweater hues).
+32. **The editorial cover, with a smile** *(2026-12-17: "This is the refrence for the new cover style", "u can also use
+    depth scatter too for this cover", "ALWAYS USE POSITIVE SMILE FACE FOR COVER")*. Every reel cover shows the speaker
+    with a warm, open smile, eyes open and on the lens: `cover_frame.py smiles <clips>` ranks every take's frames and
+    makes a numbered contact sheet; pick from it, then `frame --source <clip> --source-frame <n> --no-escape`.
+    The cover style, from the owner's two reference covers, is `cover_frame.py editorial params.json`
+    (`templates/cover-editorial.html`):
+    - a white studio, the speaker cut out at the bottom right and fading into white (the owner's reference removes the
+      room, so decision 2 is set aside for covers);
+    - the series line at the top: "for lifters", a thin rule, "nutrition • training • recovery";
+    - a heavy Red Hat Display headline in ink, left-aligned, one line in heavy italic on a flat block;
+    - Depth Scatter: a big number or word on its own in the open space beside the speaker, the second word in front
+      on the chest (owner's markup on the first test: "3 separate and galtiya on chest").
+    Everything sits inside Instagram's 3:4 grid crop (0.125-0.875 H). **Always offer all three colours** *(owner:
+    "ALWAYS SUGGEST ALL THE THREE TYPE FOR FUTURE WORK TOO")*: `editorial params.json --three` renders A the reel's auto
+    key (decision 31), B Logo Red (the owner's pick on the first one) and C the reference's highlighter yellow, with one
+    labelled sheet to ask from.
+    **Supporting tools** *(owner: "ALSO ADD MORE SUPPORTING TOOLS TO IMPROVE OVERALL QUALITY")*:
+    - `smiles`: the smile finder (above);
+    - a clean still matte: BiRefNet-lite on the 4K frame plus a guided filter, and the rim recoloured from the body so
+      no room colour fringes the outline on white;
+    - auto Depth Scatter: `"back_box": "auto"` fits the big word into the free space beside the speaker with a 4.5 %
+      gap, `"front_box": "auto"` fits the chest word across the chest;
+    - `check cover.png`: words inside the grid crop and off the face, each word on the body or clear of it, contrast
+      3:1 or more, a smile with open eyes, a sharp face and a clean rim, with a marked-up check image.
+      Run it on every cover before showing it.
+33. **Change only the part that changed** *(2026-12-17: "ALSO MAKE IT FLEXIBLE IN RENDERING SO IF WE NEED ANYTHING
+    CHANGE DONOT RENDER THE WHOLE VIDEO JUST MAKE CHANGES FOR THAT PARTS ONLY", "ALSO ADD SKILLS TO IMPROVES VIDEO
+    EDITING PERFORMANCE TOO")*. After a final render, a change to a few seconds is a patch, never a full render:
+    edit edit.json, then `python3 scripts/timeline.py patch edit.json --window 23.4-25.6`.
+    - The splice is the changed seconds plus every effect, card, b-roll or move they touch, whole; the render range is
+      the splice plus every item and caption line touching it, whole, and 0.5 s of lead-in, so both splice edges match.
+      Tested on the R31 reel: a 0.6 s caption fix spliced 2.9 s and rendered 5.1 s of the 48.7 s film.
+    - That stretch of the take and its matte is cut out losslessly and rendered with the same edit, the same colour,
+      the film's own captions and the cached graphics.
+    - Its frames replace the old ones in the lossless film; the delivery file (CRF 14) and QA are made again.
+    - The sound stays as it was: a new or moved sound needs the full render. `--recaption` remakes the window's
+      captions when their words or places changed.
+    - Minutes instead of an hour on a 46 s R31 reel. A reel keeps its auto colour on every patch and re-render.
+    - Every render reuses the graphics it already drew (named by the page, its settings, the template, shared styles
+      and scripts, looks, renderer, font, motion blur and supersampling), so a re-render redraws only what changed.
 
 ## Current defaults (one row per default)
 
@@ -440,7 +490,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
 | Type | Inter Display (Inter before 2026-12-14); accents Instrument Serif Italic and Bebas Neue; another free face per video (`"font"`, asked in the plan) | 2026-11-25; 2026-12-11; 2026-12-14 | §3, 26 |
 | Big type, ribbons, beams | the white scheme at 70 %: white words and beam; numbers, key words and ribbons in a red from the logo's H, light on a dark or red room, deep on a light one (`--red`, `--opacity`); Glass Type an option | 2026-12-10 | 15 |
-| Cover type | Anton slam + Montserrat tracked line (`cover-9x16.html?pair=sans`), no "!" badge | 2026-12-03 | 15 |
+| Cover | the editorial cover with a smile (`cover_frame.py smiles`, then `editorial`): white studio, Red Hat Display headline with one highlighted italic line, Depth Scatter beside and on the chest; it replaced the Anton slam cover | 2026-12-17 | 32 |
 | Captions | Inter Display Bold 63, sized to look like Inter 62 (2026-12-14; or the video's `"font"`, sized to look the same), bare, Roman script, about 3 words, beside the head, `{top}`/`{low}` per cue, no serif words; in Glass UI: flat white, typed in as spoken, light red key word, an Inter lead line | 2026-11-27; 2026-12-11; 2026-12-14 | 6, 25, 26, §6 |
 | Look | asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13 |
 | Cards | below the chest, above y 1500, glass on the calm side (`freespace.py`) | 2026-12-03 | 18, 19 |
@@ -450,12 +500,13 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Moves | Whip Slide on 2-3 topic joins, one Slide Aside and Back; in the Glass UI style up to 2 Glitch Cuts and 1 Light Wipe on joins; no zooms | 2026-12-11 | 14, 25, §5 |
 | Voice | `voice.py` on every take; ask A clean or B reverb throws, with an A/B sound check | 2026-12-03 | 7, 20 |
 | Music and SFX | original `score.py` (`"music": {"mood": "drama", "under": 14}`) and the SFX kit | 2026-12-03 | 10, §9 |
-| Export | 1080x1920 30 fps, CRF 2 master (the one sent, as a download link) + `-CRF12.mp4` copy (kept), AAC 320k, -14 LUFS | 2026-12-12 | 8, §7 |
+| Export | 1080x1920 30 fps, one file at CRF 14, preset slow (the one sent, as a download link; no CRF 2), AAC 320k, -14 LUFS | 2026-12-12 | 8, §7 |
 | Publishing pack | cover 2160x3840 + the text; carousel (2160x2700) and thumbnail (3840x2160 JPG under 2 MB) only when asked | 2026-12-13 | 16 |
 | Product image | the frame-escape post, 2160x2700 | 2026-12-04 | 21 |
 | B-roll the talk needs | asked for: `"need"` entries, first question in the plan card | 2026-12-10 | 23 |
 | Owner's asks and upgrades | an ask overrides a default for that job; every plan carries an **Upgrade (recommended)** beside **Current** | 2026-12-10 | 22 |
 | UI pieces | vector HTML, `render.cjs --ss 2 --blur 4`, real glass; R31 pieces in the reference look, any theme on request | 2026-12-17 | 30 |
+| Key colour of the R31 pieces | `"accent": "auto"`: picked from the take, fresh per video, asked beside Logo Red | 2026-12-17 | 31 |
 
 ## Standard workflow (every reel from footage)
 
@@ -472,9 +523,9 @@ here and add the dated line under decision 15; "only this video" changes neither
    font sheet) and ask all of its questions in one question card: the style (Glass UI or House, decision 25), what to
    send for studio quality, b-roll to upload (decision 23), the look, the font (decision 26), voice A or B (send the
    A/B sound check), end card or logo, and any **Upgrade** beside **Current**. Say how long the render will take.
-7. **Render on the OK only:** `python3 scripts/timeline.py render edit.json` writes the CRF 2 master and the
-   `-CRF12.mp4` copy and runs `qa.py`. Send the download link to the CRF 2 master (in the private reels repo); keep
-   the CRF 12 copy beside it.
+7. **Render on the OK only:** `python3 scripts/timeline.py render edit.json` writes the one delivery file (CRF 14)
+   and runs `qa.py`. Send its download link (in the private reels repo). A later change is a patch
+   (`timeline.py patch edit.json --window a-b`, decision 33), never a full render.
 8. **Publishing pack** (decision 16, `reference/publishing-pack.md`).
 
 For graphics-only pieces (title cards, explainers, 3D), start from a template (`reference/files.md`) and render with

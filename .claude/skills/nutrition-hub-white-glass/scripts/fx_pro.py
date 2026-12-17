@@ -38,6 +38,7 @@ Needs numpy, OpenCV, Pillow and ffmpeg. Audio is copied unchanged.
 """
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -103,6 +104,8 @@ def theme(name, accent=None):
         c = hex_rgb(accent)
         T["key"] = [[0, rgb_hex(c + (1 - c) * 0.35)], [0.5, rgb_hex(c)], [1, rgb_hex(c * 0.72)]]
         T["glow"] = T["xray"] = T["cardKey"] = rgb_hex(c)
+        if T.get("chipFill"):                      # the filled pills follow the key colour too (auto colour, 2026-12-17)
+            T["chipFill"] = rgb_hex(c)
         T["sweep"] = [rgb_hex(c), T["sweep"][1]]
     for k in ("word", "key"):
         T[k] = [(float(p), hex_rgb(h)) for p, h in T[k]]
@@ -221,6 +224,12 @@ def cover(img, w, h):
 
 def luma(f):
     return f @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+
+
+def backout(x, k=1.7):
+    """Ease out with a small overshoot (a pop): 0 -> 1, peaking about 10 % over."""
+    x = min(max(x, 0.0), 1.0)
+    return 1 + (k + 1) * (x - 1) ** 3 + k * (x - 1) ** 2
 
 
 def clip01(x):
@@ -703,7 +712,8 @@ class Circle:
                 paste(out, ramp(bh_, bw_, [(0.0, np.minimum(1, c0 * 1.1 + 0.06)), (1.0, c0 * 0.92)]), b_ * q,
                       px - bw_ / 2, py - bh_ / 2)
                 tmr = cv2.resize(tm, (max(1, int(tm.shape[1] * sc)), max(1, int(tm.shape[0] * sc))))
-                paste(out, WHITE, tmr * q, px - tmr.shape[1] / 2, py - tmr.shape[0] / 2)
+                lk = float(np.dot(c0 ** 2.2, [0.2126, 0.7152, 0.0722]))       # a light pill (cyan, lime) takes ink words
+                paste(out, WHITE if lk < 0.38 else hex_rgb("#0B1A22"), tmr * q, px - tmr.shape[1] / 2, py - tmr.shape[0] / 2)
                 continue
             if dark:
                 paste(out, WHITE, b_ * 0.20 * q, px - bw_ / 2, py - bh_ / 2)
@@ -740,6 +750,19 @@ class BgSplit:
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
         self.xl = self.cx + (yy - H / 2) * self.tan
         self.d = xx - self.xl
+        # --icons "samosa|cup-straw": a 3D icon under each label (owner, 2026-12-17), an emoji name or a picture file
+        self.icons = []
+        self.face = face
+        for name in [x.strip() for x in (a.icons or "").split("|")][:2]:
+            if not name:
+                self.icons.append(None); continue
+            pth = Path(name) if Path(name).is_file() else SKILL / "assets" / "emoji" / f"{name}.webp"
+            im = cv2.imread(str(pth), cv2.IMREAD_UNCHANGED)
+            if im is None or im.shape[2] != 4:
+                sys.exit(f"--icons: {name!r} is not an emoji name (assets/emoji) or a picture with transparency")
+            sz = int(0.17 * W)
+            im = cv2.resize(im, (sz, sz), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+            self.icons.append((im[..., 2::-1].copy(), im[..., 3].copy()))
 
     def plates(self, f):
         T = self.T
@@ -774,6 +797,23 @@ class BgSplit:
             lx = (xl - 0.04 * W - mr.shape[1]) if i == 0 else (xl + 0.04 * W)
             lx = float(np.clip(lx, 0.03 * W, W - 0.03 * W - mr.shape[1]))
             paste(bg, ramp(mr.shape[0], mr.shape[1], self.T["word"]), mr * q, lx, ly)
+            ic = self.icons[i] if i < len(self.icons) else None
+            if ic is not None:                     # the icon pops in under its label, kept clear of the face
+                qi = clip01((t - a.s - 0.28 - 0.08 * i) / 0.32)
+                if qi > 0:
+                    sc = max(0.05, backout(qi))
+                    rgb, al = ic
+                    sz = max(2, int(rgb.shape[0] * sc))
+                    rgb_, al_ = cv2.resize(rgb, (sz, sz)), cv2.resize(al, (sz, sz))
+                    ly0 = int(0.07 * H + mk.shape[0] + 0.025 * H)          # under the label at its rest size
+                    cxl = lx + mr.shape[1] / 2
+                    fx0, fx1 = (self.face["cx"] - 0.9 * self.face["fw"]) * W, (self.face["cx"] + 0.9 * self.face["fw"]) * W   # the turban
+                    half = rgb.shape[0] / 2 + 0.02 * W
+                    head_top = (self.face["top"] - 0.6 * self.face["fh"]) * H          # the turban's top, roughly
+                    if ly0 + rgb.shape[0] > head_top:                                   # only beside the head: dodge it
+                        cxl = min(cxl, fx0 - half) if i == 0 else max(cxl, fx1 + half)
+                    cxl = float(np.clip(cxl, 0.03 * W + half, W - 0.03 * W - half))
+                    paste(bg, rgb_, al_ * min(1.0, qi * 3), cxl - sz / 2, ly0 + (rgb.shape[0] - sz) / 2)
         bg = f * (1 - p) + bg * p
         mm = m[..., None]
         return bg * (1 - mm) + f * mm
@@ -912,6 +952,82 @@ SOUNDS = {   # effect -> [(offset from start, sfx, gain dB)]; the new R31 sounds
 NEEDS_MATTE = ("stack", "bgsplit", "bgcard")
 
 
+# ---------------------------------------------------------------- auto colour (owner, 2026-12-17: "Auto adjust the
+# colour scheme too", "To give fresh looks"): the key colour is picked from the take's own colours, so every video can
+# look fresh and the key never sinks into the room, the clothes or the skin.
+PALETTE = [("Logo Red", "#D30204"), ("Coral", "#F95A5F"), ("Ice Cyan", "#4EE2F4"), ("Electric Blue", "#2E8BFF"),
+           ("Lime", "#B6F03C"), ("Highlighter", "#FEEC03"), ("Mint", "#3DDC97"), ("Tangerine", "#FF8A1F"),
+           ("Violet", "#8B5CF6")]
+
+
+def palette_history(path=None):
+    """The keys used on recent reels, newest last (the private reels repo keeps the file)."""
+    p = Path(path or os.environ.get("NH_PALETTE_HISTORY", "/home/user/nutrition-hub-reels/palette-history.json"))
+    try:
+        return json.loads(p.read_text())
+    except (OSError, ValueError):
+        return []
+
+
+def auto_palette(video, avoid=(), n=10):
+    """Scores each key colour against the take: hue clash with the colourful pixels (room, clothes, turban), skin
+    tones, contrast (WCAG) with the room as the stack dims it (white words, the key on top), and the colours of recent reels
+    (avoid). Returns {"name", "accent", "table"}; the table is the reasoning, best first."""
+    cap = cv2.VideoCapture(str(video)); N = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 1
+    hist = np.zeros(36, np.float64); lums = []
+    for i in range(n):
+        cap.set(cv2.CAP_PROP_POS_FRAMES, int((i + 0.5) * N / n)); ok, f = cap.read()
+        if not ok:
+            continue
+        f = cv2.resize(f, (90, 160), interpolation=cv2.INTER_AREA)
+        hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV).reshape(-1, 3).astype(np.float64)
+        w = (hsv[:, 1] / 255) ** 1.5 * (hsv[:, 2] > 40)            # colourful pixels count, grey and black do not
+        np.add.at(hist, (hsv[:, 0] * 2 / 10).astype(int) % 36, w)
+        lums.append(float(np.median(luma(f[:80].astype(np.float32) / 255))))
+    cap.release()
+    hist /= max(hist.sum(), 1e-6)
+    room = float(np.median(lums)) if lums else 0.5
+    dimmed = min(room, 0.26) ** 2.2                                   # the stack dims the room to luma 0.26 (linear for WCAG)
+    avoid = {a.upper() for a in avoid}
+    rows = []
+    for name, hx in PALETTE:
+        r, g, b = hex_rgb(hx)
+        h = cv2.cvtColor(np.uint8([[[b * 255, g * 255, r * 255]]]), cv2.COLOR_BGR2HSV)[0, 0, 0] * 2.0
+        d = np.abs(((np.arange(36) * 10 + 5) - h + 180) % 360 - 180)
+        clash = float((hist * np.clip(1 - d / 60, 0, 1)).sum())       # share of the colour near this hue
+        skin = 0.18 if 12 <= h <= 48 else 0.0                         # orange-yellow reads as skin over a face
+        lk = 0.2126 * r ** 2.2 + 0.7152 * g ** 2.2 + 0.0722 * b ** 2.2
+        con = (lk + 0.05) / (dimmed + 0.05)
+        weak = 0.25 if con < 3 else 0.0
+        old = 0.6 if hx.upper() in avoid else 0.0
+        score = 1 - 1.6 * clash - skin - weak - old + 0.06 * min(con, 7) / 7
+        rows.append((round(float(score), 3), name, hx, round(float(clash), 3), round(float(con), 1), bool(old)))
+    rows.sort(key=lambda r: -r[0])
+    best = rows[0]
+    return {"name": best[1], "accent": best[2], "room_luma": round(room, 2),
+            "table": [{"score": r[0], "name": r[1], "hex": r[2], "clash": r[3], "contrast": r[4], "recent": r[5]} for r in rows]}
+
+
+def palette_cli(argv):
+    ap = argparse.ArgumentParser(prog="fx_pro.py palette", description="pick the key colour from a take (auto colour)")
+    ap.add_argument("video"); ap.add_argument("--avoid", default="", help="hex colours used lately, comma separated")
+    ap.add_argument("--history", help="the history file (default: the reels repo's palette-history.json)")
+    ap.add_argument("--swatch", help="write a swatch PNG of the ranking here")
+    a = ap.parse_args(argv)
+    recent = [x["accent"] for x in palette_history(a.history)[-2:]]
+    res = auto_palette(a.video, [x for x in a.avoid.split(",") if x] + recent)
+    print(json.dumps(res, indent=1))
+    if a.swatch:
+        rows = res["table"]; im = Image.new("RGB", (900, 70 * len(rows) + 20), "white"); d = ImageDraw.Draw(im)
+        fnt = font("inter-display-bold", 26)
+        for i, r in enumerate(rows):
+            y = 10 + i * 70
+            d.rounded_rectangle((10, y, 150, y + 56), 12, fill=r["hex"])
+            d.text((170, y + 12), f"{r['name']}  {r['hex']}   score {r['score']:+.2f}   clash {r['clash']:.2f}   contrast {r['contrast']}:1"
+                   + ("   (recent)" if r["recent"] else "") + ("   PICKED" if i == 0 else ""), fill=(17, 17, 17), font=fnt)
+        im.save(a.swatch)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("effect", choices=list(SOUNDS))
@@ -957,6 +1073,7 @@ def main():
     ap.add_argument("--card-aspect", type=float, default=0.75, help="bgcard: width / height (R31: 3:4 = 0.75; 16/9 for a wide card)")
     ap.add_argument("--tags", help="circle: orbit chips \"Whey|Creatine|Omega-3\"")
     ap.add_argument("--d", type=float, default=0.62, help="circle: the circle's diameter, a share of the width")
+    ap.add_argument("--icons", help="bgsplit: an icon under each label, \"samosa|cup-straw\" (assets/emoji names or picture files)")
     ap.add_argument("--left", default="room", help="bgsplit: room (the room in the key colour) or a file")
     ap.add_argument("--right", default="room", help="bgsplit: room (the room in ink) or a file")
     ap.add_argument("--slant", type=float, default=10.0, help="bgsplit: the divider's slant in degrees")
@@ -1024,4 +1141,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "palette":
+        palette_cli(sys.argv[2:]); sys.exit(0)
     main()

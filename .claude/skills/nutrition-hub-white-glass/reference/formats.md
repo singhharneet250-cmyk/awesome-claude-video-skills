@@ -24,7 +24,10 @@
     `broll.py` converts every b-roll, photo, Stripe Wipe and Light Leak into the A-roll's matrix (`to_matrix`, the
     `colorspace` filter, primaries kept): before, an ungraded phone clip (BT.709) pasted into an untagged take showed
     Logo Red 211 as 193, and on a bt709 take every photo and graded clip came out shifted;
-  - **delivery** *(maximum size, owner 2026-11-27)*: H.264 High 5.1, 8-bit yuv420p, **CRF 2, preset slower**, BT.709
+  - **delivery** *(one compact file, owner 2026-12-17: CRF 14 picked from a whole-reel test, "DONOT MAKE CRF 2"; it
+    replaced the CRF 2 master + CRF 12 copy below; measured: 78 MB for 48.7 s, PSNR 49.7 dB to the CRF 2 master,
+    no visible difference)*: H.264 High 5.1, 8-bit yuv420p, **CRF 14, preset slow**, BT.709 tags, AAC 320 kb/s.
+  - *(before 2026-12-17)* maximum size, owner 2026-11-27: H.264 High 5.1, 8-bit yuv420p, CRF 2, preset slower, BT.709
     tags, capped at 100 Mbit/s, AAC **320 kb/s** at 48 kHz, `+faststart`; loudness −14 LUFS, true peak ≤ −1.5 dBTP.
     Measured on 8 s samples: a talking head about 27 Mbit/s (about 200 MB a minute; was 9.9 Mbit/s at CRF 14), a
     graphics reel about 9 Mbit/s; PSNR 58.7 dB against the source (was 50.9). Not CRF 0: true lossless switches to a
