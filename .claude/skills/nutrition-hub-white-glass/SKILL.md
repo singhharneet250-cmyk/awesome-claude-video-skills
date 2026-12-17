@@ -513,8 +513,10 @@ here and add the dated line under decision 15; "only this video" changes neither
 1. **Probe:** `python3 scripts/encode.py check take.mp4`; below full HD, ask for the original camera file first. Check
    the logo's sha256 (§1).
 2. **Voice:** `python3 scripts/voice.py take.mp4 clean.mp4`.
-3. **Words:** word timings from a local transcription (§10, `language="hi"` for Punjabi talks), rewritten in Roman
-   script; `{top}`/`{low}` on each .srt cue where the frame is clean (decision 6).
+3. **Words:** `python3 scripts/transcribe.py IMG_*.mov --out-dir words/` (2026-12-17): AI4Bharat IndicWhisper Punjabi
+   (MIT; it replaced Whisper's Punjabi mode, which garbled 4 of 10 takes, and the Hindi pass) gives word timings and a
+   draft Roman Punjabi spelling per word; polish the words against what was said, then `{top}`/`{low}` on each .srt
+   cue where the frame is clean (decision 6). `--lang hi` or `en` for Hindi or English talks.
 4. **edit.json:** the take and every track (b-roll, overlays, captions, moves, SFX, music, look); card places from
    `freespace.py` (decisions 18, 19). Use effects by the owner's names (`reference/effect-names.md`). Each moment
    that needs footage you don't have (an event, a place, an activity) goes in as a `"need"` b-roll entry (decision 23).
@@ -524,7 +526,9 @@ here and add the dated line under decision 15; "only this video" changes neither
    send for studio quality, b-roll to upload (decision 23), the look, the font (decision 26), voice A or B (send the
    A/B sound check), end card or logo, and any **Upgrade** beside **Current**. Say how long the render will take.
 7. **Render on the OK only:** `python3 scripts/timeline.py render edit.json` writes the one delivery file (CRF 14)
-   and runs `qa.py`. Send its download link (in the private reels repo). A later change is a patch
+   and runs `qa.py` and the reel check (`timeline.py verify edit.json`, 2026-12-17): captions on a card or the face
+   (each card's own pixels at that moment), a hidden face, flashes, the bottom bar and right rail, cards below y 1500.
+   Fix every WARN with a patch before sending. Send its download link (in the private reels repo). A later change is a patch
    (`timeline.py patch edit.json --window a-b`, decision 33), never a full render.
 8. **Publishing pack** (decision 16, `reference/publishing-pack.md`).
 
