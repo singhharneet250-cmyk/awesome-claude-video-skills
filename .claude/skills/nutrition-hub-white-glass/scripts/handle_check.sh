@@ -2,8 +2,8 @@
 # Where is a Nutrition Hub username taken, and are there look-alike accounts? (owner, 2026-11-26: "Add sherlock")
 # Sherlock (MIT, github.com/sherlock-project/sherlock, pinned 0.16.2) checks the brand's platforms only.
 #
-#   bash handle_check.sh                          # nutritionhubkhanna + nutritionhub_khanna / -khanna / .khanna
-#   bash handle_check.sh nutritionhubkhanna_official
+#   bash handle_check.sh                          # the owner's handle (private settings) and its look-alikes
+#   bash handle_check.sh somename_official
 #   bash handle_check.sh somename --all-sites     # every site Sherlock knows (400+), on the owner's computer
 #
 # Rule: only for Nutrition Hub's own handles and look-alikes of them (spotting impersonation, choosing a free handle);
@@ -24,7 +24,11 @@ all=0
 for a in "$@"; do
   if [ "$a" = "--all-sites" ]; then all=1; else names+=("$a"); fi
 done
-[ ${#names[@]} -eq 0 ] && names=("nutritionhubkhanna" "nutritionhub{?}khanna")
+if [ ${#names[@]} -eq 0 ]; then         # the owner's handle, from the private reels repo (2026-12-17)
+  h="$(python3 "$(dirname "$0")/private_brand.py" handle | sed 's/^@//')"
+  [ -n "$h" ] || { echo "no handle: give one, or add brand-private.json to the reels repo"; exit 1; }
+  names=("$h" "$(echo "$h" | sed 's/hub/hub{?}/')")
+fi
 args=(--print-all --no-color --timeout 15 --local)
 if [ $all -eq 0 ]; then for s in "${SITES[@]}"; do args+=(--site "$s"); done; fi
 out="${HANDLE_CHECK_DIR:-.}"

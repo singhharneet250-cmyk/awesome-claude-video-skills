@@ -138,7 +138,7 @@ const SCENE = {
   facts: ["A loading phase is optional", "Without loading, stores fill in about 4 weeks"],
   brand: "Nutrition Hub",
   location: "Khanna",
-  contact: "9914571175",
+  contact: (window.NH_PRIVATE || {}).whatsapp || "",    // the owner's number, from the private settings
   cta: "Save this for your next stack",
   beats: { s1Out: 4.1, s2Out: 7.75 }, // scene exit times
 };
@@ -169,7 +169,7 @@ const NH = {
 
 const params = new URLSearchParams(location.search);
 if (params.get("transparent") === "1") document.getElementById("stage").classList.add("is-transparent");
-// the end card's call to action and contact can be set per video: ?cta=DM%20for%20guidance&contact=9914571175
+// the end card's call to action and contact can be set per video: ?cta=DM%20for%20guidance&contact=WhatsApp%20...
 SCENE.note = SCENE.note || "";                       // ?note= a small line under the call to action (e.g. the varied-diet line)
 ["cta", "contact", "note"].forEach((k) => { if (params.has(k)) SCENE[k] = params.get(k); });
 // ?duration=12.5 holds the end card longer so a long note (disclaimers) can be read: the note lands at 9.5 s (2026-12-14)

@@ -264,7 +264,7 @@ Glass UI").
 | Word Bridge | A word stays on screen across a cut (R8's match cut) | a Tracking Reveal or a caption that spans the b-roll cut |
 | Frost Wipe | A soft white band sweeps across a cut with a snow gust (the winter film's transition) | `templates/winter-wellness.html` |
 | High Quality | Full HD in one compact file: CRF 4 steps, CRF 14 delivery (visually the same as the old CRF 2 master at a quarter of the size; 2026-12-17), AAC 320k, -14 LUFS (the default) | `encode.py deliver` (automatic in `timeline.py render`) |
-| Handle Check | Where @nutritionhubkhanna and look-alikes exist (Sherlock) | `bash scripts/handle_check.sh` |
+| Handle Check | Where the owner's handle and look-alikes exist (Sherlock) | `bash scripts/handle_check.sh` |
 
 ## Sound
 
