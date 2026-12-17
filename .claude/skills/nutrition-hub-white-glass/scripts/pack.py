@@ -17,7 +17,7 @@ and the CTA the last slide with the follow line and the varied-diet line. The wo
 draft never adds a number.
 
 pack.json:
- {"handle": "@nutritionhubkhanna", "pair": "sans",            sans = Anton + Montserrat; inter = Inter only
+ {"handle": "(the private settings' handle)", "pair": "sans",            sans = Anton + Montserrat; inter = Inter only
   "carousel": false, "thumbnail": false,                       true only when the owner asks for one (2026-12-13)
   "slide1": "cover/Instagram-Carousel-1.png",                  carousel only: cover_frame.py crop (left out: no slide 1)
   "slides": [ {"kicker": "...", "title": ["line one", "line two"], "red": [1], "title_px": 150,
@@ -35,6 +35,7 @@ number. The last slide must carry the varied-diet line when the reel is about a 
 import argparse
 import html
 import json
+import private_brand  # noqa: E402  (the owner's handle, from the private reels repo)
 import re
 import shutil
 import subprocess
@@ -82,7 +83,7 @@ def cmd_draft(a):
     for c in (e.get("lockups") or {}).get("cues", []):
         items.append((float(c["start"]), "lockup", c))
     items.sort(key=lambda x: x[0])
-    handle = next((q.get("handle") for _, k, q in items if k == "cta" and q.get("handle")), "@nutritionhubkhanna")
+    handle = next((q.get("handle") for _, k, q in items if k == "cta" and q.get("handle")), private_brand.get("handle"))
     slides, tiles_by_src, cta = [], {}, None
     for i, (t, kind, q) in enumerate(items):
         if kind == "scroll":
@@ -307,7 +308,7 @@ def cmd_build(a):
     base = Path(a.pack).resolve().parent
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="pack_"))
-    pair, handle = p.get("pair", "sans"), p.get("handle", "@nutritionhubkhanna")
+    pair, handle = p.get("pair", "sans"), p.get("handle") or private_brand.get("handle")
     carousel = bool(p.get("carousel") or getattr(a, "carousel", False))   # off by default (owner, 2026-12-13)
     thumbnail = bool(p.get("thumbnail") or getattr(a, "thumbnail", False)) # only when the owner asks (2026-12-13)
     slides = p.get("slides", []) if carousel else []

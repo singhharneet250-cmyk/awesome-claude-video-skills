@@ -19,8 +19,8 @@
       - slam: one label feature, big and white ("CAFFEINE-FREE")
     - **Claims:** no claims the label doesn't make, and no numbers without a unit and a source.
     - **Bottom plate** (owner, 2026-12-04: "add nutrition hub logo and contact information in the bottom section"):
-      near-opaque white glass with the ORIGINAL logo (440 px, checked by sha256), the phone (+91 99145 71175, from the
-      end card) with a phone icon, and the handle with an "@" icon. No other brands' logos. The varied-diet line sits
+      near-opaque white glass with the ORIGINAL logo (440 px, checked by sha256), the phone (from the private settings: brand-private.json in the
+      private reels repo) with a phone icon, and the handle with an "@" icon. No other brands' logos. The varied-diet line sits
       under it (decision 11).
     - **Do not reapply:** the owner looked at a "cleaner" pass (dithered studio, bevelled rim, rim shadow, orbs,
       deeper fade, bigger logo) and chose this first style instead (2026-12-04). Offer such changes only as an

@@ -74,6 +74,12 @@ async function main() {
   const SS = Math.max(1, Math.min(4, Number(o.ss ?? 1)));
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: SS });
   page.on("console", (m) => { if (m.type() === "error") console.error("[page]", m.text()); });
+  // the owner's handle and number, from the private reels repo (never in this public repo, 2026-12-17): templates read
+  // window.NH_PRIVATE ({handle, phone, whatsapp}); without the file they leave them out
+  try {
+    const priv = JSON.parse(fs.readFileSync(process.env.NH_PRIVATE || "/home/user/nutrition-hub-reels/brand-private.json", "utf8"));
+    await page.addInitScript((p) => { window.NH_PRIVATE = p; }, { handle: priv.handle || "", phone: priv.phone || "", whatsapp: priv.whatsapp || "" });
+  } catch (e) { await page.addInitScript(() => { window.NH_PRIVATE = {}; }); }
   // --font KEY (owner, 2026-12-11: "Make it flexible for different fonts use"): the cards' words in another free font
   // from assets/fonts/fonts.json. It is set before the page builds (window.__nhFontReady), so the templates measure
   // their text in it; --nh-font is overridden with !important, so it also wins over ?pair=sans.

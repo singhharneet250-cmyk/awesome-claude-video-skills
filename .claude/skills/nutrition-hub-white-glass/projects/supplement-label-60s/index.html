@@ -516,7 +516,7 @@
           <div><div class="who">you · now</div><div class="what">LABEL</div></div>
         </div>
         <div class="reply" data-fx="pop" data-at="2.25" data-dur=".55">
-          <div class="who">↳ nutritionhubkhanna</div>
+          <div class="who">↳ <span data-private="handle" data-strip-at="1"></span></div>
           <div class="what">Sent you the checklist <span style="color:var(--or)">✓</span></div>
         </div>
         <div class="composer">
@@ -528,8 +528,8 @@
     </div>
     <div id="plate" data-fx="pop" data-at="3.55" data-dur=".85"><img data-nh-logo alt="Nutrition Hub Khanna logo"></div>
     <div class="end-line body" style="top:1040px;font-size:32px" data-fx="fade" data-at="5.3">Genuine supplements. Right guidance.</div>
-    <div class="end-line" style="top:1110px;font-size:50px;font-weight:800;letter-spacing:-.01em" data-fx="rise" data-at="4.0">@nutritionhubkhanna</div>
-    <div class="end-line" style="top:1186px;font-size:40px;font-weight:600;color:var(--ink-2)" data-fx="rise" data-at="4.15">WhatsApp <span class="num" style="color:var(--ink);font-weight:800">9914571175</span></div>
+    <div class="end-line" style="top:1110px;font-size:50px;font-weight:800;letter-spacing:-.01em" data-fx="rise" data-at="4.0"><span data-private="handle"></span></div>
+    <div class="end-line" style="top:1186px;font-size:40px;font-weight:600;color:var(--ink-2)" data-fx="rise" data-at="4.15">WhatsApp <span class="num" style="color:var(--ink);font-weight:800" data-private="whatsapp"></span></div>
     <div class="end-chip" data-fx="fade" data-at="4.5"><span class="chip"><span class="dot"></span>Comment LABEL for the free checklist</span></div>
   </section>
   </div>
@@ -887,5 +887,6 @@ window.__duration = DURATION;
 window.__seek = (t) => draw(t);
 draw(params.has("t") ? parseFloat(params.get("t")) : 0);
 </script>
+<script>document.querySelectorAll("[data-private]").forEach((el) => { const v = (window.NH_PRIVATE || {})[el.dataset.private] || ""; el.textContent = el.dataset.stripAt ? v.replace(/^@/, "") : v; });</script>
 </body>
 </html>

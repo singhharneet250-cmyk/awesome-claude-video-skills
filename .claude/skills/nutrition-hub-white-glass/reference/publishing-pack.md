@@ -37,7 +37,7 @@
         kicker, an Anton headline with one red line, Montserrat body, and ink-tick cards, pills or tiles.
       - The last slide carries the follow CTA (ink chip with a red dot) and the varied-diet line if supplements are
         named.
-      - Footer `@NUTRITIONHUBKHANNA`, page numbers, no logo unless asked.
+      - Footer: the owner's handle in capitals (private settings), page numbers, no logo unless asked.
       - `scripts/pack.py draft edit.json --out pack.json` writes a first pack.json from the reel's cards in time
         order (a Big Scroll or a lockup → a headline slide, a number card → a number slide with its source, panels →
         tiles, joined by an Echo Stack with the same source, the CTA → the last slide with the follow line and the

@@ -51,7 +51,9 @@ other skill, plugin or default. In short:
 8. Original music and SFX by default; licensed music, AI voice, AI b-roll or anything that spends credits only with the owner's OK.
 9. Every number has a unit and a source; no cure claims; supplements carry a varied-diet line.
 10. Never remove the installed skills or plugins (`.claude/skills`, `.claude/settings.json`); merge to `main` only on the
-    owner's yes; keep the owner's personal details out of outside services. The repo is public.
+    owner's yes; keep the owner's personal details out of outside services. The repo is public: the owner's handle and
+    phone live only in `brand-private.json` in the private reels repo (`scripts/private_brand.py`; render.cjs passes them to
+    the templates as `window.NH_PRIVATE`), never in this repo (owner, 2026-12-17: "Yes move it to private repo").
 11. After every reel's final render, make its publishing pack (owner, 2026-12-03): the reel cover (9:16, 2160x3840;
     the editorial cover with a positive, smiling face, owner 2026-12-17: "ALWAYS USE POSITIVE SMILE FACE FOR COVER";
     the skill's decision 32)

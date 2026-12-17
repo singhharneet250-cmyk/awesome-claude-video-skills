@@ -912,11 +912,11 @@ const SCENES = {
 
   /* Follow Button (R25's sign-off, made in the brand; owner, 2026-12-10): a bare line and the handle, a Logo Red "Follow"
      pill; a pointer glides in and taps it, and it turns into a glass "Following" pill with a red check. It is our own
-     button, never a copy of an app's controls or icons. ?handle=@nutritionhubkhanna ?line= (a bare line above, e.g. "See
+     button, never a copy of an app's controls or icons. ?handle= (default: the owner's, from the private settings) ?line= (a bare line above, e.g. "See
      you in the next one") ?note= (a bare note under the pill, 30 px, wraps instead of shrinking: the varied-diet line,
      2026-12-12) ?label=Follow ?done=Following ?at=1.1 (the tap) ?y=0.7 (the pill's centre) */
   follow: { overlay: true, build() {
-    const handle = str("handle", "@nutritionhubkhanna"), line = str("line", ""), LBL = str("label", "Follow"), DONE = str("done", "Following");
+    const handle = str("handle", (window.NH_PRIVATE || {}).handle || ""), line = str("line", ""), LBL = str("label", "Follow"), DONE = str("done", "Following");
     const AT = Math.max(0.7, parseFloat(str("at", "1.1")) || 1.1), cy = clamp(parseFloat(str("y", "0.7")) || 0.7, 0.3, 0.8) * H;
     const PF = `800 ${46 * S}px/1 var(--nh-font)`, [w1] = measure(esc(LBL), PF, { whiteSpace: "nowrap" }), [w2] = measure(esc(DONE), PF, { whiteSpace: "nowrap" });
     const W1 = w1 + 110 * S, W2 = w2 + 150 * S, PH = 100 * S;
@@ -1383,7 +1383,7 @@ const SCENES = {
 
   /* Comment CTA (R18's ending): a liquid glass card with the topic, a red "Comment KEYWORD" pill and the handle. */
   cta: { overlay: true, build() {
-    const title = str("title", "Label check guide"), sub = str("sub", "Free, in your DMs"), key = str("keyword", "LABEL"), handle = str("handle", "@nutritionhubkhanna");
+    const title = str("title", "Label check guide"), sub = str("sub", "Free, in your DMs"), key = str("keyword", "LABEL"), handle = str("handle", (window.NH_PRIVATE || {}).handle || "");
     const cy = TRANSPARENT ? SLOT_Y : CY, CW = 760 * S;
     // ?top=0.63: the card's top edge (frame fraction), with card, pill and handle packed tight under it (cards under the chest, owner 2026-12-03)
     const TOP = P.has("top") ? parseFloat(P.get("top")) * H : null, KX = P.has("x") ? clamp(parseFloat(P.get("x")) * W, 72 * S + 380 * S, W - 72 * S - 380 * S) : CX;   // ?x=: toward the free side

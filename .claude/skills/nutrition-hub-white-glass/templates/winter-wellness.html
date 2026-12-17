@@ -107,7 +107,7 @@
     <div class="src">Contributes to the maintenance of muscle mass. Source: EFSA authorised health claims</div></div>
 
   <div class="end-logo" id="end-logo"><img class="nh-logo" data-nh-logo alt="Nutrition Hub logo"></div>
-  <div class="contact nh-glass" id="contact"><div class="call">CALL <b>9914571175</b></div><div class="sub">DM or WhatsApp for winter wellness guidance</div></div>
+  <div class="contact nh-glass" id="contact"><div class="call">CALL <b data-private="whatsapp"></b></div><div class="sub">DM or WhatsApp for winter wellness guidance</div></div>
   <div class="disclaim" id="disclaim">Food supplements are not a substitute for a varied diet. Ask a professional for the right dose.</div>
 
   <div class="layer" style="overflow:hidden"><div class="wipe" id="wipe"></div></div>
@@ -603,5 +603,6 @@ try {
   console.error(window.__error);
 }
 </script>
+<script>document.querySelectorAll("[data-private]").forEach((el) => { el.textContent = (window.NH_PRIVATE || {})[el.dataset.private] || ""; });</script>
 </body>
 </html>

@@ -45,6 +45,7 @@ than 0.655 (for example a net weight), move the blur down (--blur 0.67,0.69) or 
 import argparse
 import hashlib
 import json
+import private_brand  # noqa: E402  (the owner's phone and handle, from the private reels repo)
 import subprocess
 import sys
 import urllib.parse as up
@@ -332,8 +333,8 @@ def main():
         p.add_argument("--plate-h", dest="plate_h", type=float, default=370)
         p.add_argument("--logo-w", dest="logo_w", type=float, default=440)
         p.add_argument("--note-y", dest="note_y", type=float, default=2584)
-        p.add_argument("--phone", default="+91 99145 71175")
-        p.add_argument("--handle", default="@nutritionhubkhanna")
+        p.add_argument("--phone", default=private_brand.get("phone"))
+        p.add_argument("--handle", default=private_brand.get("handle"))
         p.add_argument("--note", default="Supplements add to a varied diet; they don't replace it.")
 
     def render_args(p):
