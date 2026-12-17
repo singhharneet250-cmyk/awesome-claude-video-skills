@@ -206,6 +206,17 @@ def die(msg):
     sys.exit(msg)
 
 
+def cached(out, what):
+    """True when a rendered graphic is already there: media() names each one by everything that made it (the page and
+    its settings, the template, shared styles and scripts, looks, renderer, font, motion blur and supersampling), so
+    the same name is the same picture (2026-12-17: every render drew every overlay again, the slowest part)."""
+    p = Path(out)
+    if p.is_file() and p.stat().st_size > 0:
+        print(f"→ {what} (cached)")
+        return True
+    return False
+
+
 def run(cmd, what):
     print(f"→ {what}")
     r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
@@ -724,6 +735,7 @@ def media(work, kind, key, ext, blur=()):
     """A rendered file named by what made it (template, settings, the card font), so an old render is never picked up
     by mistake."""
     key += f"@font={CARD_FONT}" if CARD_FONT else ""
+    key += f"@ss={SS}" if SS != 1 else ""            # a preview-quality render is never picked up by a final one
     key += tpl_stamp(key)
     return work / f"{kind}-{hashlib.sha1((key + ' '.join(map(str, blur))).encode()).hexdigest()[:10]}{ext}"
 
@@ -740,8 +752,9 @@ def tpl_stamp(key):
         return ""
     if page not in _STAMPS:
         h = hashlib.sha1()
-        for f in (SK / "templates" / page, SK / "assets" / "brand.css"):
-            if f.is_file():
+        for f in (SK / "templates" / page, SK / "assets" / "brand.css", *sorted((SK / "assets").glob("*.js")),
+                  *sorted((SK / "assets" / "looks").glob("*.css")), HERE / "render.cjs"):
+            if f.is_file():                     # the page, the shared styles and scripts, the looks and the renderer
                 h.update(f.read_bytes())
         _STAMPS[page] = "@tpl=" + h.hexdigest()[:10]
     return _STAMPS[page]
@@ -1803,14 +1816,17 @@ def render(e, preview=False, plate_only=False):
             look = e.get("look", "liquid"); css = look_css(look, e.get("style"), o["template"])
             mov = media(work, "overlay", o["template"] + ((f" @look={look}" if look != "liquid" else " @style=glass-ui") if css else ""), ".glass.mov", blur)
             mask = media(work, "overlay", o["template"], ".mask.mov", blur)
-            run([*CJS(), tpl, "--transparent", "--real-glass", "--out", mov, *blur, *(["--css", css] if css else [])],
-                f"render overlay {o['template']}" + (f" ({LOOKS.get(look) if look != 'liquid' else 'Glass UI skin'})" if css else ""))
-            run([*CJS(), tpl, "--transparent", "--glass-mask", "--out", mask, *blur], "render its glass shapes")
+            what = f"render overlay {o['template']}" + (f" ({LOOKS.get(look) if look != 'liquid' else 'Glass UI skin'})" if css else "")
+            if not cached(mov, what):
+                run([*CJS(), tpl, "--transparent", "--real-glass", "--out", mov, *blur, *(["--css", css] if css else [])], what)
+            if not cached(mask, "render its glass shapes"):
+                run([*CJS(), tpl, "--transparent", "--glass-mask", "--out", mask, *blur], "render its glass shapes")
             run([PY, HERE / "glass.py", cur, nxt, "--content", mov, "--mask", mask, "--at", str(o["start"]), *glass_args(o, look, e.get("style"))],
                 "real glass over the footage")
         else:                                   # "glass": "flat": the near-opaque panels, as rendered
             mov = media(work, "overlay", o["template"], ".mov", blur)
-            run([*CJS(), tpl, "--transparent", "--out", mov, *blur], f"render overlay {o['template']}")
+            if not cached(mov, f"render overlay {o['template']}"):
+                run([*CJS(), tpl, "--transparent", "--out", mov, *blur], f"render overlay {o['template']}")
             run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-itsoffset", str(o["start"]), "-i", mov, "-filter_complex",
                  "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
                  "-c:a", "copy", nxt], "composite overlay")
@@ -1827,8 +1843,9 @@ def render(e, preview=False, plate_only=False):
         if o.get("front"):                      # 3D Camera Captions: the same page's front layer, over the speaker
             ftpl = o["template"].replace("layer=back", "layer=front")
             fmov = media(work, "overlay", ftpl, ".mov", blur)
-            run([*CJS(), SK / "templates" / ftpl, "--transparent", "--out", fmov, *blur],
-                f"render the front layer of {o['template'][:40]}")
+            if not cached(fmov, f"render the front layer of {o['template'][:40]}"):
+                run([*CJS(), SK / "templates" / ftpl, "--transparent", "--out", fmov, *blur],
+                    f"render the front layer of {o['template'][:40]}")
             fin = work / f"05_overlay{i}_front.mp4"
             run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", nxt, "-itsoffset", str(o["start"]), "-i", fmov, "-filter_complex",
                  "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
@@ -1841,7 +1858,8 @@ def render(e, preview=False, plate_only=False):
         tpl = "lockup-captions.html?data=" + quote(json.dumps(data, ensure_ascii=False)) + \
               "".join(f"&{k}={lk[k]}" for k in ("tone", "accent", "pair") if lk.get(k))
         mov = media(work, "lockups", tpl, ".mov", blur)
-        run([*CJS(), SK / "templates" / tpl, "--transparent", "--out", mov, *blur], "render the lockup captions")
+        if not cached(mov, "render the lockup captions"):
+            run([*CJS(), SK / "templates" / tpl, "--transparent", "--out", mov, *blur], "render the lockup captions")
         nxt = work / "05_lockups.mp4"
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-i", mov, "-filter_complex",
              "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK, "-c:a", "copy", nxt], "lay in the lockup captions")
@@ -1857,7 +1875,8 @@ def render(e, preview=False, plate_only=False):
     if e.get("endcard"):
         ec = e["endcard"]
         card = media(work, "endcard", f"{ec['template']}@{ec.get('from', 0)}", ".mp4", blur)
-        run([*CJS(), SK / "templates" / ec["template"], "--from", str(ec.get("from", 0)), "--out", card, *blur], "render end card")
+        if not cached(card, "render end card"):
+            run([*CJS(), SK / "templates" / ec["template"], "--from", str(ec.get("from", 0)), "--out", card, *blur], "render end card")
         main_d, X = probe(cur)["dur"], 0.4
         off = round(main_d - X, 3)
         if card.with_suffix(".sfx.json").is_file():
@@ -1985,11 +2004,8 @@ def deliver(e, mixed, out, png, preview=False):
         encode.preview(mixed, pv)
         print(f"\nwrote the preview {pv} ({pv.stat().st_size / 1e6:.0f} MB, 720x1280; not for posting)\ntimeline: {png}")
         return pv
-    print("→ maximum-quality delivery encode (x264 High, CRF 2, slower)", flush=True)
+    print(f"→ delivery encode (x264 High, CRF {encode.FINAL_CRF}, slow: one compact file, owner 2026-12-17)", flush=True)
     encode.deliver(mixed, out)
-    lite = encode.light_name(out)                  # and always its CRF 12 copy (owner, 2026-12-03)
-    print(f"→ CRF 12 copy {lite.name}", flush=True)
-    encode.light(mixed, lite)
     qa = subprocess.run([PY, HERE / "qa.py", out, "--source", e["_src"]], capture_output=True, text=True)
     print(qa.stdout.strip())
     if e.get("_accent"):                 # fresh looks (2026-12-17): the next auto pick skips the last two keys
@@ -2004,7 +2020,7 @@ def deliver(e, mixed, out, png, preview=False):
             h.append({"date": datetime.date.today().isoformat(), "reel": Path(out).stem, "accent": e["_accent"],
                       "name": e.get("_accent_name", "")})
             hist.write_text(json.dumps(h[-20:], indent=1) + "\n")
-    print(f"\nwrote {out}\nand its CRF 12 copy {lite} ({lite.stat().st_size / 1e6:.0f} MB)\ntimeline: {png}")
+    print(f"\nwrote {out} ({out.stat().st_size / 1e6:.0f} MB)\ntimeline: {png}")
 
 
 def ass_shift(src, dst, a, b):
@@ -2035,7 +2051,7 @@ def patch(e, at, recaption=False):
     minutes). The window grows to cover every effect, overlay, b-roll and caption it touches, whole, plus 0.5 s of
     lead-in; that stretch of the take (and its matte) is cut out losslessly and rendered with the same edit, the same
     colour and the film's own captions; its frames replace the old ones in timeline_work/09_music.mov (kept lossless,
-    so the next patch starts from it), and the CRF 2 master, the CRF 12 copy and QA are made again from that. The
+    so the next patch starts from it), and the delivery file (CRF 14) and QA are made again from that. The
     sound is kept as it was: a change that adds or moves a sound needs the full render."""
     base, work = e["_base"], e["_base"] / "timeline_work"
     full = work / "09_music.mov"
@@ -2044,27 +2060,30 @@ def patch(e, at, recaption=False):
     if not (work / "captions.ass").is_file() and e.get("captions") and not recaption:
         die("the film's captions.ass is missing: patch with --recaption, or render in full.")
     t0, t1 = (float(v) for v in at.split("-"))
+    D, _, _, png = check(e)                     # also gives each overlay its length (_dur)
     D = probe(e["_src"])["dur"]
     if t1 > D - 0.45:
         die(f"the window reaches the end card (the body ends at {D:.2f} s): render the whole reel.")
-    spans = [(f["start"], f["end"]) for f in e.get("effects", [])] + \
+    items = [(f["start"], f["end"]) for f in e.get("effects", [])] + \
             [(o["start"], o["start"] + o["_dur"]) for o in e.get("overlays", [])] + \
             [(b["start"], b["end"]) for b in e.get("broll", [])] + \
             [(m["start"], m["end"]) for m in e.get("moves", []) if "start" in m and "end" in m]
+    caps = []
     for line in (work / "captions.ass").read_text(encoding="utf-8").splitlines() if (work / "captions.ass").is_file() else []:
         if line.startswith("Dialogue:"):
             f = line.split(":", 1)[1].split(",", 9)
             hms = lambda x: sum(float(p) * k for p, k in zip(x.strip().split(":"), (3600, 60, 1)))
-            spans.append((hms(f[1]), hms(f[2])))
-    s0, s1 = t0, t1
-    grew = True
-    while grew:                               # whole items only: an item cut by the window would animate wrongly
-        grew = False
-        for a_, b_ in spans:
-            if a_ < s1 and b_ > s0 and (a_ < s0 - 1e-3 or b_ > s1 + 1e-3):
-                s0, s1, grew = min(s0, a_), max(s1, b_), True
+            caps.append((hms(f[1]), hms(f[2])))
+    # the splice: the changed seconds plus every effect, card, b-roll or move they touch, whole (a changed item is
+    # replaced everywhere it shows); the render range: the splice plus every item and caption line touching it, whole,
+    # so the frames on both sides of each splice edge come out as they were
+    hit = lambda lo, hi, spans: [(x, y) for x, y in spans if x < hi and y > lo]
+    s0, s1 = min([t0] + [x for x, _ in hit(t0, t1, items)]), max([t1] + [y for _, y in hit(t0, t1, items)])
     s0, s1 = max(0.0, math.floor(s0 * 30) / 30), min(D - 0.45, math.ceil(s1 * 30) / 30)
-    a, b = max(0.0, math.floor((s0 - 0.5) * 30) / 30), min(D, math.ceil((s1 + 0.3) * 30) / 30)
+    touch = hit(s0, s1, items + caps)
+    a = min([s0] + [x for x, _ in touch]) - 0.5
+    b = max([s1] + [y for _, y in touch]) + 0.3
+    a, b = max(0.0, math.floor(a * 30) / 30), min(D, math.ceil(b * 30) / 30)
     pd = work / "patch"
     if pd.exists():
         shutil.rmtree(pd)
@@ -2175,8 +2194,11 @@ def patch(e, at, recaption=False):
         die(f"the patched film is {probe(new)['dur']:.2f} s, the film was {probe(full)['dur']:.2f} s: kept the old one.")
     new.replace(full)
     out = (base / e.get("out", "final.mp4")).resolve()
+    for f in (pd / "timeline_work").iterdir():  # graphics the patch drew go into the reel's cache for the next run
+        if re.match(r"^[a-z]+-[0-9a-f]{10}\.", f.name) and f.is_file() and not (work / f.name).exists():
+            shutil.move(str(f), work / f.name)
     shutil.rmtree(pd, ignore_errors=True)
-    return deliver(e, full, out, base / (e["_path"].stem + ".timeline.png"))
+    return deliver(e, full, out, png)
 
 
 def direct(e):
@@ -2415,7 +2437,7 @@ def main():
     ap.add_argument("--fonts", help="fonts: the keys to show, comma-separated (default: all in assets/fonts/fonts.json)")
     ap.add_argument("--no-looks", action="store_true", help="plan: skip the look sheet (it renders a few frames, about a minute)")
     ap.add_argument("--stills", action="store_true", help="plan: also a fast preview render and one still per beat (minutes)")
-    ap.add_argument("--out", help="music: write the master (and its CRF 12 copy) here instead of the edit's \"out\"")
+    ap.add_argument("--out", help="music: write the delivery file here instead of the edit's \"out\"")
     ap.add_argument("--at", type=float, help="looks: a time with a glass card on screen (default: the first one)")
     ap.add_argument("--caption-at", type=float, help="looks: a time with a caption (default: the first with a key word)")
     ap.add_argument("--no-render", action="store_true", help="export: don't render missing media (they import offline)")

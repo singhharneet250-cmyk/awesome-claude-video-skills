@@ -543,7 +543,7 @@ def kit_layers(xml):
 
 
 def phone_kit(e):
-    """<out>-iPhone/ beside edit.json: the reel without captions (CRF 2 + CRF 12 copy, the reel's own mixed sound),
+    """<out>-iPhone/ beside edit.json: the reel without captions (the delivery CRF, the reel's own mixed sound),
     the voice, music and sound effects as AAC 320k files, one glass card as a see-through test (ProRes 4444 with alpha),
     the captions as .srt, the caption font (Inter Display, SIL OFL) and READ ME (iPhone).txt. Builds the Premiere
     package first when it isn't there."""
@@ -589,9 +589,7 @@ def phone_kit(e):
     name = f"{stem}-No-Captions"
     out = kit / f"{name}.mp4"
     T.run(["ffmpeg", "-y", "-v", "error", "-nostdin", *map(str, args), "-filter_complex", fc, "-map", "[v]", "-map", f"{n}:a",
-           "-t", f"{total:.4f}", *encode.FINAL, "-c:a", "copy", out], "the reel without captions (CRF 2)")
-    T.run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", out, "-map", "0", *encode.LIGHT, "-c:a", "copy",
-           kit / f"{name}-CRF12.mp4"], "its CRF 12 copy")
+           "-t", f"{total:.4f}", *encode.FINAL, "-c:a", "copy", out], f"the reel without captions (CRF {encode.FINAL_CRF})")
     # the sound in three parts: one common gain so the three together sit near the reel's -14 LUFS, peaks under -1 dBFS
     stems = [(med / "A1-Voice.wav", "Voice.m4a"), (med / "A3-Music.wav", "Music.m4a"), (med / "A5-SFX.wav", "Sound-effects.m4a")]
     stems = [(a, b) for a, b in stems if a.is_file()]
@@ -631,7 +629,6 @@ phone to the computer. So the reel comes here as plain files the app takes.
 
 1. Save these files to the Files app, then in Premiere on iPhone start a new project and add {name}.mp4 from Files.
    It is the finished reel with every effect, card and the end card, but no captions; its sound is the finished mix.
-   ({name}-CRF12.mp4 is the same picture in a smaller file.)
 2. Captions: add your own in the app. {stem}-captions.srt has our caption words and times (Roman Punjabi) to copy.
    House look: Inter Display Bold, white, the key word light red #FC472D. The fonts/ folder has Inter Display
    (free, SIL OFL licence): Premiere on iPhone can import custom fonts.

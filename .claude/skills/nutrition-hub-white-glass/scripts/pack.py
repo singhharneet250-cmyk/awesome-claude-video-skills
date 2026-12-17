@@ -430,8 +430,8 @@ def publishing_text(p, names, first, carousel=False, thumbnail=False):
 
 | Where | Video | Image |
 |---|---|---|
-| Instagram Reel | `{name}.mp4` (the CRF 2 master, the file linked to the owner); `{name}-CRF12.mp4` (looks the same) if the app is slow or refuses the big file | Cover: `{name}-Cover-4K.png` |
-{row}| YouTube Shorts | `{name}.mp4` (the CRF 2 master) | the 9:16 cover if the app offers a thumbnail |
+| Instagram Reel | `{name}.mp4` (the delivery file, CRF 14, the file linked to the owner) | Cover: `{name}-Cover-4K.png` |
+{row}| YouTube Shorts | `{name}.mp4` (the same file) | the 9:16 cover if the app offers a thumbnail |
 {"| YouTube (16:9) | same master | `YouTube-Thumbnail-3840x2160.jpg` |" + chr(10) if thumbnail else ""}
 ## Sources (every number on screen)
 {chr(10).join(f"- {x}" for x in srcs) or "- (none on the slides)"}

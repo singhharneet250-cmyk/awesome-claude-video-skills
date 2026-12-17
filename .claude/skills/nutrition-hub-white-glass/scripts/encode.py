@@ -5,8 +5,15 @@ be as maximum as possible for better output"). One place for every encode:
 
   WORK   steps in between (timeline stages, effects, glass, cut-outs): x264 CRF 4, so a reel that passes through
          eight steps still ends above the old delivery quality
-  FINAL  the delivered file: the largest, cleanest master every platform still accepts. x264 High, 8-bit 4:2:0,
-         CRF 2, preset slower, level 5.1, BT.709 tags, capped at 100 Mbit/s, AAC 320 kbit/s 48 kHz, faststart.
+  FINAL  the delivered file (owner, 2026-12-17: "MAKE REEL COMPACT IN SIZE TO IT TAKE LESS TIME WITHOUT EFFECTING THE
+         HIGH QUAILTY", picked CRF 14 from a whole-reel test): ONE file, x264 High, 8-bit 4:2:0, CRF 14, preset slow,
+         level 5.1, BT.709 tags, AAC 320 kbit/s 48 kHz, faststart. Measured on the 48.7 s R31 test reel against the
+         CRF 2 master: 78 MB against 342 MB, SSIM 0.994, PSNR 49.7 dB (45+ can't be told apart; worst frame SSIM 0.988),
+         encode 90 s against 210 s, and no visible difference at 2x on text, a food chart, a fork and the turban;
+         CRF 12 was 110 MB (51.1 dB, 134 s), CRF 16 56 MB (48.6 dB, worst 0.986, fine grain starts to go). About
+         13 Mbit/s: above what Instagram keeps (it re-encodes to a few Mbit/s) and YouTube's 8 Mbit/s for 1080p30.
+         It replaced the CRF 2 master + CRF 12 copy pair (2026-11-27 to 2026-12-17). No CRF 2 file is made any more
+         (owner, 2026-12-17: "DONOT MAKE CRF 2"). The lossless finished film stays in timeline_work/09_music.mov.
          Measured 2026-11-27 on 8 s samples: the owner's camera clip 27 Mbit/s (was 9.9 at CRF 14) and PSNR 58.7 dB
          against the source (was 50.9); the graphics-heavy Vitamin D reel about 9 Mbit/s (was 3.4).
          CRF 0 (true lossless) is not used: it switches to the High 4:4:4 Predictive profile that phones, Instagram
@@ -14,12 +21,10 @@ be as maximum as possible for better output"). One place for every encode:
   scale  enlarging uses Lanczos plus a light unsharp; anything below 1080x1920 is flagged (send the original
          camera file, not a WhatsApp copy: WhatsApp shrinks video to about 576x1024 at 1.3 Mbit/s)
 
-  LIGHT  the copy that always goes with it (owner, 2026-12-03: "Always make crf 2 version", then "Crf 12 version"):
-         the same settings at CRF 12, preset slow. Measured on the 33 s creatine reel: 72 MB against 258 MB, SSIM 0.995,
-         PSNR 51 dB to the master, so it looks the same; it is the one to download and share.
+  LIGHT  a CRF 12 copy, on request (it went with every CRF 2 master from 2026-12-03 to 2026-12-17).
 
-    python3 encode.py deliver in.mp4 out.mp4      # any file -> the FINAL delivery encode (audio copied if AAC 256k+)
-    python3 encode.py light in.mp4 out.mp4        # the CRF 12 copy (same audio rule)
+    python3 encode.py deliver in.mp4 out.mp4      # any file -> the FINAL delivery encode, CRF 14 (audio copied if AAC 256k+)
+    python3 encode.py light in.mp4 out.mp4        # a CRF 12 copy, on request
     python3 encode.py preview in.mp4 out.mp4      # a small 720x1280 preview for checking an edit (never for posting)
     python3 encode.py check take.mp4               # resolution, bitrate and whether it will be enlarged
 
@@ -35,19 +40,19 @@ import sys
 
 WORK = ["-c:v", "libx264", "-crf", "4", "-preset", "fast", "-pix_fmt", "yuv420p"]
 WORK_CRF = 4
-FINAL_CRF = 2
-FINAL = ["-c:v", "libx264", "-crf", str(FINAL_CRF), "-preset", "slower", "-profile:v", "high", "-level:v", "5.1",
+FINAL_CRF = 14
+FINAL = ["-c:v", "libx264", "-crf", str(FINAL_CRF), "-preset", "slow", "-profile:v", "high", "-level:v", "5.1",
          "-pix_fmt", "yuv420p", "-maxrate", "100M", "-bufsize", "200M", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
          "-movflags", "+faststart"]
 AUDIO = ["-c:a", "aac", "-b:a", "320k", "-ar", "48000"]
 LIGHT_CRF = 12
-LIGHT = [x if x != "slower" else "slow" for x in FINAL]
+LIGHT = list(FINAL)
 LIGHT[LIGHT.index("-crf") + 1] = str(LIGHT_CRF)
 UPSCALE_SHARPEN = "unsharp=5:5:0.45:5:5:0"
 
 # PREVIEW (owner, 2026-12-03: "FIRST SHOW ME LOW QUALITY FINAL VIDEO"): timeline.py render --preview sets NH_PREVIEW=1,
 # so every step encodes fast (CRF 16, veryfast) and the reel comes out small (720x1280, CRF 28) for checking the edit.
-# Never a delivery file: the final render is still CRF 2 + its CRF 12 copy.
+# Never a delivery file: the final render is the CRF 14 delivery file.
 PREVIEW_WORK = ["-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
 PREVIEW_OUT = ["-vf", "scale=720:1280:flags=lanczos", "-c:v", "libx264", "-crf", "28", "-preset", "medium", "-pix_fmt", "yuv420p",
                "-movflags", "+faststart", "-c:a", "aac", "-b:a", "128k", "-ar", "48000"]
@@ -172,7 +177,7 @@ def deliver(src, out, settings=None):
 
 
 def light(src, out):
-    """src -> the CRF 12 copy that goes with every CRF 2 master (owner, 2026-12-03)."""
+    """src -> a CRF 12 copy, on request."""
     return deliver(src, out, LIGHT)
 
 

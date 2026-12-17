@@ -100,13 +100,14 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
 8. **Quality**: full HD at maximum quality, the biggest clean file the platforms accept (`encode.py`: CRF 4 steps,
    CRF 2 delivery, AAC 320k; owner 2026-11-27 "export size as maximum as possible"), -14 LUFS; ask for the original
    camera file, not a WhatsApp copy (§7).
-   Every reel comes in two versions (owner, 2026-12-03: "Always make crf 2 version", "Crf 12 version"): the CRF 2 master
-   and its CRF 12 copy (`encode.py light`; `timeline.py render` writes both, the copy as `<out>-CRF12.mp4`). Measured on
-   the 33 s creatine reel: CRF 12 = 72 MB against 258 MB (SSIM 0.995, PSNR 51 dB vs the master, visually identical);
-   CRF 16 = 31 MB, CRF 18 = 20 MB, CRF 20 = 14 MB (fits WhatsApp's 16 MB) on request. The CRF 2 master is the one sent:
-   a download link to it in the private reels repo (owner, 2026-12-12: "Don't send me crf 12 instead of it sent me the
-   link to download master copy", made the default; it replaced "Make crf 12 for future edit"). The CRF 12 copy is still
-   made and kept beside it, and sent only on request.
+   **One compact file since 2026-12-17** *(owner: "MAKE REEL COMPACT IN SIZE TO IT TAKE LESS TIME WITHOUT EFFECTING
+   THE HIGH QUAILTY", picked CRF 14 from a whole-reel test; "DONOT MAKE CRF 2")*: `timeline.py render` writes one file,
+   x264 High CRF 14, preset slow, AAC 320k. Measured on the 48.7 s R31 test reel against the CRF 2 master: 78 MB
+   against 342 MB, SSIM 0.994, PSNR 49.7 dB (worst frame SSIM 0.988), no visible difference at 2x on text, a food chart,
+   a fork and the turban; encode 90 s against 210 s + 134 s for the old pair. About 13 Mbit/s: above what Instagram
+   keeps and YouTube's 8 Mbit/s for 1080p30. That file is the one sent, as a download link in the private reels repo.
+   It replaced the CRF 2 master + CRF 12 copy pair (2026-12-03 to 2026-12-17); no CRF 2 is made any more. For WhatsApp's
+   16 MB cap, a CRF 20 copy on request.
 9. **Process**: **always show the plan first (timeline drawing and preview stills) and render the final video only
    after the owner's OK** *(owner, 2026-11-27: "Always show me your plan then after my permission render the final
    video")*, for every edit, however short; never re-render or render a full film unless the owner asks for it; tell
@@ -462,13 +463,17 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     CHANGE DONOT RENDER THE WHOLE VIDEO JUST MAKE CHANGES FOR THAT PARTS ONLY", "ALSO ADD SKILLS TO IMPROVES VIDEO
     EDITING PERFORMANCE TOO")*. After a final render, a change to a few seconds is a patch, never a full render:
     edit edit.json, then `python3 scripts/timeline.py patch edit.json --window 23.4-25.6`.
-    - The window grows to cover, whole, every effect, overlay, b-roll and caption it touches, plus 0.5 s of lead-in.
+    - The splice is the changed seconds plus every effect, card, b-roll or move they touch, whole; the render range is
+      the splice plus every item and caption line touching it, whole, and 0.5 s of lead-in, so both splice edges match.
+      Tested on the R31 reel: a 0.6 s caption fix spliced 2.9 s and rendered 5.1 s of the 48.7 s film.
     - That stretch of the take and its matte is cut out losslessly and rendered with the same edit, the same colour,
       the film's own captions and the cached graphics.
-    - Its frames replace the old ones in the lossless film; the CRF 2 master, the CRF 12 copy and QA are made again.
+    - Its frames replace the old ones in the lossless film; the delivery file (CRF 14) and QA are made again.
     - The sound stays as it was: a new or moved sound needs the full render. `--recaption` remakes the window's
       captions when their words or places changed.
     - Minutes instead of an hour on a 46 s R31 reel. A reel keeps its auto colour on every patch and re-render.
+    - Every render reuses the graphics it already drew (named by the page, its settings, the template, shared styles
+      and scripts, looks, renderer, font, motion blur and supersampling), so a re-render redraws only what changed.
 
 ## Current defaults (one row per default)
 
@@ -495,7 +500,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Moves | Whip Slide on 2-3 topic joins, one Slide Aside and Back; in the Glass UI style up to 2 Glitch Cuts and 1 Light Wipe on joins; no zooms | 2026-12-11 | 14, 25, §5 |
 | Voice | `voice.py` on every take; ask A clean or B reverb throws, with an A/B sound check | 2026-12-03 | 7, 20 |
 | Music and SFX | original `score.py` (`"music": {"mood": "drama", "under": 14}`) and the SFX kit | 2026-12-03 | 10, §9 |
-| Export | 1080x1920 30 fps, CRF 2 master (the one sent, as a download link) + `-CRF12.mp4` copy (kept), AAC 320k, -14 LUFS | 2026-12-12 | 8, §7 |
+| Export | 1080x1920 30 fps, one file at CRF 14, preset slow (the one sent, as a download link; no CRF 2), AAC 320k, -14 LUFS | 2026-12-12 | 8, §7 |
 | Publishing pack | cover 2160x3840 + the text; carousel (2160x2700) and thumbnail (3840x2160 JPG under 2 MB) only when asked | 2026-12-13 | 16 |
 | Product image | the frame-escape post, 2160x2700 | 2026-12-04 | 21 |
 | B-roll the talk needs | asked for: `"need"` entries, first question in the plan card | 2026-12-10 | 23 |
@@ -518,9 +523,9 @@ here and add the dated line under decision 15; "only this video" changes neither
    font sheet) and ask all of its questions in one question card: the style (Glass UI or House, decision 25), what to
    send for studio quality, b-roll to upload (decision 23), the look, the font (decision 26), voice A or B (send the
    A/B sound check), end card or logo, and any **Upgrade** beside **Current**. Say how long the render will take.
-7. **Render on the OK only:** `python3 scripts/timeline.py render edit.json` writes the CRF 2 master and the
-   `-CRF12.mp4` copy and runs `qa.py`. Send the download link to the CRF 2 master (in the private reels repo); keep
-   the CRF 12 copy beside it.
+7. **Render on the OK only:** `python3 scripts/timeline.py render edit.json` writes the one delivery file (CRF 14)
+   and runs `qa.py`. Send its download link (in the private reels repo). A later change is a patch
+   (`timeline.py patch edit.json --window a-b`, decision 33), never a full render.
 8. **Publishing pack** (decision 16, `reference/publishing-pack.md`).
 
 For graphics-only pieces (title cards, explainers, 3D), start from a template (`reference/files.md`) and render with

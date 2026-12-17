@@ -59,8 +59,8 @@
       - `pack.py build` makes it from the cover frame (`"thumb": {"frame_dir": "cover", "lead", "punch", "tail"}`):
         the room above the head blurred, the head-to-chest crop from the face box on the right half.
     - **Text** (`Publishing-Text.md`):
-      - Which file to upload where: the CRF 2 master everywhere, the file linked to the owner (2026-12-12, decision 8);
-        the CRF 12 copy on Instagram only if the app is slow or refuses the big file.
+      - Which file to upload where: the one delivery file (CRF 14) everywhere, the file linked to the owner (decision 8,
+        2026-12-17; no CRF 2 and no CRF 12 copy any more).
       - The Instagram Reel caption and a pinned comment (the carousel caption and alt text per slide only with a carousel).
       - Three YouTube Shorts titles, the description (Roman Punjabi, one English paragraph, `#Shorts` plus two
         hashtags), tags, settings (language, category, made for kids, altered content) and a pinned comment.

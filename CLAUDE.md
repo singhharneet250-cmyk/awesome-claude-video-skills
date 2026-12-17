@@ -32,12 +32,12 @@ other skill, plugin or default. In short:
    typed in word by word as spoken, the key word light red #FC472D, a small Inter lead line for a connector word
    (owner, 2026-12-11: "Also make the captions match Glass UI").
 6. Voice clear and natural (`voice.py` on every take). For every reel, always ask: clean, or reverb throws on 2-4 key
-   words (`voicefx.py`), with an A/B sound check (owner, 2026-12-03; never reverb on the whole voice). Output full HD at maximum quality, the biggest clean file
-   platforms accept (`encode.py`: CRF 2, AAC 320k), -14 LUFS; ask for the original camera file. Every reel comes in two versions (owner,
-   2026-12-03): the CRF 2 master and its CRF 12 copy (`-CRF12.mp4`: visually identical, about a quarter of the size).
-   The CRF 2 master is the one sent: a download link to it in the private reels repo, not the CRF 12 copy (owner,
-   2026-12-12: "Don't send me crf 12 instead of it sent me the link to download master copy", made the default; it replaced
-   "Make crf 12 for future edit"). The CRF 12 copy is still made and kept beside it.
+   words (`voicefx.py`), with an A/B sound check (owner, 2026-12-03; never reverb on the whole voice). Output full HD in one compact, high-quality file
+   (owner, 2026-12-17: "MAKE REEL COMPACT IN SIZE TO IT TAKE LESS TIME WITHOUT EFFECTING THE HIGH QUAILTY", picked CRF 14;
+   "DONOT MAKE CRF 2"): `encode.py` x264 High CRF 14, preset slow, AAC 320k, -14 LUFS (about 78 MB for a 49 s reel,
+   visually identical to the old CRF 2 master, about 4x faster to export); ask for the original camera file. That one
+   file is the one sent: a download link to it in the private reels repo. No CRF 2 master and no CRF 12 copy any more
+   (they were made 2026-12-03 to 2026-12-17).
 7. Always show the plan first, for every video: the beat chart (`timeline.py beats edit.json`, owner 2026-11-28), the
    timeline drawing and preview stills; render the final video only after the owner's OK (owner, 2026-11-27); never
    render or re-render a full film unless asked. A change to part of a rendered reel is a patch render
