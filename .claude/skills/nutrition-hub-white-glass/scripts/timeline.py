@@ -2252,6 +2252,16 @@ def ass_shift(src, dst, a, b):
 
 
 def patch(e, at, recaption=False):
+    """One or more patch windows ("23.4-25.6" or "3-5,27-29"), each rendered and spliced in turn, then one delivery
+    encode, QA and reel check for them all."""
+    png = None
+    for w in [x.strip() for x in at.split(",") if x.strip()]:
+        png = _patch_one(e, w, recaption)
+    out = (e["_base"] / e.get("out", "final.mp4")).resolve()
+    return deliver(e, e["_base"] / "timeline_work" / "09_music.mov", out, png)
+
+
+def _patch_one(e, at, recaption=False):
     """Patch render (owner, 2026-12-17: "ALSO ADD SKILLS TO IMPROVES VIDEO EDITING PERFORMANCE TOO"): after a change to
     a few seconds of a finished reel (an icon, a card, a b-roll, an effect), re-render only those seconds and splice
     them into the delivered film, instead of the whole render again (about an hour on a 46 s R31 reel; a patch is
@@ -2269,8 +2279,9 @@ def patch(e, at, recaption=False):
     t0, t1 = (float(v) for v in at.split("-"))
     D, _, _, png = check(e)                     # also gives each overlay its length (_dur)
     D = probe(e["_src"])["dur"]
-    if t1 > D - 0.45:
-        die(f"the window reaches the end card (the body ends at {D:.2f} s): render the whole reel.")
+    XF = 0.4                                     # the end card's dip to white (render: X = 0.4)
+    if t1 > D + 0.01:
+        die(f"the window runs past the talk (it ends at {D:.2f} s): the end card itself needs the whole render.")
     items = [(f["start"], f["end"]) for f in e.get("effects", [])] + \
             [(o["start"], o["start"] + o["_dur"]) for o in e.get("overlays", [])] + \
             [(b["start"], b["end"]) for b in e.get("broll", [])] + \
@@ -2286,7 +2297,8 @@ def patch(e, at, recaption=False):
     # so the frames on both sides of each splice edge come out as they were
     hit = lambda lo, hi, spans: [(x, y) for x, y in spans if x < hi and y > lo]
     s0, s1 = min([t0] + [x for x, _ in hit(t0, t1, items)]), max([t1] + [y for _, y in hit(t0, t1, items)])
-    s0, s1 = max(0.0, math.floor(s0 * 30) / 30), min(D - 0.45, math.ceil(s1 * 30) / 30)
+    s0, s1 = max(0.0, math.floor(s0 * 30) / 30), min(D, math.ceil(s1 * 30) / 30)
+    tail = bool(e.get("endcard")) and s1 > D - XF - 1e-3      # the splice reaches the dip to the end card
     touch = hit(s0, s1, items + caps)
     a = min([s0] + [x for x, _ in touch]) - 0.5
     b = max([s1] + [y for _, y in touch]) + 0.3
@@ -2387,16 +2399,38 @@ def patch(e, at, recaption=False):
         se["_ass"] = str(pd / "captions.ass")
     pic = render(se)
     n0, n1, m0 = round(s0 * 30), round(s1 * 30), round((s0 - a) * 30)
+    ins = ["-i", str(full), "-i", str(pic)]
     parts, labels = [], []
     if n0 > 0:
         parts.append(f"[0:v]trim=start_frame=0:end_frame={n0},setpts=PTS-STARTPTS[p0]"); labels.append("[p0]")
-    parts.append(f"[1:v]fps=30,format=yuv420p,trim=start_frame={m0}:end_frame={m0 + n1 - n0},setpts=PTS-STARTPTS[p1]"); labels.append("[p1]")
-    parts.append(f"[0:v]trim=start_frame={n1},setpts=PTS-STARTPTS[p2]"); labels.append("[p2]")
+    if tail:
+        # the talk's last frames dip to white into the end card: the new frames up to the dip, then the dip made again
+        # from the new frames and the end card (the render's own xfade), then the film's end card frames as they were
+        nb = round(D * 30)                       # frames in the talk
+        nx = round(XF * 30)
+        ec = e["endcard"]
+        bl = ["--blur", str(int(e["motion_blur"]))] if int(e.get("motion_blur", 1)) > 1 else []
+        card = media(work, "endcard", f"{ec['template']}@{ec.get('from', 0)}", ".mp4", bl)
+        if not cached(card, "render end card"):
+            run([*CJS(), SK / "templates" / ec["template"], "--from", str(ec.get("from", 0)), "--out", card, *bl], "render end card")
+        ins += ["-i", str(card)]
+        mb = m0 + (nb - nx - n0)
+        parts.append(f"[1:v]fps=30,format=yuv420p,setsar=1,trim=start_frame={m0}:end_frame={mb},setpts=PTS-STARTPTS[p1]"); labels.append("[p1]")
+        parts.append(f"[1:v]fps=30,format=yuv420p,setsar=1,trim=start_frame={mb}:end_frame={mb + nx},setpts=PTS-STARTPTS[t1]")
+        parts.append(f"[2:v]fps=30,format=yuv420p,setsar=1,trim=start_frame=0:end_frame={nx},setpts=PTS-STARTPTS[c1]")
+        parts.append(f"[t1][c1]xfade=transition=fadewhite:duration={XF}:offset=0,trim=start_frame=0:end_frame={nx},setpts=PTS-STARTPTS[px]")
+        labels.append("[px]")
+        parts.append(f"[0:v]trim=start_frame={nb},setpts=PTS-STARTPTS[p2]"); labels.append("[p2]")
+        what = f"splice the new {s0:.2f}-{D:.2f} s and the dip to the end card into the film"
+    else:
+        parts.append(f"[1:v]fps=30,format=yuv420p,trim=start_frame={m0}:end_frame={m0 + n1 - n0},setpts=PTS-STARTPTS[p1]"); labels.append("[p1]")
+        parts.append(f"[0:v]trim=start_frame={n1},setpts=PTS-STARTPTS[p2]"); labels.append("[p2]")
+        what = f"splice the new {s0:.2f}-{s1:.2f} s into the film"
     fc = ";".join(parts) + ";" + "".join(labels) + f"concat=n={len(labels)}:v=1:a=0[v]"
     new = work / "09_music.patched.mov"
-    run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", str(full), "-i", str(pic), "-filter_complex", fc,
+    run(["ffmpeg", "-y", "-v", "error", "-nostdin", *ins, "-filter_complex", fc,
          "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-qp", "0", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
-         "-c:a", "copy", str(new)], f"splice the new {s0:.2f}-{s1:.2f} s into the film")
+         "-c:a", "copy", str(new)], what)
     if abs(probe(new)["dur"] - probe(full)["dur"]) > 0.05:
         die(f"the patched film is {probe(new)['dur']:.2f} s, the film was {probe(full)['dur']:.2f} s: kept the old one.")
     new.replace(full)
@@ -2405,7 +2439,7 @@ def patch(e, at, recaption=False):
         if re.match(r"^[a-z]+-[0-9a-f]{10}\.", f.name) and f.is_file() and not (work / f.name).exists():
             shutil.move(str(f), work / f.name)
     shutil.rmtree(pd, ignore_errors=True)
-    return deliver(e, full, out, png)
+    return png
 
 
 def direct(e):
@@ -2639,7 +2673,7 @@ def plan(e, motion=False, with_looks=True, stills=False):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["plan", "check", "beats", "direct", "edit", "looks", "styles", "fonts", "render", "patch", "verify", "music", "export"]); ap.add_argument("edit")
-    ap.add_argument("--window", help="patch: the seconds that changed, e.g. 23.4-25.6 (grown to whole items)")
+    ap.add_argument("--window", help="patch: the seconds that changed, e.g. 23.4-25.6, or several: 3-5,27-29 (each grown to whole items)")
     ap.add_argument("--recaption", action="store_true", help="patch: the captions changed too: make them again for the window")
     ap.add_argument("--fonts", help="fonts: the keys to show, comma-separated (default: all in assets/fonts/fonts.json)")
     ap.add_argument("--no-looks", action="store_true", help="plan: skip the look sheet (it renders a few frames, about a minute)")

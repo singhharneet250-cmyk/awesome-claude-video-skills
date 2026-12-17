@@ -80,7 +80,7 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
   kit)*: the phone app can't open the XML. Adobe's link between the apps runs one way, phone to desktop (on the
   desktop: File > Import > Import Premiere Mobile Project). So `python3 scripts/timeline.py export edit.json --to iphone`
   (`premiere.phone_kit`) writes `<out>-iPhone/`, plain files the app takes from the Files app:
-  - `<out>-No-Captions.mp4` (CRF 2) and its `-CRF12.mp4` copy: the Premiere package's layers minus the captions,
+  - `<out>-No-Captions.mp4` (the delivery CRF 14; one file since 2026-12-17): the Premiere package's layers minus the captions,
     the same dip to white into the end card, and the finished reel's own mixed sound. The 3D Camera Captions beat
     stays: it is an effect, not subtitles.
   - `Voice.m4a`, `Music.m4a`, `Sound-effects.m4a` (AAC 320k): one common gain so the three together sit near -14 LUFS
