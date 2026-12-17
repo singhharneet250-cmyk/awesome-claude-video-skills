@@ -97,9 +97,9 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
    default. When the key word's red sits on a red wall (contrast under 3:1), keep the red key word and use the stronger
    shadow (`--style strong`, `"style": "strong"` in edit.json) so a dark halo lifts it.
 7. **Voice**: clear and natural (`voice.py`), never processed until it sounds robotic.
-8. **Quality**: full HD at maximum quality, the biggest clean file the platforms accept (`encode.py`: CRF 4 steps,
-   CRF 2 delivery, AAC 320k; owner 2026-11-27 "export size as maximum as possible"), -14 LUFS; ask for the original
-   camera file, not a WhatsApp copy (§7).
+8. **Quality**: full HD in one compact, high-quality file (`encode.py`: CRF 4 steps, CRF 14 delivery, AAC 320k; it
+   replaced the CRF 2 "maximum size" delivery of 2026-11-27, see below), -14 LUFS; ask for the original camera file,
+   not a WhatsApp copy (§7).
    **One compact file since 2026-12-17** *(owner: "MAKE REEL COMPACT IN SIZE TO IT TAKE LESS TIME WITHOUT EFFECTING
    THE HIGH QUAILTY", picked CRF 14 from a whole-reel test; "DONOT MAKE CRF 2")*: `timeline.py render` writes one file,
    x264 High CRF 14, preset slow, AAC 320k. Measured on the 48.7 s R31 test reel against the CRF 2 master: 78 MB
@@ -466,6 +466,8 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - The splice is the changed seconds plus every effect, card, b-roll or move they touch, whole; the render range is
       the splice plus every item and caption line touching it, whole, and 0.5 s of lead-in, so both splice edges match.
       Tested on the R31 reel: a 0.6 s caption fix spliced 2.9 s and rendered 5.1 s of the 48.7 s film.
+    - Several windows go in one run (`--window 3-5,27-29`), with one export at the end; a window may reach the dip to
+      white into the end card, which is made again from the new frames and the end card (the render's own xfade).
     - That stretch of the take and its matte is cut out losslessly and rendered with the same edit, the same colour,
       the film's own captions and the cached graphics.
     - Its frames replace the old ones in the lossless film; the delivery file (CRF 14) and QA are made again.

@@ -401,7 +401,7 @@ ffmpeg -i capped.mp4 -i endcard.mp4 -filter_complex "\
 [0:v]fps=30,format=yuv420p,setsar=1[a];[1:v]fps=30,format=yuv420p,setsar=1[b];\
 [a][b]xfade=transition=fadewhite:duration=$X:offset=$OFF[v];\
 [0:a]afade=t=out:st=$OFF:d=$X,apad=pad_dur=$PAD,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a2]" \
-  -map "[v]" -map "[a2]" -c:v libx264 -crf 2 -preset slower -profile:v high -level:v 5.1 -pix_fmt yuv420p \
+  -map "[v]" -map "[a2]" -c:v libx264 -crf 14 -preset slow -profile:v high -level:v 5.1 -pix_fmt yuv420p \
   -maxrate 100M -bufsize 200M -c:a aac -b:a 320k -movflags +faststart final.mp4
 ```
 

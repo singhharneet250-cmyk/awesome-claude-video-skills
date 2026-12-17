@@ -127,7 +127,7 @@ scripts/voice.py               clear, natural voice: measured mud cut, presence 
 scripts/voicefx.py             voice throws: a ducked plate tail (and echo on the hook word) on 2-4 key words; the voice stays dry
 scripts/freespace.py           the chest line, the free (calm) side under it and whether the bottom blur is needed, per card window
 scripts/textsize.cjs           small-text size check: every text under 44 px on a template frame, as drawn (floors 28 / 30 px)
-scripts/encode.py              maximum-quality output: CRF 4 steps, the CRF 2 delivery encode, Lanczos enlarging, source check
+scripts/encode.py              output: CRF 4 steps, the one CRF 14 delivery file (2026-12-17; no CRF 2), Lanczos enlarging, source check
 scripts/handle_check.sh        Sherlock: where @nutritionhubkhanna and its look-alikes exist on Instagram, YouTube, TikTok, Threads, X and more
 reference/playbook.png         the original brand playbook sheet
 reference/captions.ass         caption style for ffmpeg/libass

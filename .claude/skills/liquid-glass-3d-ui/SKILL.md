@@ -73,7 +73,7 @@ refuse `--transparent`, because ink type never sits bare on footage.
      --content c.mov --mask m.mov --at 12.4`.
    - Add `--blur 3` (real motion blur) for the fast turns: `flip`, `carousel`, `prism`.
    - Sound: each render writes `<out>.sfx.json`, which `sfx.py` (and `timeline.py`) mixes from the house kit.
-7. **Deliver** through the brand skill: `voice.py`, `encode.py` (CRF 2 master plus the CRF 12 copy), `qa.py`.
+7. **Deliver** through the brand skill: `voice.py`, `encode.py` (one compact CRF 14 file), `qa.py`.
 
 ## Craft rules, and why
 
