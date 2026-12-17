@@ -63,6 +63,16 @@ For the R25 tools (owner, 2026-12-10: "Add sounds in your skills"):
   glitch    a Glitch Cut: a digital stutter on the cut (R30)  12 dB under
   island    a glass pill grows out of a drop (R30 Island Pop) 14 dB under (a run steps up)
 
+For the R31 pro editor pack (owner, 2026-12-17: "Sfx"):
+  sub       a sub drop under a big type move (Stack, Split)   9 dB under
+  air       a light word, inset or card slides in             16 dB under
+  pixel     a pixel mosaic resolves (Mosaic Tiles, X-ray)     16 dB under (a run steps up)
+  xray      the X-ray Flash: a scan buzz, white on the cue    13 dB under
+  dclick    a cursor double-clicks a chip or button           14 dB under
+  uiblip    a tag, chip or sticker appears                    15 dB under (a run steps up)
+  crack     a split or a hard reveal lands                    10 dB under
+  decode    a headline scrambles and lands (ends on the cue)  17 dB under
+
 Levels follow the voice: each sound's loudest 400 ms is set relative to the voice's integrated
 loudness (BS.1770 K-weighted). With a voice, the mix is mastered to -14 LUFS, true peak -2 (headroom so
 the AAC encode stays under qa.py's -1.5 limit)
@@ -610,6 +620,95 @@ def s_timeup(v=0):
     return fades(out, fout=0.1)
 
 
+
+# ---------------------------------------------------------------- R31 pro editor pack (2026-12-17)
+def s_sub(v=0):
+    """A sub drop under a big type move (the stack's ghost zoom, a split reveal): 58 -> 34 Hz, a soft click on top."""
+    t = tvec(0.9)
+    f = 34 + 24 * np.exp(-t / 0.09)
+    m = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.32) * np.minimum(1, t / 0.006)
+    rng = np.random.default_rng(311)
+    m = np.tanh(1.6 * m) + 0.15 * bp(len(t), 1800, 0.6, rng) * np.exp(-t / 0.004)
+    return fades(pan(m * 0.9, 0.0), fin=0.0005, fout=0.08)
+
+
+def s_airy(v=0):
+    """A short breath of air as a light word or inset slides in (softer and shorter than whoosh); hit 0.16 s in."""
+    return fades(air(0.42, 0.16, 1400, 4200, 2600, 0.45, 321 + v, rise=1.6, tail=0.08, width=0.5) * 0.8, fin=0.003, fout=0.04)
+
+
+def s_pixel(v=0):
+    """A pixel mosaic resolving (tiles, the X-ray's first frame): three 8-bit square blips stepping up, 28 ms each."""
+    k = 2 ** ((v % 3) / 12 * 2)
+    out = np.zeros((len(tvec(0.16)), 2))
+    for i, f in enumerate((1047, 1319, 1568)):
+        tt = tvec(0.03)
+        sq = np.sign(np.sin(2 * np.pi * f * k * tt)) * np.exp(-tt / 0.012) * 0.38
+        put(out, np.round(sq * 5) / 5, i * 0.028, 0.15 * (i - 1), 1.0)
+    return fades(out, fin=0.0003, fout=0.01)
+
+
+def s_xray(v=0):
+    """The X-ray Flash: a rising scan buzz (a low saw and a bright band) that flashes white on the hit, 0.3 s in."""
+    dur, hit = 0.55, 0.3
+    t = tvec(dur)
+    f = 95 * 2 ** (1.2 * np.minimum(t, hit) / hit)
+    saw = 2 * ((np.cumsum(f) / SR) % 1) - 1
+    rng = np.random.default_rng(331)
+    band = shaped_noise(dur, sweep(dur, 1500, 5200, 3000, hit), 0.35, 332)
+    env = np.where(t <= hit, (t / hit) ** 1.8, np.exp(-(t - hit) / 0.06))
+    m = (0.45 * saw + 0.8 * band) * env + 0.5 * bp(len(t), 5000, 0.8, rng) * np.exp(-np.abs(t - hit) / 0.01) * (t >= hit)
+    return fades(pan(np.tanh(1.4 * m) * 0.8, 0.0), fin=0.002, fout=0.03)
+
+
+def s_dclick(v=0):
+    """A double click on a UI (the cursor picks a chip): two short clicks 72 ms apart, the second a touch lower."""
+    out = np.zeros((len(tvec(0.18)), 2))
+    rng = np.random.default_rng(341)
+    for i, (f, g) in enumerate(((2600, 1.0), (2300, 0.85))):
+        tt = tvec(0.05)
+        c = (np.sin(2 * np.pi * f * tt) * np.exp(-tt / 0.0028) + 0.6 * np.sin(2 * np.pi * 620 * tt) * np.exp(-tt / 0.006)
+             + 0.3 * bp(len(tt), 4200, 0.5, rng) * np.exp(-tt / 0.0008))
+        put(out, c * np.minimum(1, tt / 0.0002), i * 0.072, 0.0, g * 0.8)
+    return fades(out, fin=0.0002, fout=0.01)
+
+
+def s_uiblip(v=0):
+    """A soft UI blip as a tag, chip or sticker appears: a sine that glides up a fifth, 70 ms; a run steps up."""
+    k = 2 ** ((v % 4) / 12 * 2)
+    t = tvec(0.12)
+    m = glide(t, 1250 * k, 1870 * k, 0.012) * np.exp(-t / 0.03) * np.minimum(1, t / 0.0015)
+    m = m + 0.25 * np.sin(2 * np.pi * 3740 * k * t) * np.exp(-t / 0.01)
+    return fades(pan(m * 0.8, 0.1 * ((v % 3) - 1)), fin=0.0003, fout=0.015)
+
+
+def s_crack(v=0):
+    """A sharp crack as a split or a hard reveal lands: a bright noise snap over a short low body."""
+    t = tvec(0.35)
+    rng = np.random.default_rng(351 + v)
+    snap = bp(len(t), 3600, 0.9, rng) * np.exp(-t / 0.008)
+    body = np.sin(2 * np.pi * np.cumsum(90 + 140 * np.exp(-t / 0.01)) / SR) * np.exp(-t / 0.07)
+    m = np.tanh(1.8 * (0.9 * snap + 0.7 * body)) * np.minimum(1, t / 0.0003)
+    return fades(np.stack([m, np.roll(m, 24)], axis=1) * 0.85, fin=0.0002, fout=0.04)
+
+
+def s_decode(v=0):
+    """Data decoding under a scrambling headline: a 0.5 s chatter of square blips at random pitches that settles on
+    the cue (a lead: the last letter lands on the hit)."""
+    dur, hit = 0.62, 0.5
+    out = np.zeros((len(tvec(dur)), 2))
+    rng = np.random.default_rng(361 + v)
+    t0 = 0.0
+    while t0 < hit - 0.02:
+        tt = tvec(0.016)
+        f = rng.choice([1760, 2093, 2349, 2637, 3136, 3520])
+        put(out, np.sign(np.sin(2 * np.pi * f * tt)) * 0.22 * np.exp(-tt / 0.01), t0, rng.uniform(-0.3, 0.3), 1.0)
+        t0 += rng.uniform(0.018, 0.034)
+    tt = tvec(dur - hit)
+    put(out, np.sin(2 * np.pi * 1568 * tt) * np.exp(-tt / 0.04) * 0.6, hit, 0.0, 1.0)
+    return fades(out, fin=0.0003, fout=0.03)
+
+
 KIT = {   # name: (synth, hit time in the sound, dB relative to the voice, use)
     "boom": (s_boom, 0.0, -5, "a dramatic opening hit on the first frame"),
     "thud": (s_thud, 0.0, -6, "a slam word lands"),
@@ -647,9 +746,18 @@ KIT = {   # name: (synth, hit time in the sound, dB relative to the voice, use)
     # 2026-12-11, R30 glass UI style ("That style exactly i want")
     "glitch": (s_glitch, 0.12, -12, "a Glitch Cut (RGB slices) between two shots"),
     "island": (s_island, 0.0, -14, "a glass pill grows out of a drop (Island Pop, Glass Stack)"),
+    # 2026-12-17, R31 pro editor pack ("Sfx"): the footage effects (fx_pro.py) and the UI kit (pro-kit.html)
+    "sub": (s_sub, 0.0, -9, "a sub drop under a big type move (Stack ghost zoom, Split Reveal)"),
+    "air": (s_airy, 0.16, -16, "a light word, inset or card slides in (short breath of air)"),
+    "pixel": (s_pixel, 0.0, -16, "a pixel mosaic resolves (Mosaic Tiles, X-ray Flash start)"),
+    "xray": (s_xray, 0.3, -13, "the X-ray Flash: a scan buzz that flashes white on the cue"),
+    "dclick": (s_dclick, 0.0, -14, "a cursor double-clicks a chip or button"),
+    "uiblip": (s_uiblip, 0.0, -15, "a tag, chip or sticker appears (a run steps up)"),
+    "crack": (s_crack, 0.0, -10, "a split or a hard reveal lands"),
+    "decode": (s_decode, 0.5, -17, "a headline scrambles and lands (Decode Headline; ends on the cue)"),
 }
-LEADS = {"riser", "reverse", "count", "lid"}     # sounds that build up to their cue: a hit may share it
-RUNS = {"tick", "tap", "drop", "check", "island"}                   # a run of these within 1 s steps in pitch
+LEADS = {"riser", "reverse", "count", "lid", "decode"}     # sounds that build up to their cue: a hit may share it
+RUNS = {"tick", "tap", "drop", "check", "island", "uiblip", "pixel"}                   # a run of these within 1 s steps in pitch
 
 
 # ---------------------------------------------------------------- loudness (ITU-R BS.1770)
@@ -862,6 +970,8 @@ def main():
     ap.add_argument("--level", type=float, default=0.0, help="raise or lower every sound (dB)")
     ap.add_argument("--no-master", action="store_true", help="keep the voice level as it is (no loudnorm)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--stem", metavar="WAV", help="write only the placed sounds (no voice, no mastering) at their levels against "
+                    "the video's voice: the SFX track of a Premiere or Resolve export (2026-12-14)")
     ap.add_argument("--kit", metavar="DIR", help="export the kit as WAV files")
     ap.add_argument("--preview", metavar="WAV", help="write every sound once, to listen to")
     a = ap.parse_args()
@@ -884,7 +994,7 @@ def main():
         write_wav(a.preview, np.concatenate(parts), peak_db=-6)
         print(f"wrote {a.preview}")
         return
-    if not a.video or not a.out:
+    if not a.video or not (a.out or a.stem):
         sys.exit("Give a video and an output: sfx.py final.mp4 out.mp4 --cues ... (or --kit DIR / --preview kit.wav)")
 
     dur, has_audio = probe(a.video)
@@ -930,11 +1040,20 @@ def main():
     if a.dry_run:
         return
 
+    if a.stem:                                          # the sounds alone, for an editor's SFX track (2026-12-14)
+        base = np.zeros_like(base)
     out = mix(base, kept, ref, a.level)
     for c in nat:                                       # the b-rolls' own sound, under the voice
         start = int(round(c["t"] * SR)); x = c["x"] * 10 ** ((ref + c["gain"] + a.level) / 20)
         end = min(len(out), start + len(x))
         out[start:end] += x[:end - start]
+    if a.stem:
+        r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "pcm_s24le",
+                            str(a.stem)], input=out.astype(np.float32).tobytes(), capture_output=True)
+        if r.returncode:
+            sys.exit("ffmpeg failed:\n" + r.stderr.decode(errors="replace")[-2000:])
+        print(f"wrote {a.stem} (the sounds alone, peak {20 * np.log10(max(1e-9, np.max(np.abs(out)))):.1f} dBFS)")
+        return
     master = voice is not None and not a.no_master
     if not master and np.max(np.abs(out)) > 0.89:        # keep a little headroom without a mastering pass
         out *= 0.89 / np.max(np.abs(out))

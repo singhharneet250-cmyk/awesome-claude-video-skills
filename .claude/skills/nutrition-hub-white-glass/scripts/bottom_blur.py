@@ -18,6 +18,8 @@ Defaults reproduce that. Run it BEFORE burning captions, so the words stay sharp
   --tone   dark (fade to #0B1118) or light (fade to #FFFFFF)       default dark
   --plan   only when needed: fade the band in for the windows captions.py --plan-out wrote
   --when   extra windows, e.g. while an animation sits in the bottom band: 3.0-5.5,12-14
+  --layer  write only the band as a ProRes 4444 layer with alpha (out.mov), to lay over the same footage in an editor:
+           composited over the input it gives exactly the blurred output (premiere.py, 2026-12-14)
 Needs ffmpeg, numpy and OpenCV. Audio is copied unchanged. The band is computed in floating point and dithered once
 to 8 bits, so the blurred dark gradients stay smooth (no contour rings; 2026-12-12).
 """
@@ -97,11 +99,18 @@ def band(a, w, h, windows, blur_alpha, fade_alpha, tone, sigma):
     fsz = w * h * 3 // 2
     dec = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-i", a.input, "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"],
                            stdout=subprocess.PIPE)
-    enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-nostdin", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{w}x{h}",
-                            "-r", rate, "-i", "-", "-i", a.input, "-map", "0:v", "-map", "1:a?", "-t", dur,
-                            "-c:v", "libx264", "-crf", str(a.crf), "-preset", "veryfast" if os.environ.get("NH_PREVIEW") == "1" else "fast",
-                            "-pix_fmt", "yuv420p", *encode.color_tags(mx), "-c:a", "copy", "-movflags", "+faststart", a.output],
-                           stdin=subprocess.PIPE)
+    layer = getattr(a, "layer", False)
+    if layer:      # the band alone: colour L and alpha A per row, so that L over the input = the blurred frame (A = 1-(1-blur)(1-fade))
+        enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-nostdin", "-f", "rawvideo", "-pix_fmt", "yuva420p", "-s", f"{w}x{h}",
+                                "-r", rate, "-i", "-", "-t", dur, "-c:v", "prores_ks", "-profile:v", "4444", "-qscale:v", "4", "-pix_fmt", "yuva444p10le",
+                                "-vendor", "apl0", *encode.color_tags(mx), "-an", a.output], stdin=subprocess.PIPE)
+        blank = np.concatenate([np.full(w * h, 16, np.uint8), np.full(cw * ch * 2, 128, np.uint8), np.zeros(w * h, np.uint8)])
+    else:
+        enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-nostdin", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{w}x{h}",
+                                "-r", rate, "-i", "-", "-i", a.input, "-map", "0:v", "-map", "1:a?", "-t", dur,
+                                "-c:v", "libx264", "-crf", str(a.crf), "-preset", "veryfast" if os.environ.get("NH_PREVIEW") == "1" else "fast",
+                                "-pix_fmt", "yuv420p", *encode.color_tags(mx), "-c:a", "copy", "-movflags", "+faststart", a.output],
+                               stdin=subprocess.PIPE)
     k = 0
     while True:
         buf = dec.stdout.read(fsz)
@@ -109,8 +118,10 @@ def band(a, w, h, windows, blur_alpha, fade_alpha, tone, sigma):
             break
         e = env(k / fps); k += 1
         if e <= 0:
-            enc.stdin.write(buf); continue
+            enc.stdin.write(blank.tobytes() if layer else buf); continue
         fr = np.frombuffer(buf, np.uint8).copy()
+        if layer:
+            fr = np.concatenate([fr, np.zeros(w * h, np.uint8)])
         off = 0
         for rows, cols, ba, fa, sg, tv, first, r0 in planes:
             pl = fr[off:off + rows * cols].reshape(rows, cols); off += rows * cols
@@ -119,9 +130,17 @@ def band(a, w, h, windows, blur_alpha, fade_alpha, tone, sigma):
             x = pl[r0:].astype(np.float32)
             xb = cv2.GaussianBlur(x, (0, 0), sg, borderType=cv2.BORDER_REFLECT)
             al, fl = ba[r0:] * e, fa[r0:] * e
-            y = x + (xb - x) * al
-            y = y + (tv - y) * fl
-            y = y[first - r0:]
+            if layer:
+                A = 1 - (1 - al) * (1 - fl)
+                y = ((xb * al * (1 - fl) + tv * fl) / np.maximum(A, 1e-6))[first - r0:]
+                pl[:first] = 128 if rows != h else 16
+                if rows == h:                                   # the alpha plane, full size, after the three colour planes
+                    fr[off - rows * cols + w * h * 3 // 2:][:w * h].reshape(h, w)[first:] = \
+                        np.clip(np.round(A[first - r0:] * 255), 0, 255).astype(np.uint8)
+            else:
+                y = x + (xb - x) * al
+                y = y + (tv - y) * fl
+                y = y[first - r0:]
             noise = rng.random(y.shape, dtype=np.float32) - rng.random(y.shape, dtype=np.float32)   # TPDF dither, 1 LSB
             pl[first:] = np.clip(np.floor(y + noise + 0.5), 0, 255).astype(np.uint8)
         enc.stdin.write(fr.tobytes())
@@ -145,6 +164,7 @@ def main():
     ap.add_argument("--when", metavar="A-B,C-D",
                     help="extra windows in seconds when the band is on, e.g. for animations in the bottom band: 3.0-5.5,12-14")
     ap.add_argument("--crf", type=int, default=4)  # encode.WORK_CRF
+    ap.add_argument("--layer", action="store_true", help="write only the band as a ProRes 4444 layer with alpha (output .mov)")
     a = ap.parse_args()
     if not (0 < a.start < a.full <= 1):
         sys.exit("--start must be below --full, both between 0 and 1 (shares of the frame height).")

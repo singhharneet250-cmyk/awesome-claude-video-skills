@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Nutrition Hub pro kit</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<script src="../assets/vendor/lucide/icons.js"></script>
+<script src="../assets/themes.js"></script>
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
+  #stage { position: absolute; inset: 0; }
+  .pk { position: absolute; left: 0; top: 0; box-sizing: border-box; white-space: nowrap;
+        font-family: "Inter Display", "Inter", ui-sans-serif, system-ui, sans-serif; font-feature-settings: "ss01", "cv11";
+        -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+  .pk svg { overflow: visible; display: block; }
+  .pk img { display: block; }
+  /* glass in a flat preview; over footage glass.py replaces it with real glass (render.cjs --real-glass/--glass-mask) */
+  #stage .nh-glass { background: linear-gradient(160deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, .09));
+        border: 1.5px solid rgba(255, 255, 255, .6); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .75);
+        -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); }
+  #stage .nh-glass::before { display: none; }
+  .tab { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<!--
+  PRO KIT (R31, 2026-12-17). The UI pieces of the owner's four R31 reference reels, rebuilt in code at their exact
+  measured sizes, colours, type and timings (owner, 2026-12-17: "Aldo check the ui effects, icons every thing",
+  "Always go for the high quality ui effects", "I want exact details and style with high quality").
+  Measured on the reference frames in 1080x1920 space (reference/style-references.md, R31 UI). Every scene is
+  theme-flexible: ?theme=reference (default for these pieces, the reference's own colours) | white | house | glass-ui |
+  red | ink | sky (assets/themes.js), ?accent=#hex overrides the key colour.
+  Render at high quality: --ss 2 (drawn at 2x and scaled back with Lanczos) and --blur 4 (motion blur), e.g.
+    node ../scripts/render.cjs "pro-kit.html?scene=counter&label=Protein per scoop&to=24&unit= g" --transparent --ss 2 --blur 4 --out c.mov
+
+  OVERLAYS (over footage, --transparent):
+    counter   Money Card: a white card, a grey label and side note, a big pink-red value that counts (?label= ?side=
+              ?from= ?to= ?unit= ?prefix= ?decimals= ?count= seconds ?ease=linear|out ?source=)
+    tags      Selection Tags: steel-blue boxes with green round corner handles that flash in (?items=A,B ?at=0.2,0.8)
+    chips     Emoji Chips: dark glass chips with a 3D emoji and a cursor that glides and double-clicks
+              (?items=sparkles:Motion Graphics,movie-camera:Video Editing ?cursor=1 ?click=)
+    question  Question Card: white sticker card, round avatar on the top edge, a question, an input pill that can type
+              an answer (?q= ?avatar=emoji-name|image path ?answer= ?type_at= ?enter=cut|pop)
+    chat      Chat Bubbles: grey and blue bubbles with tails and 3D emoji avatars (?rows=a|What scares you?;b|That AI…
+              ?faces=smile,worried ?at=)
+    tiles     Mosaic Tiles: blue "?" tiles with orange number badges that resolve from a pixel mosaic, staggered;
+              ?answers=egg:Eggs,milk:Milk,… ?flip_at= flips each to its answer through the mosaic
+    price     Rolling Price Tag: a flat blue label whose digits roll like an odometer with motion blur
+              (?prefix=₹ ?from=0 ?to=1499 ?count=1.2 ?frame=1)
+  FULL SCREEN (white canvas, or --transparent over a plate):
+    feature   Feature Card: a tall white app card, a glossy icon tile in a dotted orbit, title, subtitle, a dark panel
+              (bars or timeline), a row of icon tiles with labels, a footer line "A = B" with the second half in the key
+              (?title= ?sub= ?icon=zap ?panel=bars|timeline|none ?bars=Protein:24:g,… ?tip= ?row=scissors:Trim,…
+              ?foot=Train %2B Eat right = Real results)
+    orbit     Orbit Map: thin grey rings, a centre photo circle, satellite circles with 3D emoji and blue label pills,
+              turning slowly (?photo=path ?center=emoji ?items=egg:Eggs,… )
+  Common: ?at= start (s), ?out= leave (s), ?dur=, ?x= ?y= shift (px), ?scale=, ?theme=, ?accent=, ?source= (bare line).
+  Copy is EXAMPLE copy: every number needs a unit and a source (rule 9). No other brands' logos; 3D emoji are Fluent
+  Emoji 3D (MIT, assets/emoji); icons are Lucide (ISC). Apple's Memoji and system controls are never used.
+-->
+<div class="nh-stage" id="stage"></div>
+<script>
+try {
+const P = new URLSearchParams(location.search);
+const W = innerWidth, H = innerHeight, S = Math.min(W, H) / 1080, CX = W / 2;
+const TRANSPARENT = P.has("transparent");
+const NAME = (P.get("scene") || "counter").toLowerCase();
+const stage = document.getElementById("stage");
+const str = (k, d) => (P.has(k) ? P.get(k) : d);
+const num = (k, d) => (P.has(k) && P.get(k) !== "" && isFinite(+P.get(k)) ? +P.get(k) : d);
+const list = (k, d, sep = ",") => str(k, d).split(sep).map((s) => s.trim()).filter(Boolean);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const prog = (t, a, d) => clamp((t - a) / d, 0, 1);
+const lerp = (a, b, u) => a + (b - a) * u;
+const easeOut = (x) => 1 - (1 - x) ** 3;
+const easeOut4 = (x) => 1 - (1 - x) ** 4;
+const easeIO = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
+const backOut = (x, k = 1.5) => 1 + (k + 1) * (x - 1) ** 3 + k * (x - 1) ** 2;
+const px = (v) => `${(v * S).toFixed(2)}px`;            // every size below is authored on the 1080x1920 frame
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const FPS = 30, FR = 1 / FPS;
+const AT = num("at", 0.2);
+
+/* ---------- theme ---------- */
+// the reference's own colours, sampled from its frames (median of 10-40 px patches, R31 2026-12-17)
+const REF = {
+  ref: true, canvas: "radial-gradient(ellipse at 50% 40%, #FFFFFF 0%, #F7F8FA 70%, #EEF1F5 100%)",
+  card: { cls: "", bg: "linear-gradient(180deg, #FFFFFF 0%, #FEFEFE 100%)" }, cardText: "#111111",
+  label: "#736D6F", side: "#B1AEAF", value: ["#F8727F", "#EF4862"], valueGlow: "rgba(244, 90, 110, .34)",
+  cardGlow: "rgba(244, 90, 110, .10)",
+  tagFill: ["rgba(47, 110, 147, .92)", "rgba(37, 94, 127, .92)"], tagGlass: false, tagRim: "rgba(214, 244, 246, .95)",
+  handle: "#01FF8D", chipFill: "linear-gradient(180deg, rgba(56, 56, 60, .80), rgba(40, 40, 44, .80))", chipGlass: false,
+  chipText: "#FFFFFF", chipFam: '"Geist", "Inter Display", sans-serif', chipSize: 52, qText: "#6C6C6C", qPill: "#F1F1F1", qHint: "#D2D2D2", qRim: "rgba(215, 166, 109, .72)",
+  bubbleA: { cls: "", bg: "#EDEDED", text: "#0B0B0B" }, bubbleB: ["#48AFFF", "#2E9AF7"], avatarA: "#AFEAF7", avatarB: "#F6A7A1",
+  tile: ["#3792F3", "#2A82FD"], badge: ["#FF9B45", "#F7791B"], badgeText: "#FFFFFF",
+  price: ["#36AEF1", "#2BA3E8"], priceFrame: "rgba(214, 212, 213, .92)",
+  accent: ["#4FA6FF", "#1F6CFF"], accentText: ["#3D86F5", "#2364E6"], ink: "#111111", grey: "#7A7A7A",
+  soft: "linear-gradient(180deg, #F4F7FC 0%, #E9EFF8 100%)", rim: "#8EC5F5", ring: "#E3E3E3",
+  panel: "#1D2330", shadow: true, caret: "#2F7BF6", onKey: "#FFFFFF",
+};
+const THEMES = window.NH_THEMES || {};
+const TNAME = str("theme", "reference");
+function shade(hex, f) {      // f > 0 mixes toward white, f < 0 toward black
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255];
+  const m = c.map((v) => Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)));
+  return "#" + m.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+const lum = (hex) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255;
+  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
+function themed(name) {
+  if (name === "reference" || !THEMES[name]) return REF;
+  const T = THEMES[name];
+  const acc = P.get("accent");
+  let key = T.key.map((s) => s[1]);
+  if (acc && /^#[0-9a-f]{6}$/i.test(acc)) key = [shade(acc, 0.28), acc, shade(acc, -0.3)];
+  const k0 = key[0], km = key[Math.floor(key.length / 2)], k1 = key[key.length - 1];
+  const glow = acc || T.glow;
+  // a light key (the red room's blush) cannot carry white words: the key pieces turn to paper with Logo Red on them
+  const light = lum(km) > 0.45, onKey = light ? "#C40205" : "#FFFFFF", fillK = light ? ["#FFFFFF", "#F2E6DD"] : [k0, k1];
+  const glassy = ["glass", "liquid", "clear"].includes(T.card);
+  const dark = ["clear", "red", "ink"].includes(T.card);
+  const card = glassy ? { cls: "nh-glass", bg: "" }
+    : T.card === "red" ? { cls: "", bg: "linear-gradient(180deg, #E0201B 0%, #940102 100%)" }
+    : { cls: "", bg: "linear-gradient(180deg, #2A3A4E 0%, #182230 100%)" };
+  const canvas = Array.isArray(T.canvas) ? `linear-gradient(180deg, ${T.canvas.map(([p, c]) => `${c} ${p * 100}%`).join(", ")})`
+    : "radial-gradient(ellipse at 50% 30%, #4A4E57 0%, #24262C 60%, #121317 100%)";
+  const inkTag = T.card === "red" ? ["rgba(168, 6, 8, .92)", "rgba(120, 1, 2, .92)"]
+    : T.card === "ink" ? ["rgba(52, 72, 96, .92)", "rgba(34, 48, 66, .92)"] : ["rgba(46, 62, 82, .9)", "rgba(28, 38, 52, .9)"];
+  return {
+    ref: false, canvas, card, cardText: T.cardText,
+    label: dark ? "rgba(255, 255, 255, .82)" : "#596879", side: dark ? "rgba(255, 255, 255, .6)" : "#8193A6",
+    value: [k0, k1], valueGlow: rgba(glow, 0.3), cardGlow: rgba(glow, 0.08),
+    tagFill: inkTag, tagGlass: T.card === "clear", tagRim: "rgba(255, 255, 255, .92)", handle: glow,
+    chipFill: glassy ? "" : "linear-gradient(180deg, rgba(56, 56, 60, .8), rgba(40, 40, 44, .8))", chipGlass: glassy,
+    chipText: glassy ? T.cardText : "#FFFFFF",
+    qText: dark ? "#FFFFFF" : T.cardText, qPill: dark ? "rgba(255, 255, 255, .16)" : "rgba(255, 255, 255, .55)",
+    qHint: dark ? "rgba(255, 255, 255, .55)" : "#8193A6", qRim: "",
+    bubbleA: glassy ? { cls: "nh-glass", bg: "", text: T.cardText } : { cls: "", bg: "#EDEDED", text: "#0B0B0B" },
+    bubbleB: fillK, avatarA: shade(km, 0.8), avatarB: shade(km, 0.6),
+    tile: fillK, badge: light ? ["#E0201B", "#940102"] : ["#FFFFFF", "#E9EEF4"], badgeText: light ? "#FFFFFF" : k1,
+    price: light ? fillK : [shade(km, 0.06), km], priceFrame: "rgba(255, 255, 255, .55)",
+    accent: fillK, accentText: [km, k1], ink: dark ? "#FFFFFF" : "#202B38", grey: dark ? "rgba(255, 255, 255, .72)" : "#596879",
+    soft: dark ? "rgba(255, 255, 255, .12)" : "linear-gradient(180deg, #F4F7FB 0%, #E8EEF5 100%)",
+    rim: rgba(glow, 0.55), ring: dark ? "rgba(255, 255, 255, .22)" : "#DCE3EC",
+    panel: dark ? "rgba(0, 0, 0, .35)" : "#1D2330", shadow: false, caret: km, onKey,
+  };
+}
+const C = themed(TNAME);
+const SHADOW = (s) => (C.shadow ? s : "none");          // the reference's soft shadows; the house looks have none (rule 3)
+
+/* ---------- helpers ---------- */
+function el(parent, cls = "pk", style = {}, html = "") {
+  const e = document.createElement("div");
+  e.className = cls; Object.assign(e.style, style); if (html) e.innerHTML = html;
+  parent.appendChild(e); return e;
+}
+const meas = document.createElement("canvas").getContext("2d");
+// text width on the 1080 frame (fam: CSS family string, stretch: Archivo width %)
+function textW(text, weight, size, fam = '"Inter Display"', ls = 0, stretch = "") {
+  meas.font = `${weight} ${stretch ? stretch + " " : ""}${size}px ${fam}`;
+  return meas.measureText(text).width + ls * size * Math.max(0, [...text].length - 1);
+}
+// wrap words to a width; returns lines
+function wrap(text, weight, size, maxW, fam) {
+  const words = String(text).split(/\s+/); const out = []; let line = "";
+  for (const w of words) { const t = line ? line + " " + w : w;
+    if (line && textW(t, weight, size, fam) > maxW) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+// a line of text placed by its baseline (Inter Display at line-height 1: the baseline sits 0.864 em below the box top)
+const BASE = 0.864;
+function text(parent, s, x, baseline, size, weight, color, opts = {}) {
+  const fam = opts.fam || '"Inter Display", "Inter", sans-serif';
+  const e = el(parent, "pk", { left: px(x), top: px(baseline - BASE * size), font: `${weight} ${px(size)}/1 ${fam}`,
+    letterSpacing: opts.ls ? `${opts.ls}em` : "normal", color, ...(opts.style || {}) }, esc(s));
+  if (opts.stretch) e.style.fontStretch = opts.stretch;
+  if (opts.grad) { e.style.background = `linear-gradient(180deg, ${opts.grad[0]}, ${opts.grad[1]})`;
+    e.style.webkitBackgroundClip = e.style.backgroundClip = "text"; e.style.color = "transparent"; }
+  if (opts.align === "center") e.style.transform = "translateX(-50%)";
+  else if (opts.align === "right") e.style.transform = "translateX(-100%)";
+  return e;
+}
+function icon(name, size, color = "#FFFFFF", sw = 2, fill = "none") {
+  const nodes = (window.LUCIDE || {})[name] || (window.LUCIDE || {})["circle"] || [];
+  const body = nodes.map(([tag, a]) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}/>`).join("");
+  return `<svg width="${(size * S).toFixed(1)}" height="${(size * S).toFixed(1)}" viewBox="0 0 24 24" fill="${fill}" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
+// a 3D emoji (Fluent Emoji 3D, assets/emoji) or a picture path
+const EMOJI = (n) => (/[\/.]/.test(n) ? n : `../assets/emoji/${n}.webp`);
+const IMGS = {};
+function preload(srcs) {
+  return Promise.all([...new Set(srcs)].map((s) => new Promise((res) => { const i = new Image();
+    i.onload = () => { IMGS[s] = i; res(); }; i.onerror = () => res(); i.src = s; })));
+}
+function img(parent, src, x, y, size, style = {}) {
+  const e = document.createElement("img"); e.src = src; e.className = "pk";
+  Object.assign(e.style, { left: px(x), top: px(y), width: px(size), height: px(size), objectFit: "contain", ...style });
+  parent.appendChild(e); return e;
+}
+const cues = [];
+const cue = (t, sfx, what) => cues.push({ t: Math.round(t * 1000) / 1000, sfx, what });
+
+// entrances measured on the reference at 30 fps
+function cutIn(e, t, at, settle = 0.08) {        // a hard cut that settles in focus over 2-3 frames
+  e.style.opacity = t < at ? 0 : 1;
+  const u = prog(t, at, settle);
+  e.style.filter = u < 1 ? `blur(${((1 - u) * 7 * S).toFixed(2)}px)` : "none";
+  return 1 + 0.025 * (1 - easeOut(u));
+}
+function flashIn(e, t, at) {                     // white overexposure and blur for about 2 frames
+  const u = prog(t, at, 0.075);
+  e.style.opacity = t < at ? 0 : 1;
+  e.style.filter = u < 1 ? `brightness(${lerp(2.8, 1, easeOut(u)).toFixed(3)}) blur(${((1 - u) * 5 * S).toFixed(2)}px)` : "none";
+  return 1 + 0.05 * (1 - easeOut(prog(t, at, 0.12)));
+}
+function blurIn(e, t, at, d = 0.25) {            // fades in from blur (chips, the second bubble)
+  const u = prog(t, at, d);
+  e.style.opacity = easeOut(prog(t, at, d * 0.6));
+  e.style.filter = u < 1 ? `blur(${((1 - easeOut(u)) * 12 * S).toFixed(2)}px)` : "none";
+  return easeOut4(u);
+}
+// directional (horizontal) motion blur through an SVG filter per element: a fast slide smears along its path, as the
+// reference's 2-frame entries do; render.cjs --blur adds real sub-frame blur on top
+let HB = null, hbN = 0;
+function hblur(e, sd) {
+  if (!e._hb) {
+    const ns = "http://www.w3.org/2000/svg";
+    if (!HB) { HB = document.createElementNS(ns, "svg"); HB.setAttribute("width", "0"); HB.setAttribute("height", "0");
+      HB.style.position = "absolute"; document.body.appendChild(HB); }
+    const f = document.createElementNS(ns, "filter"), id = "hb" + (hbN++);
+    f.id = id; f.setAttribute("x", "-40%"); f.setAttribute("y", "-10%"); f.setAttribute("width", "180%"); f.setAttribute("height", "120%");
+    const g = document.createElementNS(ns, "feGaussianBlur"); g.setAttribute("stdDeviation", "0 0"); f.appendChild(g); HB.appendChild(f);
+    e._hb = { id, g };
+  }
+  e._hb.g.setAttribute("stdDeviation", `${(sd * S).toFixed(2)} 0`);
+  e.style.filter = sd > 0.3 ? `url(#${e._hb.id})` : "none";
+}
+function slideIn(e, t, at, dx, d) {              // slides dx px into place in d s (ease out), smeared while it moves
+  e.style.opacity = t < at ? 0 : 1;
+  const u = prog(t, at, d), k = easeOut4(u), v = 4 * (1 - u) ** 3;        // v: speed, 0-4 (the ease's slope)
+  hblur(e, u < 1 ? Math.min(28, Math.abs(dx) * v / (d * 30) * 0.5) : 0);
+  return dx * (1 - k);
+}
+function leave(e, t, out) {                      // every piece leaves the same way: soft focus out, 0.22 s
+  if (t < out) return;
+  const u = easeIO(prog(t, out, 0.22));
+  e.style.opacity = String(Math.min(+e.style.opacity || 1, 1 - u));
+  e.style.filter = `${e.style.filter && e.style.filter !== "none" ? e.style.filter + " " : ""}blur(${(u * 9 * S).toFixed(2)}px)`;
+}
+// a bare small line (rule 17: no glass), white with the caption shadow over footage, slate on a light canvas
+function bareLine(s, y) {
+  if (!s) return null;
+  const light = !TRANSPARENT && C.ref;
+  return text(stage, s, 540, y, 28, 600, light ? "#596879" : "#FFFFFF",
+    { align: "center", style: { textShadow: light ? "none" : "0 2px 8px rgba(0, 0, 0, .55)" } });
+}
+// a group that ?x= ?y= ?scale= move as one
+function group(ax, ay) {
+  const g = el(stage, "pk", { width: px(1080), height: px(1920) });
+  g.style.transformOrigin = `${(ax * S).toFixed(1)}px ${(ay * S).toFixed(1)}px`;
+  g.style.transform = `translate(${px(num("x", 0))}, ${px(num("y", 0))}) scale(${num("scale", 1)})`;
+  return g;
+}
+
+/* ---------- scenes ---------- */
+const SCENES = {
+
+  /* Money Card (R31 v2 9.7 s): card 686x240 at (197, 1130), radius 68, white with a pink glow inside on the left;
+     label 48 medium #736D6F at x+59; side note 38 regular #B1AEAF, right inset 40; value 107 bold pink-red with a soft
+     glow, baseline +180. It cuts in and settles in focus in 2-3 frames; the value counts (the reference: linear). */
+  counter() {
+    const g = group(540, 1250);
+    const w = num("w", 686), h = 240, x = (1080 - w) / 2, y = num("top", 1130), r = 68;
+    const card = el(g, `pk ${C.card.cls}`, { left: px(x), top: px(y), width: px(w), height: px(h), borderRadius: px(r),
+      background: C.card.bg, boxShadow: SHADOW(`0 ${px(18)} ${px(48)} rgba(0, 0, 0, .14)`), overflow: "hidden" });
+    el(card, "pk", { left: 0, top: 0, width: "100%", height: "100%",
+      background: `radial-gradient(ellipse 60% 90% at 0% 55%, ${C.cardGlow} 0%, rgba(255, 255, 255, 0) 70%)` });
+    const label = str("label", "Protein per scoop"), side = str("side", "label check");
+    text(card, label, 59, 82, 48, 500, C.label, { ls: -0.01 });
+    if (side) text(card, side, w - 40, 82, 38, 400, C.side, { align: "right", ls: -0.005 });
+    const from = num("from", 0), to = num("to", 24), dec = num("decimals", 0), pre = str("prefix", ""), unit = str("unit", " g");
+    const countAt = AT + 0.12, cd = num("count", 1.0), lin = str("ease", TNAME === "reference" ? "linear" : "out") === "linear";   // R31 v2 9.4 s ticks at a steady rate
+    const val = text(card, "", 59, 180, 107, 700, C.value[0],
+      { ls: -0.02, grad: C.value, style: { filter: `drop-shadow(0 0 ${px(14)} ${C.valueGlow})` } });
+    const fmt = (v) => `${pre}${v.toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec })}${unit}`;
+    const src = bareLine(str("source", ""), y + h + 44);
+    const out = num("out", AT + cd + 2.4);
+    cue(AT, "pop", "Money Card"); cue(countAt + cd, "count", "value lands");
+    return { dur: num("dur", out + 0.4), seek(t) {
+      const s = cutIn(card, t, AT); card.style.transform = `scale(${s})`;
+      const u = prog(t, countAt, cd), v = lerp(from, to, lin ? u : easeOut(u));
+      val.textContent = fmt(Math.round(v * 10 ** dec) / 10 ** dec);
+      leave(card, t, out);
+      if (src) { src.style.opacity = easeOut(prog(t, AT + 0.3, 0.3)) * (1 - prog(t, out, 0.22)); }
+    } };
+  },
+
+  /* Selection Tags (R31 v2 12.4 s): boxes 590x106 (text + 47 a side), 36 apart, the first at y 1002; steel blue
+     #2E6A93 (sampled #296486-#2D698B), a 2.5 px light teal rim, four round green handles (d 18, #01FF8D) on the corners;
+     ARCHIVO ExtraBold 70 white with a faint white glow. Each flashes in: about 2 frames of white overexposure and blur,
+     then the handles pop. The second lands about 0.6 s later, on the word. */
+  tags() {
+    const items = list("items", "Whey protein,Creatine");
+    const ats = list("at", "", ",").map(Number); const g = group(540, 1100);
+    const top = num("top", 1002), hgt = 106, gap = 36, fam = '"Archivo", sans-serif';
+    const pieces = items.map((s, i) => {
+      const label = s.toUpperCase(), tw = textW(label, 800, 70, fam, -0.005, "normal");
+      const w = Math.max(380, tw + 94), x = (1080 - w) / 2, y = top + i * (hgt + gap);
+      const at = isFinite(ats[i]) ? ats[i] : AT + i * 0.6;
+      const box = el(g, `pk ${C.tagGlass ? "nh-glass" : ""}`, { left: px(x), top: px(y), width: px(w), height: px(hgt),
+        background: C.tagGlass ? "" : `linear-gradient(180deg, ${C.tagFill[0]}, ${C.tagFill[1]})`,
+        border: `${px(2.5)} solid ${C.tagRim}`, transformOrigin: "50% 50%" });
+      text(box, label, w / 2 - 2.5, 53 + 0.36 * 70 - 2.5, 70, 800, "#FFFFFF",
+        { fam, stretch: "normal", ls: -0.005, align: "center", style: { textShadow: `0 0 ${px(10)} rgba(255, 255, 255, .38)` } });
+      const hs = [[x, y], [x + w, y], [x, y + hgt], [x + w, y + hgt]].map(([hx, hy]) => el(g, "pk", { left: px(hx - 9), top: px(hy - 9),
+        width: px(18), height: px(18), borderRadius: "50%", background: `radial-gradient(circle at 40% 35%, ${shade(C.handle.length === 7 ? C.handle : "#01FF8D", 0.35)}, ${C.handle})`,
+        boxShadow: `0 0 ${px(6)} ${rgba(C.handle.length === 7 ? C.handle : "#01FF8D", 0.55)}` }));
+      cue(at, "uiblip", "tag: " + s);
+      return { box, hs, at };
+    });
+    const last = Math.max(...pieces.map((p) => p.at)), out = num("out", last + 2.2);
+    const src = bareLine(str("source", ""), top + items.length * (hgt + gap) + 30);
+    return { dur: num("dur", out + 0.4), seek(t) {
+      for (const p of pieces) {
+        const s = flashIn(p.box, t, p.at); p.box.style.transform = `scale(${s})`;
+        p.hs.forEach((h, k) => { const u = prog(t, p.at + 0.07 + k * 0.02, 0.13);
+          h.style.opacity = u > 0 ? 1 : 0; h.style.transform = `scale(${backOut(u, 2)})`; leave(h, t, out); });
+        leave(p.box, t, out);
+      }
+      if (src) src.style.opacity = easeOut(prog(t, last + 0.2, 0.3)) * (1 - prog(t, out, 0.22));
+    } };
+  },
+
+  /* Emoji Chips (R31 v2 19.5 s): chips 572x135 (one width for the list), radius 32, dark see-through fill rgba(47,47,47,.8) with a 1.5 px rim
+     rgba(255,255,255,.18); a 3D emoji (about 76 px seen) at x+20; Inter Display SemiBold 51 white at x+122. All chips
+     share the widest one's width, centred, 27 px apart (measured at v2 20.3 s: 253-825 and 251-829). A grabbing hand
+     drags each in from the right, held lifted at 1.09x, sets it down 0.8 s later and moves on; chips 0.9 s apart
+     (v2 18.2-20.1 s). ?cursor=click = an arrow that glides in and double-clicks; ?kicker=LIKE = the caption word above
+     (78 px, baseline 48 above the first chip). */
+  chips() {
+    const items = list("items", "sparkles:Clean label,biceps:24 g protein").map((s) => { const p = s.split(":");
+      return p.length > 1 ? { e: p[0], t: p.slice(1).join(":") } : { e: "sparkles", t: s }; });
+    const ats = list("at", "", ",").map(Number); const g = group(540, 1250);
+    const top = num("top", 1155), hgt = 135, gap = 27, mode = str("cursor", "drag"), drag = mode !== "click";
+    // one width for the whole list (the widest chip), centred: the reference's chips stack flush, 27 px apart
+    // R31 font match (2026-12-17): the chips' face is Geist SemiBold (IoU 0.63 against the reference's letters; Inter
+    // Display 0.56); 52 px gives the reference's 38 px capitals. House themes keep Inter Display 51.
+    const CF = C.chipFam || '"Inter Display", sans-serif', CS = C.chipSize || 51;
+    const W = Math.max(420, ...items.map((it) => 122 + textW(it.t, 600, CS, CF) + 56)), x = 540 - W / 2;
+    const pieces = items.map((it, i) => {
+      const w = W, y = top + i * (hgt + gap);
+      const at = isFinite(ats[i]) ? ats[i] : AT + i * (drag ? 0.9 : 0.6);
+      const chip = el(g, `pk ${C.chipGlass ? "nh-glass" : ""}`, { left: px(x), top: px(y), width: px(w), height: px(hgt), borderRadius: px(32),
+        background: C.chipFill, border: `${px(1.5)} solid rgba(255, 255, 255, .18)`,
+        boxShadow: C.chipGlass ? "" : `inset 0 ${px(1.5)} 0 rgba(255, 255, 255, .10)`,
+        backdropFilter: C.chipGlass ? "" : `blur(${px(14)}) saturate(1.3)`, webkitBackdropFilter: C.chipGlass ? "" : `blur(${px(14)}) saturate(1.3)` });
+      img(chip, EMOJI(it.e), 20, (hgt - 84) / 2, 84);       // Fluent art has padding: an 84 box shows about 76 px, as the reference
+      text(chip, it.t, 122, hgt / 2 + 0.36 * CS, CS, 600, C.chipText, { ls: -0.015, fam: CF });
+      cue(at, "uiblip", "chip: " + it.t);
+      return { chip, at, x, y, w, h: hgt };
+    });
+    // R31 v2 18.2-20.1 s: a grabbing hand holds each chip by the middle of its top edge, drags it in from the right (a fast
+    // 4-frame throw, then a slow 0.8 s ease), the chip lifted to 1.09x; it is set down (back to 1x in 2 frames) and the hand
+    // moves to the next chip. ?cursor=click = an arrow that glides to the chip and double-clicks it; ?cursor=0 = no pointer
+    const useCursor = mode !== "0";
+    const HAND = `<g>${[[6.2, 4.2, 9], [9.2, 2.8, 10.2], [12.2, 3.4, 9.6], [15.2, 5, 8]].map(([x, y, h]) =>
+      `<rect x="${x}" y="${y}" width="2.6" height="${h}" rx="1.3"/>`).join("")}<rect x="6.2" y="9.4" width="11.6" height="10.4" rx="3.6"/>
+      <rect x="3.1" y="10.4" width="2.6" height="6.6" rx="1.3" transform="rotate(-38 4.4 13.7)"/></g>`;
+    const PTR = drag
+      ? `<g fill="#111111" stroke="#111111" stroke-width="2.3" stroke-linejoin="round">${HAND}</g><g fill="#FFFFFF">${HAND}</g>
+         <path d="M9.2 9.6 V12.4 M12.2 9.6 V12.4 M15.2 9.8 V12.4" stroke="#111111" stroke-width=".9" stroke-linecap="round"/>`
+      : `<path d="M4.2 2.6 L19.6 10.3 L12.6 12.4 L9.5 19.4 Z" fill="#FFFFFF" stroke="#111111" stroke-width="1.3" stroke-linejoin="round"/>`;
+    const HW = drag ? 74 : 52, HH = drag ? 62 : 52;       // the grab hand is wider than tall (reference: about 60 x 50)
+    const cur = useCursor ? el(g, "pk", { width: px(HW), height: px(HH), transformOrigin: drag ? "50% 50%" : "10% 8%",
+      filter: SHADOW(`drop-shadow(0 ${px(3)} ${px(5)} rgba(0, 0, 0, .35))`) },
+      `<svg width="${(HW * S).toFixed(1)}" height="${(HH * S).toFixed(1)}" viewBox="${drag ? "1.5 1.5 20 20" : "0 0 24 24"}" preserveAspectRatio="none">${drag
+        ? `<g transform="translate(0 24) scale(1 -1)">${PTR}</g>` : PTR}</svg>`) : null;      // fingers down: it grabs from above
+    const kick = str("kicker", "");               // R31's caption word above the chips ("LIKE")
+    const kEl = kick ? text(g, kick.toUpperCase(), 540, top - 48, 78, 800, "#FFFFFF", { align: "center", ls: -0.01,
+      style: { textShadow: `0 ${px(2)} ${px(10)} rgba(0, 0, 0, .35)` } }) : null;
+    const clicks = list("click", "", ",").map(Number);
+    const stops = pieces.map((p, i) => ({ x: p.x + p.w * 0.72, y: p.y + 88, at: p.at + 0.18, click: isFinite(clicks[i]) ? clicks[i] : p.at + 0.62 }));
+    if (cur && !drag) stops.forEach((s, i) => cue(s.click, "dclick", "click chip " + (i + 1)));
+    const DX = 300, R = 130, HOLD = num("hold", 0.8), LIFT = 1.09;   // 170 px thrown in 4 frames, the last 130 eased over HOLD
+    const dragOff = (t, at) => (DX - R) * (1 - easeOut4(prog(t, at, 0.12))) + R * (1 - easeOut(prog(t, at, HOLD)));
+    const last = Math.max(...pieces.map((p) => p.at)), out = num("out", last + 2.0);
+    return { dur: num("dur", out + 0.4), seek(t) {
+      if (kEl) { kEl.style.opacity = t < AT ? 0 : 1; leave(kEl, t, out); }
+      if (drag || !cur) {
+        let hand = null;
+        pieces.forEach((p, i) => {
+          const on = t >= p.at, off = dragOff(t, p.at), v = Math.abs(off - dragOff(t + 1 / 30, p.at));   // px per frame
+          p.chip.style.opacity = on ? 1 : 0;
+          hblur(p.chip, on ? Math.min(28, Math.max(0, v - 10) * 0.45) : 0);   // smeared only while thrown; the slow drag stays sharp
+          const rel = p.at + HOLD, sc = t < rel ? LIFT : lerp(LIFT, 1, easeOut(prog(t, rel, 0.07)));
+          p.chip.style.transform = `translateX(${px(off)}) scale(${sc})`;
+          const next = pieces[i + 1], end = next ? next.at : rel + 0.3;
+          if (on && t < end) {                                              // the hand: middle of the top edge
+            const lastGo = next ? 0 : easeOut(prog(t, rel, 0.3));
+            hand = { x: p.x + p.w / 2 + off - 20 * lastGo, y: p.y + p.h / 2 - p.h * sc / 2 - 24 * lastGo, a: 1 - prog(t, rel + 0.06, 0.22) * (next ? 0 : 1) };
+          }
+          leave(p.chip, t, out);
+        });
+        if (!cur) return;
+        cur.style.left = px((hand ? hand.x : 0) - HW / 2); cur.style.top = px((hand ? hand.y : 0) - HH / 2);
+        cur.style.opacity = hand ? hand.a : 0;
+        return;
+      }
+      pieces.forEach((p, i) => {
+        const u = blurIn(p.chip, t, p.at); let s = lerp(0.94, 1, u);
+        const c = stops[i] ? stops[i].click : 1e9;
+        const press = cur ? Math.max(1 - Math.abs(t - c - 0.035) / 0.06, 1 - Math.abs(t - c - 0.105) / 0.06, 0) : 0;
+        s *= 1 - 0.035 * press;
+        p.chip.style.transform = `translateX(${px(40 * (1 - u))}) scale(${s})`;
+        if (press > 0) p.chip.style.filter = `brightness(${1 + 0.18 * press})`;
+        leave(p.chip, t, out);
+      });
+      // position: from below-right, then each stop (ease in-out 0.45 s)
+      let cx = 1000, cy = 1760, vis = 0;
+      for (const s of stops) { if (t < s.at) break; const u = easeIO(prog(t, s.at, 0.45)); cx = lerp(cx, s.x, u); cy = lerp(cy, s.y, u); vis = 1; }
+      const near = stops.reduce((m, s) => Math.max(m, Math.max(1 - Math.abs(t - s.click - 0.035) / 0.05, 1 - Math.abs(t - s.click - 0.105) / 0.05, 0)), 0);
+      cur.style.left = px(cx); cur.style.top = px(cy);
+      cur.style.opacity = vis * easeOut(prog(t, stops[0].at, 0.15)) * (1 - prog(t, out, 0.2));
+      cur.style.transform = `scale(${1 - 0.14 * near})`;
+    } };
+  },
+
+  /* Question Card (R31 v3 7.8 s): white card 792x395 at (145, 1183), radius 40, a warm 2 px rim; a round avatar 120 px
+     (5 px white ring) centred on the top edge; the question in Inter Display Medium 65 #6C6C6C, centred, lines 68 apart,
+     the first baseline +144; an input pill 708x106 (#F1F1F1, radius 40) with "Type something..." 51 regular #D2D2D2.
+     The reference cuts it in whole; ?enter=pop grows it instead. ?answer= types into the pill. */
+  question() {
+    const q = str("q", "Protein powder roz lena safe hai?"); const g = group(540, 1380);
+    const w = 792, x = (1080 - w) / 2, top = num("top", 1183);
+    const lines = wrap(q, 500, 65, 700);
+    const h = 327 + 68 * (lines.length - 1);
+    const card = el(g, `pk ${C.card.cls}`, { left: px(x), top: px(top), width: px(w), height: px(h), borderRadius: px(40),
+      background: C.card.bg, border: C.qRim ? `${px(2)} solid ${C.qRim}` : "", boxShadow: SHADOW(`0 ${px(16)} ${px(44)} rgba(0, 0, 0, .18)`),
+      transformOrigin: "50% 0%" });
+    lines.forEach((l, i) => text(card, l, w / 2, 144 + 68 * i, 65, 500, C.qText, { align: "center", ls: -0.015 }));
+    const py = 144 + 68 * (lines.length - 1) + 37;
+    const pill = el(card, "pk", { left: px(42), top: px(py), width: px(w - 84), height: px(106), borderRadius: px(40), background: C.qPill });
+    const hint = text(pill, str("hint", "Type something..."), (w - 84) / 2, 53 + 0.36 * 51, 51, 400, C.qHint, { align: "center", ls: -0.01 });
+    const answer = str("answer", ""), typeAt = num("type_at", AT + 0.9), cps = num("cps", 16);
+    const typed = answer ? text(pill, "", (w - 84) / 2, 53 + 0.36 * 51, 51, 500, C.cardText === "#FFFFFF" ? "#FFFFFF" : "#1C1C1E",
+      { align: "center", ls: -0.01 }) : null;
+    const caret = answer ? el(pill, "pk", { width: px(3), height: px(56), top: px(25), borderRadius: px(2), background: C.caret }) : null;
+    // the avatar: a 3D emoji on a soft tint, or a picture (?avatar=path), ring 5 px white
+    const av = str("avatar", "monocle"), isPic = /[\/.]/.test(av);
+    const ring = el(g, "pk", { left: px(540 - 60), top: px(top - 60), width: px(120), height: px(120), borderRadius: "50%",
+      background: isPic ? "#FFFFFF" : `radial-gradient(circle at 50% 35%, ${shade(C.avatarA.length === 7 ? C.avatarA : "#AFEAF7", 0.4)}, ${C.avatarA})`,
+      border: `${px(5)} solid #FFFFFF`, overflow: "hidden", boxShadow: SHADOW(`0 ${px(6)} ${px(16)} rgba(0, 0, 0, .16)`) });
+    if (isPic) img(ring, av, -5, -5, 120, { objectFit: "cover" }); else img(ring, EMOJI(av), 10, 12, 90);
+    const enter = str("enter", "cut"), out = num("out", (answer ? typeAt + answer.length / cps : AT) + 2.4);
+    cue(AT, enter === "pop" ? "drop" : "pop", "Question Card");
+    if (answer) cue(typeAt, "type", "typing the answer");
+    return { dur: num("dur", out + 0.4), seek(t) {
+      let s;
+      if (enter === "pop") { const u = prog(t, AT, 0.32); card.style.opacity = ring.style.opacity = t < AT ? 0 : 1;
+        s = lerp(0.84, 1, backOut(u, 1.6)); const b = (1 - prog(t, AT, 0.14)) * 8 * S;
+        card.style.filter = ring.style.filter = b > 0 ? `blur(${b.toFixed(2)}px)` : "none"; }
+      else { s = cutIn(card, t, AT); cutIn(ring, t, AT); }
+      card.style.transform = `scale(${s})`; ring.style.transform = `scale(${s})`;
+      if (answer) {
+        const n = Math.floor(clamp((t - typeAt) * cps, 0, answer.length));
+        typed.textContent = answer.slice(0, n); hint.style.opacity = t >= typeAt ? 0 : 1;
+        const tw = textW(answer.slice(0, n), 500, 51, '"Inter Display"', -0.01);
+        caret.style.left = px((w - 84) / 2 + tw / 2 + 4);
+        caret.style.opacity = t >= typeAt - 0.4 && (n < answer.length || Math.floor(t * 2.2) % 2 === 0) ? 1 : 0;
+      }
+      leave(card, t, out); leave(ring, t, out);
+    } };
+  },
+
+  /* Chat Bubbles (R31 v4 1.1 s): a grey bubble (#EDEDED, pill, text 33 semibold, 2 lines 31 apart) with a 115 px
+     avatar (#AFEAF7, 4 px white ring) on the left; a blue bubble (#35A4FC, 445x139, text 39 semibold white) with a
+     bigger 185 px avatar (pink, 6 px ring) on the right; tails at the top corners point at the avatars. The grey one is
+     sharp in 2 frames; the blue one slides in from the right with blur in 2-3 frames as its avatar pops. */
+  chat() {
+    const rows = list("rows", "a|Roz kinna protein chahida?;b|Body weight de hisaab naal!", ";").map((r) => {
+      const [side, ...t] = r.split("|"); return { side: side.trim() === "b" ? "b" : "a", t: t.join("|") }; });
+    const faces = list("faces", "smile,worried"); const ats = list("at", "", ",").map(Number);
+    const g = group(540, 1380);
+    let y = num("top", 1193);
+    const pieces = rows.map((r, i) => {
+      const A = r.side === "a", size = A ? 33 : 39, lh = A ? 31 : 42, padX = A ? 30 : 46, maxW = A ? 300 : 360;
+      const lines = wrap(r.t, 600, size, maxW);
+      const tw = Math.max(...lines.map((l) => textW(l, 600, size)));
+      const bw = tw + padX * 2, bh = Math.max(A ? 112 : 139, lines.length * lh + (A ? 50 : 55));
+      const d = A ? 115 : 185, ringW = A ? 4 : 6;
+      const ax = A ? 165 : 749, ay = A ? y : y - 30;
+      const bx = A ? ax + d + 12 : ax - 14 - bw, by = A ? y + 12 : y;
+      const at = isFinite(ats[i]) ? ats[i] : AT + i * 0.9;
+      const fill = A ? (C.bubbleA.bg || "") : `linear-gradient(180deg, ${C.bubbleB[0]}, ${C.bubbleB[1]})`;
+      const col = A ? (C.bubbleA.bg || "rgba(255, 255, 255, .4)") : C.bubbleB[0];
+      const bub = el(g, "pk", { left: px(bx), top: px(by), width: px(bw), height: px(bh) });
+      // the tail: a curved horn out of the top corner toward the avatar; both base points sit inside the pill
+      const tail = A ? `M40 20 Q 10 6 -16 -9 Q 2 14 22 40 Z` : `M${bw - 40} 20 Q ${bw - 10} 6 ${bw + 16} -9 Q ${bw - 2} 14 ${bw - 22} 40 Z`;
+      el(bub, "pk", { left: 0, top: 0, width: px(bw), height: px(bh) },
+        `<svg width="${(bw * S).toFixed(1)}" height="${(bh * S).toFixed(1)}" viewBox="0 0 ${bw} ${bh}"><path d="${tail}" fill="${col}"/></svg>`);
+      const body = el(bub, `pk ${A ? C.bubbleA.cls : ""}`, { left: 0, top: 0, width: px(bw), height: px(bh), borderRadius: px(bh / 2), background: fill });
+      const tc = A ? C.bubbleA.text : C.onKey;
+      const first = bh / 2 - (lines.length - 1) * lh / 2 + 0.36 * size;
+      lines.forEach((l, k) => text(body, l, padX, first + k * lh, size, 600, tc, { ls: -0.01 }));
+      const tint = A ? C.avatarA : C.avatarB;
+      const av = el(g, "pk", { left: px(ax), top: px(ay), width: px(d), height: px(d), borderRadius: "50%", overflow: "hidden",
+        border: `${px(ringW)} solid #FFFFFF`, background: `radial-gradient(circle at 50% 30%, ${shade(tint, 0.35)}, ${tint})`,
+        boxShadow: SHADOW(`0 ${px(6)} ${px(14)} rgba(0, 0, 0, .2)`) });
+      const face = faces[i % faces.length] || "smile";
+      img(av, EMOJI(face), d * 0.1 - ringW, d * 0.16 - ringW, d * 0.8);
+      cue(at, "notify", "bubble " + (i + 1));
+      y += Math.max(bh, d) + (A ? 89 : 60) - (A ? 0 : 30);
+      return { bub, av, A, at };
+    });
+    const last = Math.max(...pieces.map((p) => p.at)), out = num("out", last + 2.4);
+    return { dur: num("dur", out + 0.4), seek(t) {
+      for (const p of pieces) {
+        // each bubble slides toward its own avatar in 3 frames, smeared (row A from the right, row B from the left)
+        const off = slideIn(p.bub, t, p.at, p.A ? 150 : -150, 0.1);
+        p.bub.style.transform = `translateX(${px(off)})`;
+        if (p.A) { p.av.style.opacity = t < p.at ? 0 : 1; p.av.style.transform = `scale(${cutIn(p.av, t, p.at, 0.07)})`; }
+        else { const a = prog(t, p.at, 0.2); p.av.style.opacity = t < p.at ? 0 : 1; p.av.style.transform = `scale(${lerp(0.5, 1, backOut(a, 1.8))})`; }
+        leave(p.bub, t, out); leave(p.av, t, out);
+      }
+    } };
+  },
+
+  /* Mosaic Tiles (R31 v3 5.5 s, v4 3.6 s): tiles 252x268, radius 40, 35 apart, top 1170; blue #2983E9-#2B83FF with a
+     white "?" (Inter Display Black) and an orange number badge (d 45, #FD8527) on the bottom edge. Each enters through a
+     white glare and a pixel mosaic that resolves in 6-8 frames, 0.2 s apart. ?answers= flips each to its answer (a 3D
+     emoji on a white tile with its name) through the same mosaic at ?flip_at= times. ?rest= blocks left at rest (the
+     reference stays slightly mosaicked; 0 = clean). */
+  tiles() {
+    const n = num("n", 3), ats = list("at", "", ",").map(Number), g = group(540, 1300);
+    const tw = 252, th = 268, gap = 35, top = num("top", 1170), x0 = (1080 - (n * tw + (n - 1) * gap)) / 2;
+    const answers = list("answers", "").map((s) => { const p = s.split(":"); return { e: p[0], t: p.slice(1).join(":") }; });
+    const flips = list("flip_at", "", ",").map(Number), rest = num("rest", 0);
+    const dpr = window.devicePixelRatio || 1, pad = 30;
+    const draw = (ctx, i, state) => {          // one tile at full size, with room for the badge below
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.save(); ctx.scale(S * dpr, S * dpr); ctx.translate(pad, pad);
+      const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+      if (state === "q") {
+        const gr = ctx.createLinearGradient(0, 0, 0, th); gr.addColorStop(0, C.tile[0]); gr.addColorStop(1, C.tile[1]);
+        rr(0, 0, tw, th, 40); ctx.fillStyle = gr; ctx.fill();
+        const hl = ctx.createLinearGradient(0, 0, 0, th * 0.5); hl.addColorStop(0, "rgba(255,255,255,.20)"); hl.addColorStop(1, "rgba(255,255,255,0)");
+        rr(0, 0, tw, th, 40); ctx.fillStyle = hl; ctx.fill();
+        ctx.fillStyle = C.onKey; ctx.font = `900 238px "Inter Display"`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+        ctx.fillText("?", tw / 2, th * 0.5 + 86);
+      } else {
+        const a = answers[i] || { e: "check", t: "" };
+        rr(0, 0, tw, th, 40); ctx.fillStyle = C.ref ? "#FFFFFF" : "rgba(255,255,255,.96)"; ctx.fill();
+        const im = IMGS[EMOJI(a.e)]; if (im) ctx.drawImage(im, (tw - 150) / 2, 26, 150, 150);
+        ctx.fillStyle = "#1C1C1E"; ctx.font = `700 36px "Inter Display"`; ctx.textAlign = "center";
+        let fs = 36; while (fs > 22 && ctx.measureText(a.t).width > tw - 28) { fs -= 1; ctx.font = `700 ${fs}px "Inter Display"`; }
+        ctx.fillText(a.t, tw / 2, 222);
+      }
+      // the number badge on the bottom edge
+      const bg = ctx.createLinearGradient(0, th - 22, 0, th + 22); bg.addColorStop(0, C.badge[0]); bg.addColorStop(1, C.badge[1]);
+      ctx.beginPath(); ctx.arc(tw / 2, th, 22.5, 0, Math.PI * 2); ctx.fillStyle = bg; ctx.fill();
+      ctx.fillStyle = C.badgeText; ctx.font = `900 27px "Inter Display"`; ctx.textAlign = "center"; ctx.fillText(String(i + 1), tw / 2, th + 10);
+      ctx.restore();
+    };
+    const CW = tw + pad * 2, CH = th + pad * 2;
+    const pieces = Array.from({ length: n }, (_, i) => {
+      const cv = document.createElement("canvas"); cv.className = "pk";
+      cv.width = Math.round(CW * S * dpr); cv.height = Math.round(CH * S * dpr);
+      Object.assign(cv.style, { left: px(x0 + i * (tw + gap) - pad), top: px(top - pad), width: px(CW), height: px(CH) });
+      g.appendChild(cv);
+      const src = { q: document.createElement("canvas"), a: document.createElement("canvas") };
+      for (const k of ["q", "a"]) { src[k].width = cv.width; src[k].height = cv.height; draw(src[k].getContext("2d"), i, k); }
+      const at = isFinite(ats[i]) ? ats[i] : AT + i * 0.2, flip = answers[i] ? (isFinite(flips[i]) ? flips[i] : at + 1.2 + i * 0.6) : 1e9;
+      cue(at, "pixel", "tile " + (i + 1)); if (flip < 1e8) cue(flip, "pixel", "tile " + (i + 1) + " answer");
+      return { cv, ctx: cv.getContext("2d"), src, at, flip };
+    });
+    const tiny = document.createElement("canvas"), tctx = tiny.getContext("2d");
+    const mosaic = (p, from, block, glare) => {
+      const { ctx, cv } = p; ctx.clearRect(0, 0, cv.width, cv.height);
+      const b = block * S * dpr;
+      if (b <= 1.2) { ctx.imageSmoothingEnabled = true; ctx.drawImage(from, 0, 0); }
+      else { const w = Math.max(1, Math.round(cv.width / b)), h = Math.max(1, Math.round(cv.height / b));
+        tiny.width = w; tiny.height = h; tctx.imageSmoothingEnabled = true; tctx.clearRect(0, 0, w, h); tctx.drawImage(from, 0, 0, w, h);
+        ctx.imageSmoothingEnabled = false; ctx.drawImage(tiny, 0, 0, w, h, 0, 0, cv.width, cv.height); }
+      if (glare > 0) { ctx.globalCompositeOperation = "source-atop"; ctx.fillStyle = `rgba(255,255,255,${glare.toFixed(3)})`;
+        ctx.fillRect(0, 0, cv.width, cv.height); ctx.globalCompositeOperation = "source-over"; }
+    };
+    const last = Math.max(...pieces.map((p) => (p.flip < 1e8 ? p.flip : p.at)));
+    const out = num("out", last + 2.0);
+    return { dur: num("dur", out + 0.4), seek(t) {
+      for (const p of pieces) {
+        // frame-stepped like the reference: the block size falls each frame (40 -> 22 -> 12 -> 7 -> 4 -> 2 -> clean)
+        const steps = [40, 26, 16, 10, 6, 3.5, 2];
+        const kIn = Math.floor((t - p.at) / FR), kFl = Math.floor((t - p.flip) / FR);
+        let block = rest, glare = 0, from = p.src.q;
+        if (t < p.at) { p.cv.style.opacity = 0; continue; }
+        p.cv.style.opacity = 1;
+        if (kIn < steps.length) { block = Math.max(rest, steps[kIn]); glare = Math.max(0, 0.85 - kIn * 0.16); }
+        if (t >= p.flip - 4 * FR && t < p.flip) { const k = Math.floor((p.flip - t) / FR); block = [12, 20, 30, 40][k] || 40; glare = 0.12 * (4 - k); }
+        if (t >= p.flip) { from = p.src.a; if (kFl < steps.length) { block = Math.max(rest, steps[kFl]); glare = Math.max(0, 0.6 - kFl * 0.12); } }
+        mosaic(p, from, block, glare);
+        p.cv.style.transform = `scale(${1 + 0.04 * (1 - easeOut(prog(t, p.at, 0.2)))})`;
+        p.cv.style.filter = "none"; leave(p.cv, t, out);
+      }
+    } };
+  },
+
+  /* Rolling Price Tag (R31 v2 22.6 s): a flat label 825x232 at (118, 843), square corners, blue #30A9ED, inside a light
+     grey frame 14 px wide; the digits in ARCHIVO Black at width 88 % (cap 165, size 236) white, centred. Each digit is a
+     column that rolls like an odometer, motion-blurred by its speed; the tens carry as the units pass 9. */
+  price() {
+    const g = group(540, 960);
+    const pre = str("prefix", "₹"), from = num("from", 0), to = num("to", 1499), cd = num("count", 1.3), lin = str("ease", "out") === "linear";
+    const digits = String(Math.round(Math.abs(to))).length, size = num("size", 236), fam = '"Archivo", sans-serif', st = "semi-condensed";   // 87.5 %: the reference's width (88 % measured)
+    const dW = textW("0", 900, size, fam, 0, st), comma = textW(",", 900, size, fam, 0, st);
+    const preW = pre ? textW(pre, 900, size * (pre === "₹" ? 0.86 : 1), pre === "₹" ? '"Inter Display"' : fam, 0, pre === "₹" ? "" : st) + 8 : 0;
+    const commaAfter = new Set(); {            // Indian grouping (1,499 / 12,345 / 1,23,456)
+      const s = Math.round(Math.abs(to)).toLocaleString("en-IN"); let k = 0;
+      for (const ch of s) { if (ch === ",") commaAfter.add(k - 1); else k++; } }
+    const textWd = preW + digits * dW + commaAfter.size * comma;
+    const w = num("w", Math.max(600, textWd + 78)), h = 232, x = (1080 - w) / 2, y = num("top", 843);
+    if (str("frame", C.ref ? "1" : "0") !== "0") el(g, "pk", { left: px(x - 14), top: px(y - 14), width: px(w + 28), height: px(h + 28), background: C.priceFrame });
+    const tag = el(g, "pk", { left: px(x), top: px(y), width: px(w), height: px(h), background: `linear-gradient(180deg, ${C.price[0]}, ${C.price[1]})`, overflow: "hidden" });
+    const ns = "http://www.w3.org/2000/svg", defs = document.createElementNS(ns, "svg"); defs.setAttribute("width", "0"); defs.setAttribute("height", "0");
+    defs.style.position = "absolute"; document.body.appendChild(defs);
+    const lineH = size * 1.0, baseY = h / 2 + 0.365 * size;          // cap 0.7 em, centred
+    let cx = (w - textWd) / 2;
+    if (pre) { text(tag, pre, cx, baseY, pre === "₹" ? size * 0.86 : size, 900, C.onKey, pre === "₹" ? {} : { fam, stretch: st }); cx += preW; }
+    const cols = [];
+    for (let i = 0; i < digits; i++) {
+      const place = digits - 1 - i, id = `vb${place}`;
+      const f = document.createElementNS(ns, "filter"); f.id = id; f.setAttribute("x", "-20%"); f.setAttribute("y", "-60%"); f.setAttribute("width", "140%"); f.setAttribute("height", "220%");
+      const gb = document.createElementNS(ns, "feGaussianBlur"); gb.setAttribute("stdDeviation", "0 0"); f.appendChild(gb); defs.appendChild(f);
+      const col = el(tag, "pk", { left: px(cx), top: px(baseY - BASE * size - (lineH - size) / 2), width: px(dW), height: px(lineH), overflow: "hidden" });
+      const strip = el(col, "pk", { left: 0, top: 0, width: px(dW), filter: `url(#${id})` });
+      for (let k = 0; k <= 10; k++) text(strip, String(k % 10), dW / 2, BASE * size + k * lineH, size, 900, C.onKey, { fam, stretch: st, align: "center" });
+      cols.push({ place, col, strip, gb }); cx += dW;
+      if (commaAfter.has(i)) { const cm = text(tag, ",", cx, baseY, size, 900, C.onKey, { fam, stretch: st }); cols.push({ comma: cm, before: place }); cx += comma; }
+    }
+    const countAt = AT + 0.1, out = num("out", countAt + cd + 2.0);
+    const val = (t) => { const u = prog(t, countAt, cd); return lerp(from, to, lin ? u : easeOut(u)); };
+    const pos = (v, p) => { const P10 = 10 ** p; if (p === 0) return ((v % 10) + 10) % 10;
+      const base = Math.floor(v / P10), rem = v - base * P10; return (base + clamp(rem - (P10 - 1), 0, 1)) % 10; };
+    cue(AT, "pop", "Price Tag"); cue(countAt + cd, "count", "price lands");
+    return { dur: num("dur", out + 0.4), seek(t) {
+      const s = cutIn(tag, t, AT); tag.style.transform = `scale(${s})`;
+      const v = val(t), v2 = val(t + FR / 2), vmax = Math.max(Math.abs(v), 1);
+      for (const c of cols) {
+        if (c.comma) { c.comma.style.opacity = Math.abs(v) >= 10 ** (c.before) ? 1 : 0.0; continue; }
+        const pp = pos(Math.abs(v), c.place), p2 = pos(Math.abs(v2), c.place);
+        let dv = p2 - pp; if (dv < -5) dv += 10;
+        c.strip.style.transform = `translateY(${px(-pp * lineH)})`;
+        c.gb.setAttribute("stdDeviation", `0 ${(clamp(Math.abs(dv) * lineH * 0.35, 0, lineH * 0.45) * S).toFixed(2)}`);
+        c.col.style.opacity = c.place === 0 || Math.abs(v) >= 10 ** c.place - 0.5 ? 1 : 0;
+      }
+      leave(tag, t, out);
+    } };
+  },
+
+  /* Feature Card (R31 v3 16.6 s): a tall white card 789x1134, radius 43, a light blue rim with a soft blue glow; a glossy
+     blue icon tile 152 px (radius 36) in a dashed orbit ring (r 122) with four dots; the title in Inter Display Black 60
+     #111, a grey subtitle 34 semibold; a dark panel 671x287; four soft icon tiles 132x101 with blue line icons and grey
+     labels; a divider; a footer line in Black 38, the part after "=" in the blue key. The parts come in one after
+     another; the orbit dots turn. */
+  feature() {
+    const g = group(540, 1050);
+    const w = 789, h = 1134, x = (1080 - w) / 2, y = num("top", 393);
+    if (!TRANSPARENT) stage.style.background = C.canvas;
+    const card = el(g, `pk ${C.card.cls}`, { left: px(x), top: px(y), width: px(w), height: px(h), borderRadius: px(43),
+      background: C.ref ? "linear-gradient(180deg, #FFFFFF 0%, #F6F9FE 100%)" : C.card.bg,
+      border: `${px(2.5)} solid ${C.rim}`, boxShadow: C.ref ? `0 0 ${px(26)} rgba(80, 160, 255, .28), 0 ${px(30)} ${px(70)} rgba(30, 60, 120, .12)` : "" });
+    const parts = [];
+    // icon tile in a dotted orbit
+    const orb = el(card, "pk", { left: px(w / 2 - 122), top: px(159 - 122), width: px(244), height: px(244) },
+      `<svg width="${(244 * S).toFixed(1)}" height="${(244 * S).toFixed(1)}" viewBox="0 0 244 244"><circle cx="122" cy="122" r="121" fill="none" stroke="${C.ref ? "#BCD6F6" : C.ring}" stroke-width="2" stroke-dasharray="5 7"/></svg>`);
+    const dots = el(card, "pk", { left: px(w / 2 - 122), top: px(159 - 122), width: px(244), height: px(244) });
+    [20, 110, 200, 290].forEach((a) => { const r = a * Math.PI / 180;
+      el(dots, "pk", { left: px(122 + 121 * Math.cos(r) - 5), top: px(122 + 121 * Math.sin(r) - 5), width: px(10), height: px(10), borderRadius: "50%",
+        background: `linear-gradient(180deg, ${C.accent[0]}, ${C.accent[1]})` }); });
+    const tileE = el(card, "pk", { left: px(w / 2 - 76), top: px(83), width: px(152), height: px(152), borderRadius: px(38),
+      background: `linear-gradient(180deg, ${C.accent[0]} 0%, ${C.accent[1]} 100%)`,
+      boxShadow: `inset 0 ${px(3)} 0 rgba(255, 255, 255, .45), inset 0 ${px(-6)} ${px(12)} rgba(0, 0, 0, .14)${C.ref ? `, 0 ${px(14)} ${px(30)} rgba(40, 110, 255, .35)` : ""}`,
+      display: "grid", placeItems: "center" }, icon(str("icon", "zap"), 74, C.onKey, 2.4, C.onKey));
+    el(tileE, "pk", { left: 0, top: 0, width: "100%", height: "52%", borderRadius: `${px(38)} ${px(38)} ${px(60)} ${px(60)}`,
+      background: "linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0))" });
+    parts.push({ e: tileE, at: 0.05, kind: "pop" }, { e: orb, at: 0.1, kind: "fade" }, { e: dots, at: 0.1, kind: "fade" });
+    const title = text(card, str("title", "PROTEIN GUIDE"), w / 2, 345, 60, 900, C.ink, { align: "center", ls: -0.01 });
+    const sub = text(card, str("sub", "Your daily intake helper"), w / 2, 390, 34, 600, C.grey, { align: "center", ls: -0.01 });
+    parts.push({ e: title, at: 0.22, kind: "rise", c: true }, { e: sub, at: 0.3, kind: "rise", c: true });
+    // the panel: bars (default) or an abstract editing timeline
+    const mode = str("panel", "bars");
+    if (mode !== "none") {
+      const pw = 671, ph = 287, pxl = (w - pw) / 2, py = 478;
+      const pan = el(card, "pk", { left: px(pxl), top: px(py), width: px(pw), height: px(ph), borderRadius: px(16), background: C.panel,
+        boxShadow: C.ref ? `0 ${px(14)} ${px(30)} rgba(20, 30, 60, .22)` : "" , overflow: "visible" });
+      if (mode === "bars") {
+        const bars = list("bars", "Protein:24:g,Carbs:3:g,Fat:1.5:g").map((s) => { const p = s.split(":"); return { l: p[0], v: +p[1], u: p[2] || "" }; });
+        const vmax = Math.max(...bars.map((b) => b.v), 1), cols = [["#5AA9FF", "#2E7CF6"], ["#A78BFA", "#7C4DEB"], ["#3DDC97", "#1FB57A"]];
+        bars.forEach((b, i) => {
+          const by = 52 + i * 78;
+          text(pan, b.l, 34, by + 22, 30, 600, "#FFFFFF", { ls: -0.01 });
+          el(pan, "pk", { left: px(200), top: px(by), width: px(340), height: px(30), borderRadius: px(15), background: "rgba(255, 255, 255, .10)" });
+          const fill = el(pan, "pk", { left: px(200), top: px(by), width: px(340 * b.v / vmax), height: px(30), borderRadius: px(15),
+            background: `linear-gradient(90deg, ${cols[i % 3][0]}, ${cols[i % 3][1]})`, transformOrigin: "0 50%" });
+          const vt = text(pan, `${b.v} ${b.u}`.trim(), pw - 34, by + 22, 30, 700, "#FFFFFF", { align: "right", ls: -0.01 });
+          parts.push({ e: fill, at: 0.55 + i * 0.12, kind: "grow" }, { e: vt, at: 0.6 + i * 0.12, kind: "fade" });
+        });
+      } else {
+        el(pan, "pk", { left: px(28), top: px(30), width: px(36), height: px(36) }, icon("play", 36, "#FFFFFF", 2, "#FFFFFF"));
+        const rowsC = [["#7DB6FF", "#3E7BEA"], ["#A78BFA", "#7C4DEB"], ["#3DDC97", "#1FB57A"]];
+        [[96, 92, 150, 0], [250, 92, 170, 0], [424, 92, 160, 0], [96, 172, 180, 1], [282, 172, 200, 0], [96, 228, 540, 2]].forEach(([cx0, cy0, cw, ci], i) => {
+          const blk = el(pan, "pk", { left: px(cx0), top: px(cy0), width: px(cw), height: px(ci === 2 ? 34 : 64), borderRadius: px(8),
+            background: `linear-gradient(180deg, ${rowsC[ci][0]}, ${rowsC[ci][1]})`, transformOrigin: "0 50%" });
+          parts.push({ e: blk, at: 0.5 + i * 0.06, kind: "grow" });
+        });
+        const head = el(pan, "pk", { left: px(330), top: px(70), width: px(3), height: px(200), background: "#5AA9FF" });
+        parts.push({ e: head, at: 0.9, kind: "fade", run: (t) => { head.style.left = px(330 + 120 * prog(t, 1.0, 3)); } });
+      }
+      const tip = str("tip", "");
+      if (tip) {
+        const tw = textW(tip, 600, 26) + 86;
+        const tp = el(card, "pk", { left: px(pxl + pw - tw - 10), top: px(py - 26), width: px(tw), height: px(58), borderRadius: px(16), background: "#FFFFFF",
+          boxShadow: `0 ${px(8)} ${px(22)} rgba(20, 40, 80, .18)`, border: `${px(1.5)} solid ${C.rim}` });
+        el(tp, "pk", { left: px(18), top: px(14), width: px(30), height: px(30) }, icon("zap", 30, C.accentText[1], 2.2, C.accentText[1]));
+        text(tp, tip, 58, 38, 26, 600, "#1C1C1E", { ls: -0.01 });
+        parts.push({ e: tp, at: 1.0, kind: "pop", sfx: "uiblip" });
+      }
+    }
+    // the icon row
+    const row = list("row", "scale:Weigh,utensils:Meal,dumbbell:Train,moon:Rest").map((s) => { const p = s.split(":"); return { i: p[0], l: p.slice(1).join(":") }; });
+    const rx = [61, 238, 417, 598];
+    row.slice(0, 4).forEach((r, i) => {
+      const tl = el(card, "pk", { left: px(rx[i]), top: px(826), width: px(132), height: px(101), borderRadius: px(24), background: C.soft,
+        boxShadow: C.ref ? `0 ${px(6)} ${px(16)} rgba(40, 70, 120, .10), inset 0 ${px(1.5)} 0 rgba(255, 255, 255, .9)` : "",
+        display: "grid", placeItems: "center" }, icon(r.i, 56, C.ref ? "#2F6FE0" : C.accentText[0], 2));
+      const lb = text(card, r.l, rx[i] + 66, 962, 25, 600, C.grey, { align: "center", ls: -0.01 });
+      parts.push({ e: tl, at: 0.85 + i * 0.07, kind: "pop", sfx: i === 0 ? "uiblip" : "" }, { e: lb, at: 0.9 + i * 0.07, kind: "fade", c: true });
+    });
+    const div = el(card, "pk", { left: px(48), top: px(1008), width: px(w - 96), height: px(2), background: C.ref ? "#E4EBF4" : C.ring, transformOrigin: "50% 50%" });
+    parts.push({ e: div, at: 1.2, kind: "grow" });
+    const foot = str("foot", "Protein %2B Training = Strength").replace(/%2B/g, "+");
+    const [fa, fb] = foot.includes("=") ? [foot.slice(0, foot.indexOf("=")).trim(), foot.slice(foot.indexOf("=")).trim()] : [foot, ""];
+    const fwA = textW(fa + " ", 900, 38), fwB = fb ? textW(fb, 900, 38) : 0, fx = (w - fwA - fwB) / 2;
+    const fA = text(card, fa + " ", fx, 1073, 38, 900, C.ink, { ls: -0.01 });
+    const fB = fb ? text(card, fb, fx + fwA, 1073, 38, 900, C.accentText[0], { ls: -0.01, grad: C.accentText }) : null;
+    parts.push({ e: fA, at: 1.3, kind: "rise" }); if (fB) parts.push({ e: fB, at: 1.38, kind: "rise" });
+    const src = str("source", ""); const srcE = src ? text(card, src, w / 2, h + 50, 28, 600, C.ref ? "#596879" : "#FFFFFF", { align: "center" }) : null;
+    const out = num("out", AT + 4.5);
+    cue(AT, "pop", "Feature Card"); parts.forEach((p) => p.sfx && cue(AT + p.at, p.sfx, "part"));
+    return { dur: num("dur", out + 0.4), seek(t) {
+      const u = prog(t, AT, 0.4);
+      card.style.opacity = t < AT ? 0 : easeOut(prog(t, AT, 0.2));
+      card.style.transform = `translateY(${px(60 * (1 - easeOut4(u)))}) scale(${lerp(0.95, 1, easeOut4(u))})`;
+      const b = (1 - prog(t, AT, 0.25)) * 10 * S; card.style.filter = b > 0 ? `blur(${b.toFixed(2)}px)` : "none";
+      for (const p of parts) {
+        const a = AT + p.at, v = prog(t, a, p.kind === "pop" ? 0.3 : 0.32), base = p.c ? "translateX(-50%) " : "";
+        p.e.style.opacity = t < a ? 0 : easeOut(prog(t, a, 0.16));
+        if (p.kind === "pop") p.e.style.transform = `${base}scale(${lerp(0.6, 1, backOut(v, 1.7))})`;
+        else if (p.kind === "rise") p.e.style.transform = `${base}translateY(${px(18 * (1 - easeOut4(v)))})`;
+        else if (p.kind === "grow") p.e.style.transform = `${base}scaleX(${easeOut4(v)})`;
+        if (p.run) p.run(t);
+      }
+      dots.style.transform = `rotate(${(t - AT) * 22}deg)`;
+      if (srcE) srcE.style.opacity = easeOut(prog(t, AT + 1.4, 0.3));
+      leave(card, t, out);
+    } };
+  },
+
+  /* Orbit Map (R31 v2 1.5 s): thin grey rings (r 241, 375, 503, 2 px #E3E3E3) round the centre (540, 960); a centre
+     circle 345 px with a photo (white ring 6 px, a soft shadow); satellites 134 px with a 5 px white ring and a 3D emoji,
+     each with a blue label pill (radius 12, Inter Display SemiBold 34 white, a small tail to its satellite). Rings open,
+     the centre pops, the satellites fly out to their places, the labels flash in; it all turns slowly. */
+  orbit() {
+    const g = group(540, 960);
+    if (!TRANSPARENT) stage.style.background = C.ref ? "radial-gradient(ellipse at 50% 45%, #FFFFFF 0%, #F6F7F9 75%, #EDEFF3 100%)" : C.canvas;
+    const cxy = [540, num("cy", 960)], R = [241, 375, 503];
+    const rings = R.map((r, i) => el(g, "pk", { left: px(cxy[0] - r), top: px(cxy[1] - r), width: px(2 * r), height: px(2 * r), borderRadius: "50%",
+      border: `${px(2)} solid ${C.ring}`, boxShadow: C.ref ? `0 0 ${px(18)} rgba(0, 0, 0, .04)` : "" }));
+    const photo = str("photo", ""), center = str("center", "muscle-man");
+    const cen = el(g, "pk", { left: px(cxy[0] - 172), top: px(cxy[1] - 172), width: px(345), height: px(345), borderRadius: "50%", overflow: "hidden",
+      border: `${px(6)} solid #FFFFFF`, background: `radial-gradient(circle at 50% 35%, ${shade(C.accent[0], 0.55)}, ${shade(C.accent[1], 0.2)})`,
+      boxShadow: SHADOW(`0 ${px(20)} ${px(44)} rgba(0, 0, 0, .16)`) });
+    if (photo) img(cen, photo, -6, -6, 345, { objectFit: "cover" }); else img(cen, EMOJI(center), 50, 60, 233);
+    const items = list("items", "egg:Eggs,chicken-leg:Chicken,milk:Milk,peanuts:Peanuts,banana:Banana,salad:Paneer salad").map((s) => { const p = s.split(":"); return { e: p[0], t: p.slice(1).join(":") }; });
+    const ang = list("angles", "-118,-60,-8,58,118,172").map(Number), ringOf = list("rings", "2,1,1,2,1,1").map(Number);
+    const sats = items.map((it, i) => {
+      const r = R[ringOf[i % ringOf.length]] ?? R[1], a0 = (ang[i % ang.length] ?? i * 60) * Math.PI / 180;
+      const sat = el(g, "pk", { width: px(134), height: px(134), borderRadius: "50%", overflow: "hidden", border: `${px(5)} solid #FFFFFF`,
+        background: `radial-gradient(circle at 50% 35%, #FFFFFF, ${C.ref ? "#E9EEF5" : shade(C.accent[0], 0.75)})`,
+        boxShadow: SHADOW(`0 ${px(10)} ${px(24)} rgba(0, 0, 0, .16)`) });
+      img(sat, EMOJI(it.e), 20, 20, 84);
+      const lw = textW(it.t, 600, 34) + 34;
+      const lab = el(g, "pk", { width: px(lw), height: px(52), borderRadius: px(12),
+        background: `linear-gradient(180deg, ${C.ref ? "#4DADFF" : C.accent[0]}, ${C.ref ? "#2E93F2" : C.accent[1]})`,
+        boxShadow: SHADOW(`0 ${px(6)} ${px(14)} rgba(30, 120, 240, .28)`) });
+      text(lab, it.t, 17, 26 + 0.36 * 34, 34, 600, C.onKey, { ls: -0.01 });
+      // the label sits up and to the right of its satellite; on the right side of the frame it flips to the left
+      const flip = Math.cos(a0) > 0.55;
+      el(lab, "pk", { left: px(flip ? lw - 32 : 14), top: px(48), width: px(18), height: px(12) },
+        `<svg width="${(18 * S).toFixed(1)}" height="${(12 * S).toFixed(1)}" viewBox="0 0 18 12"><path d="${flip ? "M0 0 L18 0 L14 12 Z" : "M0 0 L18 0 L4 12 Z"}" fill="${C.ref ? "#2E93F2" : C.accent[1]}"/></svg>`);
+      const at = AT + 0.45 + i * 0.11;
+      cue(at + 0.25, "uiblip", "label: " + it.t);
+      return { sat, lab, lw, r, a0, at, flip };
+    });
+    const out = num("out", AT + 4.5), spin = num("spin", 3);
+    cue(AT, "pop", "Orbit Map");
+    return { dur: num("dur", out + 0.4), seek(t) {
+      rings.forEach((rg, i) => { const u = prog(t, AT + i * 0.08, 0.5); rg.style.opacity = easeOut(u); rg.style.transform = `scale(${lerp(0.7, 1, easeOut4(u))})`; leave(rg, t, out); });
+      const cu = prog(t, AT + 0.1, 0.4); cen.style.opacity = t < AT + 0.1 ? 0 : 1; cen.style.transform = `scale(${lerp(0.3, 1, backOut(cu, 1.5))})`; leave(cen, t, out);
+      const rot = (t - AT) * spin * Math.PI / 180;
+      for (const s of sats) {
+        const u = easeOut4(prog(t, s.at, 0.45)), a = s.a0 + rot, rr = lerp(0, s.r, u);
+        const sx = cxy[0] + rr * Math.cos(a), sy = cxy[1] + rr * Math.sin(a);
+        s.sat.style.left = px(sx - 67); s.sat.style.top = px(sy - 67);
+        s.sat.style.opacity = t < s.at ? 0 : easeOut(prog(t, s.at, 0.15)); s.sat.style.transform = `scale(${lerp(0.4, 1, u)})`;
+        s.lab.style.left = px(s.flip ? sx + 10 - s.lw : sx - 10); s.lab.style.top = px(sy - 67 - 52 - 4);
+        const lu = prog(t, s.at + 0.25, 0.075);
+        s.lab.style.opacity = t < s.at + 0.25 ? 0 : 1;
+        s.lab.style.filter = lu < 1 ? `brightness(${lerp(2.4, 1, lu).toFixed(2)}) blur(${((1 - lu) * 4 * S).toFixed(2)}px)` : "none";
+        leave(s.sat, t, out); leave(s.lab, t, out);
+      }
+    } };
+  },
+};
+
+// over footage the stage is clear; on its own a soft room so the pieces can be judged (the full-screen scenes set their own)
+if (TRANSPARENT) stage.classList.add("is-transparent");      // brand.css gives .nh-stage a white room otherwise
+else stage.style.background = C.ref ? "radial-gradient(ellipse at 50% 35%, #5B5249 0%, #2B2622 60%, #141210 100%)" : C.canvas;
+const make = SCENES[NAME];
+if (!make) throw new Error(`unknown scene "${NAME}": ${Object.keys(SCENES).join(", ")}`);
+const build = () => {
+  const sc = make();
+  window.__duration = sc.dur;
+  window.__sfx = cues.sort((a, b) => a.t - b.t);
+  window.__seek = (t) => sc.seek(Math.max(0, Math.min(t, sc.dur)));
+  window.__seek(0);
+};
+// fonts and pictures first: the canvas tiles and the measured widths need them
+const pics = [];
+for (const k of ["items", "answers", "faces", "avatar", "center", "photo"]) if (P.has(k))
+  P.get(k).split(/[,;]/).forEach((s) => { const p = s.split(":")[0].trim(); if (/^[a-z0-9-]+$/.test(p) || /[\/.]/.test(p)) pics.push(EMOJI(p)); });
+["monocle", "smile", "worried", "muscle-man", "sparkles", "biceps", "egg", "chicken-leg", "milk", "peanuts", "banana", "salad"].forEach((n) => pics.push(EMOJI(n)));
+Promise.all([document.fonts.load('900 100px "Inter Display"'), document.fonts.load('600 100px "Inter Display"'),
+  document.fonts.load('800 100px "Archivo"'), document.fonts.load('900 100px "Archivo"'), document.fonts.load('600 100px "Geist"'), document.fonts.ready, preload(pics)])
+  .then(build).catch((e) => { window.__error = String(e && e.stack || e); });
+} catch (e) { window.__error = String(e && e.stack || e); }
+</script>
+</body>
+</html>

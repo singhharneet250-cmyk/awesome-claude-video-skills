@@ -1032,6 +1032,125 @@ logos and the brands it shows are never used.
     placement beside the head (centred, not left-aligned). The key word is light red #FC472D, never gold. The lead
     line is in Inter SemiBold, with R30's serif as an option.
 
+## R31: four pro editor reels and eight design images, measured and made ours (added 2026-12-17)
+
+Four reels uploaded by the owner (all 720x1280, 30 fps: v1 25.3 s, v2 28.3 s, v3 52.8 s, v4 36.8 s) and eight design
+images, with: "Add these vfx in your memory for future use", "Check everything with deep professional way", "how b
+rolls used", "fonts style and motion graphics", "Sfx", "Typography in images behind the person", "Their font style",
+"Also make them flexible to use with any theme style", "check the ui effects, icons every thing", "Always go for the
+high quality ui effects", "I want exact details and style with high quality". Their footage, faces, creator names,
+logos, Memoji and the apps they show are never used; every piece below is rebuilt from scratch.
+
+**Cutting and b-roll (measured):**
+- Cut rate: v2 31 cuts in 28.3 s (66 a minute), v3 49 in 52.8 s (56), v4 47 in 36.8 s (77). A shot lasts 0.8-1.1 s on
+  average; the talking head never holds more than about 3 s without a graphic, a cutaway or a reframe.
+- Every cut lands 0-3 frames before a phrase onset (the word starts on the new picture), never mid-word.
+- B-roll comes in four ways, by how much of the speaker it keeps:
+  - a full-frame cutaway (1-2 s) with the spoken line decoding in at the top (**Decode Headline**), or sentence case low
+    on a scenic shot;
+  - a b-roll inside the frame while the speaker keeps talking: a rounded 16:9 inset with corner brackets
+    (**Viewfinder Inset**), at the top above the head, the head overlapping its bottom edge;
+  - the room behind the speaker replaced: two plates with a slanted white line (**Split Background**) or a rounded card
+    behind the head (**Card Behind**);
+  - the frame closing to a circle on a plain canvas with chips round it (**Shrink to Circle**).
+- Joins between b-roll shots carry a visible transition only at topic changes: a **Pixel Sweep** (0.5-0.6 s, coral
+  left to right, ice right to left) or an **X-ray Flash** (1 pixel frame, 3 inverted high-key frames, 1 white frame).
+
+**Type behind the person and fonts (measured):**
+- Tall condensed capitals behind the head, 1-3 lines each stretched to the same width, 76-87 % of the frame, a small
+  kicker above; the head and shoulders stay in front (**Tall Stack**). Closest free faces: Big Shoulders Display Black
+  (the heavy line), League Gothic (the light line over it), Anton as before.
+- Sports-poster titles in a condensed black italic: Barlow Condensed Black Italic is the closest free match.
+- **Every text role matched to the reels' own letters (2026-12-17, the owner: "use the similar fonts they used in the
+  reference video"):** each role was cut from the reference frames, the same words were set in 29 free faces at the
+  same height, and each was scored by shape overlap (IoU, after fitting to the same box) and natural width:
+
+  | Role (where measured) | Closest free face (the reference theme's) | Score | Was |
+  |---|---|---|---|
+  | Tall stack lines ("ANIMATES", v4 27.0) | Anton, stretched about 3x tall | IoU 0.62 (Big Shoulders 900 0.59, League Gothic 0.54) | Anton |
+  | Captions ("LOOK BORING", v4 28.5) and Neon Echo Pass beat 1 | Saira ExtraCondensed ExtraBold, in capitals; the first line the same face stretched about 2x tall | IoU 0.83 at 1.05x width, the best of 29 (League Gothic 0.73) | League Gothic |
+  | Kicker above a stack ("YOU STILL NEED A", v2 16.9) | Geist Bold | IoU 0.80 (Inter Display Bold 0.74) | Inter Display Black |
+  | Chip labels ("Motion Graphics", v2 20.3) | Geist SemiBold at 52 px (the reference's 38 px capitals) | IoU 0.63 at 0.99x (Inter Display 0.56 at 0.87x) | Inter Display 51 |
+  | Caption word above the chips ("LIKE") | Inter Display ExtraBold | IoU 0.90 | the same |
+  | Question card ("Is AI going to replace", v3 7.9) | Inter Display Medium-SemiBold | the best of the sans tested | the same |
+  | Neon echo ("Clients", v4 27.2) | PT Serif Bold Italic | IoU 0.54 (Playfair Display Italic 700 0.48, Instrument Serif 0.39) | Instrument Serif Italic |
+  | Selection Tags, Price Tag | Archivo 800 width 100; Archivo 900 width 88 | matched before (511 against 496 px; 771 against 747 px) | the same |
+
+  The new faces are bundled with their OFL licences (`assets/fonts/SOURCE.md`) and listed in `fonts.json` (`geist`,
+  `saira-xcond`), so `"font"` in edit.json can also put them in a house-look video.
+- UI type: the selection tags are a wide grotesque at weight 800 (Archivo, width 100: "SHORT FORM" 511 px against 496 in
+  the reference at cap 50); the price tag a semi-condensed 900 (Archivo width 88: 771 px against 747). The cards and
+  chips are a neutral sans (Inter Display at 500-700).
+- **Neon Echo Pass** (re-measured 2026-12-17 at v4 5.30-5.40 and 27.13-27.23): two beats of 2 frames each. The phrase
+  lands in white condensed caps on a whip (one smeared frame, then sharp, cap about 90 px), then echoes as a big neon
+  outline in a serif, wider than the frame (cyan #3699AE sampled, a light core, a glow), and is gone before the caption.
+- The stack's entry is **hot type** (v2 17.17, v4 26.62, v3 0.60): every line lands whole, ice-cyan with a wide halo
+  (#4EE2F4, halo #43A4B4) and cools to white by about 0.45 a frame (#ADF3FB, #CCF7FE, #E5FBFE, white by frame 6). On a
+  stack change the whole frame first pulls focus out for 2 frames and back over 6 (v2 17.10-17.37).
+- The echo device: the same word twice, one line over the other ("EDITORS / EDITORS", "PICK ONE NICHE" twice), the
+  head over the lower line: `--lines "PROTEIN|PROTEIN"`.
+
+**The UI pieces (exact, in 1080x1920 units), built in `templates/pro-kit.html`:**
+
+| Piece | Geometry | Colours (sampled) | Motion |
+|---|---|---|---|
+| Money Card (`counter`) | card 686x240 at (197, 1130), r68; label 48/500 at x+59, baseline 82; side 38/400, right inset 40; value 107/700 at baseline 180 | value #F8727F → #EF4862 (ref #F45A6E), label #736D6F, side #B1AEAF | cuts in, settles in focus in 2-3 frames; the value counts at a steady rate (about 24 a frame at v2 9.4 s: linear, the reference theme's default; `ease=out` in house themes) |
+| Selection Tags (`tags`) | h 106, gap 36, width = text + 94 (min 380), rim 2.5, square corner handles d18; Archivo 800 at 70 | fill #2F6E93 → #255E7F at 92 % (ref #296486), rim #D6F4F6, handles #01FF8D | flash in (brightness 2.8 → 1 with blur, 0.075 s), handles pop at +0.07 s, 0.02 s apart |
+| Emoji Chips (`chips`) | 135 high, r32, all one width (the widest, 572 in the reference), centred, 27 apart (v2 20.3 s: 253-825 and 251-829); emoji about 76 seen at x+20, text 51/600 at x+122; kicker word 78/800 with its baseline 48 above | dark glass #38383C → #28282C at 80 % (ref #2F2F2F) | a grabbing hand (about 60x50) holds the middle of the chip's top edge and drags it in from the right: a 4-frame throw (smeared), then a slow 0.8 s ease, the chip lifted to 1.09x; it is set down (1x in 2 frames) and the hand moves on; chips 0.9 s apart (v2 18.2-20.1 s). `?cursor=click` = the arrow that double-clicks |
+| Question Card (`question`) | 792 wide at top 1183, r40, h 327 + 68 per extra line; question 65/500 centred; pill 708x106; avatar 120 in a 5 px ring | text #6C6C6C, pill #F1F1F1, hint #D2D2D2, rim #D7A66D | cuts or pops in; `?answer=` types in at 16 letters a second with a caret |
+| Chat Bubbles (`chat`) | grey bubble 33/600 (pad 30, max 300) with a 115 avatar; blue bubble 39/600 (pad 46) with a 185 avatar; curved horn tails | grey #EDEDED, text #0B0B0B; blue #48AFFF → #2E9AF7 (ref #35A4FC); avatars #AFEAF7, #F6A7A1 | each bubble slides toward its own avatar in 3 frames, smeared (row A from the right, row B from the left; v4 1.4 s); row A's avatar cuts in, row B's pops |
+| Mosaic Tiles (`tiles`) | tiles 252x268, r40, gap 35, top 1170; "?" in Inter Display 900 at 238; badge d45 on the bottom edge | tile #3792F3 → #2A82FD (ref #2983E9), badge #FF9B45 → #F7791B (ref #FD8527) | each resolves from pixel blocks (40, 26, 16, 10, 6, 3.5, 2 px) with a glare, 0.2 s apart; `?answers=` flips a tile to a white tile with an emoji and a label |
+| Rolling Price Tag (`price`) | label at (118, 843), h 232, square corners, a 14 px frame; Archivo semi-condensed 900 at 236; ₹ in Inter Display at 0.86 size; Indian comma grouping | label #36AEF1 → #2BA3E8 (ref #30A9ED), frame #D6D4D5 (ref #C8C6C7) | odometer: every digit rolls in its own column with a vertical motion blur |
+| Feature Card (`feature`) | card 789x1134 at top 393, r43; icon tile 152 (r38) in a dashed orbit r122 with 4 dots; title 60/900; panel 671x287 (`bars` or `timeline`); 4 icon tiles 132x101; footer 38/900 | accent #4FA6FF → #1F6CFF, ink #111111, rim #8EC5F5 | the orbit turns; bars grow; the footer's part after "=" in the accent |
+| Orbit Map (`orbit`) | rings r 241, 375, 503; centre circle d345 (photo or emoji); satellites d134 with emoji; label pills 52 high, r12 | ring #E3E3E3 | the satellites turn at 3° a second; a label flips to the left side past the right edge |
+
+**Sound (measured, then made in code):** a sub drop under each big type move, an air whoosh on a slide, a pixel
+crackle on a mosaic, a scan buzz on the x-ray, a double click on a cursor, a UI blip on each tag, a crack on a split,
+a decode tick run under a headline; all 9-17 dB under the voice. New in `sfx.py`: sub, air, pixel, xray, dclick,
+uiblip, crack, decode.
+
+**Posters (the eight design images, measured 2026-12-17 and built as `templates/poster.html`):**
+- Two families. Sport: white, a trust header (the logo, then "Genuine Supplements | Expert Guidance | Trusted by
+  Lifters" with red rules), a heavy condensed italic title tilted about 4 degrees in a black-to-grey gloss with a red
+  line, a slanted red ribbon of white italic words with a brush underline, the person cut out with the product in front,
+  red check or cross rows, and the contact strip (the guidance line, CONTACT US between red rules, phone and handle).
+  Swiss: white, a thin top rule between a lowercase label and dot tags, a huge headline at -0.05em with the key words
+  bold italic on a yellow highlighter, the person cut out at the bottom (centred or right); and a 3 x 4 grid of short
+  statements with tracked labels.
+- Colours sampled: sport red #D10403 (light #F51F1D, deep #A90201: the logo's own red), highlighter #FEEC03, ink
+  #010100, label grey #282728, canvas #FEFEFE.
+- Fonts matched (same words, straightened, tracked): the sport titles Barlow Condensed Black Italic (top two on both
+  "CREATINE" and "SCIENCE"; the images' letters are drawn, so no face is exact), the Swiss headline Red Hat Display
+  Black at -0.05em (IoU 0.55 against Inter Display's 0.52) with Red Hat Display Italic for the highlighted words.
+
+**Built (all options per video, decision 29: offered with a still or a sample, used on the owner's OK):**
+- `templates/pro-kit.html`: the nine UI pieces above, the reference look by default (`?theme=reference`), any house
+  theme one switch away (`?theme=house|glass-ui|red|ink|sky`, `?accent=#hex`). Fluent 3D emoji (MIT), never Apple
+  Memoji or system emoji.
+- `scripts/fx_pro.py`: stack, bgsplit, bgcard, inset (`--behind` keeps the head in front, as the reference), circle,
+  neon, headline (ink type on a light shot, white on a dark one, decided per shot), sweep, xray; `--theme`,
+  `--accent`, `--font`.
+- `scripts/render.cjs --ss 2`: every UI piece drawn at twice the size and scaled back (Lanczos), with `--blur 4`
+  motion blur: the high-quality default for UI pieces (decision 30).
+- Fonts (SIL OFL): Archivo (variable width), Big Shoulders Display Black, League Gothic, Barlow Condensed Black Italic.
+
+**Double-checked frame by frame against the reference (2026-12-17), and fixed:** the type stacks now read crisp white
+on a light room (the room behind is brought down to about 0.26 luma, as the R31 rooms sit, so white keeps 3:1; it was
+grey-on-beige at 1.6:1) with a bright white kicker; the reference theme (`reference` in `assets/themes.js`: white words
+at 96 %, coral key #F95A5F, white kicker, blue filled pills on the circle, cyan neon and hot type) is the default for
+`fx_pro.py` and `pro-kit.html`; the chip drag, the chat slides, the linear count, the hot stack entry and the two-beat
+neon pass above replaced the first builds (a 27 px step between chips, an arrow cursor, a cut-in chat, an eased count,
+a rising stack, a single-beat serif sweep).
+
+**Where they sit over a talking head:** the house rules hold (cards below the chest and above y 1500; the bottom blur
+slot to y 1600 for a taller card such as the Question Card or the Chat Bubbles, decision 14). Tested on the owner's
+take (chest line y 1211): Money Card, Selection Tags and Mosaic Tiles in the band; Question Card at scale 0.74 and Chat
+Bubbles reach the blur slot; the Viewfinder Inset at `--place chest` sits under the beard.
+
+**Set aside for these pieces, on the owner's ask ("I want exact details and style with high quality"):** the house
+colours and the no-glow-beside-words rule (the Money Card's value and the Selection Tags keep the reference's soft
+glow). The fixed rules stay: the original logo only, no Memoji or system UI, no creator or brand logos.
+
 ## R2 and R3 revisited: transitions, captions, movement (2026-11-30)
 
 The owner sent R2 and R3 again. They are the same files: 26.4 s and 26.7 s, 720×1280, 30 fps. This pass looked frame by

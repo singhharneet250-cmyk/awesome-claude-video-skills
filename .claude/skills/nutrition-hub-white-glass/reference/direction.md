@@ -22,7 +22,7 @@ and sound beats in the Director's report. Never under a glass card or a lockup, 
 | The hook word big, filling on its spoken syllable | R24, R19, R23 (±0.03–0.13 s) | lockup caption `fill`, Slam Hook |
 | A riser into the hook word and a hit on it | R19, R20, R21 | `sfx` riser + thud on the same cue |
 | An open loop: a question or a surprising number the reel answers later | R0/R19 "record", R21 "tip three could save you thousands" | script beat; lockup punch |
-| First visual change by 1.5 s | all five R19–R23 | any beat, lockup or overlay start |
+| First visual change by 1.5 s | all five R19–R23 | any beat, lockup or overlay start, or an effect's word landing (`word_at`, counted since 2026-12-14) |
 
 ## 2. Retention: keep changing, keep promising
 

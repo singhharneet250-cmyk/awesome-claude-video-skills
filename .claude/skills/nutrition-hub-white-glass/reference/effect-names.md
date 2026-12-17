@@ -43,7 +43,7 @@ footage, is kept out of this public repo).
 | Icon Pop | 2-4 Logo Red icon discs pop out of your head one by one along dotted white arrows, each word above its disc, spaced to fill the window (0.4-0.75 s apart; R28: 0.75 s); discs 210, 184 or 156 px for 2, 3 or 4 icons, about R28's 216 px (R28, 2026-12-10; an option per video; our own icons) | `fx.py iconpop --words "Sleep,Water,Protein" --icons moon,drop,dumbbell` (a matte file clears the turban); a pop per icon |
 | White Scheme at 70 % (the default) | The big type, ribbon or light beam laid in at 70 %, so the room shows through (owner, 2026-12-10: "Use current with some transparency", "Use 70 with colour gradient with orginal logo colour scheme", "Also use some light shade of red", "Commit and push the white colour scheme don't add golden instead of use white", "Use the recommended setting"; it replaced the solid fills). Big words and the beam white to ice; big numbers, Words Across' key word and ribbons in a red from the logo's H, the recommended shade for the room (fx.py reads the frame): light on a red or dark room, deep on a light one; a word on the white Frame Escape stage in the whole H's red. No gold. Shades of red by hand (`--red`): blush, light, bright, deep, wine (shades sheet, 2026-12-10). Units, sources, labels, captions and the cursor stay solid in their own colours | the default on `behind` (slam and typed), `escape`, `bignum`, `across`, `spotlight` (word and beam), `ribbon` and `dust`. Options per video: `--red blush|light|bright|deep|wine`; `--opacity 0.9` (0.2-1, 1 = solid); `--scheme house --opacity 1` (the solid look before: white words, Logo Red the rest); edit.json `"red"`, `"opacity"`, `"scheme"` |
 | Glass Type | An option per video: the big type, ribbon or light beam made of clear Liquid Glass instead of a filled ramp: the room seen through each letter is bent at its rim, lit, tinted rose to ice and glossy, with no fill, shadow or glow (owner, 2026-12-10: "Use glass effects for typography", "Glass effects for ribbon and light beams too"). `red` lays the Logo Red ramp into the glass at 45 %. Clear glass reads best on a dark or busy room; on a light room it reads faintly (fx.py says so) and red glass reads better. Units, sources, labels and captions stay bare (decision 17); the cursor and the dust stay solid red | `--glass clear` or `--glass red` on `behind` (slam and typed), `bignum`, `across`, `spotlight` (word and beam), `ribbon` (ribbon and band) and `dust`; edit.json `"glass": "clear"`. About 0.25 s a frame for a word, 0.8 s for a full-height beam (4 cores) |
-| Frame Down | Room for a big number or word: 0.35 s before it lands you scale down (to 0.72) toward the bottom of the frame over a clean plate of your own room, with a soft lens blur. The number or word sits over your head, and you come back up after it (owner, 2026-12-10: "frame down or frame escape ... more coverage") | `--frame down [--scale 0.72]` on bignum, behind, spotlight, dust, colorpop, ribbon, iconpop, outline, across, panel; needs a matte video; a soft whoosh each way. Frame Escape (`escape --word`) is the other way |
+| Frame Down | Room for a big number or word: 0.35 s before it lands you scale down (to 0.72) toward the bottom of the frame over a clean plate of your own room, with a soft lens blur. The number or word sits over your head, and you come back up after it (owner, 2026-12-10: "frame down or frame escape ... more coverage") | `--frame down [--scale 0.72]` (the Spotlight Beam's word then sits over the head too, the turban touching its foot; before, the head hid its middle, 2026-12-14) on bignum, behind, spotlight, dust, colorpop, ribbon, iconpop, outline, across, panel; needs a matte video; a soft whoosh each way. Frame Escape (`escape --word`) is the other way |
 | Depth Scatter | One big word behind the top of the head, one in front on the chest | `fx.py scatter` (`--word-at` lands the second word on its spoken word; `--matte matte.mp4` from `person_cutout.py --matte-out` for a clean outline) |
 | Sticky Text | A sticker that follows the speaker | `fx.py sticky` |
 | Slide Aside and Back | You slide over (0.4 s, motion blur), the room carries on and frosts on the open side, and one big word rises in there on its spoken word; it can switch to a second word; then you slide back (R3 "WEIGHT TRAINING", owner's OK 2026-12-03) | `"moves": [{"move": "aside", "start": 25.2, "end": 28.75, "words": [{"text": "Weight\|training", "at": 25.4}]}]` (`slide.py --aside`); `side`, `shift` (0.32), `dur` (0.4), `y`, `"color": "sky"` (Bebas in the sky grade; set for you with `"type": "sky"`, 2026-12-14); inside one take |
@@ -150,7 +150,7 @@ b-roll (`"template"` in `edit.json`); overlays sit over the speaker in real liqu
 | Fill Dial | `dial` | A ring of ticks fills Logo Red clockwise while the centre counts up to a value with its unit; marks under it light in turn (from Bencho's tick dial) | `value`, `unit`, `from`, `ticks`, `fill`, `at`, `marks=Week 1,Week 2,…`, `source` (required for a real figure), `size`, `kicker` + `text` |
 | Week Strip | `week` | The days of the week light up one by one (Logo Red dots), then a routine row slides in with a red side bar and a check (from Transitions.dev's calendar) | `items`, `times`, `title`, `row=Creatine · 3 g\|Any time of day`, `row_at`, `source`, `kicker` + `text` |
 | Three Panels | `panels3` | Three choices fill the screen as full bands (stacked on 9:16, side by side on 16:9); the one you pick turns Logo Red | `items` (`Word\|line;…`), `pick` (1–3, 0 = none), `times` (when each band comes in, e.g. `0,0.2,1.3`) |
-| Icon Row | `icons` | Real photos in round frames on glass tiles pop in one by one on their words, each with a name and an amount; a source pill under the row (from R21 and R24's icon chips, 2026-11-30) | `items=Tuna\|≈ 750 g;…`, `imgs` (absolute paths), `times`, `source`, `size`, `top` (the row's top edge, share of the height); add `"beats"` (the same times) to the overlay so each pop counts as a new picture |
+| Icon Row | `icons` | Real photos in round frames on glass tiles pop in one by one on their words, each with a name and an amount; a source pill under the row (from R21 and R24's icon chips, 2026-11-30) | `items=Tuna\|≈ 750 g;…`, `imgs` (absolute paths), `times`, `source`, `size`, `top` (the row's top edge, share of the height); add `"beats"` (the same times) to the overlay so each pop counts as a new picture. `out=2.1` (with `hold=0`): the row sinks and fades from that second, so it leaves before a cut; an empty amount (`Samose\|`) shows the name alone on a shorter tile (2026-12-14) |
 | Card Fan | `fan` | Real photos on glass cards deal out in a fan from behind your head (from R23, 2026-11-30) | `imgs`, `labels`, `at`, `spread` (degrees), `radius`, `pivot`; give the overlay `"behind": "matte.mp4"` |
 | Glass Halo | `halo` | A tall clear glass tile rises from behind you, with a lead-in line and a punch word that fills on its word (from R20, 2026-11-30) | `lead`, `punch`, `fill`, `at`, `w`, `h`, `y`; give the overlay `"behind": "matte.mp4"` |
 | List Tracker | `tracker` | Over footage: numbered glass tiles 01–0n land in a row; the current one fills Logo Red with a white numeral, the ones before get a small red check; the item's name in a glass pill, a bare kicker above (from R25, 2026-12-10) | `n` (tiles, 2–8), `at` (the current item, 1–n), `on` (seconds: when its tile turns red), `name`, `kicker`, `top` (the chest line from `freespace.py`; the block shrinks to end by y 1500) |
@@ -291,6 +291,8 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 | Timeline Editor | Drag-and-trim page before the final render, with the style locked (`timeline.py edit`) |
 | Final Render | Builds the reel from the timeline and runs the quality check (`timeline.py render`) |
 | Export to Resolve | The same edit as a real timeline for DaVinci Resolve, Premiere or Kdenlive, plus captions as SRT (`timeline.py export`) |
+| iPhone kit | The reel for Premiere on iPhone: the reel without captions, voice, music and SFX as separate files, a see-through test card, the captions as SRT and the caption font (`timeline.py export --to iphone`, 2026-12-15) |
+| Export to Premiere | The reel as an Adobe Premiere Pro project: every layer on its own track (glass cards and captions with alpha), voice, music and SFX stems, markers, captions as SRT and the house grade as a LUT (`timeline.py export --to premiere`, 2026-12-14) |
 | Rhythm Check | Warns when nothing new appears for over 6 s (`timeline.py check`) and on frozen stretches (`qa.py`) |
 | Motion Tracking | Follows the head and hands, and finds gesture moments (`motion_track.py`) |
 | Cut-out (Matte) | Plain-wall key, a cut-out video, or ghost-editor's matte (`person_matte.py`) |
@@ -304,7 +306,7 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 | Cover 4K | The reel cover rebuilt from the camera original at 2160x3840 with the reel's look, then its 4:5 slide 1 (`cover_frame.py frame / render / crop`) |
 | Publishing Pack | The post-text draft after every reel (`pack.py draft`, then `pack.py build`); the carousel (2160x2700, `--carousel`) and YouTube thumbnail (3840x2160, `--thumbnail`) only when the owner asks (2026-12-13) |
 | Product Frame Escape | The house product image (2026-12-04): the real product breaking out of a white-rimmed ink card, the name huge and red behind the lid, a centre blur behind the ingredients line, the logo and contact plate (`product_frame.py make`, decision 21) |
-| Reference Study | A reference reel studied frame by frame (captions, transitions, movement, sound), saved as an R-number in the reference library (`reference/style-references.md`, R1–R26) |
+| Reference Study | A reference reel studied frame by frame (captions, transitions, movement, sound), saved as an R-number in the reference library (`reference/style-references.md`, R1–R31) |
 | Deep Research | Reference reels checked against the web and published research: what is proven, what is folklore (the `deep-research` skill) |
 
 ## Connected skills and apps
@@ -339,6 +341,48 @@ papercut animations"). Common: `bg=paper|ink|rose|room`, `kicker`, `fps`, `dur`.
 | Tub Flip | `tub` | A paper tub drops in, front label "25 g PROTEIN"; it turns round to the back label (serving rows) and a red "?" stamp lands | `big`, `word`, `rows=Name\|value;…`, `flip` (s), `tag_front`, `tag_back` |
 | Scoop & Scale | `scale` | A red scoop pours into a bowl on a kitchen scale, the display counts to the grams, a red tag pins on | `grams`, `fill_at`, `fill_dur`, `tag`, `tag_at`, `note` |
 | Chain Cut | `chain` | A bead chain (amino acids) is snipped by paper scissors into short pieces that spring apart, a red tag ("Pre-digested") | `title`, `beads`, `tag`, `snip_at` |
+
+## Pro editor pack (R31, 2026-12-17, options per video)
+
+Measured on the owner's four R31 reels and rebuilt exactly (`reference/style-references.md`, R31). The UI pieces take
+the reference look by default and any house theme with `?theme=` (`house`, `glass-ui`, `red`, `ink`, `sky`) or
+`?accent=#hex`; render them with `render.cjs --ss 2 --blur 4` (decision 30). Each is offered with a still or a sample
+and used on the owner's OK (decision 29).
+
+| Name | What it is | Where |
+|---|---|---|
+| Money Card | A white card, a grey label and a big pink-red value that counts up, a source line under it | `pro-kit.html?scene=counter&label=&to=&unit=&source=` |
+| Selection Tags | Teal tags with square green corner handles, as if selected in an editor, flash in one by one | `pro-kit.html?scene=tags&items=A,B` |
+| Emoji Chips | Dark glass chips with a 3D emoji; a hand drags each one in, lifted, and sets it down; `&kicker=LIKE` puts a word above, `&cursor=click` swaps the hand for an arrow that double-clicks | `pro-kit.html?scene=chips&items=biceps:24 g protein,…` |
+| Question Card | A white question card with an emoji avatar and a reply pill; the answer can type in | `pro-kit.html?scene=question&q=&answer=` |
+| Chat Bubbles | A grey and a blue chat bubble with big emoji avatars, curved tails; each bubble slides to its avatar in 3 frames | `pro-kit.html?scene=chat&rows=a\|…;b\|…` |
+| Mosaic Tiles | Blue "?" tiles resolve from pixel blocks; each can flip to an answer (emoji and label) | `pro-kit.html?scene=tiles&answers=egg:Eggs,…&flip_at=` |
+| Rolling Price Tag | A square blue price label in a grey frame; every digit rolls in its own column with motion blur | `pro-kit.html?scene=price&to=1499` |
+| Feature Card | A tall white card: an icon in a turning orbit, a title, a bars or timeline panel, four icon tiles, a footer | `pro-kit.html?scene=feature` |
+| Orbit Map | A photo or emoji in the middle of three rings, emoji satellites with label pills turning round it | `pro-kit.html?scene=orbit` |
+| Tall Stack | 1-3 tall condensed lines behind the head, each stretched to the same width, a kicker above; lands hot (ice-cyan cooling to white) in the reference theme, `--enter rise` for the line-by-line rise, `--pull 1` for the focus pull before it; the echo: `--lines "PROTEIN\|PROTEIN"` | `fx_pro.py stack --matte` |
+| Split Background | The room behind the speaker splits into two plates along a slanted white line, a label on each | `fx_pro.py bgsplit --labels "YES\|NO"` |
+| Card Behind | The room blurs and dims; a b-roll plays in a rounded card behind the head | `fx_pro.py bgcard --clip` |
+| Viewfinder Inset | Corner brackets open and a b-roll inset focuses in while the speaker talks; `--behind` keeps the head in front | `fx_pro.py inset --clip --place top\|chest` |
+| Shrink to Circle | The frame closes to a circle on the theme canvas with chips round it | `fx_pro.py circle --tags "A\|B\|C"` |
+| Neon Echo Pass | The phrase lands in white condensed caps on a whip (2 frames), then echoes as a big cyan neon outline in a serif, wider than the frame (2 frames), before the caption | `fx_pro.py neon --text` |
+| Decode Headline | On a full-frame cutaway the spoken line types in at the top through scrambled letters | `fx_pro.py headline --text --key` |
+| Pixel Sweep | A band of pixel blocks crosses the frame in 0.55 s and carries the next shot in | `fx_pro.py sweep --at T` |
+| X-ray Flash | 1 pixel frame, 3 inverted high-key frames and a white frame, then the cut | `fx_pro.py xray --at T` |
+
+## Posters (R31 design images, 2026-12-17; stills, made and shown straight away)
+
+| Name | What it is | Where |
+|---|---|---|
+| Sport Poster | A gym poster: the trust header with the original logo, a heavy italic title (black, then red), a slanted red ribbon, the cut-out person and product, red check rows, the contact strip. One big word = the hero layout (centred, the head in front of its middle letters); a second title line or check rows = the tile layout (title top left, the person lower right) | `poster.html?style=sport&title=&title2=&kicker=&ribbon=A\|B&checks=A\|B&photo=&product=&logo=1&phone=&handle=` |
+| Swiss Poster | White page, a thin top rule with a label and dot tags, a huge tight headline (Red Hat Display Black) with `*words*` on a yellow highlighter in italic, the cut-out person at the bottom | `poster.html?style=swiss&layout=left\|center&head=Don't\|*overthink*\|your\|diet.&photo=` |
+| Swiss Grid | Twelve short statements in a 3 x 4 grid, each with a small tracked label and highlighted words | `poster.html?style=grid&cards=label::text with *key*;;…` |
+
+Render: `node scripts/render.cjs "templates/poster.html?…" --still 0.05 --size 1080x1350 --ss 2 --keep-ss --flat --out post.png`
+(2160x2700; `--size 1080x1920` gives 2160x3840). `--flat` keeps the reference's flat highlighter and red; drop it for a
+house theme. Themes: `reference` (the images' own colours: red #D10403, highlighter #FEEC03), `house` (Logo Red, brand
+ink, a red highlighter with white words), `ink` (dark canvas). A real poster needs a proper cut-out photo (a studio
+shot, arms crossed, as the images); a talking-head frame works with soft sides (`photo_fade`, on by default).
 
 ## Not available (they break the Liquid Glass rules)
 

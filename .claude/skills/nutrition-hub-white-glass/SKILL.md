@@ -35,6 +35,8 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | Task | Read |
 |---|---|
 | Plan or edit a reel from footage (the usual job) | the standard workflow below, then `reference/workflow.md` (§9: edit.json, render commands, QA) |
+| Open a reel in Adobe Premiere Pro (or DaVinci Resolve) to finish or re-cut it | `reference/workflow.md`, the export lines: `timeline.py export edit.json --to premiere` (2026-12-14) |
+| Edit a reel on the phone in Premiere on iPhone (it can't open the Premiere XML) | `reference/workflow.md`, the export lines: `timeline.py export edit.json --to iphone` (2026-12-15) |
 | A glass card, b-roll, orbit, frame escape, chat, motion kit, screen insert, cut-out, voice, 3D UI | `reference/components.md` (§4 A–P; its first lines list the letters) |
 | Logo placement, colours and gradients, fonts and sizes | `reference/look.md` (§1 logo, §2 palette, §3 type) |
 | Motion timings, transitions, moves, sound effects | `reference/motion.md` (§5) |
@@ -45,8 +47,10 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | An effect the owner names ("Whip Slide", "Echo Stack", "Mic Blur") | `reference/effect-names.md` |
 | The publishing pack: cover and text (carousel or thumbnail only when asked) | `reference/publishing-pack.md` (decision 16 in full) |
 | A product image or post | `reference/product-images.md` (decision 21 in full) |
+| A sport or Swiss poster (R31 design images) | `reference/effect-names.md` (Posters) and `templates/poster.html` |
 | Hook, retention, the Director's report | `reference/direction.md` |
 | A style from the owner's reference reels | `reference/style-references.md` |
+| A pro editor UI piece or footage effect (Money Card, Selection Tags, Mosaic Tiles, Tall Stack, Pixel Sweep...) | `reference/effect-names.md` (Pro editor pack), `reference/style-references.md` (R31) |
 | A font pairing or font upgrade, or another font for a video | `reference/typography-pairings.md`, decision 26 (`assets/fonts/fonts.json`) |
 | Tested ffmpeg recipes for footage | `reference/footage-editing.md` |
 | What to film for b-roll | `reference/broll-shot-list.md` |
@@ -349,7 +353,9 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         a connector word. The owner picked this Inter lead line, option A, over R30's serif lead, B (2026-12-11: "A");
         `"lead": "serif"` stays an option on the owner's ask, and `"none"` turns the lead off. §6.
       - An aura look (`aura-rose`, `aura-red`) still wins over the skin when the owner picks one (decision 13).
-26. **Fonts per video** *(2026-12-11: "Make it flexible for different fonts use")*. Inter stays the default, and each
+26. **Fonts per video** *(2026-12-11: "Make it flexible for different fonts use")*. **Inter Display is the default since
+    2026-12-14** (the owner picked the plan's Upgrade on the post-workout reel; it replaced Inter: fonts.json
+    `"default"`, and timeline.py sets it when edit.json has no `"font"`; `"font": "inter"` brings Inter back), and each
     video can take another free face for its cards and captions. The faces are listed in `assets/fonts/fonts.json`
     (`python3 scripts/fonts.py` prints them with their measures). All are SIL OFL, free for business use, and bundled,
     except Inter and Inter Display, which come with the system.
@@ -395,6 +401,29 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       place of the ice-mist stage.
     - **Options:** `"beat_room": "ink"` uses the ink studio for all of it, and `"room": "stage"` on one entry keeps
       the porcelain. House is unchanged. It replaced the porcelain, paper and ice-mist backgrounds in Glass UI.
+29. **Ask before applying a new effect, tool or conversion to a video** *(2026-12-15: "Yes as me before applying this
+    effect in video", read as "ask me", after the BT.709 colour conversion of the Premiere and iPhone files)*. Anything
+    the owner hasn't picked for this video is offered first, with a still or a sample, and applied only on the OK:
+    - a new effect or tool, and a conversion of the picture files, such as the BT.709 conversion of the export files
+      (`"bt709": false` in edit.json keeps them as rendered);
+    - the Premiere Pro export and the iPhone kit: made when the owner asks, or offered in the plan's question card.
+    The reel's own delivery conversion (`encode.deliver`, 2026-12-12) is already the owner's default and stays.
+30. **High-quality UI effects, in the reference's exact style** *(2026-12-17: "Always go for the high quality ui
+    effects", "I want exact details and style with high quality", after the four R31 reels)*.
+    - Every UI piece is drawn as vector HTML and rendered with `render.cjs --ss 2 --blur 4`: drawn at twice the size,
+      scaled back with Lanczos, with motion blur. Glass is real glass (`--real-glass`), never a flat blur. Icons are
+      vector (Lucide) or Fluent 3D emoji, never upscaled bitmaps.
+    - The R31 pro editor pack (`templates/pro-kit.html`, `scripts/fx_pro.py`) keeps the reference's exact sizes,
+      colours and timings by default (`?theme=reference`), and any house theme is one switch away (`?theme=`,
+      `--theme`, `--accent`). For these pieces this sets aside the house colours and the no-glow-beside-words rule.
+      The fixed rules stay: the original logo only, no Memoji, emoji or system UI from Apple, no creator or brand logos.
+    - Each piece stays an option per video (decision 29): offered with a still or a sample, used on the OK. Cards
+      still sit below the chest; a taller one (Question Card, Chat Bubbles) uses the blur slot to y 1600 (decision 14).
+    - **The reference's own fonts** *(2026-12-17: "Also use the similar fonts they used in the reference video")*: each
+      text role was matched against the reels' letters (same words, same height; shape overlap and width) and the
+      closest free face (SIL OFL) is the reference theme's: stacks Anton, captions and the neon caps Saira
+      ExtraCondensed ExtraBold, kickers Geist Bold, chip labels Geist SemiBold, the neon echo PT Serif Bold Italic, tags
+      and price Archivo, cards, questions and chat Inter Display. House themes keep their own fonts.
 
 ## Current defaults (one row per default)
 
@@ -409,10 +438,10 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
-| Type | Inter; accents Instrument Serif Italic and Bebas Neue; another free face per video (`"font"`, asked in the plan) | 2026-11-25; 2026-12-11 | §3, 26 |
+| Type | Inter Display (Inter before 2026-12-14); accents Instrument Serif Italic and Bebas Neue; another free face per video (`"font"`, asked in the plan) | 2026-11-25; 2026-12-11; 2026-12-14 | §3, 26 |
 | Big type, ribbons, beams | the white scheme at 70 %: white words and beam; numbers, key words and ribbons in a red from the logo's H, light on a dark or red room, deep on a light one (`--red`, `--opacity`); Glass Type an option | 2026-12-10 | 15 |
 | Cover type | Anton slam + Montserrat tracked line (`cover-9x16.html?pair=sans`), no "!" badge | 2026-12-03 | 15 |
-| Captions | Inter Bold 62 (or the video's `"font"`, sized to look the same), bare, Roman script, about 3 words, beside the head, `{top}`/`{low}` per cue, no serif words; in Glass UI: flat white, typed in as spoken, light red key word, an Inter lead line | 2026-11-27; 2026-12-11 | 6, 25, 26, §6 |
+| Captions | Inter Display Bold 63, sized to look like Inter 62 (2026-12-14; or the video's `"font"`, sized to look the same), bare, Roman script, about 3 words, beside the head, `{top}`/`{low}` per cue, no serif words; in Glass UI: flat white, typed in as spoken, light red key word, an Inter lead line | 2026-11-27; 2026-12-11; 2026-12-14 | 6, 25, 26, §6 |
 | Look | asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13 |
 | Cards | below the chest, above y 1500, glass on the calm side (`freespace.py`) | 2026-12-03 | 18, 19 |
 | Big numbers and words | room made on a tight shot: Frame Down (`--frame down`) or Frame Escape | 2026-12-10 | 24 |
@@ -426,6 +455,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Product image | the frame-escape post, 2160x2700 | 2026-12-04 | 21 |
 | B-roll the talk needs | asked for: `"need"` entries, first question in the plan card | 2026-12-10 | 23 |
 | Owner's asks and upgrades | an ask overrides a default for that job; every plan carries an **Upgrade (recommended)** beside **Current** | 2026-12-10 | 22 |
+| UI pieces | vector HTML, `render.cjs --ss 2 --blur 4`, real glass; R31 pieces in the reference look, any theme on request | 2026-12-17 | 30 |
 
 ## Standard workflow (every reel from footage)
 

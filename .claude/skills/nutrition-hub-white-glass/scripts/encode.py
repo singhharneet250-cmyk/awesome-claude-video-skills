@@ -151,14 +151,19 @@ def matrix(src):
     return "bt709" if cs == "bt709" else "bt601"
 
 
+# BT.601-coded pixels (the render's untagged steps) to BT.709, the matrix the delivery files are tagged with (2026-12-12);
+# also the Premiere package and the iPhone kit (2026-12-15): Premiere reads HD video as Rec.709 whatever the tag
+TO709 = "colorspace=all=bt709:ispace=bt470bg:iprimaries=bt709:itrc=bt709:irange=tv:range=tv:dither=fsb"
+TAGS709 = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+
+
 def deliver(src, out, settings=None):
     """src (any) -> out with the FINAL settings; AAC audio at 256k or more is copied, anything else re-encoded at 320k.
     A BT.601-coded source (untagged: the render's steps) is converted to BT.709 first, so the bt709 tag is true and
     phones show the colours as rendered (2026-12-12: before, Logo Red came out orange-red and skin warmer)."""
     a = probe(src)
     audio = ["-c:a", "copy"] if a["acodec"] == "aac" and a["abr"] >= 250_000 else AUDIO
-    vf = ["-vf", "colorspace=all=bt709:ispace=bt470bg:iprimaries=bt709:itrc=bt709:irange=tv:range=tv:dither=fsb:format=yuv420p"] \
-        if matrix(src) == "bt601" else []
+    vf = ["-vf", f"{TO709}:format=yuv420p"] if matrix(src) == "bt601" else []
     r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", str(src), "-map", "0:v", "-map", "0:a?", *vf,
                         *(settings or FINAL), *audio, str(out)], capture_output=True, text=True)
     if r.returncode:

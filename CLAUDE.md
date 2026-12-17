@@ -24,10 +24,11 @@ other skill, plugin or default. In short:
 5. Captions in Roman script (Roman Punjabi for the owner's talks), short, beside the head, never over a card. Use them
    wisely: never repeat a word that is big on screen (hand over to it), place each line where the frame is clean
    ({top}/{low} per .srt cue), read top to bottom, and check every position on preview stills; caption font is
-   Inter Bold with no serif words by default (owner, 2026-11-27; open to upgrades, below). Fonts are flexible per video
+   Inter Display Bold (Inter Bold before 2026-12-14) with no serif words by default (owner, 2026-11-27; open to upgrades, below). Fonts are flexible per video
    (owner, 2026-12-11: "Make it flexible for different fonts use"; the skill's decision 26): `"font"` in edit.json
    picks another free face from `assets/fonts/fonts.json` for the cards and captions, sized to look like Inter, and the
-   plan asks it with a font sheet; Inter stays the default. In Glass UI the captions go Glass UI too: flat white,
+   plan asks it with a font sheet; Inter Display is the default since 2026-12-14 (the owner picked the upgrade; it
+   replaced Inter). In Glass UI the captions go Glass UI too: flat white,
    typed in word by word as spoken, the key word light red #FC472D, a small Inter lead line for a connector word
    (owner, 2026-12-11: "Also make the captions match Glass UI").
 6. Voice clear and natural (`voice.py` on every take). For every reel, always ask: clean, or reverb throws on 2-4 key
@@ -60,6 +61,15 @@ other skill, plugin or default. In short:
 13. When a video needs b-roll the footage doesn't have (an event, a place, an activity, a product in use), ask the
     owner to upload the relevant videos (owner, 2026-12-10). It goes in edit.json as a `"need"` entry and is the first
     question in the plan card, with a stand-in offered; the final render waits for it (the skill's decision 23).
+14. Ask before applying a new effect, tool or conversion to a video (owner, 2026-12-15: "Yes as me before applying this
+    effect in video"): offer it with a still or sample and apply it only on the OK. That covers the BT.709 conversion
+    of the Premiere/iPhone export files and the exports themselves (the skill's decision 29).
+15. Always the high-quality UI effects (owner, 2026-12-17: "Always go for the high quality ui effects", "I want exact
+    details and style with high quality"): vector HTML rendered with `render.cjs --ss 2 --blur 4`, real glass. The R31
+    pro editor pack (`templates/pro-kit.html`, `scripts/fx_pro.py`) keeps the reference's exact sizes, colours and
+    timings, and its fonts matched to the reels' own letters (owner, 2026-12-17: "use the similar fonts they used in
+    the reference video": Anton stacks, Saira ExtraCondensed captions, Geist kickers and chips, PT Serif Bold Italic
+    neon), any house theme one switch away; each piece is still offered per video (the skill's decision 30).
 
 **Work lean and smooth** (owner, 2026-12-05: "use less tokens with more effective results. Make process smoother"):
 

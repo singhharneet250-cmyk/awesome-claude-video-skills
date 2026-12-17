@@ -19,6 +19,12 @@ order with the tested scripts.
                                                    #   (timeline_work/08_mixed.mp4): no picture re-render; --out to try it
     python3 timeline.py export edit.json           # edit.otio + edit.srt: open the edit as a real timeline in
                                                    #   DaVinci Resolve (File > Import > Timeline), Premiere or Kdenlive
+    python3 timeline.py export edit.json --to premiere   # <out>-Premiere/: an Adobe Premiere Pro project (Final Cut 7
+                                                   #   XML, every layer on its own track with alpha, captions, LUT;
+                                                   #   premiere.py; owner, 2026-12-14: "Add adobe premiere")
+    python3 timeline.py export edit.json --to iphone     # <out>-iPhone/: the kit for Premiere on iPhone, which can't open
+                                                   #   the XML: the reel without captions, voice/music/SFX, a
+                                                   #   see-through test card, .srt, font (owner, 2026-12-15)
 
 edit.json (paths are relative to the file; every track is optional):
 {
@@ -249,6 +255,9 @@ def load(path):
     if e.get("words"):
         e["_words"] = (base / e["words"]).resolve()
     global CARD_FONT
+    if "font" not in e:     # the house face, fonts.json "default": Inter Display since 2026-12-14 (it replaced Inter)
+        import fonts
+        e["font"] = fonts.registry().get("default", "inter")
     keys = [k for k in (e.get("font"), (e.get("captions") or {}).get("font")) if k]
     if keys:
         import fonts
@@ -750,6 +759,16 @@ def caption_cmd(e, cur, ass, work, look=None):
         box = overlay_box(o["template"], o["_dur"], work)
         if box:
             avoid.append(f"{o['start']:.2f}-{o['start'] + o['_dur']:.2f}:{box[0]},{box[1]},{box[2]},{box[3]}")
+    # and never cover an effect's big word (2026-12-14: "vich ghatto-ghatt" sat on the 25–40 Big Number): the top band
+    # each word effect fills on 1080x1920, measured on the post-workout reel with room to spare
+    WORD_BAND = {"across": 360, "dust": 360, "bignum": 600, "escape": 560, "behind": 760,
+                 "spotlight": 820}
+    for f in e.get("effects", []):
+        y1 = WORD_BAND.get(f.get("effect"))
+        if y1 and (f.get("word") or f.get("words") or f.get("text")):
+            avoid.append(f"{float(f['start']):.2f}-{float(f['end']):.2f}:0,0,1080,{y1}")
+        if f.get("source"):                     # and its bare source line (y 1463-1489 on the 25–40 Big Number)
+            avoid.append(f"{float(f['start']):.2f}-{float(f['end']):.2f}:0,1420,1080,1530")
     if avoid and cap.get("position", "auto") == "auto":
         cmd += ["--avoid", ";".join(avoid)]
     mw = cap.get("max_words", 3 if cap.get("position", "auto") == "auto" else None)   # short captions fit beside the head
@@ -1562,9 +1581,11 @@ def studio_needs(e):
     return needs
 
 
-def render(e, preview=False):
+def render(e, preview=False, plate_only=False):
     """preview (owner, 2026-12-03: "FIRST SHOW ME LOW QUALITY FINAL VIDEO"): the same edit and look, with fast steps,
-    no motion-blur sub-frames and a small <out>-preview.mp4 (720x1280) instead of the delivery files."""
+    no motion-blur sub-frames and a small <out>-preview.mp4 (720x1280) instead of the delivery files.
+    plate_only (2026-12-14, the Premiere export): stop after the b-roll, effects and moves and return that picture and its
+    sound cues; the glass, captions and end card then go on their own tracks (premiere.py)."""
     import os
     if preview:
         os.environ["NH_PREVIEW"] = "1"                       # every script it runs encodes fast (encode.py)
@@ -1645,6 +1666,8 @@ def render(e, preview=False):
         run([PY, HERE / "slide.py", cur, nxt, "--spec", spec], "whip slides and slide aside")
         cues.append((nxt.with_suffix(".sfx.json"), 0))
         cur = advance(cur, nxt)
+    if plate_only:
+        return cur, cues
     if e.get("bottom_blur"):                    # R6 band under low cards and captions (owner, 2026-11-30); only in its windows
         bb = e["bottom_blur"] if isinstance(e["bottom_blur"], dict) else {}
         nxt = work / "03b_bottom_blur.mp4"
@@ -1883,14 +1906,15 @@ def direct(e):
     sounds += [s for mi in mv for s in mi["sounds"]]
     sounds = sorted(s for s in sounds if 0 <= s[0] <= D + 0.01)
     starts = {c["start"] for c in lk} | {c.get("fill", c["start"]) for c in lk} | {c[0] for c in cues}
-    pics = {0.0} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in fx} | starts \
+    lands = {float(f["word_at"]) for f in fx if f.get("word_at") is not None}   # an effect's word landing is a new picture (2026-12-14)
+    pics = {0.0} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in fx} | lands | starts \
         | {x for o in ov for x in (o["start"], min(o["start"] + o.get("_dur", 0), D))} \
         | {o["start"] + float(x) for o in ov for x in o.get("beats", [])} | {float(x) for x in e.get("cuts", [])} \
         | {b["start"] + float(x) for b in br for x in b.get("beats", [])} | {x for mi in mv for x in mi["pics"]}
     pics = sorted(x for x in pics if 0 <= x <= D)
     seq = pics + [D]
     gaps = sorted(((b - a, a, b) for a, b in zip(seq, seq[1:])), reverse=True)
-    beats_ = sorted({b["start"] for b in br} | {f["start"] for f in fx} | {o["start"] for o in ov} | {o["start"] + float(x) for o in ov for x in o.get("beats", [])}
+    beats_ = sorted({b["start"] for b in br} | {f["start"] for f in fx} | lands | {o["start"] for o in ov} | {o["start"] + float(x) for o in ov for x in o.get("beats", [])}
                     | {b["start"] + float(x) for b in br for x in b.get("beats", [])}
                     | {c.get("fill", c["start"]) for c in lk} | {x for mi in mv for x in mi["pics"]})
     rh = sorted(((b - a, a, b) for a, b in zip([0.0] + beats_, beats_ + [D])), reverse=True)
@@ -2093,6 +2117,10 @@ def main():
     ap.add_argument("--at", type=float, help="looks: a time with a glass card on screen (default: the first one)")
     ap.add_argument("--caption-at", type=float, help="looks: a time with a caption (default: the first with a key word)")
     ap.add_argument("--no-render", action="store_true", help="export: don't render missing media (they import offline)")
+    ap.add_argument("--to", choices=["resolve", "premiere", "iphone"], default="resolve",
+                    help="export: resolve = an OpenTimelineIO timeline (.otio); premiere = a Premiere Pro project folder "
+                         "(Final Cut Pro 7 XML, media, captions, the grade as a LUT; premiere.py); iphone = the kit for Premiere "
+                         "on iPhone (plain files; premiere.phone_kit)")
     ap.add_argument("--motion", action="store_true", help="check: add head and hand moments to the drawing")
     ap.add_argument("--preview", action="store_true", help="render: a fast, small 720x1280 preview of the whole reel to check the edit")
     a = ap.parse_args()
@@ -2143,6 +2171,18 @@ def main():
         out, at = styles(e)
         print(f"styles: {out} (frame at {at:.2f} s)\nShow the owner and ask which one; then set \"style\" in edit.json "
               "(glass-ui or house) and render.")
+        return
+    if a.action == "export" and a.to == "iphone":     # Premiere on iPhone (owner, 2026-12-15): it can't open the XML
+        import premiere
+        kit, out, gain = premiere.phone_kit(e)
+        print(f"iPhone kit: {kit}\nOn the phone: save the files to Files, then in Premiere on iPhone add {out.name}. "
+              f"Steps: {kit / 'READ ME (iPhone).txt'}")
+        return
+    if a.action == "export" and a.to == "premiere":   # Adobe Premiere Pro (owner, 2026-12-14: "Add adobe premiere")
+        import premiere
+        pkg, xml = premiere.export(e)
+        print(f"Premiere Pro project: {pkg}\nIn Premiere: File > Import > {xml.name}; if the clips show offline, Link Media > "
+              f"Locate > pick any file in media/ (the rest relink). Steps: {pkg / 'READ ME.txt'}")
         return
     if a.action == "export":
         out, srt, issues = export(e, render_media=not a.no_render)

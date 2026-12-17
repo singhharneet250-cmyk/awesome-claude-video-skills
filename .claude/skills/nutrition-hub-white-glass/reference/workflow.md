@@ -48,6 +48,49 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
   timeline (V1 speaker then end card, V2 b-roll and beats, V3 overlays, A1 voice, A2 every SFX as a clip, effects as
   markers) for **DaVinci Resolve** (File > Import > Timeline), Premiere or Kdenlive. Rendered media are named by what
   made them, so an old render is never picked up.
+- **Adobe Premiere Pro** *(owner, 2026-12-14: "Add adobe premiere")*: `python3 scripts/timeline.py export edit.json
+  --to premiere` (`scripts/premiere.py`) writes `<out>-Premiere/`, a folder Premiere opens with File > Import:
+  - `<out>.xml`, a Final Cut Pro 7 XML sequence at 1080x1920, 30 fps, plus `media/`. If the clips show offline,
+    use Link Media > Locate on one file and the rest relink.
+  - **V1:** the speaker, graded, one clip per camera piece.
+  - **V2:** the render's b-roll, effects and moves, baked, only over their own seconds. Above it, the bottom blur
+    band (decision 19) as an alpha layer (`bottom_blur.py --layer`): over the footage it gives the render's blur
+    within 0.5/255.
+  - **Above those:** each glass card as ProRes 4444 with alpha (real glass bent over the footage under each panel,
+    the speaker in front where the card sits behind), front layers and lockups; then the captions as rendered
+    (with alpha) and the end card (original logo, dipping in).
+  - **Top track:** the finished reel, switched off, to compare.
+  - **Audio:** A1/A2 voice, A3/A4 the original score already at its level under the voice, A5/A6 the SFX stem
+    (`sfx.py --stem`).
+  - **Also:** markers for the hook, effects and moves; `<out>.srt` for editable captions;
+    `Nutrition-Hub-Grade.cube`, the house grade as a 33-point LUT for new clips (Lumetri > Creative > Look;
+    measured within 0.8/255 of the ffmpeg grade); and `READ ME.txt`.
+  - It renders the picture up to the moves (`render(plate_only=True)`), so it takes about as long as half a final
+    render.
+  - Ask before exporting and before the conversion below (decision 29). Every picture file in `media/` is BT.709,
+    tagged (`premiere.to709`, 2026-12-15; `"bt709": false` in edit.json keeps them as rendered). Premiere reads HD video as
+    Rec.709, and the render's untagged steps are BT.601, so without it Logo Red shows orange-red and skin warmer (the
+    shift `encode.deliver` fixed for the delivery files on 2026-12-12). ProRes keeps its alpha; the colour decodes
+    within 0.5/255 of before.
+  - Premiere itself runs on the owner's computer, so the XML can't be opened in Premiere here. Instead it is
+    checked by reading it back, and by rebuilding frames from its layers next to the finished reel.
+    On the post-workout reel (2026-12-14) the rebuilt frames matched the reel.
+  - Export from Premiere with Loudness Normalization at -14 LUFS, true peak -2 dBTP.
+- **Premiere on iPhone** *(owner, 2026-12-15: "How did i open it in premiere pro for mobile ios app", then "Yes" to the
+  kit)*: the phone app can't open the XML. Adobe's link between the apps runs one way, phone to desktop (on the
+  desktop: File > Import > Import Premiere Mobile Project). So `python3 scripts/timeline.py export edit.json --to iphone`
+  (`premiere.phone_kit`) writes `<out>-iPhone/`, plain files the app takes from the Files app:
+  - `<out>-No-Captions.mp4` (CRF 2) and its `-CRF12.mp4` copy: the Premiere package's layers minus the captions,
+    the same dip to white into the end card, and the finished reel's own mixed sound. The 3D Camera Captions beat
+    stays: it is an effect, not subtitles.
+  - `Voice.m4a`, `Music.m4a`, `Sound-effects.m4a` (AAC 320k): one common gain so the three together sit near -14 LUFS
+    with peaks under -1 dBFS; the balance is the reel's.
+  - `Test-see-through-card.mov`: one glass card (ProRes 4444 with alpha) to learn whether the app keeps see-through
+    video. Adobe documents no alpha support for the phone app (checked 2026-12-15), so the owner tests it; if it
+    works, every card can go as its own layer.
+  - `<out>-captions.srt`, `fonts/` (Inter Display Bold and SemiBold, SIL OFL; the app imports custom fonts) and
+    `READ ME (iPhone).txt`.
+  - It builds the Premiere package first when it isn't there, and needs the finished reel.
 - The steps below still apply. The timeline is how they are written down and run.
 
 1. **Read the brief and probe the footage:**

@@ -22,6 +22,10 @@
  *          --duration <s> (default: page's window.__duration minus --from)
  *          --logo <path>  (original logo file, if not at assets/logo/)  --crf 4
  *          --font <key>   the cards' font from assets/fonts/fonts.json (python3 scripts/fonts.py lists them; default Inter)
+ *          --ss <n>       supersampling (2026-12-17; owner: "Always go for the high quality ui effects"): the page is
+ *          drawn at n x the pixels (deviceScaleFactor n) and scaled back to --size with Lanczos, so thin rims, small
+ *          type, rings and icon strokes come out smooth. 2 is the setting for UI pieces; render time grows about n².
+ *          --keep-ss keeps a still at the drawn size (2160x3840 for --ss 2) instead of scaling it back.
  *
  * The page must expose window.__seek(t) and window.__duration (see templates/).
  * Video renders also write <out>.sfx.json, the sound-effect cue sheet for scripts/sfx.py (SKILL.md §5).
@@ -67,7 +71,8 @@ async function main() {
 
   // --allow-file-access-from-files lets the 3D templates load three.js as ES modules from file://
   const browser = await chromium.launch({ args: ["--allow-file-access-from-files", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
-  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  const SS = Math.max(1, Math.min(4, Number(o.ss ?? 1)));
+  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: SS });
   page.on("console", (m) => { if (m.type() === "error") console.error("[page]", m.text()); });
   // --font KEY (owner, 2026-12-11: "Make it flexible for different fonts use"): the cards' words in another free font
   // from assets/fonts/fonts.json. It is set before the page builds (window.__nhFontReady), so the templates measure
@@ -163,7 +168,12 @@ async function main() {
   if (o.still !== undefined || o.out.endsWith(".png")) {
     const t = Number(o.still ?? 0);
     await page.evaluate((t) => window.__seek(t), t);
-    fs.writeFileSync(o.out, await shot());
+    const png = await shot();
+    if (SS > 1 && o["keep-ss"] === undefined) {      // --ss: scale the drawn still back to --size with Lanczos
+      const r = require("node:child_process").spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "png", "-i", "-",
+        "-vf", `scale=${W}:${H}:flags=lanczos`, "-frames:v", "1", o.out], { input: png });
+      if (r.status !== 0) throw new Error("ffmpeg could not scale the still: " + String(r.stderr));
+    } else fs.writeFileSync(o.out, png);
     await browser.close();
     console.log(`still @ ${t}s → ${o.out}`);
     return;
@@ -209,7 +219,10 @@ async function main() {
   // averaged by ffmpeg tmix; then one blended frame is kept per output frame
   const blur = Math.max(1, Math.round(Number(o.blur ?? 1)));
   const SHUTTER = 0.5;
-  const blurVf = blur > 1 ? ["-vf", `tmix=frames=${blur},select='eq(mod(n\\,${blur})\\,${blur - 1})',setpts=N/(${fps}*TB)`] : [];
+  const vfs = [];
+  if (blur > 1) vfs.push(`tmix=frames=${blur},select='eq(mod(n\\,${blur})\\,${blur - 1})',setpts=N/(${fps}*TB)`);
+  if (SS > 1) vfs.push(`scale=${W}:${H}:flags=lanczos`);       // --ss: back to --size
+  const blurVf = vfs.length ? ["-vf", vfs.join(",")] : [];
   const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps * blur), "-c:v", "png", "-i", "-", ...blurVf, ...codec, "-r", String(fps), o.out], { stdio: ["pipe", "inherit", "inherit"] });
   const done = new Promise((res, rej) => ff.on("close", (c) => (c === 0 ? res() : rej(new Error("ffmpeg exited " + c)))));
 
