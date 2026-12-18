@@ -1151,6 +1151,46 @@ Bubbles reach the blur slot; the Viewfinder Inset at `--place chest` sits under 
 colours and the no-glow-beside-words rule (the Money Card's value and the Selection Tags keep the reference's soft
 glow). The fixed rules stay: the original logo only, no Memoji or system UI, no creator or brand logos.
 
+## R32: "blend modes" tutorial reel, measured and made ours (added 2026-12-18)
+
+The owner uploaded a 23.8 s tutorial reel (720x1280, 25 fps) about blend modes and asked: "Learn skills", "Everything
+presented in this video", "Also the typography style", then "Just learn the skill from the video". The video's own
+footage and audio are never used. Measured frame by frame; sizes below are scaled to 1080x1920 (x1.5). Sizes in our
+reels follow our own rules (owner, 2026-12-18: "We can fix the size accordingly our requirements").
+
+**What it shows, in order**
+| Time | Technique | Measured |
+|---|---|---|
+| 0.0-4.8 s | One-word captions in **Difference** | one lowercase word at a time, centred at y 0.50 H, a new word every 0.28-0.36 s on the spoken word; white in Difference reads light blue over the warm room and dark over the light wall |
+| 0.0-0.3 s | **Mode switch** pill "Normal \| Difference" | pill about 460x108, radius about 40, at y 0.66 H; segments about 204x72, radius about 20; selected chartreuse #E5F742 with bold near-black text, off-side light grey #8A8A90 regular; text about 30 px in a geometric sans; the selection jumps in one frame on the word (no slide); white pill with a soft shadow |
+| 4.8-6.0 s | The same words in **Normal** white | the switch from Difference to Normal is itself the beat |
+| 6.2-6.9 s | **Stacked title** "blend / modes" | line 1 yellow #F3FA10, line 2 a gradient mint #65DD90 to olive #A29820; lines overlap (line 2 starts about 0.74 em below line 1); line 1 fades in, line 2 about 0.25 s later; "blend" about 450 px wide |
+| 6.9-7.4 s | **Blur Fly-in** | on the cut to the b-roll the pill flies up from the lower left to the top in about 0.4 s with heavy motion blur |
+| 7.2-9.0 s | **Overlay words on the floor** | top-down room shot; each word (you, can, make, text, of, by) lies across the floor in perspective, rotated about -60 degrees, in Overlay (white turns soft lavender with the floor's shading) |
+| 9.6-10.8 s | **Overlay words on a phone screen** | red phone on green; the word sits on the screen in Overlay, about 0.45 of the screen width |
+| 11.4-15.0 s | **Screen** removes a black-background card | a dark profile card at the chest builds in from pixel blocks (0.4 s, from a small block to full); the switch "Normal \| Screen" flips on the word "screen" and the card's black drops out |
+| 15.6-17.4 s | **Multiply** removes a white background | top-down desk, a white profile card on a white desk; "Normal \| Multiply" flips and the white drops out |
+| 19.8-22.4 s | **Doc scroll with word chips** | a white guide page (about 690 px wide, red #E3022A section rules, dark screenshots) scrolls up about 330 px/s on a black dot grid; each spoken word sits on a black chip with yellow #EDEB1C bold text at the middle of the frame |
+| 22.6-23.8 s | **Comment CTA** | a light ice page (#EEF8FA, faint dot grid) inset on black; "if", "you" land big in red #E3022A one at a time; "Comment" types in letter by letter (pink to red) in a bold sans about 70 px; "BLEND" writes on letter by letter in a red marker face about 200 px tall, tilted |
+
+**Typography.** A heavy neo-grotesque, lowercase, letters touching. On the word "much": x-height 117 px, word 484 px
+wide (@1080). Fitted against free faces (overlap score on the reference mask): our own Inter Display Bold at -0.12em
+fills the same width, Instrument Sans Bold (width 85) at -0.04em scores highest on shape, Hanken Grotesk and Schibsted
+Grotesk close behind. **Our match: Inter Display Bold, lowercase, tracking -0.10 to -0.12em** (no new font for
+captions; `blend.py words` default -0.10em). Smaller chest words later in the reel use the same face at about 40 % of
+the hook size. Marker keyword: **Permanent Marker** (Apache 2.0, bundled; capitals only, so never a unit in it).
+
+**Made ours** (`blend.py`, `blend-kit.html`, the names in `effect-names.md`, Blend modes kit):
+- Colours: the chartreuse and yellow become Logo Red in `house` and `glass-ui`; `?theme=reference` keeps the reel's.
+- The switch is Liquid Glass with no drop shadow in the house themes; the selection slides in 0.16 s (smoother) unless
+  `snap=1`; the off-side word is white over a dark sweater or room, brand ink with `?ink=1` for a light room.
+- Every blend runs in RGB (gbrp), never on YUV planes, so Screen and Multiply keep true colours.
+- House uses: Difference Words for a 3-5 s hook, then Normal; Screen for red light leaks and sparks; Multiply for a
+  handwritten dose note or a label scan on a table; Surface Words on b-roll tables; Mode Switch for "Without \| With",
+  "Myth \| Fact"; Doc Scroll over a study page with its source; Comment CTA with the reel's keyword.
+- Tested on the owner's post-workout take and b-roll (2026-12-18): legible over the maroon sweater and the beige wall;
+  Overlay and Difference behind the head need a word long enough to read past the head.
+
 ## R2 and R3 revisited: transitions, captions, movement (2026-11-30)
 
 The owner sent R2 and R3 again. They are the same files: 26.4 s and 26.7 s, 720×1280, 30 fps. This pass looked frame by

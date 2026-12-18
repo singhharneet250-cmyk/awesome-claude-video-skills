@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Nutrition Hub blend kit</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<style>
+  @font-face { font-family: "Permanent Marker"; src: url("../assets/fonts/PermanentMarker-Regular.ttf"); }
+  @font-face { font-family: "Poppins"; src: url("../assets/fonts/Poppins-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Poppins"; src: url("../assets/fonts/Poppins-SemiBold.ttf"); font-weight: 600; }
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
+  #stage { position: absolute; inset: 0; }
+  .bk { position: absolute; left: 0; top: 0; box-sizing: border-box; white-space: nowrap;
+        font-family: "Inter Display", "Inter", ui-sans-serif, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+  /* glass in a flat preview; over footage glass.py replaces it with real glass (render.cjs --real-glass/--glass-mask) */
+  #stage .nh-glass { background: linear-gradient(160deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .10));
+        border: 1.5px solid rgba(255, 255, 255, .62); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .75);
+        -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); }
+  #stage .nh-glass::before { display: none; }
+</style>
+</head>
+<body>
+<!--
+  BLEND KIT (R32, the owner's "blend modes" reference reel, 2026-12-18). The UI pieces of that reel, measured frame by
+  frame on its 720x1280 frames and scaled to 1080x1920 (reference/style-references.md, R32), rebuilt in the house look.
+  Footage blends (Difference/Overlay captions, Screen and Multiply keys, words on a surface, the pixel build-in) are in
+  scripts/blend.py. Every scene: ?theme=house (default: Logo Red, Inter Display) | glass-ui (clear glass, white words)
+  | reference (the reel's own colours: chartreuse #E5F742, yellow chips, Poppins pill).
+  Render at high quality: node ../scripts/render.cjs "blend-kit.html?scene=switch&..." --transparent --ss 2 --blur 4
+
+  OVERLAYS (over footage, --transparent):
+    switch   Mode Switch: a segmented pill "Normal | Difference"; the selection jumps (snap, the reference) or slides to
+             the other side on the spoken word. ?left=Normal ?right=Difference ?pick=right ?at=0.3 (switch time)
+             ?from=left ?snap=1 ?x=0.5 ?y=0.66 ?in=fly|pop|none ?in_at=0 ?out=s (leave) ?dur= ?size=31
+             in=fly is the reference's Blur Fly-in: the pill flies up from the lower left in 0.42 s; render with --blur 4
+             for its motion blur. ?ink=1 puts the off-side word in brand ink for a light room (white by default,
+             legible over a dark sweater or room). House ideas: Without | With, Myth | Fact, Raw | Clean, Before | After.
+    title    Stacked Title: two lowercase lines in a heavy grotesque with letters touching; line 2 overlaps line 1 and
+             carries a horizontal gradient; line 1 fades in, line 2 0.25 s later. ?l1=blend ?l2=modes ?x=0.30 ?y=0.13
+             (top-left of the block, share of frame) ?size=180 ?at=0 ?op=0.85 ?out=
+  FULL SCREEN:
+    doc      Doc Scroll + Word Chips: a document page scrolls up on an ink dot grid while the spoken word appears on a
+             chip at the middle, one word at a time. ?img=../path/page.png (a study page or a label scan; default: a
+             drawn three-section guide) ?words=I've,created,a,guide ?times=0.2,0.4,0.72,0.96 ?speed=330 (px/s)
+             ?title=Creatine guide ?dur=
+    comment  Comment CTA: a white dotted page; the spoken words before it land big and red one at a time, then
+             "Comment" types in letter by letter and the keyword writes on in a marker face. ?pre=if,you
+             ?pre_at=0,0.24 ?word=Comment ?key=PROTEIN ?at=0.5 ?dur=  (the keyword shrinks to fit the page; Permanent Marker has capitals only, so
+             a unit such as "g" never goes in the marker line.)
+-->
+<div id="stage"></div>
+<script>
+(() => {
+const Q = new URLSearchParams(location.search);
+const q = (k, d) => (Q.has(k) ? Q.get(k) : d);
+const qn = (k, d) => (Q.has(k) ? parseFloat(Q.get(k)) : d);
+const W = 1080, H = 1920;
+const stage = document.getElementById("stage");
+const scene = q("scene", "switch");
+const themeName = q("theme", "house");
+const RED = "#D30204", RED_L = "#FC472D", RED_H = "#FC2B16", RED_D = "#940102", INK = "#0B0B0D";
+const TH = {
+  house:     { pillCls: "nh-glass", pillBg: "", pillShadow: "none", sel: `linear-gradient(160deg, ${RED_H}, ${RED} 55%, ${RED_D})`,
+               selText: "#FFFFFF", off: "rgba(255,255,255,.80)", font: '"Inter Display", Inter, sans-serif',
+               l1: "#FFFFFF", l2: `linear-gradient(90deg, ${RED_L}, ${RED} 70%, ${RED_D})`,
+               chipBg: RED, chipText: "#FFFFFF", page: "#F6F8F9", dot: "rgba(11,11,13,.10)", cta: RED, ctaFade: "#F4B5AE",
+               docRule: RED, bg: "#0A0A0C" },
+  "glass-ui":{ pillCls: "nh-glass", pillBg: "", pillShadow: "none", sel: `linear-gradient(160deg, ${RED_H}, ${RED} 55%, ${RED_D})`,
+               selText: "#FFFFFF", off: "rgba(255,255,255,.72)", font: '"Inter Display", Inter, sans-serif',
+               l1: "#FFFFFF", l2: `linear-gradient(90deg, #FFFFFF, #FC472D 85%)`,
+               chipBg: "#FFFFFF", chipText: RED, page: "#F6F8F9", dot: "rgba(11,11,13,.10)", cta: RED, ctaFade: "#F4B5AE",
+               docRule: RED, bg: "#0A0A0C" },
+  reference: { pillCls: "", pillBg: "#F7F7F8", pillShadow: "0 12px 34px rgba(0,0,0,.28)", sel: "#E5F742", selText: "#111111",
+               off: "#8A8A90", font: 'Poppins, "Inter Display", sans-serif',
+               l1: "#F3FA10", l2: "linear-gradient(90deg, #65DD90, #A29820)",
+               chipBg: "#0B0B0B", chipText: "#EDEB1C", page: "#EEF8FA", dot: "rgba(30,60,80,.10)", cta: "#E3022A",
+               ctaFade: "#F3A9B6", docRule: "#E3022A", bg: "#0A0A0C" },
+};
+const T = Object.assign({}, TH[themeName] || TH.house);
+// over a light room the glass words go brand ink (decision 3); over a dark sweater or room they stay white
+if (q("ink", "0") === "1") T.off = "rgba(11,11,13,.58)";
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const easeIO = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const cl = (x) => Math.max(0, Math.min(1, x));
+const el = (parent, cls, css, html) => { const e = document.createElement("div"); e.className = "bk " + (cls || "");
+  Object.assign(e.style, css || {}); if (html != null) e.innerHTML = html; parent.appendChild(e); return e; };
+const measure = (txt, font) => { const c = document.createElement("canvas").getContext("2d"); c.font = font; return c.measureText(txt).width; };
+
+const S = {};
+
+// ------------------------------------------------------------------ switch
+S.switch = () => {
+  const size = qn("size", 31), left = q("left", "Normal"), right = q("right", "Difference");
+  const from = q("from", "left"), pick = q("pick", from === "left" ? "right" : "left"), at = qn("at", 0.3);
+  const snap = q("snap", themeName === "reference" ? "1" : "0") === "1";
+  const segH = Math.round(size * 2.55), pad = Math.round(size * 0.45), r = Math.round(size * 0.72);
+  const fBold = `600 ${size}px ${T.font}`, fReg = `400 ${size}px ${T.font}`;
+  const segW = Math.max(measure(left, fBold), measure(right, fBold)) + size * 2.1;
+  const pw = segW * 2 + pad * 3, ph = segH + pad * 2;
+  const cx = qn("x", 0.5) * W, cy = qn("y", 0.66) * H;
+  const inMode = q("in", "fly"), inAt = qn("in_at", 0), out = qn("out", 0);
+  const pill = el(stage, T.pillCls, { width: pw + "px", height: ph + "px", borderRadius: (r + pad) + "px",
+    background: T.pillBg, boxShadow: T.pillShadow });
+  const sel = el(pill, "", { left: pad + "px", top: pad + "px", width: segW + "px", height: segH + "px",
+    borderRadius: r + "px", background: T.sel });
+  const mk = (txt, i) => el(pill, "", { left: (pad + i * (segW + pad)) + "px", top: pad + "px", width: segW + "px",
+    height: segH + "px", lineHeight: segH + "px", textAlign: "center", fontFamily: T.font, fontSize: size + "px",
+    letterSpacing: "-0.005em" }, txt);
+  const tl = mk(left, 0), tr = mk(right, 1);
+  const p0 = from === "left" ? 0 : 1, p1 = pick === "left" ? 0 : 1;
+  const dur = qn("dur", Math.max(at + 1.5, out ? out + 0.5 : 0, 2.5));
+  return { dur, seek(t) {
+    // where the selection is: 0 left, 1 right
+    const k = snap ? (t >= at ? 1 : 0) : easeIO((t - at) / 0.16);
+    const p = p0 + (p1 - p0) * k;
+    sel.style.left = (pad + p * (segW + pad)) + "px";
+    const wl = 1 - p, wr = p;
+    for (const [e, w] of [[tl, wl], [tr, wr]]) {
+      e.style.fontWeight = w > .5 ? 600 : 400;
+      e.style.color = w > .5 ? T.selText : T.off;
+    }
+    const press = t >= at && t < at + 0.18 ? 1 - 0.03 * Math.sin(Math.PI * (t - at) / 0.18) : 1;
+    // entrance
+    let dx = 0, dy = 0, s = 1, o = 1;
+    if (inMode === "fly") { const e = ease((t - inAt) / 0.42); dx = -300 * (1 - e); dy = 520 * (1 - e); o = cl((t - inAt) / 0.08); }
+    else if (inMode === "pop") { const e = ease((t - inAt) / 0.3); s = 0.86 + 0.14 * e; o = cl((t - inAt) / 0.15); }
+    if (out && t > out) { const e = ease((t - out) / 0.3); dy -= 380 * e; dx += 220 * e; o *= 1 - cl((t - out) / 0.3); }
+    pill.style.opacity = o;
+    pill.style.transform = `translate(${cx - pw / 2 + dx}px, ${cy - ph / 2 + dy}px) scale(${s * press})`;
+  } };
+};
+
+// ------------------------------------------------------------------ title
+S.title = () => {
+  const size = qn("size", 180), at = qn("at", 0), out = qn("out", 0), op = qn("op", themeName === "reference" ? 1 : 0.85);
+  const x = qn("x", 0.30) * W, y = qn("y", 0.13) * H;
+  const box = el(stage, "", { left: x + "px", top: y + "px" });
+  const line = (txt, top, fill) => el(box, "", { top: top + "px", fontWeight: 700, fontSize: size + "px", lineHeight: 1,
+    letterSpacing: "-0.075em", color: fill.startsWith("linear") ? "transparent" : fill,
+    backgroundImage: fill.startsWith("linear") ? fill : "none", WebkitBackgroundClip: fill.startsWith("linear") ? "text" : "",
+    backgroundClip: fill.startsWith("linear") ? "text" : "", paddingRight: "0.1em" }, txt);
+  const a = line(q("l1", "blend"), 0, T.l1), b = line(q("l2", "modes"), size * 0.74, T.l2);
+  const dur = qn("dur", Math.max(at + 2, out ? out + 0.4 : 0));
+  return { dur, seek(t) {
+    let fo = out && t > out ? 1 - cl((t - out) / 0.25) : 1;
+    a.style.opacity = op * cl((t - at) / 0.2) * fo;
+    b.style.opacity = op * cl((t - at - 0.25) / 0.15) * fo;
+  } };
+};
+
+// ------------------------------------------------------------------ doc
+S.doc = () => {
+  const words = q("words", "I've,created,a,guide,where,to,find,them").split(",");
+  const times = q("times", "0.2,0.42,0.74,0.98,1.3,1.56,1.72,1.96").split(",").map(Number);
+  const speed = qn("speed", 330), dur = qn("dur", (times[times.length - 1] || 2) + 0.7);
+  stage.style.background = T.bg;
+  const grid = el(stage, "", { width: W + "px", height: H + "px",
+    backgroundImage: "radial-gradient(circle, rgba(255,255,255,.16) 2.2px, transparent 2.6px)", backgroundSize: "64px 64px" });
+  const pw = 690, px = (W - pw) / 2;
+  const page = el(stage, "", { left: px + "px", top: "300px", width: pw + "px", borderRadius: "14px", overflow: "hidden",
+    background: "#FFFFFF" });
+  const img = q("img", "");
+  if (img) {
+    el(page, "", { position: "relative" }, `<img src="${img}" style="width:${pw}px;display:block">`);
+  } else {
+    const title = q("title", "Creatine guide");
+    const secs = [["DOSE", "3–5 g a day · Source: ISSN 2017"], ["WATER", "a glass with every scoop"], ["TIMING", "any time of day, every day"], ["WHO ASKS A DOCTOR", "kidney problems first"]];
+    let h = `<div style="padding:34px 34px 8px;font:700 30px 'Inter Display',Inter;color:${INK};letter-spacing:-.01em">${title.toUpperCase()}</div>`;
+    for (const [s, sub] of secs) {
+      h += `<div style="border-top:5px solid ${T.docRule};margin-top:26px;padding:26px 34px 30px">
+        <div style="font:700 26px 'Inter Display',Inter;color:${INK}">${s}</div>
+        <div style="font:500 18px Inter;color:${T.docRule};margin:6px 0 20px">${sub}</div>
+        <div style="background:#16161A;border-radius:12px;height:300px;padding:22px;box-sizing:border-box">
+          ${[0.9, 0.62, 0.78, 0.5, 0.7, 0.42].map((w, i) => `<div style="height:16px;border-radius:8px;margin:0 0 20px;width:${w * 100}%;background:${i === 1 ? T.docRule : "rgba(255,255,255,.18)"}"></div>`).join("")}
+        </div></div>`;
+    }
+    page.innerHTML = h;
+  }
+  const fChip = `800 44px "Inter Display", Inter, sans-serif`;
+  const chip = el(stage, "", { top: "0px", left: "0px", padding: "6px 16px 8px", borderRadius: "6px", background: T.chipBg,
+    color: T.chipText, font: fChip, letterSpacing: "-0.02em" });
+  return { dur, seek(t) {
+    page.style.transform = `translateY(${-speed * t}px)`;
+    let k = -1; for (let i = 0; i < times.length; i++) if (t >= times[i]) k = i;
+    chip.style.opacity = k < 0 ? 0 : 1;
+    if (k >= 0) { chip.textContent = words[k]; const w = measure(words[k], fChip) + 32;
+      chip.style.transform = `translate(${W * 0.5 - w / 2}px, ${H * 0.5 - 34}px)`; }
+  } };
+};
+
+// ------------------------------------------------------------------ comment
+S.comment = () => {
+  const pre = q("pre", "if,you").split(",").filter(Boolean), preAt = q("pre_at", "0,0.24").split(",").map(Number);
+  const word = q("word", "Comment"), key = q("key", "PROTEIN"), at = qn("at", 0.5);
+  const dur = qn("dur", at + 1.6);
+  stage.style.background = "#000";
+  const page = el(stage, "", { left: "112px", top: (H * 0.115) + "px", width: (W - 224) + "px", height: (H * 0.77) + "px",
+    background: T.page, backgroundImage: `radial-gradient(circle, ${T.dot} 2px, transparent 2.4px)`, backgroundSize: "44px 44px" });
+  const big = el(stage, "", { width: W + "px", top: (H * 0.30) + "px", textAlign: "center", font: `700 150px "Inter Display", Inter`,
+    letterSpacing: "-0.06em", color: T.cta });
+  const row = el(stage, "", { width: W + "px", top: (H * 0.455) + "px", textAlign: "center", font: `700 72px "Inter Display", Inter`,
+    letterSpacing: "-0.035em" });
+  const letters = [...word].map((c) => { const s = document.createElement("span"); s.textContent = c; row.appendChild(s); return s; });
+  const krow = el(stage, "", { width: W + "px", top: (H * 0.495) + "px", textAlign: "center", font: `200px "Permanent Marker"`,
+    letterSpacing: "-0.02em", transform: "rotate(-3deg)" });
+  // the keyword shrinks to fit the page (inner width minus 70 px a side)
+  const fit = () => { const kfs = Math.min(200, 200 * (W - 224 - 140) / measure(key, '200px "Permanent Marker"'));
+    krow.style.fontSize = kfs + "px"; krow.style.top = (H * 0.495 + (200 - kfs) * 0.25) + "px"; };
+  const kl = [...key].map((c) => { const s = document.createElement("span"); s.textContent = c; s.style.display = "inline-block"; krow.appendChild(s); return s; });
+  const mix = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(",")})`; };
+  return { dur, seek(t) {
+    fit();  // measured on every seek, so it uses the marker face once it has loaded
+    let k = -1; for (let i = 0; i < preAt.length; i++) if (t >= preAt[i]) k = i;
+    big.textContent = k >= 0 && t < at ? pre[Math.min(k, pre.length - 1)] : "";
+    letters.forEach((s, i) => { const lt = at + i * 0.035, e = cl((t - lt) / 0.12);
+      s.style.opacity = t < lt ? 0 : 1; s.style.color = mix(T.ctaFade, T.cta, e); });
+    const kat = at + letters.length * 0.035 + 0.05;
+    kl.forEach((s, i) => { const lt = kat + i * 0.07, e = cl((t - lt) / 0.14);
+      s.style.opacity = t < lt ? 0 : 1; s.style.color = mix(T.ctaFade, T.cta, e);
+      s.style.transform = `scale(${1.12 - 0.12 * ease((t - lt) / 0.14)})`; });
+  } };
+};
+
+const sc = (S[scene] || S.switch)();
+window.__duration = sc.dur;
+window.__seek = (t) => sc.seek(Math.max(0, Math.min(t, sc.dur)));
+document.fonts.ready.then(() => window.__seek(0));
+window.__seek(0);
+})();
+</script>
+</body>
+</html>

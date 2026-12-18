@@ -46,6 +46,7 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | A PNG: an emoji, icon or sticker from open free sets, a photo cut-out, an SVG drawing | `python3 scripts/png_kit.py --help` (search, sheet, get, cutout, draw; licence beside every PNG) |
 | Which script or template does what | `reference/files.md` |
 | An effect the owner names ("Whip Slide", "Echo Stack", "Mic Blur") | `reference/effect-names.md` |
+| Blend modes (Difference, Overlay, Screen, Multiply), Mode Switch, Comment CTA (R32) | `reference/effect-names.md` (Blend modes kit); `scripts/blend.py`, `templates/blend-kit.html` |
 | The publishing pack: cover and text (carousel or thumbnail only when asked) | `reference/publishing-pack.md` (decision 16 in full) |
 | A product image or post | `reference/product-images.md` (decision 21 in full) |
 | A sport or Swiss poster (R31 design images) | `reference/effect-names.md` (Posters) and `templates/poster.html` |
