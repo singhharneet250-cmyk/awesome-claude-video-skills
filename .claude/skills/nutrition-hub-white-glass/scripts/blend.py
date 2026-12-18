@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""
+blend.py: blend modes on footage (R32, the owner's "blend modes" reference reel, 2026-12-18).
+
+The four modes the reference teaches, made into tools. Every blend is done in RGB (gbrp), never on YUV planes, so
+screen and multiply keep true colours:
+
+  Difference  a white word inverts what is behind it (dark room -> light word, light wall -> dark word); a hook look.
+  Overlay     a word takes the light and texture of the surface it sits on, so it looks part of the scene.
+  Screen      drops a BLACK background: light leaks, sparks, smoke, a dark UI card, a black-background graphic.
+  Multiply    drops a WHITE background: a scanned label, a handwritten note, a printed report, a white-paper graphic.
+
+Subcommands
+  words    One word at a time, big, from a words.json (the reference's caption style), in a blend mode that can change
+           mid-reel (the reference runs Difference for the hook, then Normal):
+             blend.py words take.mp4 take.words.json --out out.mp4 --modes 0:difference,4.8:normal
+                      [--from 0 --to 6] [--y 0.50] [--size 190] [--track -0.10] [--case lower|keep|upper]
+                      [--font "Inter Display"] [--bold 1] [--behind matte.mp4] [--hold 0.6]
+           --behind puts the person in front of the words (Word Behind + blend). Sizes are ours to set (owner,
+           2026-12-18: "We can fix the size accordingly our requirements"); --size is the font size on 1080x1920.
+  key      An element over footage with its black (screen) or white (multiply) background dropped:
+             blend.py key base.mp4 element.(mp4|mov|png|jpg) --mode screen|multiply --out out.mp4
+                      [--x 0.5 --y 0.6] (centre, 0-1) [--w 0.7] (width, share of frame) [--at 0 --dur 3] [--fade 0.25]
+                      [--opacity 1]
+  surface  Words lying on a plane in the shot (floor, wall, table, a phone screen), in perspective, in Overlay (or any
+           mode), one word after another; --matte keeps the person in front:
+             blend.py surface base.mp4 --quad "x,y x,y x,y x,y" (TL TR BR BL corners in frame pixels)
+                      --words "you,can,make" --times 0,0.3,0.6 [--end 1.2] --out out.mp4
+                      [--mode overlay] [--opacity 0.9] [--font "Inter Display"] [--matte matte.mp4]
+  pixelin  A card builds in from pixel blocks (0.4 s in the reference): mosaic blocks appear and refine to sharp.
+             blend.py pixelin card.(mov|png) --out card_px.mov [--dur 0.4] [--block 56] [--hold 3] [--seed 7]
+
+Read reference/style-references.md (R32) and reference/effect-names.md before using these in a reel; each is offered
+per video and applied only on the owner's OK (decision 29).
+"""
+import argparse, json, math, os, random, shutil, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKILL = os.path.dirname(HERE)
+FONTS = os.path.join(SKILL, "assets", "fonts")
+
+
+def run(cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        sys.stderr.write(r.stderr[-3000:])
+        raise SystemExit(f"ffmpeg failed: {' '.join(cmd[:6])} ...")
+    return r
+
+
+def probe(path):
+    r = run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+             "stream=width,height,r_frame_rate:format=duration", "-of", "json", path])
+    j = json.loads(r.stdout)
+    s = j["streams"][0]
+    n, d = s["r_frame_rate"].split("/")
+    return int(s["width"]), int(s["height"]), float(n) / float(d), float(j["format"].get("duration", 0) or 0)
+
+
+def enc(out):
+    """Working quality: lossless-ish intermediate for .mov, high-quality H.264 for .mp4 (final export is encode.py)."""
+    if out.endswith(".mov"):
+        return ["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le"]
+    return ["-c:v", "libx264", "-crf", "10", "-preset", "medium", "-pix_fmt", "yuv420p", "-c:a", "copy"]
+
+
+def font_file(name, bold=True):
+    """A font file for PIL: the bundled assets/fonts first, then fontconfig."""
+    for f in sorted(os.listdir(FONTS)):
+        low = f.lower().replace("-", "").replace(" ", "")
+        if low.startswith(name.lower().replace(" ", "")) and f.endswith((".ttf", ".otf")):
+            if not bold or "bold" in low or "variable" in low or "regular" in low:
+                return os.path.join(FONTS, f)
+    style = ":style=Bold" if bold else ""
+    r = subprocess.run(["fc-match", "-f", "%{file}", name + style], capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+# ---------------------------------------------------------------- words
+def ass_time(t):
+    t = max(0, t)
+    h = int(t // 3600); m = int(t % 3600 // 60); s = t % 60
+    return f"{h}:{m:02d}:{s:05.2f}"
+
+
+def load_words(path):
+    j = json.load(open(path))
+    ws = j if isinstance(j, list) else (j.get("words") or [w for s in j.get("segments", []) for w in s.get("words", [])])
+    out = []
+    for w in ws:
+        txt = (w.get("word") or w.get("text") or "").strip()
+        if txt:
+            out.append({"w": txt, "s": float(w["start"]), "e": float(w.get("end", w["start"] + 0.3))})
+    return out
+
+
+def words_ass(words, W, H, size, track, y, font, bold, case, hold):
+    clean = lambda s: s.strip(" ,.!?;:\"'“”‘’")
+    lines = [f"[Script Info]\nScriptType: v4.00+\nPlayResX: {W}\nPlayResY: {H}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n",
+             "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+             "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+             "Alignment, MarginL, MarginR, MarginV, Encoding",
+             f"Style: W,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,{-1 if bold else 0},0,0,0,100,100,"
+             f"{track * size:.1f},0,1,0,0,5,40,40,0,1\n",
+             "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
+    for i, w in enumerate(words):
+        txt = clean(w["w"])
+        if not txt:
+            continue
+        txt = txt.lower() if case == "lower" else txt.upper() if case == "upper" else txt
+        nxt = words[i + 1]["s"] if i + 1 < len(words) else w["e"] + hold
+        end = min(nxt, max(w["e"], w["s"] + 0.12) + hold)
+        lines.append(f"Dialogue: 0,{ass_time(w['s'])},{ass_time(end)},W,,0,0,0,,{{\\an5\\pos({W // 2},{int(y * H)})}}{txt}")
+    return "\n".join(lines) + "\n"
+
+
+def cmd_words(a):
+    W, H, fps, dur = probe(a.video)
+    words = [w for w in load_words(a.words) if a.frm <= w["s"] < (a.to if a.to else 1e9)]
+    modes = []
+    for part in a.modes.split(","):
+        t, m = part.split(":")
+        modes.append((float(t), m.strip().lower()))
+    modes.sort()
+    td = tempfile.mkdtemp(prefix="blend_")
+    fdir = FONTS
+    graph, last = [], "[0:v]"
+    graph.append(f"{last}format=gbrp[base]")
+    cur = "[base]"
+    n = 0
+    for k, (t0, mode) in enumerate(modes):
+        t1 = modes[k + 1][0] if k + 1 < len(modes) else 1e9
+        ws = [w for w in words if t0 <= w["s"] < t1]
+        if not ws:
+            continue
+        ass = os.path.join(td, f"w{k}.ass")
+        open(ass, "w").write(words_ass(ws, W, H, a.size, a.track, a.y, a.font, a.bold, a.case, a.hold))
+        esc = ass.replace(":", "\\:")
+        if mode == "normal":
+            graph.append(f"{cur}format=yuv444p,ass='{esc}':fontsdir='{fdir}',format=gbrp[n{n}]")
+        else:
+            bg = {"difference": "black", "exclusion": "black", "screen": "black", "lighten": "black",
+                  "overlay": "0x808080", "softlight": "0x808080", "hardlight": "0x808080",
+                  "multiply": "white", "darken": "white"}.get(mode, "black")
+            graph.append(f"color=c={bg}:s={W}x{H}:r={fps}:d={dur:.3f},format=yuv444p,"
+                         f"ass='{esc}':fontsdir='{fdir}',format=gbrp[l{n}]")
+            en = f"between(t,{t0},{min(t1, dur + 1)})"
+            graph.append(f"{cur}[l{n}]blend=all_mode={mode}:all_opacity={a.opacity}:enable='{en}'[n{n}]")
+        cur = f"[n{n}]"
+        n += 1
+    if a.behind:
+        graph.append(f"[0:v]format=gbrp[orig];[1:v]format=gray,scale={W}:{H}[m]")
+        graph.append(f"{cur}[orig][m]maskedmerge[outg]")
+        cur = "[outg]"
+    graph.append(f"{cur}format=yuv420p[out]")
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", a.video]
+    if a.behind:
+        cmd += ["-i", a.behind]
+    cmd += ["-filter_complex", ";".join(graph), "-map", "[out]", "-map", "0:a?"] + enc(a.out) + [a.out]
+    run(cmd)
+    shutil.rmtree(td, ignore_errors=True)
+    print(f"words: {len(words)} words, modes {modes} -> {a.out}")
+
+
+# ---------------------------------------------------------------- key
+def cmd_key(a):
+    W, H, fps, dur = probe(a.base)
+    is_still = a.element.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))
+    ew = int(a.w * W) // 2 * 2
+    bg = "black" if a.mode in ("screen", "lighten", "difference", "addition") else "white"
+    x = f"{a.x * W:.0f}-w/2"; y = f"{a.y * H:.0f}-h/2"
+    t0, t1 = a.at, min(a.at + a.dur, dur)
+    if a.mode not in ("screen", "multiply", "lighten", "darken"):
+        raise SystemExit("key --mode: screen | multiply | lighten | darken")
+    # the fade is done on the layer itself, toward the mode's neutral colour (black for screen, white for multiply),
+    # so the built-in blend runs at full speed (an all_expr blend is about 50x slower)
+    fd = max(a.fade, 1 / fps)
+    inp = ["-loop", "1", "-t", f"{dur:.3f}", "-i", a.element] if is_still else ["-itsoffset", str(t0), "-i", a.element]
+    graph = (f"[1:v]scale={ew}:-2:flags=lanczos,format=rgb24[e];"
+             f"color=c={bg}:s={W}x{H}:r={fps}:d={dur:.3f},format=rgb24[c];"
+             f"[c][e]overlay=x='{x}':y='{y}':eof_action=pass:format=rgb,"
+             f"fade=in:st={t0}:d={fd}:color={bg},fade=out:st={t1 - fd:.3f}:d={fd}:color={bg},format=gbrp[lay];"
+             f"[0:v]format=gbrp[b];[b][lay]blend=all_mode={a.mode}:all_opacity={a.opacity}:"
+             f"enable='between(t,{t0},{t1})',format=yuv420p[out]")
+    run(["ffmpeg", "-v", "error", "-y", "-i", a.base] + inp +
+        ["-filter_complex", graph, "-map", "[out]", "-map", "0:a?", "-t", f"{dur:.3f}"] + enc(a.out) + [a.out])
+    print(f"key: {a.mode} {os.path.basename(a.element)} at {t0}-{t1}s -> {a.out}")
+
+
+# ---------------------------------------------------------------- surface
+def text_plane(word, font_path, color=(255, 255, 255), bg=(128, 128, 128), size=400, track=-0.06):
+    from PIL import Image, ImageDraw, ImageFont
+    f = ImageFont.truetype(font_path, size)
+    try:
+        axes = f.get_variation_axes()
+        f.set_variation_by_axes([700 if "eight" in str(ax.get("name", "")) else ax.get("default", 100) for ax in axes])
+    except Exception:
+        pass
+    widths = [f.getlength(c) for c in word]
+    tw = sum(widths) + track * size * (len(word) - 1)
+    asc, desc = f.getmetrics()
+    img = Image.new("RGB", (int(tw + size * 0.4), int((asc + desc) * 1.1)), bg)
+    d = ImageDraw.Draw(img)
+    x = size * 0.2
+    for c, w in zip(word, widths):
+        d.text((x, size * 0.05), c, font=f, fill=color)
+        x += w + track * size
+    return img
+
+
+def cmd_surface(a):
+    import numpy as np, cv2
+    from PIL import Image
+    W, H, fps, dur = probe(a.base)
+    quad = np.float32([[float(v) for v in p.split(",")] for p in a.quad.split()])
+    words = [w.strip() for w in a.words.split(",")]
+    times = [float(t) for t in a.times.split(",")] if a.times else [a.at + i * 0.35 for i in range(len(words))]
+    end = a.end if a.end else times[-1] + 0.6
+    bg = {"overlay": (128, 128, 128), "softlight": (128, 128, 128), "hardlight": (128, 128, 128),
+          "multiply": (255, 255, 255)}.get(a.mode, (0, 0, 0))
+    fp = font_file(a.font, True)
+    td = tempfile.mkdtemp(prefix="surf_")
+    lst = []
+    for i, w in enumerate(words):
+        im = text_plane(w.lower() if a.case == "lower" else w, fp, bg=bg)
+        src = np.float32([[0, 0], [im.width, 0], [im.width, im.height], [0, im.height]])
+        M = cv2.getPerspectiveTransform(src, quad)
+        lay = cv2.warpPerspective(np.asarray(im), M, (W, H), flags=cv2.INTER_CUBIC,
+                                  borderMode=cv2.BORDER_CONSTANT, borderValue=bg)
+        p = os.path.join(td, f"w{i}.png")
+        Image.fromarray(lay).save(p)
+        t1 = times[i + 1] if i + 1 < len(times) else end
+        lst.append((p, t1 - times[i]))
+    blank = os.path.join(td, "blank.png")
+    Image.new("RGB", (W, H), bg).save(blank)
+    with open(os.path.join(td, "list.txt"), "w") as fh:
+        seq = [(blank, times[0])] + lst + [(blank, max(0.04, dur - end))]
+        for p, d in seq:
+            fh.write(f"file '{p}'\nduration {max(d, 1 / fps):.4f}\n")
+        fh.write(f"file '{seq[-1][0]}'\n")
+    graph = (f"[1:v]fps={fps},format=gbrp,setsar=1[l];[0:v]format=gbrp[b];"
+             f"[b][l]blend=all_mode={a.mode}:all_opacity={a.opacity}:shortest=1[x]")
+    cur = "[x]"
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", a.base, "-f", "concat", "-safe", "0", "-i", os.path.join(td, "list.txt")]
+    if a.matte:
+        cmd += ["-i", a.matte]
+        graph += f";[0:v]format=gbrp[o];[2:v]format=gray,scale={W}:{H}[m];{cur}[o][m]maskedmerge[y]"
+        cur = "[y]"
+    graph += f";{cur}format=yuv420p[out]"
+    run(cmd + ["-filter_complex", graph, "-map", "[out]", "-map", "0:a?"] + enc(a.out) + [a.out])
+    shutil.rmtree(td, ignore_errors=True)
+    print(f"surface: {words} on {a.quad} ({a.mode}) -> {a.out}")
+
+
+# ---------------------------------------------------------------- pixelin
+def cmd_pixelin(a):
+    import numpy as np
+    is_still = a.card.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))
+    if is_still:
+        from PIL import Image
+        im = np.asarray(Image.open(a.card).convert("RGBA"))
+        H, W = im.shape[:2]; fps = a.fps; total = int(round((a.dur + a.hold) * fps))
+        frames = (im for _ in range(total))
+    else:
+        W, H, fps, _ = probe(a.card)
+        p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", a.card, "-f", "rawvideo", "-pix_fmt", "rgba", "-"],
+                             stdout=subprocess.PIPE)
+        def gen():
+            n = W * H * 4
+            while True:
+                b = p.stdout.read(n)
+                if len(b) < n:
+                    return
+                yield np.frombuffer(b, np.uint8).reshape(H, W, 4)
+        frames = gen()
+    rng = random.Random(a.seed)
+    B = a.block
+    gw, gh = math.ceil(W / B), math.ceil(H / B)
+    # each coarse cell gets a reveal time: cells near the start point first (the reference grows from a small block)
+    cx, cy = a.ox * gw, a.oy * gh
+    dmax = math.hypot(max(cx, gw - cx), max(cy, gh - cy))
+    thr = np.array([[0.75 * math.hypot(i - cx, j - cy) / dmax + 0.25 * rng.random() for i in range(gw)]
+                    for j in range(gh)], np.float32)
+    out = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}",
+                            "-r", str(fps), "-i", "-"] + enc(a.out) + [a.out], stdin=subprocess.PIPE)
+    nin = int(round(a.dur * fps))
+    for k, fr in enumerate(frames):
+        if k < nin:
+            pr = (k + 1) / (nin + 1)
+            vis = np.kron((thr <= pr * 1.35).astype(np.float32), np.ones((B, B), np.float32))[:H, :W]
+            blk = max(1, int(round(B * (1 - pr) ** 1.6)))
+            f = fr.astype(np.float32)
+            a_ = f[..., 3:4] / 255.0
+            pm = np.concatenate([f[..., :3] * a_, f[..., 3:4]], 2)
+            hh, ww = math.ceil(H / blk) * blk, math.ceil(W / blk) * blk
+            pad = np.zeros((hh, ww, 4), np.float32); pad[:H, :W] = pm
+            sm = pad.reshape(hh // blk, blk, ww // blk, blk, 4).mean((1, 3))
+            mo = np.repeat(np.repeat(sm, blk, 0), blk, 1)[:H, :W]
+            al = mo[..., 3:4] * vis[..., None]
+            rgb = np.where(mo[..., 3:4] > 0, mo[..., :3] / np.maximum(mo[..., 3:4] / 255.0, 1e-6), 0)
+            fr = np.concatenate([np.clip(rgb, 0, 255), np.clip(al, 0, 255)], 2).astype(np.uint8)
+        out.stdin.write(np.ascontiguousarray(fr).tobytes())
+    out.stdin.close(); out.wait()
+    print(f"pixelin: {a.dur}s mosaic build-in, block {B}px -> {a.out}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    w = sp.add_parser("words"); w.add_argument("video"); w.add_argument("words"); w.add_argument("--out", required=True)
+    w.add_argument("--modes", default="0:difference"); w.add_argument("--from", dest="frm", type=float, default=0)
+    w.add_argument("--to", type=float, default=0); w.add_argument("--y", type=float, default=0.50)
+    w.add_argument("--size", type=int, default=190); w.add_argument("--track", type=float, default=-0.10)
+    w.add_argument("--case", default="lower"); w.add_argument("--font", default="Inter Display")
+    w.add_argument("--bold", type=int, default=1); w.add_argument("--behind"); w.add_argument("--hold", type=float, default=0.6)
+    w.add_argument("--opacity", type=float, default=1.0)
+    k = sp.add_parser("key"); k.add_argument("base"); k.add_argument("element"); k.add_argument("--out", required=True)
+    k.add_argument("--mode", default="screen"); k.add_argument("--x", type=float, default=0.5)
+    k.add_argument("--y", type=float, default=0.6); k.add_argument("--w", type=float, default=0.7)
+    k.add_argument("--at", type=float, default=0); k.add_argument("--dur", type=float, default=3)
+    k.add_argument("--fade", type=float, default=0.25); k.add_argument("--opacity", type=float, default=1.0)
+    s = sp.add_parser("surface"); s.add_argument("base"); s.add_argument("--quad", required=True)
+    s.add_argument("--words", required=True); s.add_argument("--times", default="")
+    s.add_argument("--at", type=float, default=0); s.add_argument("--end", type=float, default=0)
+    s.add_argument("--mode", default="overlay"); s.add_argument("--opacity", type=float, default=0.9)
+    s.add_argument("--font", default="Inter Display"); s.add_argument("--case", default="lower")
+    s.add_argument("--matte"); s.add_argument("--out", required=True)
+    p = sp.add_parser("pixelin"); p.add_argument("card"); p.add_argument("--out", required=True)
+    p.add_argument("--dur", type=float, default=0.4); p.add_argument("--block", type=int, default=56)
+    p.add_argument("--hold", type=float, default=3); p.add_argument("--fps", type=float, default=30)
+    p.add_argument("--seed", type=int, default=7); p.add_argument("--ox", type=float, default=0.5)
+    p.add_argument("--oy", type=float, default=0.8)
+    a = ap.parse_args()
+    {"words": cmd_words, "key": cmd_key, "surface": cmd_surface, "pixelin": cmd_pixelin}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

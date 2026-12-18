@@ -372,6 +372,29 @@ overlays `pro-kit.html?scene=…`, and `"accent": "auto"` gives them all one key
 | Pixel Sweep | A band of pixel blocks crosses the frame in 0.55 s and carries the next shot in | `fx_pro.py sweep --at T` |
 | X-ray Flash | 1 pixel frame, 3 inverted high-key frames and a white frame, then the cut | `fx_pro.py xray --at T` |
 
+## Blend modes kit (R32, 2026-12-18, options per video)
+
+From the owner's "blend modes" reference reel (measured in `style-references.md`, R32). Footage blends run in
+`scripts/blend.py` (all in RGB); the UI pieces are in `templates/blend-kit.html` (`?theme=house|glass-ui|reference`).
+Each is offered per video with a still and applied only on the owner's OK (decision 29). Sizes follow our own frame
+rules, not the reference's (owner, 2026-12-18: "We can fix the size accordingly our requirements").
+
+| Name | What it is | Command |
+|---|---|---|
+| Difference Words | One big lowercase word at a time, letters touching, in Difference: white over a dark sweater turns light, over a light wall turns dark (the reference's hook, about 0.3 s a word) | `blend.py words take.mp4 take.words.json --modes 0:difference --to 4.8` |
+| Normal Words | The same one-word captions in plain white; the reference switches Difference to Normal at 4.8 s, so the change itself is a beat | `--modes 0:difference,4.8:normal` |
+| Overlay Words | The word takes the light and texture of what is behind it, so it looks part of the room | `--modes 0:overlay` |
+| Blend Behind | Any of the word blends with the person in front (Word Behind + blend) | `--behind matte.mp4` |
+| Screen Key | Drops a black background: light leaks, sparks, smoke, a dark UI card, a black-background graphic | `blend.py key take.mp4 leak.png --mode screen --x --y --w --at --dur --fade` |
+| Multiply Key | Drops a white background: a scanned label, a handwritten note, a printed report, a white-paper graphic; best over light surfaces | `blend.py key broll.mp4 note.png --mode multiply` |
+| Surface Words | Words lie in perspective on a floor, a table, a wall or a phone screen, one after another, in Overlay; `--matte` keeps the person in front | `blend.py surface broll.mp4 --quad "x,y x,y x,y x,y" --words a,b,c --times 0,0.3,0.6` |
+| Mode Switch | A segmented pill ("Without \| With", "Myth \| Fact", "Raw \| Clean"); the selection jumps (reference) or slides in 0.16 s (house) on the spoken word, with a small press | `blend-kit.html?scene=switch&left=Without&right=With&at=` |
+| Blur Fly-in | The pill flies up from the lower left in 0.42 s with motion blur (the reference's cut into the b-roll) | `blend-kit.html?scene=switch&in=fly`, rendered with `--blur 4` |
+| Stacked Title | Two lowercase lines, letters touching, line 2 overlapping line 1 with a horizontal gradient; line 1 fades in, line 2 0.25 s later | `blend-kit.html?scene=title&l1=&l2=&x=&y=&size=` |
+| Pixel Build | A card builds in from pixel blocks that refine to sharp in 0.4 s | `blend.py pixelin card.mov --out card_px.mov` |
+| Doc Scroll + Word Chips | A page (a study, a label scan, a guide) scrolls up on an ink dot grid while each spoken word appears on a chip in the middle | `blend-kit.html?scene=doc&img=&words=&times=` |
+| Comment CTA | A white dotted page: the words before it land big and red one at a time, "Comment" types in letter by letter, the keyword writes on in a marker face | `blend-kit.html?scene=comment&pre=if,you&key=PROTEIN&at=` |
+
 ## Posters (R31 design images, 2026-12-17; stills, made and shown straight away)
 
 | Name | What it is | Where |

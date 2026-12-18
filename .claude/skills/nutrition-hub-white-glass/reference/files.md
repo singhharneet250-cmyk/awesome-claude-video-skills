@@ -36,6 +36,10 @@ templates/pro-kit.html         Pro editor pack UI (R31, 2026-12-17) by name (?sc
                                (Rolling Price Tag), feature (Feature Card), orbit (Orbit Map); the reference look by default,
                                ?theme=house|glass-ui|red|ink|sky or ?accent=#hex for any theme; ?at ?out ?x ?y ?scale ?top ?source;
                                render with --ss 2 --blur 4 (decision 30); window.__sfx carries its sound cues
+templates/blend-kit.html       R32 blend-modes UI (2026-12-18) by name (?scene=): switch (Mode Switch: segmented pill, snap or
+                               slide on the spoken word, ?in=fly Blur Fly-in, ?ink=1 for light rooms), title (Stacked Title),
+                               doc (Doc Scroll + Word Chips, full screen), comment (Comment CTA with the marker keyword);
+                               ?theme=house|glass-ui|reference; render with --ss 2 --blur 4
 templates/poster.html          R31 posters (2026-12-17), after the owner's eight design images: ?style=sport (trust header with the
                                original logo, heavy italic title in black and red, slanted red ribbon, cut-out person and
                                product, red check rows, contact strip), ?style=swiss (top rule, huge tight headline, *words* on a
@@ -46,7 +50,8 @@ assets/emoji/                  Fluent 3D emoji (MIT, LICENSE.txt), 64 WebP files
 assets/themes.js               the R31 themes (reference = default, white, house, glass-ui, red, ink, sky): colours, fonts and canvases
 assets/fonts/                  Instrument Serif Italic, Bebas Neue, Anton, Montserrat; R31 matched faces Geist, Saira ExtraCondensed,
                                PT Serif Bold Italic (2026-12-17); and for R31 Archivo (variable width), Big
-                               Shoulders Display Black, League Gothic, Barlow Condensed Black Italic (SIL OFL 1.1), with licences and SOURCE.md
+                               Shoulders Display Black, League Gothic, Barlow Condensed Black Italic (SIL OFL 1.1); for R32 Permanent Marker (Apache 2.0,
+                               the Comment CTA keyword), with licences and SOURCE.md
 templates/molecule-3d.html     realistic 3D molecule (ceramic + frosted glass, studio light, real-camera blur)
 templates/product-hero-3d.html real product photo in a 3D studio (shadow, reflection, parallax)
 templates/winter-wellness.html 48 s 3D science reel (owner brief 2026-11-26): snow, generic softgels/tablets/powder, bone,
@@ -90,6 +95,11 @@ scripts/fx_pro.py              R31 pro editor pack on footage (2026-12-17): stac
                                Inset, --behind), circle, neon, headline (Decode Headline), sweep (Pixel Sweep), xray (X-ray Flash);
                                --theme, --accent, --font; writes <out>.sfx.json for sfx.py --cues
                                fx_pro.py palette take.mp4 --swatch pick.png: the auto key colour for a take (decision 31)
+scripts/blend.py               R32 blend modes on footage (2026-12-18), all blends in RGB: words (one word at a time, big, from a
+                               words.json, in Difference/Overlay/Normal that can change mid-reel, --behind matte for the person
+                               in front), key (Screen drops a black background, Multiply a white one; --x --y --w --at --dur
+                               --fade), surface (words lying in perspective on a floor, table, wall or screen, --quad, --matte),
+                               pixelin (a card .mov or .png builds in from pixel blocks in 0.4 s)
 scripts/fx.py                  person-aware effects: orbit (spheres or word chips around the head) and frame escape, plus the pack below;
                                --seq "WORD@t|WORD@t" swaps the word behind the head (Behind Sequence, escape and behind)
                                --frame down (2026-12-10): the speaker scales down over a clean plate of the room
