@@ -72,7 +72,9 @@ def d3_line(line, tags):
     head = line.split(",", 9)
     text = head[9]
     text = "{" + tags + text[1:] if text.startswith("{") else "{" + tags + "}" + text
-    head[9] = text.replace("{\\r\\blur6", "{\\r\\blur6" + tags)
+    # every reset, whatever blur follows it (2026-12-18: the depth pass turns \blur6 into \blur1.2 first, so matching
+    # "{\r\blur6" missed them and the words after a key word lost the 3D turn and depth: "Eh caloriesta")
+    head[9] = re.sub(r"\{\\r(?![A-Za-z])", lambda m: "{\\r" + tags, text)
     return ",".join(head)
 
 
