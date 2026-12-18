@@ -1177,8 +1177,9 @@ reels follow our own rules (owner, 2026-12-18: "We can fix the size accordingly 
 wide (@1080). Fitted against free faces (overlap score on the reference mask): our own Inter Display Bold at -0.12em
 fills the same width, Instrument Sans Bold (width 85) at -0.04em scores highest on shape, Hanken Grotesk and Schibsted
 Grotesk close behind. **Our match: Inter Display Bold, lowercase, tracking -0.10 to -0.12em** (no new font for
-captions; `blend.py words` default -0.10em). Smaller chest words later in the reel use the same face at about 40 % of
-the hook size. Marker keyword: **Permanent Marker** (Apache 2.0, bundled; capitals only, so never a unit in it).
+captions; `blend.py words` default -0.10em). The owner picked it from a sheet of 15 free sans faces on 2026-12-18
+("Inter display bold"), over Instrument Sans, Inter Tight, Schibsted and Hanken Grotesk: one-word captions use it.
+Smaller chest words later in the reel use the same face at about 40 % of the hook size. Marker keyword: **Permanent Marker** (Apache 2.0, bundled; capitals only, so never a unit in it).
 
 **Made ours** (`blend.py`, `blend-kit.html`, the names in `effect-names.md`, Blend modes kit):
 - Colours: the chartreuse and yellow become Logo Red in `house` and `glass-ui`; `?theme=reference` keeps the reel's.

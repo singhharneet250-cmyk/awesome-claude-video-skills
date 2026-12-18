@@ -33,9 +33,16 @@
     (`"captions": {"size": 1.6}`) scales the caption face and everything that follows it (line breaks, fitter, tracking);
     `--depth 7` (`"depth": 7`, in px) adds an extruded side in the key colour's deep shade (22 %) under and right of each
     word, with a thin outline and a 1.2 px soft edge in place of the wide shadow, so the letters read as solid 3D blocks
-    over a busy room. Use with `--d3`. Both are per-video options, offered on the size sheet; 1.0 and no depth stay the
-    defaults. A fix came with it: the `{low}`/`{top}` cue path drew every caption at 62 px whatever the face; it now uses
-    the face's measured size (Inter Display 63, as intended).
+    over a busy room. Use with `--d3`, or alone for the front angle (below). Both are per-video options, offered on the
+    size sheet; 1.0 and no depth stay the defaults. A fix came with it: the `{low}`/`{top}` cue path drew every caption
+    at 62 px whatever the face; it now uses the face's measured size (Inter Display 63, as intended).
+  - **Front angle** *(owner, 2026-12-18: "Make captions from front angle")*: `--depth` without `--d3`
+    (`"depth": 7`, no `"d3"`): the depth stays, the turn goes and every line faces the lens. On the 1.6x test reel the
+    turn pushed "anabolic window nu" to x 1026, past the safe edge; front angle kept all 27 captions inside x 72–1008.
+    The same day's fix: the depth pass turned `\blur6` into `\blur1.2` before the turn was re-injected after each
+    `\r`, so with `--depth` the words after a key word lost the depth, and with `--d3` the turn too ("Eh calories ta");
+    every `\r` now gets them back. For the Muscle Pro style of 3D words (camera, words behind the head) see Front Camera Captions
+    in `effect-names.md`.
   - **Glass UI captions** *(owner, 2026-12-11: "Also make the captions match Glass UI"; decision 25)*: `--style glass`,
     added by `timeline.py` itself when `"style": "glass-ui"` and the look is `liquid` (an aura look keeps its own
     caption colours, as its cards keep their skin). Still bare words in Inter Bold 62 with the house shadow, beside the
