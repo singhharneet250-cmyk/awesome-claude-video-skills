@@ -75,6 +75,11 @@ scripts/score.py               original music made in code (no licence): 120 BPM
                                --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build);
                                --mood energy: bright and driving (four-on-the-floor kick, claps, pumping bass, pluck, risers; 2026-12-12)
 scripts/bg_drama.py            Background Drama: the room behind the speaker deeper and richer, the person untouched (medium | strong | max)
+scripts/png_kit.py             PNGs from open free sets (2026-12-18): Fluent 3D emoji (MIT), Fluent and Noto colour emoji
+                               (MIT / Apache-2.0, sharp at any size), Lucide, Tabler, Phosphor, Material, IconPark and
+                               Health icons in a brand gradient; photo cut-outs (BiRefNet) and SVG drawings; search and a
+                               choice sheet; a <png>.json licence record beside each; --emoji saves one into assets/emoji;
+                               CC-BY sets only with --credit-ok, CC-BY-SA never
 scripts/timeline.py verify     the frame-by-frame reel check after every render and patch (2026-12-17)
 scripts/transcribe.py          word timings for captions: IndicWhisper Punjabi (MIT, CTranslate2) with a draft Roman
                                Punjabi spelling per word; --lang hi/en for the regular Whisper (2026-12-17)

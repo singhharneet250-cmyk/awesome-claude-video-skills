@@ -43,6 +43,7 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | Captions: style, colours, placement, `captions.py` | `reference/captions.md` (§6) |
 | Sizes, safe zones, export and encode settings | `reference/formats.md` (§7) |
 | Which companion skill, plugin or connector for a job | `reference/companions.md` (§10) |
+| A PNG: an emoji, icon or sticker from open free sets, a photo cut-out, an SVG drawing | `python3 scripts/png_kit.py --help` (search, sheet, get, cutout, draw; licence beside every PNG) |
 | Which script or template does what | `reference/files.md` |
 | An effect the owner names ("Whip Slide", "Echo Stack", "Mic Blur") | `reference/effect-names.md` |
 | The publishing pack: cover and text (carousel or thumbnail only when asked) | `reference/publishing-pack.md` (decision 16 in full) |
