@@ -285,6 +285,60 @@ All of these are implemented in `assets/brand.css`.
     reverb backwards rises into it (0.7 s, `--swell -9` to `-12` dB, not ducked), then the normal tail. On a tight cut
     with few gaps use `--wet -10 --duck 6 --swell -9` (work-stress reel: radio 0–2.2 s, echo on the hook's last word,
     reverse swells on the two slam words, throws on four more punch words).
+  - **Voice effects by scene (owner, 2026-12-19: "Also add voice effects according to scenes for better attention",
+    "Add more voice effects skills"; decision 36).** 14 effects, each made for a kind of scene, each on a few words
+    only. All are level matched and capped in length, and the voice is untouched between them.
+
+    | Effect | Scene | How | Command |
+    |---|---|---|---|
+    | Reverb Throw | a number and its unit, a key word on a tag card | 1.3 s plate under the word, ducked | `--throw S-E` |
+    | Echo Throw | the hook word | plate + echoes at 190/380/570 ms | `--throw S-E:echo` |
+    | Reverse Swell | a slam word, a word behind the head | the word's reverb backwards rises into it | `--throw S-E:reverse` |
+    | Hall Throw | the last word of the reel (needs 1 s after it; else a Reverb Throw) | 2.4 s hall tail | `--throw S-E:hall` |
+    | Beat Echo | the last word before a whip or a topic join | 4 echoes on the 120 BPM eighth notes, each darker | `--throw S-E:beat` |
+    | Stutter | the key word after a Glitch Cut (0.17 s of pause before it) | its first syllable twice in the pause, building up | `--throw S-E:stutter` |
+    | Radio Hook | the hook's set-up line | small speaker, opens to full at E | `--radio S-E` (≤3 s) |
+    | Phone Voice | a chat or DM line, a quoted line | 300 Hz–3.4 kHz, a little drive, +1.5 dB | `--phone S-E` (≤3 s) |
+    | Megaphone | an announcement said aloud (a sign's words, when spoken) | 500 Hz–4.5 kHz, drive, horn resonance | `--megaphone S-E` (≤1.6 s) |
+    | Muffle Open | a Focus Pull | behind glass (450 Hz), opening to full by E | `--muffle S-E` (≤1.5 s) |
+    | Tape Stop | the last word of a myth or a wrong habit (a pause after it) | slows to a stop, darker as it slows | `--tapestop S-E` (0.3–0.6 s) |
+    | Power Double | a headline line, a Slide Aside phrase | two voices 21 and 33 ms behind, 8 and 11 dB under | `--double S-E` (≤2.6 s) |
+    | Close Mic | a question to the viewer, the CTA | +3 dB under 160 Hz, +2 dB at 3.2 kHz, 2:1, +1.5 dB | `--close S-E` (≤4.5 s) |
+    | Thought Voice | an inner thought, a craving | a small room 11 dB under, 150 Hz–6.5 kHz | `--thought S-E` (≤3 s) |
+
+    - **The planner** (`python3 scripts/voicefx.py plan edit.json`) reads the effects, overlays, b-roll and moves in
+      `edit.json` and the take's `.words.json`. It measures the pauses on the clean take (`body_B.mp4` reads
+      `body.mp4`), puts each effect on the words that are said, and writes `voicefx.json` plus a table.
+    - **The limits it keeps:**
+      - about one moment every 6 s;
+      - 2 s between moments (`--gap`), with 1 s of dry voice in between;
+      - each character effect once (Phone, Megaphone, Muffle, Tape Stop, Thought, Stutter, Double, Beat);
+      - at most 3 plain throws;
+      - the hook first, then the CTA, slams, numbers, chats, headlines, questions, splits, verdicts, cuts and tags.
+    - **What the scenes get:**
+      - Stack, Word Behind, Big Number or Radio Hook in the first 3.5 s = the hook (Radio Hook on the set-up line,
+        Echo Throw on the key word).
+      - A chat overlay whose DM line is spoken = Phone Voice on that line, then a dry CTA and a tail on the last word.
+      - The CTA without a chat = Close Mic and a tail on the last word.
+    - `timeline.py plan` runs it, puts the table in `edit.plan.md` and asks A/B/C.
+    - **Apply:** `python3 scripts/voicefx.py body.mp4 body_C.mov --fx voicefx.json` (or the flags above). It prints a
+      level check per effect: a CHECK when one is more than 2 dB off the clean voice.
+    - **Sound check:**
+      - `python3 scripts/voicefx.py samples body.mp4 Voice-FX-Samples.mp4 --words body.words.json --fx voicefx.json`:
+        each effect dry, then with it, on the owner's own words with a named slate. Send it the first time an effect
+        is offered (decision 29).
+      - The whole-reel C check: the preview's mix plus (C − A) × the voice's gain in the mix (fitted by least
+        squares). Same music and SFX, -14 LUFS.
+    - **Test reel (2026-12-19), 6 moments:**
+      - Radio Hook + Echo on "grow";
+      - throws on "meal" and "25-40 gram";
+      - Thought Voice on "samose ya cold drink?";
+      - Reverse Swell on "raho";
+      - Phone Voice on "personal diet plan chahida hai";
+      - a throw on "karo" (only 0.37 s after it, so no hall).
+
+      Every effect lands within 1.5 dB of the clean voice, and away from the moments the voice is bit-for-bit the
+      clean take. The old B throws (`--throw …`) give the same samples as before.
 - **P · 3D UI kit (owner request 2026-12-04: "Add more motion and ui graphics related skills with 3d effects").**
   `templates/ui-3d.html?scene=NAME`: 8 interface graphics with real depth in Liquid Glass, documented in the
   `liquid-glass-3d-ui` skill (when to use which, the workflow, the craft rules; `references/scenes.md` has every

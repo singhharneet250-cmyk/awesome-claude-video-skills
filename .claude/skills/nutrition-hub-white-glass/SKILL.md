@@ -55,6 +55,7 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | A pro editor UI piece or footage effect (Money Card, Selection Tags, Mosaic Tiles, Tall Stack, Pixel Sweep...) | `reference/effect-names.md` (Pro editor pack), `reference/style-references.md` (R31) |
 | A font pairing or font upgrade, or another font for a video | `reference/typography-pairings.md`, decision 26 (`assets/fonts/fonts.json`) |
 | Picking the best take, cutting the pauses, the editor's polish pass (decision 35) | `reference/footage-editing.md` §1b |
+| Voice effects by scene: the 14 effects, `voicefx.py plan` and `samples` (decision 36) | `reference/components.md` §4 O |
 | Tested ffmpeg recipes for footage | `reference/footage-editing.md` |
 | What to film for b-roll | `reference/broll-shot-list.md` |
 | Blender, OpenChatCut, ghost-editor | `reference/blender-mcp.md`, `reference/openchatcut.md`, `reference/ghost-editor.md` |
@@ -231,7 +232,7 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     cleaned voice only) or **B reverb** (`voicefx.py`: a short plate tail on the 2–4 words that carry a hit, an echo on
     the hook word only, about 19 dB under the voice and ducked by it; §4 O). Send both as a sound check (same SFX and
     music, -14 LUFS) and name the throw words. Neither is the default. Never a reverb on the whole voice (decision 7).
-    The creatine reel took B (2026-12-03).
+    The creatine reel took B (2026-12-03). Since 2026-12-19 there is a **C**, scene voice FX (decision 36).
 21. **Product images: the frame-escape post** *(2026-12-04: "Save this for in future products image", after the MYO-PRO
     Muscle Pro post)*. Every product image starts from this look, a 4:5 post at 2160x2700, made with
     `scripts/product_frame.py make`: the real product, never altered, breaking out of a white-rimmed ink card with faint
@@ -505,6 +506,24 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       - a sound on every cut;
       - the reel check's pre-render half (rules and the card floor); `render` runs `verify` on the film after.
     **Read `reference/footage-editing.md` §1b before picking takes.**
+36. **Voice effects by scene** *(2026-12-19: "Also add voice effects according to scenes for better attention", "Add
+    more voice effects skills")*. `scripts/voicefx.py` has 14 voice effects:
+    - the 4 from before: Reverb Throw, Echo Throw, Reverse Swell, Radio Hook;
+    - 10 new ones: Hall Throw, Beat Echo, Stutter, Phone Voice, Megaphone, Muffle Open, Tape Stop, Power Double,
+      Close Mic, Thought Voice.
+
+    Each effect belongs to a kind of scene (hook, slam, number, chat, question, split, verdict, headline, Glitch Cut,
+    whip, Focus Pull, CTA). `voicefx.py plan edit.json` reads what is on screen and picks one effect per scene, on the
+    words that are spoken, and writes `voicefx.json`.
+    - **Limits** (decision 7 still holds): about one moment every 6 s; at least 2 s between moments, with 1 s of dry
+      voice in between; each character effect once a reel; at most 3 plain throws; every line effect capped (Phone
+      3 s, Megaphone 1.6 s, Close Mic 4.5 s); every effect level matched within 2 dB.
+    - **Untouched elsewhere:** away from the moments, the voice is the clean take, bit for bit.
+    - **The ask:** it becomes **C** in decision 20's question: A clean, B reverb throws, C scene voice FX (offered as
+      Upgrade, recommended when the plan finds 3 or more moments). Send A, B and C as a sound check, plus
+      `voicefx.py samples` (each effect dry, then with it) the first time an effect is offered (decision 29).
+
+    **Read `reference/components.md` §4 O before using them.**
 
 ## Current defaults (one row per default)
 
@@ -529,7 +548,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Small text | bare, no glass; sources 28 px or more, labels and notes 30 px or more | 2026-12-03 | 17 |
 | Bottom blur | only while something sits low on a busy band | 2026-12-03 | 19, §4 E |
 | Moves | Whip Slide on 2-3 topic joins, one Slide Aside and Back; in the Glass UI style up to 2 Glitch Cuts and 1 Light Wipe on joins; no zooms | 2026-12-11 | 14, 25, §5 |
-| Voice | `voice.py` on every take; ask A clean or B reverb throws, with an A/B sound check | 2026-12-03 | 7, 20 |
+| Voice | `voice.py` on every take; ask A clean, B reverb throws or C scene voice FX (`voicefx.py plan`), with a sound check | 2026-12-19 | 7, 20, 36 |
 | Music and SFX | original `score.py` (`"music": {"mood": "drama", "under": 14}`) and the SFX kit | 2026-12-03 | 10, §9 |
 | Export | 1080x1920 30 fps, one file at CRF 14, preset slow (the one sent, as a download link; no CRF 2), AAC 320k, -14 LUFS | 2026-12-12 | 8, §7 |
 | Publishing pack | cover 2160x3840 + the text; carousel (2160x2700) and thumbnail (3840x2160 JPG under 2 MB) only when asked | 2026-12-13 | 16 |

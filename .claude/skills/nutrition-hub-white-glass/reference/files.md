@@ -144,7 +144,7 @@ scripts/glass.py               real glass over footage: refraction, dispersion, 
 scripts/screen_insert.py       put a beat on a real screen in footage (auto-detect, --corners, --track, glare and glow)
 scripts/person_cutout.py       remove the background: MODNet every frame + BiRefNet-lite keyframe guide; stage, ink studio, blur, white, picture or clip; edge clean-up
 scripts/voice.py               clear, natural voice: measured mud cut, presence and air lifts, light denoise, de-esser, compression
-scripts/voicefx.py             voice throws: a ducked plate tail (and echo on the hook word) on 2-4 key words; the voice stays dry
+scripts/voicefx.py             voice effects (decision 36): throws, echo, reverse swell, radio + 10 scene effects; `plan` maps scenes to effects, `samples` makes the sound check
 scripts/freespace.py           the chest line, the free (calm) side under it and whether the bottom blur is needed, per card window
 scripts/textsize.cjs           small-text size check: every text under 44 px on a template frame, as drawn (floors 28 / 30 px)
 scripts/encode.py              output: CRF 4 steps, the one CRF 14 delivery file (2026-12-17; no CRF 2), Lanczos enlarging, source check
