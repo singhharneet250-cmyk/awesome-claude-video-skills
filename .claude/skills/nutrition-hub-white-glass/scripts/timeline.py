@@ -55,7 +55,9 @@ edit.json (paths are relative to the file; every track is optional):
                                            just above the head with their foot tucked behind it, the person in front;
                                            "mode": "auto" (default: the mode that lifts the word most off the wall) or
                                            overlay, difference ...; "key": which words take the accent; "only": the words
-                                           to show (one word held over the phrase); timings from <take>.words.json
+                                           to show (one word held over the phrase); timings from <take>.words.json;
+                                           a reel may use it for every word behind the head: all its windows render
+                                           in one pass at one size (blend.py behind --spec; owner, 2026-12-19)
   "accent": "auto",                        the key colour of the R31 pieces, the pro-kit cards and the caption key words:
                                            a hex, or "auto" = picked from the take (fx_pro.py palette: no clash with the room,
                                            the clothes or the skin, 3:1 on the dimmed room), skipping the last two reels'
@@ -460,7 +462,7 @@ def check(e, motion=False):
                 bad("FAIL", f"{tag}: {key} file not found: {v}")
         seen[f.get("effect")] = seen.get(f.get("effect"), 0) + 1
     for k, n in seen.items():
-        if n > 1:
+        if n > 1 and k not in BLEND:        # Blend Behind is a type style: it may carry every word behind the head (2026-12-19)
             bad("WARN", f"{k} is used {n} times; use each effect at most once per reel")
     ov = []
     for o in e.get("overlays", []):
@@ -1867,7 +1869,10 @@ def render(e, preview=False, plate_only=False):
             cues.append((nxt.with_suffix(".sfx.json"), 0))
             cur = advance(cur, nxt)
             continue
-        if f["effect"] in BLEND:                                 # Blend Behind (blend.py behind, 2026-12-19)
+        if f["effect"] in BLEND:                                 # Blend Behind (blend.py behind, 2026-12-19): every
+            group = sorted((g for g in e["effects"] if g["effect"] in BLEND), key=lambda g: g["start"])  # window in one pass, one size (owner: "each
+            if f is not group[0]:                                # word behind the head")
+                continue
             m = f.get("matte")
             if m in (None, "auto"):
                 m = work / f"person_matte_{Path(e['source']).stem}.mp4"
@@ -1877,14 +1882,16 @@ def render(e, preview=False, plate_only=False):
                         "the person's matte (about 20 minutes, once)")
             else:
                 m = (base / m).resolve()
-            cmd = [PY, HERE / "blend.py", "behind", cur, nxt, "--at", f"{f['start']}-{f['end']}",
-                   "--words", blend_words(e, f), "--matte", m]
-            f.setdefault("key_colour", e.get("_accent") or "#D30204")
-            f.setdefault("font", card_family(e))
-            for k in BLEND_KEYS:
+            spec = [{"at": f"{g['start']}-{g['end']}", "key_colour": g.get("key_colour") or e.get("_accent") or "#D30204",
+                     **{k: g[k] for k in BLEND_KEYS if g.get(k) is not None and k not in ("size", "fit", "track", "font")}}
+                    for g in group]
+            (work / "blend_behind.json").write_text(json.dumps(spec, indent=1))
+            cmd = [PY, HERE / "blend.py", "behind", cur, nxt, "--spec", work / "blend_behind.json",
+                   "--words", blend_words(e, f), "--matte", m, "--font", f.get("font") or card_family(e)]
+            for k in ("size", "fit", "track"):                   # one size for every word: from the first entry
                 if f.get(k) is not None:
-                    cmd += [f"--{k.replace('_', '-')}", str(f[k])]
-            run(cmd, f"Blend Behind {f['start']}-{f['end']} s")
+                    cmd += [f"--{k}", str(f[k])]
+            run(cmd, "Blend Behind " + ", ".join(x["at"] + " s" for x in spec))
             cur = advance(cur, nxt)
             continue
         cmd = [PY, HERE / "fx.py", f["effect"], cur, nxt, "--at", f"{f['start']}-{f['end']}"]
