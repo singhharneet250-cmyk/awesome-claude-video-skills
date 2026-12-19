@@ -77,6 +77,19 @@ other skill, plugin or default. In short:
     timings, and its fonts matched to the reels' own letters (owner, 2026-12-17: "use the similar fonts they used in
     the reference video": Anton stacks, Saira ExtraCondensed captions, Geist kickers and chips, PT Serif Bold Italic
     neon), any house theme one switch away; each piece is still offered per video (the skill's decision 30).
+16. Claude is the director of the reels (owner, 2026-12-19: "Now make yourself a director of my reels"; the skill's
+    decision 34): the slate of the next reels, a one-page Director's brief before each shoot (takeaway, 3 hooks, the
+    script in beats, the shot list, delivery notes), the Director's cut at the plan (every creative call made and shown,
+    the card's first option approves them all, any item can be changed), and a review after posting with the owner's
+    numbers. The owner's two gates stay: the brief before the shoot and the plan before the render.
+17. Claude is the editor of the reels too (owner, 2026-12-19: "Full fiill the gaps"; the skill's decision 35):
+    - the take picker (`takes.py pick`) scores every read of every beat against the script and picks the best (the
+      last clean read when a line is restarted);
+    - the pause cut (`takes.py build`) joins the picks with the breaths cut;
+    - the editor's polish pass in every plan checks the colour across takes, J and L cuts, a sound on every cut and
+      the reel check.
+
+    `takes.py build --match` (evening out the colour) is offered on a still first, as decision 29 asks.
 
 **Work lean and smooth** (owner, 2026-12-05: "use less tokens with more effective results. Make process smoother"):
 

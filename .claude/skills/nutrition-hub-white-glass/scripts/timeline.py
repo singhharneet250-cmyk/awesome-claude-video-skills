@@ -2516,6 +2516,86 @@ def _patch_one(e, at, recaption=False):
     return png
 
 
+def take_joins(e):
+    """The joins between takes on the source: "cuts" in edit.json, else the <body>.segments.json that takes.py (or the
+    body builder) writes beside the source (body_B.mp4 also finds body.segments.json). [(t, take before, take after)]."""
+    if e.get("cuts"):
+        return [(float(t), "", "") for t in e["cuts"]]
+    src = Path(e["_src"])
+    for cand in (src.with_suffix(".segments.json"), src.with_name(src.stem.rsplit("_", 1)[0] + ".segments.json")):
+        if cand.is_file():
+            seg = json.loads(cand.read_text(encoding="utf-8"))
+            return [(float(b["start"]), a.get("take", ""), b.get("take", "")) for a, b in zip(seg, seg[1:])
+                    if a.get("take") != b.get("take")]
+    return []
+
+
+def frame_lab(path, t):
+    """The mean CIELAB colour of one frame (small scale): exposure (L) and white balance (a, b)."""
+    import cv2
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{max(0.0, t):.3f}", "-i", str(path), "-frames:v", "1",
+                          "-vf", "scale=135:240", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    if len(raw) != 135 * 240 * 3:
+        return None
+    im = np.frombuffer(raw, np.uint8).reshape(240, 135, 3).astype(np.float32) / 255
+    return cv2.cvtColor(im, cv2.COLOR_RGB2LAB).reshape(-1, 3).mean(0)
+
+
+def polish(e, D, sounds):
+    """The editor's polish pass (decision 35; owner, 2026-12-19: "Full fiill the gaps"): four checks before the render,
+    as rows (ok, check, now, fix). Tips only: they don't change the Director's score."""
+    rows = []
+    # 1. colour across the takes: a jump in exposure or white balance at a join reads as a mistake
+    joins = take_joins(e)
+    if joins and Path(e["_src"]).is_file():
+        worst = (0.0, 0.0, "", "")
+        for t, ta, tb in joins:
+            a, b = frame_lab(e["_src"], t - 0.1), frame_lab(e["_src"], t + 0.1)
+            if a is not None and b is not None:
+                d = float(np.linalg.norm(a - b))
+                worst = max(worst, (d, t, ta, tb))
+        d, t, ta, tb = worst
+        names = f" ({ta} -> {tb})" if ta else ""
+        rows.append((d <= 4.0, "Polish: colour matches across the takes (target: a jump under 4 ΔE)",
+                     f"worst {d:.1f} ΔE at {t:.1f} s{names}, {len(joins)} joins",
+                     f"match the takes before the build (takes.py build --match, shown on a still first: decision 29), "
+                     f"or re-film {tb or 'that take'} in the same light"))
+    else:
+        rows.append((True, "Polish: colour matches across the takes", "one take (no joins listed: \"cuts\" in edit.json or "
+                     "a <body>.segments.json beside the source)", ""))
+    # 2. J and L cuts: a cutaway with its own sound brings it in early (J) and lets it trail out (L)
+    real = [b for b in e.get("broll", []) if not b.get("template") and b.get("file") and not b.get("need")]
+    loud = []
+    for b in real:
+        f = (e["_base"] / b["file"]) if not Path(b["file"]).is_absolute() else Path(b["file"])
+        if f.is_file() and f.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp") and subprocess.run(
+                ["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(f)],
+                capture_output=True, text=True).stdout.strip():
+            loud.append(b)
+    bare = [b for b in loud if not b.get("nat")]
+    nojl = [b for b in loud if b.get("nat") and not (b.get("j") and b.get("l"))]
+    if not loud:
+        rows.append((True, "Polish: J and L cuts on the b-roll joins", "no cutaway has a sound of its own: the voice runs "
+                     "across every cut", ""))
+    else:
+        rows.append((not bare and not nojl, "Polish: J and L cuts on the b-roll joins",
+                     f"{len(loud) - len(bare) - len(nojl)} of {len(loud)} cutaways with their own sound have them",
+                     "give the cutaways their natural sound under the voice with a J and an L cut (\"nat\": -16, \"j\": 0.5, "
+                     "\"l\": 0.6) at " + ", ".join(f"{b['start']:.1f}" for b in (bare + nojl)[:6]) + " s"))
+    # 3. a sound on every cut (R25 97 %, R26 84 %)
+    cut_ts = [x for b in real for x in (b["start"], b["end"])]
+    silent = [x for x in cut_ts if not any(abs(x - s[0]) <= 0.2 for s in sounds)]
+    rows.append((not silent, "Polish: a sound on every cut (R25 97 %, R26 84 %)", f"{len(cut_ts) - len(silent)} of {len(cut_ts)} cuts",
+                 "give the silent cuts a transition with a sound (focus, white, flashin, stripes) or an sfx cue: "
+                 + ", ".join(f"{x:.1f}" for x in silent[:6])))
+    # 4. the reel check: its pre-render half here (rules and the card floor); render runs verify on the film after
+    _, _, iss, _ = check(e)
+    fails = [m for l, m in iss + card_floor(e) if l == "FAIL"]
+    rows.append((not fails, "Polish: reel check before the render (rules, card floor; render runs verify on the film)",
+                 "pass" if not fails else f"{len(fails)} FAIL: {fails[0][:90]}", "fix the FAIL lines, then plan again"))
+    return rows
+
+
 def direct(e):
     """The Director's report (owner, 2026-12-03: "add director skill for editing improvement"; reference/direction.md):
     attention checks on the plan, a score out of 100 and timestamped fixes. Writes edit.direct.md."""
@@ -2598,15 +2678,13 @@ def direct(e):
     asl = D / (ncut + 1) if D else 0
     item(asl <= 4.0, "Cut pace (R25 a cut every 2.2 s, R26 every 1.8 s)", f"a cut every {asl:.1f} s ({ncut} cuts)",
          "add b-roll cutaways on the nouns the talk names (decision 23 asks for the footage)", 0)
-    cut_ts = [x for b in real for x in (b["start"], b["end"])]
-    silent = [x for x in cut_ts if not any(abs(x - s[0]) <= 0.2 for s in sounds)]
-    item(not silent, "A sound on every cut (R25 97 %, R26 84 %)", f"{len(cut_ts) - len(silent)} of {len(cut_ts)} cuts",
-         "give the silent cuts a transition with a sound (focus, white, flashin, stripes) or an sfx cue: " + ", ".join(f"{x:.1f}" for x in silent[:6]), 0)
     burst = [b for b in real if b["end"] - b["start"] <= 0.6 and D - 8 <= b["start"] <= D]
     item(len(burst) >= 3 or not real, "Montage burst before the call to action (R25, R26: 9-12 shots in 4 s)",
          f"{len(burst)} quick shots in the last 8 s", "cut 4-8 shots of 0.35-0.5 s on the beat just before the CTA (a stack for 2-3 of them)", 0)
     fails = [m for l, m in issues if l == "FAIL"]
     item(not fails, "Rule check (timeline.py check)", "no FAIL" if not fails else f"{len(fails)} FAIL", "fix the FAIL lines first", 5)
+    for ok, what, detail, fix in polish(e, D, sounds):          # the editor's polish pass (decision 35, 2026-12-19)
+        item(ok, what, detail, fix, 0)
     md = [f"# Director's report: {e.get('out', e['_path'].stem)} ({D:.1f} s) · score {score}/100", "",
           "| | Check | Now | Fix |", "|---|---|---|---|"] + [f"| {a} | {b} | {c} | {d} |" for a, b, c, d in rows]
     md += ["", "Rules: reference/direction.md. Picture changes counted: " + ", ".join(f"{x:.1f}" for x in pics)]
@@ -2719,7 +2797,13 @@ def plan(e, motion=False, with_looks=True, stills=False):
     look = LOOKS.get(e.get("look", "liquid"))
     show = [p for p in (bpng, png, still_png, style_png, look_png, font_png) if p]
     needs = studio_needs(e)
-    q = [f"**Style** (decision 25): 1 Glass UI (recommended), 2 House Liquid Glass (now: {STYLES.get(e.get('style'), 'not asked yet')})"
+    import fonts                                # the Director's cut (decision 34, owner 2026-12-19): one tap for every pick
+    picks = [f"style {STYLES.get(e.get('style'), 'Glass UI')}", f"look {look}", f"font {fonts.get(e.get('font'))['name']}",
+             f"colour {e.get('_accent_name') or e.get('accent') or 'Logo Red'}",
+             "end card " + ("in" if e.get("endcard") else "none")]
+    q = [f"**Director's cut** (recommended, decision 34): approve every pick in one go ({', '.join(picks)}; the voice "
+         "and the upgrade as recommended below), or change any item",
+         f"**Style** (decision 25): 1 Glass UI (recommended), 2 House Liquid Glass (now: {STYLES.get(e.get('style'), 'not asked yet')})"
          + (f", see {Path(style_png).name}" if style_png else "") + ". The render waits for this answer",
          "**For studio quality** (send if you can): " + ("; ".join(needs) if needs else (lambda p: "nothing more needed: the "
          f"take is {p['w']}x{p['h']} at {p['vbr'] / 1e6:.0f} Mbit/s, sound {p['abr'] // 1000} kbit/s {p['acodec']}")(encode.probe(e["_src"])))] + \

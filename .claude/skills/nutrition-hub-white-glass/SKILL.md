@@ -50,10 +50,11 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | The publishing pack: cover and text (carousel or thumbnail only when asked) | `reference/publishing-pack.md` (decision 16 in full) |
 | A product image or post | `reference/product-images.md` (decision 21 in full) |
 | A sport or Swiss poster (R31 design images) | `reference/effect-names.md` (Posters) and `templates/poster.html` |
-| Hook, retention, the Director's report | `reference/direction.md` |
+| Directing a reel: the slate, the Director's brief, the Director's cut, the review after posting; hook, retention, the Director's report | `reference/direction.md` (§0 for the director's role) |
 | A style from the owner's reference reels | `reference/style-references.md` |
 | A pro editor UI piece or footage effect (Money Card, Selection Tags, Mosaic Tiles, Tall Stack, Pixel Sweep...) | `reference/effect-names.md` (Pro editor pack), `reference/style-references.md` (R31) |
 | A font pairing or font upgrade, or another font for a video | `reference/typography-pairings.md`, decision 26 (`assets/fonts/fonts.json`) |
+| Picking the best take, cutting the pauses, the editor's polish pass (decision 35) | `reference/footage-editing.md` §1b |
 | Tested ffmpeg recipes for footage | `reference/footage-editing.md` |
 | What to film for b-roll | `reference/broll-shot-list.md` |
 | Blender, OpenChatCut, ghost-editor | `reference/blender-mcp.md`, `reference/openchatcut.md`, `reference/ghost-editor.md` |
@@ -479,6 +480,31 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       its entry in `palette-history.json` keeps its first date and place (2026-12-19: a patch had restamped it).
     - Every render reuses the graphics it already drew (named by the page, its settings, the template, shared styles
       and scripts, looks, renderer, font, motion blur and supersampling), so a re-render redraws only what changed.
+34. **Claude is the director of the reels** *(2026-12-19: "Now make yourself a director of my reels")*. Every reel is
+    directed from the idea to the post, not only edited from what arrives: a slate of the next 3 reels; a one-page
+    Director's brief before the shoot (the takeaway, 3 hooks, the script in beats, the shot list, delivery notes,
+    the edit idea); the **Director's cut** at the plan (every creative call made and shown on the stills, the card's
+    first option approves them all, the owner can change any item); and, with the owner's numbers, a review after
+    posting. Two gates stay the owner's: the brief before the shoot and the plan before the render; the fixed rules
+    don't move. **Read `reference/direction.md` §0 before a brief or a slate.**
+35. **Claude is the editor of the reels too** *(2026-12-19: "Full fiill the gaps", after "what about best editor for my
+    reels")*. Three gaps closed:
+    - **The take picker** (`scripts/takes.py pick`): every take transcribed and matched to the brief's script. Each
+      read is scored out of 100: script match 40, fluency 20 (fumbles, repeats, long pauses), delivery 20 (level,
+      liveliness, pace) and picture 20 (face and eyes, sharpness, a steady frame). The best read of each beat wins.
+      In a take that restarts the line, the last clean read wins. Wrong-line stretches are dropped (each stretch of
+      a take belongs to the line it says best). Its output: `takes.md`, a contact sheet, and a flag on a take whose
+      colour is off.
+    - **The pause cut** (`takes.py build`): the picked reads joined, every pause of 0.35 s or more cut to 0.16 s of
+      room sound, 10 ms fades on every join, cut on whole frames so the words file stays in step.
+      Outputs: `body.mov`, `body.words.json`, `body.segments.json`. `--match` evens out the colour across takes,
+      and `--speed 1.1` speeds up the talk. `--match` is a new look, so offer it on a still first (decision 29).
+    - **The editor's polish pass** in every Director's report (tips, no score change):
+      - the colour matches across the takes (a jump under 4 ΔE at every join);
+      - J and L cuts on cutaways that have their own sound;
+      - a sound on every cut;
+      - the reel check's pre-render half (rules and the card floor); `render` runs `verify` on the film after.
+    **Read `reference/footage-editing.md` §1b before picking takes.**
 
 ## Current defaults (one row per default)
 
@@ -515,6 +541,8 @@ here and add the dated line under decision 15; "only this video" changes neither
 
 ## Standard workflow (every reel from footage)
 
+0. **Direct** (decision 34): before the shoot, the slate and the Director's brief for the reel the owner picks
+   (`reference/direction.md` §0); the owner films from it. When footage arrives unbriefed, direct it from step 4 on.
 1. **Probe:** `python3 scripts/encode.py check take.mp4`; below full HD, ask for the original camera file first. Check
    the logo's sha256 (§1).
 2. **Voice:** `python3 scripts/voice.py take.mp4 clean.mp4`.
@@ -522,6 +550,10 @@ here and add the dated line under decision 15; "only this video" changes neither
    (MIT; it replaced Whisper's Punjabi mode, which garbled 4 of 10 takes, and the Hindi pass) gives word timings and a
    draft Roman Punjabi spelling per word; polish the words against what was said, then `{top}`/`{low}` on each .srt
    cue where the frame is clean (decision 6). `--lang hi` or `en` for Hindi or English talks.
+   **Pick and cut** (decision 35, 2026-12-19), whenever there is more than one take or a take with retries:
+   `python3 scripts/takes.py pick script.txt IMG_*.mov --out-dir picks/ --words-dir words/`, show `takes.md` and
+   `takes.jpg`, then `python3 scripts/takes.py build picks/takes.json --out body.mov`. Run `voice.py` on the body and
+   caption from `body.words.json`.
 4. **edit.json:** the take and every track (b-roll, overlays, captions, moves, SFX, music, look); card places from
    `freespace.py` (decisions 18, 19). Use effects by the owner's names (`reference/effect-names.md`). Each moment
    that needs footage you don't have (an event, a place, an activity) goes in as a `"need"` b-roll entry (decision 23).

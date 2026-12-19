@@ -112,6 +112,66 @@ default) and looks washed out unless it is tone-mapped. Put this at the start of
 (tested): `zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,`.
 Better still, ask for the next takes with HDR video switched off (`reference/broll-shot-list.md`).
 
+## 1b. Take picker and pause cut (`scripts/takes.py`; decision 35, 2026-12-19)
+
+The editor's first pass on the takes: the best read of every beat, its pauses cut, joined into the body take.
+
+```bash
+# script.txt: one beat per line as in the brief ("2: line"); 1a/1b/1c are the three hooks for one slot
+python3 $SK/scripts/takes.py pick script.txt IMG_*.mov --out-dir picks/ --words-dir words/
+python3 $SK/scripts/takes.py build picks/takes.json --out body.mov            # --speed 1.1, --match (ask first)
+```
+
+- **Pick** transcribes each take once (`transcribe.py`, cached as `<take>.words.json`) and matches the Roman draft
+  to the script by consonant skeleton. Spelling differences ("menth" for "mehnat") don't count against a read.
+  Hyphens split ("ghatto-ghatt"), and a number range is matched as said ("25-40" as "25 ton 40").
+- **Each read is scored out of 100:**
+  - script match 40;
+  - fluency 20: extra or repeated words, pauses over 0.8 s;
+  - delivery 20: level, liveliness and pace (2–5 words a second);
+  - picture 20: face and eyes found, sharpness on the face against the sharpest take, a steady frame.
+
+  The rest of the score scales with the match, so a read of the wrong line can't win on looks.
+- **Restarts:** an earlier stretch that matches the start of the line is a false start. The last clean read is
+  used and the restarts are named with their times.
+- **Overlaps:** each stretch of a take belongs to the line it says best, so similar lines ("workout ton baad" opens
+  three) don't steal each other's reads.
+- **Outputs:**
+  - `takes.md`: the table, the notes and the other reads;
+  - `takes.jpg`: a frame of each read, the pick outlined in Logo Red;
+  - `takes.json`.
+
+  A close call (under 5 points) and a take whose colour is more than 4 ΔE off the other picks are flagged.
+- **Build** cuts each read from its speech onset to its offset, measured from the audio, not the word timings:
+  - every pause of `--pause` 0.35 s or more becomes `--gap` 0.16 s: 0.10 s of room sound after the word and 0.06 s
+    before the next;
+  - 10 ms fades on every join;
+  - every piece cut on whole frames.
+
+  It keeps the source's pixel format and colour tags, and encodes x264 CRF 8 slow with PCM sound. It writes
+  `<out>.segments.json` (take, line and score per stretch; `timeline.py` reads the take joins from it) and
+  `<out>.words.json` (the script's words spread by letters over each line's speech). Check the captions' words
+  against what was said, as always.
+- **`--match`** moves each read's colour to the median of the picks: each RGB channel's level and spread (gain
+  0.85–1.15, offset within 24), only on reads more than 2 ΔE off. It is a new look, so show a still and ask first
+  (decision 29).
+- **Tested** on the 10 post-workout takes (2026-12-19):
+  - Every beat was picked from its own take, scoring 96.7–99.1, with no wrong-line reads.
+  - The body was 46.83 s, with picture, sound and the words file in step, against 46.27 s for the hand-built
+    one.
+  - A take with a false start added was flagged "restarted 1x (at 0.0 s)", and its clean read at 2.7 s was used.
+  - A 1.24 s breath was cut to 0.16 s, taking the read from 7.20 s to 6.24 s, with no click: the join's biggest
+    sample step was 0.0019, against 0.0165 in the speech.
+  - A warm, brighter copy of a take was flagged at 7.6 ΔE. After `--match` it was within 3.5–3.9 ΔE of the original,
+    which had been 8.1–8.4 off.
+- **The polish pass** (`timeline.py direct`, in every plan) checks four things before the render:
+  - the colour jump at every take join (from `"cuts"` or the `.segments.json` beside the source), target under 4 ΔE;
+  - J and L cuts (`"nat"`, `"j"`, `"l"`) on cutaways that have their own sound;
+  - a sound on every cut;
+  - the reel check's pre-render half (rules and the card floor). `render` runs `verify` on the film after.
+
+  On the post-workout reel, the worst join was 3.3 ΔE, mostly a closer framing.
+
 ## 2. Reframe to 9:16 and apply the "soft studio light" grade
 
 The look is bright, clean and slightly low-contrast, with neutral-to-cool whites and gently

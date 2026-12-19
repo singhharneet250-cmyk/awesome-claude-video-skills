@@ -87,6 +87,9 @@ scripts/png_kit.py             PNGs from open free sets (2026-12-18): Fluent 3D 
                                CC-BY sets only with --credit-ok, CC-BY-SA never
 scripts/timeline.py verify     the frame-by-frame reel check after every render and patch (2026-12-17); reads the card files
                                from timeline_work/overlays.json, which render and patch write (2026-12-19)
+scripts/takes.py               the take picker and pause cut (2026-12-19, decision 35): pick scores every read of every beat
+                               (script match, fluency, delivery, picture) and writes takes.md/.json/.jpg; build joins the
+                               picks with pauses cut into body.mov + .words.json + .segments.json (--match, --speed)
 scripts/transcribe.py          word timings for captions: IndicWhisper Punjabi (MIT, CTranslate2) with a draft Roman
                                Punjabi spelling per word; --lang hi/en for the regular Whisper (2026-12-17)
 scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cover (2026-12-17, decision 32): the
