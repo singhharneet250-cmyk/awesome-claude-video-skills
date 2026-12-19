@@ -16,7 +16,8 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
   and one still per beat with the safe floor (y 1500) drawn, `--motion` the gesture track, `--no-looks` skips the
   sheets. It writes `edit.plan.md`: a one-line summary, the files to show the owner, what to fix first (rule FAILs and
   the Director's fixes) and the questions to ask in one question card (style, studio quality, look, font, voice A/B,
-  end card or logo, upgrades). It exits 1 on a rule FAIL.
+  end card or logo, upgrades). It exits 1 on a rule FAIL. The Director's report in it ends with the editor's polish
+  pass (2026-12-19, decision 35): the colour across the takes, J and L cuts, a sound on every cut, the reel check.
   **Card floor in the plan** *(2026-12-19)*: `plan` and `check` measure every overlay on its own stills and FAIL a card
   whose body ends under y 1500 (decision 18, 8 px allowed; cards with `slot=blur` and full-frame graphics left out).
   Before, only the reel check after the render tested the floor. The body is alpha above 40: the pro-kit `reference`

@@ -13,6 +13,40 @@ Liquid Glass still wins: no zoom punches, flash frames or glitches; whips only a
 Aside and Back gives one spoken two-word phrase the whole open side (R3 "WEIGHT TRAINING"). Both count as new pictures
 and sound beats in the Director's report. Never under a glass card or a lockup, never across a join (slide aside).
 
+## 0. The director's role (owner, 2026-12-19: "Now make yourself a director of my reels"; decision 34)
+
+Claude directs every reel from the idea to the post, not only the edit of what arrives. The owner approves at two
+gates: the brief before the shoot, and the plan before the render. The fixed rules don't move (plan first, no render
+unasked, units and sources, no cure claims, nothing paid without the OK, the original logo, privacy).
+
+1. **The slate.** A running list of the next reels, 3 at a time, each with a working title, the one takeaway, the
+   hook line and the series it belongs to. Built from the shop's questions and topics, never repeating a reel already
+   made (the `*-Publishing` folders in the reels repo list them). Offered whenever a reel is delivered or the owner
+   asks what's next.
+2. **The Director's brief** (one page, before the shoot), for the reel the owner picks:
+   - **Idea:** the one takeaway in a sentence, who it is for, and the series.
+   - **Three hooks**, one recommended: the first line (Roman Punjabi, 8 words or fewer), the picture in the first
+     1.5 s (§1 below), the sound on frame 0.
+   - **Script in beats:** 30-50 s, 7 beats or fewer; each beat a spoken line and what is on screen (card, effect,
+     b-roll). Every number with its unit and source on screen; the varied-diet line on supplements, the doctor line
+     where health conditions come in (§8 of SKILL.md). It is a draft in the owner's own way of speaking: the owner
+     says it in their words.
+   - **Shot list:** the A-roll (chest-up 9:16, eye level, a window or soft light in front, the phone close or a lav
+     mic, a quiet room, the plain wall or the shelves with room beside the head for cards), each beat as its own take
+     with a second try, and the b-roll to film (6-8 s each, steady, no people without consent) or to upload
+     (decision 23). The script's beats become the take picker's `script.txt` (`takes.py pick`, decision 35,
+     2026-12-19), so the best read of every beat is picked by the script, and a restarted line needs no new take.
+   - **Delivery:** the energy, the pause before each number, where to point, and a real smile on the last line (the
+     cover frame, decision 32).
+   - **The edit idea:** the Director's cut in a line (style, look, colour, effects, music mood) and the cover line.
+3. **The Director's cut** (at the plan). Claude makes every creative call: style, look, font, colour, voice A or B and
+   the throw words, the effects and moves, the music, the end card, the cover. Each is shown on the plan stills, and the
+   plan card's first option, **Director's cut (recommended)**, approves them all in one tap; the owner can change any
+   item. A new effect or tool in the cut is shown on a still first, so the OK covers it (decision 29).
+4. **After posting.** When the owner shares the numbers (views, average watch time, the retention graph, saves,
+   shares, comments), a short review: where people stayed, where they left (by second, against the beat chart), and
+   what changes in the next reel. Only the owner's numbers: none invented, and no promise of reach.
+
 ## 1. The hook (0–1.5 s): earn the next second
 
 | Do | Measured in the refs | Our tools |
@@ -70,8 +104,11 @@ Scores the plan out of 100 and lists fixes with timestamps:
 | Caption cover | captions or lockups on screen for ≥ 55 % of the reel |
 | Call to action | a CTA card or end card in the last 4 s |
 | Cut pace (tip) | a cut every 4 s or less (R25 every 2.2 s, R26 every 1.8 s; measured 2026-12-10) |
-| A sound on every cut (tip) | every b-roll cut has a transition sound or an sfx cue (R25 97 %, R26 84 %) |
 | Montage burst (tip) | 3+ quick shots (0.35-0.5 s) in the last 8 s before the CTA (R25 12 in 4.1 s, R26 9 in 3.7 s) |
 | Rule check | `timeline.py check` has no FAIL |
+| Polish: colour across the takes (tip) | the colour jump at every take join under 4 ΔE (decision 35, 2026-12-19) |
+| Polish: J and L cuts (tip) | a cutaway with its own sound has `"nat"`, `"j"` and `"l"` |
+| Polish: a sound on every cut (tip) | every b-roll cut has a transition sound or an sfx cue (R25 97 %, R26 84 %) |
+| Polish: reel check before the render (tip) | rules and the card floor pass; `render` runs `verify` on the film after |
 
 Tips print as TIP and don't change the score. Run it after every plan change; show the owner the report with the beat chart.
