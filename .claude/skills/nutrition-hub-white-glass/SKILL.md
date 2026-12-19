@@ -441,7 +441,9 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
 32. **The editorial cover, with a smile** *(2026-12-17: "This is the refrence for the new cover style", "u can also use
     depth scatter too for this cover", "ALWAYS USE POSITIVE SMILE FACE FOR COVER")*. Every reel cover shows the speaker
     with a warm, open smile, eyes open and on the lens: `cover_frame.py smiles <clips>` ranks every take's frames and
-    makes a numbered contact sheet; pick from it, then `frame --source <clip> --source-frame <n> --no-escape`.
+    makes a numbered contact sheet; pick from it, then `frame --at 0 --source <clip> --source-frame <n> --no-escape`
+    (it writes `front4k.png` as the whole frame, and `editorial` cuts the person out with its own still matte;
+    2026-12-19, the pre-workout label cover).
     The cover style, from the owner's two reference covers, is `cover_frame.py editorial params.json`
     (`templates/cover-editorial.html`):
     - a white studio, the speaker cut out at the bottom right and fading into white (the owner's reference removes the

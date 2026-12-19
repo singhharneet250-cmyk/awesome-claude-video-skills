@@ -259,6 +259,10 @@ def cmd_frame(a):
                 keep = np.clip((y0 + 0.02 * H - yy) / (0.01 * H), 0, 1)
                 rec["card_top"] = round(y0 / H, 4)
             save(np.dstack([np.clip(x, 0, 1), am * keep]), out / "front4k.png", "RGBA")
+        elif W == 2160 and a.no_escape:              # a smile frame picked with --source/--source-frame has no take matte
+            # (2026-12-19, pre-workout label cover): the whole frame goes in, and `editorial` cuts the person out with
+            # its own still matte (BiRefNet), as it does for every editorial cover
+            save(np.dstack([np.clip(x, 0, 1), np.ones(x.shape[:2], np.float32)]), out / "front4k.png", "RGBA")
         print("wrote", out / f"{name}.png")
     if m is not None:
         cmp = (grab(take, n_take, 1080, 1920, vf=",format=yuv420p" + ("," + GRADE if e.get("grade", True) else "") +

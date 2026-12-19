@@ -178,7 +178,7 @@ PRO_ON_BROLL = ("pro-headline", "pro-sweep", "pro-xray")       # on a cutaway, o
 PRO_SHORT = ("pro-neon", "pro-sweep", "pro-xray")              # a few frames: not held to FX_MIN
 PRO_KEYS = ("lines", "kicker", "key", "outline", "width", "top", "bottom", "opacity", "dim", "enter", "pull", "text", "y",
             "frames", "glow", "dir", "dur", "block", "after", "clip", "clip_in", "split", "labels", "tag", "place", "w",
-            "card_y", "card_aspect", "tags", "d", "left", "right", "slant", "font", "theme", "accent", "icons", "label_at", "label_y", "front", "front_top", "front_h")
+            "card_y", "card_aspect", "tags", "d", "left", "right", "slant", "font", "theme", "accent", "icons", "label_at", "label_y", "front", "front_top", "front_h", "blend")
 PRO_FLAGS = ("light", "follow", "behind", "small")
 # Blend Behind (blend.py behind, 2026-12-19, owner: "Also use blend behind"): big words one at a time in a blend mode,
 # just above the head with their foot tucked behind it, the person in front; a few words, so not held to FX_MIN

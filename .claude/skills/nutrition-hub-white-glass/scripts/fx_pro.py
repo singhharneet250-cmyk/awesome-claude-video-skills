@@ -55,6 +55,7 @@ HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
 sys.path.insert(0, str(HERE))
 import fx  # noqa: E402  (video io, easing)
+from blend import blend_px, lab, AUTO_MODES  # noqa: E402  (Blend Behind's modes and its auto pick)
 
 FONTS = SKILL / "assets" / "fonts"
 INTER = Path("/usr/share/fonts/opentype/inter")
@@ -357,6 +358,14 @@ class Stack:
         # type keeps at least 3:1 contrast on a light wall (2026-12-17: the old steps left grey-on-beige at 1.6:1)
         lum = float(np.median(luma(room)))
         self.dim = a.dim if a.dim is not None else float(np.clip(1 - 0.26 / max(lum, 1e-3), 0, 0.62))
+        # --blend (2026-12-19, owner: "Use talk stack behind the word also in blend"): the lines behind the head take the
+        # Blend Behind scheme, a blend mode on the real wall (auto: the mode that lifts them most, measured on the first
+        # frame with the person left out); the room is not dimmed, as with every Blend Behind word
+        self.mode = (a.blend or "").lower() or None
+        if self.mode in ("none", "normal"):
+            self.mode = None
+        if self.mode and a.dim is None:
+            self.dim = 0.0
 
     def layer(self, t, front=False):
         """The type as a full-width layer over rows 0..bottom (front=True: the --front line, over the whole frame)."""
@@ -387,6 +396,22 @@ class Stack:
                 kx = (2 * self.x0 + self.items[0][0].shape[1]) // 2 - km.shape[1] // 2
                 over(rgb, al, hex_rgb(self.T["kicker"]) * (1 - hk) + self.hot * hk, km[:, :cut] * self.op, kx, ky)
         return rgb, al
+
+    def pick_mode(self, f, m):
+        """Blend Behind's auto: every mode on this frame, scored as the mean colour difference (CIE Lab ΔE) of the
+        letters against the wall, the pixels behind the person left out; ties go to the earlier mode."""
+        rgb, al = self.layer(self.a.e - OUT_S - 0.01)       # the lines in full, before the ghost zoom out
+        hh = rgb.shape[0]
+        sel = (al > 0.5) & (m[:hh] < 0.5)
+        if sel.sum() < 50:
+            sel = al > 0.5
+        room = f[:hh]
+        base = lab(room[sel])
+        score = {md: float(np.linalg.norm(lab(blend_px(room, rgb, al, md)[sel]) - base, axis=-1).mean()) for md in AUTO_MODES}
+        best = max(AUTO_MODES, key=lambda md: (round(score[md], 1), -AUTO_MODES.index(md)))
+        print("stack blend auto: " + ", ".join(f"{md} ΔE {v:.0f}" for md, v in sorted(score.items(), key=lambda kv: -kv[1]))
+              + f" -> {best}")
+        return best
 
     def __call__(self, f, t, k, m):
         a = self.a
@@ -419,7 +444,12 @@ class Stack:
             if hk > 0.03:
                 g = np.clip(cv2.GaussianBlur(al, (0, 0), 0.02 * self.H) * 1.6 * hk, 0, 1)[..., None] * self.halo
                 bg[:hh] = 1 - (1 - bg[:hh]) * (1 - g)
-        bg[:hh] = bg[:hh] * (1 - al[..., None]) + rgb * al[..., None]
+        if self.mode == "auto":                          # measured once, on the first frame, with the lines in full
+            self.mode = self.pick_mode(f, m)
+        if self.mode:
+            bg[:hh] = blend_px(bg[:hh], rgb, al, self.mode)
+        else:
+            bg[:hh] = bg[:hh] * (1 - al[..., None]) + rgb * al[..., None]
         mm = m[..., None]
         out = bg * (1 - mm) + f * mm
         if self.front_y is not None:                     # the --front line, over the speaker, with the same ghost zoom out
@@ -1086,6 +1116,7 @@ def main():
     ap.add_argument("--dim", type=float, default=None, help="stack: darken the room behind the type 0-0.6 (auto)")
     ap.add_argument("--enter", choices=["hot", "rise"], help="stack: hot = lands whole, ice-cyan cooling to white (R31; the "
                     "reference theme's default); rise = each line rises out of its box (house themes' default)")
+    ap.add_argument("--blend", default=None, help="stack: the lines behind the head in a blend mode, as Blend Behind: auto (the mode that lifts them most off the wall), overlay, difference, exclusion, softlight, screen; the room is not dimmed")
     ap.add_argument("--front", type=int, default=0, help="stack: this line (1-3) comes in front of the speaker under the chin; the others stay behind, above the head")
     ap.add_argument("--front-top", type=float, default=None, help="stack: the front line's top, a share of the height (default: just under the chin)")
     ap.add_argument("--front-h", type=float, default=None, help="stack: the front line's height, a share of the height (default: about its natural size)")
