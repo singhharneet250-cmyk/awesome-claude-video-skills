@@ -103,7 +103,9 @@ scripts/blend.py               R32 blend modes on footage (2026-12-18), all blen
                                words.json, in Difference/Overlay/Normal that can change mid-reel, --behind matte for the person
                                in front), key (Screen drops a black background, Multiply a white one; --x --y --w --at --dur
                                --fade), surface (words lying in perspective on a floor, table, wall or screen, --quad, --matte),
-                               pixelin (a card .mov or .png builds in from pixel blocks in 0.4 s)
+                               pixelin (a card .mov or .png builds in from pixel blocks in 0.4 s), behind (Blend Behind as a
+                               timeline step, "effect": "blend-behind": words just above the head, foot tucked, the person in
+                               front, --mode auto picks the blend from the wall; only the window's frames touched; 2026-12-19)
 scripts/fx.py                  person-aware effects: orbit (spheres or word chips around the head) and frame escape, plus the pack below;
                                --seq "WORD@t|WORD@t" swaps the word behind the head (Behind Sequence, escape and behind)
                                --frame down (2026-12-10): the speaker scales down over a clean plate of the room

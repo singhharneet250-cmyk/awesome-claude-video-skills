@@ -50,6 +50,12 @@ edit.json (paths are relative to the file; every track is optional):
                                            pro-bgcard, pro-inset, pro-circle, pro-neon, pro-headline, pro-sweep and pro-xray
                                            ("at": the join for a sweep or an x-ray); "matte": a matte video, or left out to
                                            make one; "theme" (reference by default) and "accent" per effect
+               {"effect": "blend-behind", "start": 26.1, "end": 27.2, "only": "1", "key": "1", "hold": 0.6},
+                                           Blend Behind (blend.py behind, 2026-12-19): the spoken words, one at a time,
+                                           just above the head with their foot tucked behind it, the person in front;
+                                           "mode": "auto" (default: the mode that lifts the word most off the wall) or
+                                           overlay, difference ...; "key": which words take the accent; "only": the words
+                                           to show (one word held over the phrase); timings from <take>.words.json
   "accent": "auto",                        the key colour of the R31 pieces, the pro-kit cards and the caption key words:
                                            a hex, or "auto" = picked from the take (fx_pro.py palette: no clash with the room,
                                            the clothes or the skin, 3:1 on the dimmed room), skipping the last two reels'
@@ -170,8 +176,12 @@ PRO_ON_BROLL = ("pro-headline", "pro-sweep", "pro-xray")       # on a cutaway, o
 PRO_SHORT = ("pro-neon", "pro-sweep", "pro-xray")              # a few frames: not held to FX_MIN
 PRO_KEYS = ("lines", "kicker", "key", "outline", "width", "top", "bottom", "opacity", "dim", "enter", "pull", "text", "y",
             "frames", "glow", "dir", "dur", "block", "after", "clip", "clip_in", "split", "labels", "tag", "place", "w",
-            "card_y", "card_aspect", "tags", "d", "left", "right", "slant", "font", "theme", "accent", "icons")
+            "card_y", "card_aspect", "tags", "d", "left", "right", "slant", "font", "theme", "accent", "icons", "label_at", "label_y", "front", "front_top", "front_h")
 PRO_FLAGS = ("light", "follow", "behind", "small")
+# Blend Behind (blend.py behind, 2026-12-19, owner: "Also use blend behind"): big words one at a time in a blend mode,
+# just above the head with their foot tucked behind it, the person in front; a few words, so not held to FX_MIN
+BLEND = ("blend-behind",)
+BLEND_KEYS = ("mode", "key", "key_colour", "only", "size", "fit", "track", "tuck", "base", "case", "font", "hold", "opacity")
 RHYTHM_GAP = 6.0     # measured: the references change the picture every 1-2.5 s (motion pieces), 4-6 s (talking heads)
 MOVES = {"whip": "Whip Slide", "aside": "Slide Aside and Back",    # slide.py (owner's OK, 2026-12-03)
          "glitch": "Glitch Cut", "flash": "Light Wipe"}             # R30 Glass UI style (owner, 2026-12-11)
@@ -394,15 +404,21 @@ def check(e, motion=False):
     seen = {}
     for f in e.get("effects", []):
         tag = f"{f.get('effect')} {f['start']:.2f}-{f['end']:.2f}"
-        if f.get("effect") not in EFFECTS + PRO:
-            bad("FAIL", f"{tag}: effect must be one of {', '.join(EFFECTS + PRO)}")
-        if (f.get("effect") not in PRO_SHORT and f["end"] - f["start"] < FX_MIN) or f["end"] > D or f["start"] < 0:
+        if f.get("effect") not in EFFECTS + PRO + BLEND:
+            bad("FAIL", f"{tag}: effect must be one of {', '.join(EFFECTS + PRO + BLEND)}")
+        if (f.get("effect") not in PRO_SHORT + BLEND and f["end"] - f["start"] < FX_MIN) or f["end"] > D or f["start"] < 0:
             bad("FAIL", f"{tag}: needs at least {FX_MIN} s inside the take")
         if f.get("effect") not in PRO_ON_BROLL and any(b["start"] < f["end"] and f["start"] < b["end"] for b in br):
             bad("FAIL", f"{tag}: overlaps b-roll; effects follow the speaker, who isn't on screen then")
         if f.get("effect") in NEEDS_MATTE and f.get("matte") in (None, "head"):
             bad("FAIL", f"{tag}: needs \"matte\": \"wall\" or a cut-out / matte video")
-        if (f.get("effect") in PRO_MATTE or f.get("effect") == "pro-inset" and f.get("behind")) and f.get("matte") in ("wall", "head"):
+        if f.get("effect") in BLEND:
+            if not blend_words(e, f):
+                bad("FAIL", f"{tag}: needs word timings: \"words\": a words.json (or <take>.words.json next to edit.json)")
+            for c in caption_cues(e):     # the big words carry the line: a caption hands over to them (decision 6)
+                if c[0] < f["end"] - 0.05 and f["start"] + 0.05 < c[1]:
+                    bad("WARN", f"{tag}: caption {c[2]!r} ({c[0]:.2f}-{c[1]:.2f}) shows with the blend words; end it before them")
+        if (f.get("effect") in PRO_MATTE + BLEND or f.get("effect") == "pro-inset" and f.get("behind")) and f.get("matte") in ("wall", "head"):
             bad("FAIL", f"{tag}: needs a matte video (\"matte\": a file, or leave it out to make one)")
         if f.get("effect") in ("pro-stack",) and not f.get("lines"):
             bad("FAIL", f"{tag}: Tall Stack needs \"lines\": \"LINE|LINE\"")
@@ -522,6 +538,7 @@ def check(e, motion=False):
     events = sorted({0.0, D} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in e.get("effects", [])}
                     | {x for a, b, _ in ov for x in (a, min(b, D))}
                     | {o["start"] + float(x) for o in e.get("overlays", []) for x in o.get("beats", [])}   # an element added = new picture
+                    | {f["start"] + float(x) for f in e.get("effects", []) for x in f.get("beats", [])}   # moments inside an effect (2026-12-19)
                     | {b["start"] + float(x) for b in br for x in b.get("beats", [])}   # moments inside a template beat (2026-12-12)
                     | {c[k] for c in (e.get("lockups") or {}).get("cues", []) for k in ("start", "fill") if k in c}   # caption swaps and fills
                     | {float(x) for x in e.get("cuts", [])}                     # the joins between clips (jump cuts)
@@ -1150,7 +1167,47 @@ def page_info(template):
 
 PRO_NAMES = {"pro-stack": "Tall Stack", "pro-bgsplit": "Split Background", "pro-bgcard": "Card Behind",
              "pro-inset": "Viewfinder Inset", "pro-circle": "Shrink to Circle", "pro-neon": "Neon Echo Pass",
-             "pro-headline": "Decode Headline", "pro-sweep": "Pixel Sweep", "pro-xray": "X-ray Flash"}
+             "pro-headline": "Decode Headline", "pro-sweep": "Pixel Sweep", "pro-xray": "X-ray Flash",
+             "blend-behind": "Blend Behind"}
+
+
+def blend_words(e, f):
+    """Blend Behind's word timings: the effect's own "words" (a words.json), else <take>.words.json next to edit.json
+    (body_C.mov -> body.words.json, as voicefx.py finds them), else the edit's words when they are a .json."""
+    base = Path(e["_base"])
+    if f.get("words"):
+        p = base / f["words"]
+        return str(p.resolve()) if p.is_file() else None
+    stem = Path(e["source"]).stem
+    for c in (base / f"{stem}.words.json", base / f"{stem.split('_')[0]}.words.json"):
+        if c.is_file():
+            return str(c.resolve())
+    w = e.get("_words")
+    return str(w) if w and str(w).lower().endswith(".json") and Path(w).is_file() else None
+
+
+def caption_cues(e):
+    """(start, end, text) of every .srt caption cue, when the edit has captions from an .srt."""
+    w = e.get("_words")
+    if not (e.get("captions") and w and str(w).lower().endswith(".srt") and Path(w).is_file()):
+        return []
+    out = []
+    for blk in Path(w).read_text(encoding="utf-8").replace("\r", "").split("\n\n"):
+        ln = blk.strip().split("\n")
+        if len(ln) >= 3 and "-->" in ln[1]:
+            t0, t1 = [sum(float(x) * m for x, m in zip(v.strip().replace(",", ".").split(":"), (3600, 60, 1)))
+                      for v in ln[1].split("-->")]
+            out.append((t0, t1, re.sub(r"\{[^}]*\}", "", " ".join(ln[2:])).strip()))
+    return out
+
+
+def card_family(e):
+    """The family name of the reel's card face (fonts.json), for the tools that draw with PIL or libass."""
+    try:
+        import fonts
+        return fonts.get(e.get("font") or fonts.registry().get("default", "inter"))["name"]
+    except Exception:
+        return "Inter Display"
 PRO_SCENES = {"counter": "Money Card", "tags": "Selection Tags", "chips": "Emoji Chips", "question": "Question Card",
               "chat": "Chat Bubbles", "tiles": "Mosaic Tiles", "price": "Rolling Price Tag", "feature": "Feature Card",
               "orbit": "Orbit Map"}
@@ -1310,7 +1367,11 @@ def beats(e):
     ts = lambda x: f"{int(x // 60)}:{x % 60:04.1f}"
     def owner(t):                                           # each caption and sound belongs to one beat: the innermost
         hit = [i for i, r in enumerate(rows) if r[0] <= t < max(r[1], r[0] + 0.01)]
-        return max(hit, key=lambda i: rows[i][0]) if hit else (len(rows) - 1 if rows else None)
+        if hit:
+            return max(hit, key=lambda i: rows[i][0])
+        # in no beat (before the first one starts, e.g. the 0.0 s boom ahead of a hook at 0.15 s): the nearest beat,
+        # never the last one by default (fixed 2026-12-19: the first caption and boom were listed under the CTA)
+        return min(range(len(rows)), key=lambda i: min(abs(t - rows[i][0]), abs(t - rows[i][1]))) if rows else None
     cap_of, snd_of = {}, {}
     for c in cues:
         cap_of.setdefault(owner(c[0]), []).append(c)
@@ -1804,6 +1865,26 @@ def render(e, preview=False, plate_only=False):
                     cmd += ["--matte", str(m)]
             run(cmd, f"{f['effect']} {f['start']}-{f['end']} s")
             cues.append((nxt.with_suffix(".sfx.json"), 0))
+            cur = advance(cur, nxt)
+            continue
+        if f["effect"] in BLEND:                                 # Blend Behind (blend.py behind, 2026-12-19)
+            m = f.get("matte")
+            if m in (None, "auto"):
+                m = work / f"person_matte_{Path(e['source']).stem}.mp4"
+                if not m.is_file():
+                    src = work / "01_graded.mp4" if (work / "01_graded.mp4").is_file() else e["_src"]
+                    run([PY, HERE / "person_cutout.py", src, work / "_cutout_unused.mp4", "--no-grade", "--matte-out", m],
+                        "the person's matte (about 20 minutes, once)")
+            else:
+                m = (base / m).resolve()
+            cmd = [PY, HERE / "blend.py", "behind", cur, nxt, "--at", f"{f['start']}-{f['end']}",
+                   "--words", blend_words(e, f), "--matte", m]
+            f.setdefault("key_colour", e.get("_accent") or "#D30204")
+            f.setdefault("font", card_family(e))
+            for k in BLEND_KEYS:
+                if f.get(k) is not None:
+                    cmd += [f"--{k.replace('_', '-')}", str(f[k])]
+            run(cmd, f"Blend Behind {f['start']}-{f['end']} s")
             cur = advance(cur, nxt)
             continue
         cmd = [PY, HERE / "fx.py", f["effect"], cur, nxt, "--at", f"{f['start']}-{f['end']}"]
@@ -2624,6 +2705,7 @@ def direct(e):
     sounds = sorted(s for s in sounds if 0 <= s[0] <= D + 0.01)
     starts = {c["start"] for c in lk} | {c.get("fill", c["start"]) for c in lk} | {c[0] for c in cues}
     lands = {float(f["word_at"]) for f in fx if f.get("word_at") is not None}   # an effect's word landing is a new picture (2026-12-14)
+    lands |= {f["start"] + float(x) for f in fx for x in f.get("beats", [])}       # moments inside an effect (2026-12-19)
     pics = {0.0} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in fx} | lands | starts \
         | {x for o in ov for x in (o["start"], min(o["start"] + o.get("_dur", 0), D))} \
         | {o["start"] + float(x) for o in ov for x in o.get("beats", [])} | {float(x) for x in e.get("cuts", [])} \

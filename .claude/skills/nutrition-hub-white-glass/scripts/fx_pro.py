@@ -304,21 +304,37 @@ class Stack:
         bottom = int(a.bottom * H) if a.bottom else int(min(0.6 * H, (face["chin"] + 0.55 * face["fh"]) * H))
         gap = int(0.011 * H)
         ws = [0.72 if (a.light and i == 0 and len(lines) > 1) else 1.0 for i in range(len(lines))]
-        avail = bottom - top - gap * (len(lines) - 1)
-        if avail < 0.12 * H:
-            sys.exit("--top/--bottom: leave at least 12 % of the frame for the lines.")
+        # --front N (2026-12-19, owner: "Behind the head just above the head", "check tall stack positions too"): line N
+        # comes in front of the speaker under the chin (--front-top, default just under the beard) and the other lines
+        # stay behind, above the head, their foot tucked behind it (--bottom). For a take with little headroom, where a
+        # whole tall stack behind the head would lose its middle letters to the head.
+        fi = int(a.front or 0)
+        nb = len(lines) - (1 if 0 < fi <= len(lines) else 0)
+        avail = bottom - top - gap * (nb - 1)
+        if avail < (0.07 if fi else 0.12) * H:
+            sys.exit("--top/--bottom: leave at least 12 % of the frame for the lines (7 % with --front).")
         cx = int(np.clip(face["cx"] * W, bw / 2 + 0.04 * W, W - bw / 2 - 0.04 * W)) if a.follow else W // 2
         self.x0 = cx - bw // 2
         self.items, y = [], top
+        wb = sum(w for j, w in enumerate(ws) if j + 1 != fi) or 1.0
+        hb = int(avail * ws[0 if fi != 1 else min(1, len(ws) - 1)] / wb)
+        self.front_y = None
         for i, txt in enumerate(lines):
-            h = int(avail * ws[i] / sum(ws))
             k = (T["fonts"]["light"] if (a.light and i == 0 and len(lines) > 1) else fkey)
-            m = cv2.resize(text_mask(txt.upper(), k, 320, -0.01), (bw, h), interpolation=cv2.INTER_AREA)
+            raw = text_mask(txt.upper(), k, 320, -0.01)
+            if i + 1 == fi:
+                fy = int((a.front_top if a.front_top is not None else face["chin"] + 0.035) * H)
+                nat = int(bw * raw.shape[0] / raw.shape[1] * 1.15)          # a touch taller than natural, as the stack
+                h = max(24, min(int(a.front_h * H) if a.front_h else max(nat, int(0.6 * hb)), int(0.78 * H) - fy))
+                yy, self.front_y = fy, fy
+            else:
+                h, yy = int(avail * ws[i] / wb), y
+                y += h + gap
+            m = cv2.resize(raw, (bw, h), interpolation=cv2.INTER_AREA)
             if a.outline == i + 1:
                 m = outline(m, max(3, int(0.012 * h)))
             col = ramp(h, bw, T["key"] if a.key == i + 1 else T["word"])
-            self.items.append((m, col, y, h))
-            y += h + gap
+            self.items.append((m, col, yy, h, i + 1 == fi))
         self.kicker = None
         if a.kicker:
             km = text_mask(a.kicker.upper(), T["fonts"]["kicker"], 0.036 * H, -0.02)
@@ -342,15 +358,17 @@ class Stack:
         lum = float(np.median(luma(room)))
         self.dim = a.dim if a.dim is not None else float(np.clip(1 - 0.26 / max(lum, 1e-3), 0, 0.62))
 
-    def layer(self, t):
-        """The type as a full-width layer over rows 0..bottom: (rgb, alpha)."""
+    def layer(self, t, front=False):
+        """The type as a full-width layer over rows 0..bottom (front=True: the --front line, over the whole frame)."""
         a, W = self.a, self.W
-        hh = self.bottom + int(0.02 * self.H)
+        hh = self.H if front else self.bottom + int(0.02 * self.H)
         rgb = np.zeros((hh, W, 3), np.float32)
         al = np.zeros((hh, W), np.float32)
         hot = self.enter == "hot"
         hk = 0.45 ** max(0.0, (t - self.t_in) * 30) if hot else 0.0     # 1 on the landing frame, 0.45 a frame after
-        for i, (m, col, y, h) in enumerate(self.items):
+        for i, (m, col, y, h, fr) in enumerate(self.items):
+            if fr != front:
+                continue
             if hot:
                 if t < self.t_in:
                     continue
@@ -361,7 +379,7 @@ class Stack:
             if show <= 0:                                # clipped at the box's foot
                 continue
             over(rgb, al, col[:show], m[:show] * self.op, self.x0, y + h - show)
-        if self.kicker is not None:
+        if self.kicker is not None and not front:
             km, ky = self.kicker
             n = (1.0 if t >= self.t_in else 0.0) if hot else clip01((t - a.s - 0.02) / 0.3)
             cut = int(km.shape[1] * n)
@@ -403,7 +421,15 @@ class Stack:
                 bg[:hh] = 1 - (1 - bg[:hh]) * (1 - g)
         bg[:hh] = bg[:hh] * (1 - al[..., None]) + rgb * al[..., None]
         mm = m[..., None]
-        return bg * (1 - mm) + f * mm
+        out = bg * (1 - mm) + f * mm
+        if self.front_y is not None:                     # the --front line, over the speaker, with the same ghost zoom out
+            rf, af = self.layer(t, front=True)
+            if q > 0:
+                fh = next(h for (_, _, _, h, fr) in self.items if fr)
+                M = cv2.getRotationMatrix2D((f.shape[1] / 2, self.front_y + fh / 2), 0, 1 + 0.08 * q)
+                rf = cv2.warpAffine(rf, M, (f.shape[1], f.shape[0])); af = cv2.warpAffine(af, M, (f.shape[1], f.shape[0])) * (1 - q)
+            out = out * (1 - af[..., None]) + rf * af[..., None]
+        return out
 
 
 class Neon:
@@ -740,6 +766,14 @@ class BgSplit:
         self.left = Clip(a.left, W, H, fps) if a.left and a.left != "room" else None
         self.right = Clip(a.right, W, H, fps) if a.right and a.right != "room" else None
         labs = [x.strip() for x in (a.labels or "YES|NO").split("|")][:2]
+        # --label-at "0.12,2.6": when each label lands, seconds after the start (default 0.12, 0.20); its icon follows
+        # 0.16 s later. Land the second label on its spoken word for a second moment (2026-12-19, pre-workout label reel)
+        la = [float(x) for x in (getattr(a, "label_at", None) or "").split(",") if x.strip()]
+        self.la = (la + [0.12, 0.20][len(la):])[:2] if len(la) < 2 else la[:2]
+        # --label-y: the labels' top, a share of the height. R31 puts them at 0.07 (y 134 on 1920), inside the top 250 px
+        # that Instagram's top bar covers; a house reel sets them just above the head (2026-12-19, owner: "Double Check
+        # position"): 0.13 or lower keeps them clear of the bar
+        self.ly = a.label_y if getattr(a, "label_y", None) is not None else 0.07
         fk = a.font or T["fonts"]["stack"]
         self.labs = []
         for i, txt in enumerate(labs):
@@ -787,25 +821,25 @@ class BgSplit:
         line = np.clip(4.5 - np.abs(self.d), 0, 1) * (yy < draw * H)
         bg = bg * (1 - line[..., None]) + line[..., None]
         for i, mk in enumerate(self.labs):
-            q = fx.ease_out(clip01((t - a.s - 0.12 - 0.08 * i) / 0.28))
+            q = fx.ease_out(clip01((t - a.s - self.la[i]) / 0.28))
             if q <= 0:
                 continue
             s = 1.25 - 0.25 * q
             mr = cv2.resize(mk, (int(mk.shape[1] * s), int(mk.shape[0] * s)))
-            ly = int(0.07 * H)
+            ly = int(self.ly * H)
             xl = self.cx + (ly + mr.shape[0] / 2 - H / 2) * self.tan
             lx = (xl - 0.04 * W - mr.shape[1]) if i == 0 else (xl + 0.04 * W)
             lx = float(np.clip(lx, 0.03 * W, W - 0.03 * W - mr.shape[1]))
             paste(bg, ramp(mr.shape[0], mr.shape[1], self.T["word"]), mr * q, lx, ly)
             ic = self.icons[i] if i < len(self.icons) else None
             if ic is not None:                     # the icon pops in under its label, kept clear of the face
-                qi = clip01((t - a.s - 0.28 - 0.08 * i) / 0.32)
+                qi = clip01((t - a.s - self.la[i] - 0.16) / 0.32)
                 if qi > 0:
                     sc = max(0.05, backout(qi))
                     rgb, al = ic
                     sz = max(2, int(rgb.shape[0] * sc))
                     rgb_, al_ = cv2.resize(rgb, (sz, sz)), cv2.resize(al, (sz, sz))
-                    ly0 = int(0.07 * H + mk.shape[0] + 0.025 * H)          # under the label at its rest size
+                    ly0 = int(self.ly * H + mk.shape[0] + 0.025 * H)          # under the label at its rest size
                     cxl = lx + mr.shape[1] / 2
                     fx0, fx1 = (self.face["cx"] - 0.9 * self.face["fw"]) * W, (self.face["cx"] + 0.9 * self.face["fw"]) * W   # the turban
                     half = rgb.shape[0] / 2 + 0.02 * W
@@ -1052,6 +1086,9 @@ def main():
     ap.add_argument("--dim", type=float, default=None, help="stack: darken the room behind the type 0-0.6 (auto)")
     ap.add_argument("--enter", choices=["hot", "rise"], help="stack: hot = lands whole, ice-cyan cooling to white (R31; the "
                     "reference theme's default); rise = each line rises out of its box (house themes' default)")
+    ap.add_argument("--front", type=int, default=0, help="stack: this line (1-3) comes in front of the speaker under the chin; the others stay behind, above the head")
+    ap.add_argument("--front-top", type=float, default=None, help="stack: the front line's top, a share of the height (default: just under the chin)")
+    ap.add_argument("--front-h", type=float, default=None, help="stack: the front line's height, a share of the height (default: about its natural size)")
     ap.add_argument("--pull", type=int, default=0, help="stack: 1 = a focus pull on the frame just before the type lands (R31 v2 17.1)")
     ap.add_argument("--text", help="neon, headline: the words")
     ap.add_argument("--y", type=float, default=None, help="neon: centre height (0.67); headline: top (0.07)")
@@ -1077,6 +1114,8 @@ def main():
     ap.add_argument("--left", default="room", help="bgsplit: room (the room in the key colour) or a file")
     ap.add_argument("--right", default="room", help="bgsplit: room (the room in ink) or a file")
     ap.add_argument("--slant", type=float, default=10.0, help="bgsplit: the divider's slant in degrees")
+    ap.add_argument("--label-y", type=float, default=None, help="bgsplit: the labels' top, a share of the height (R31 0.07; 0.13+ clears Instagram's top bar)")
+    ap.add_argument("--label-at", help="bgsplit: when each label lands, seconds after the start, \"0.12,2.6\" (default 0.12,0.20)")
     ap.add_argument("--small", action="store_true", help="headline: sentence case, low (scenic b-roll)")
     a = ap.parse_args()
     info = fx.probe(a.video)

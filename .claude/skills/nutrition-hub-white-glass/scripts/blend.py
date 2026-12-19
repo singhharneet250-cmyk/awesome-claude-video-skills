@@ -27,6 +27,16 @@ Subcommands
              blend.py surface base.mp4 --quad "x,y x,y x,y x,y" (TL TR BR BL corners in frame pixels)
                       --words "you,can,make" --times 0,0.3,0.6 [--end 1.2] --out out.mp4
                       [--mode overlay] [--opacity 0.9] [--font "Inter Display"] [--matte matte.mp4]
+  behind   Blend Behind as a timeline step (2026-12-19, owner: "Also use blend behind"): the spoken words one at a time,
+           just above the head with their foot tucked behind it (baseline = head top + --tuck x-heights), the person in
+           front; only the window's frames are touched, the rest pass through exactly, at the house step quality:
+             blend.py behind take.mp4 out.mp4 --words take.words.json --at 26.1-27.2 --matte matte.mp4
+                      [--mode auto] [--key 1 --key-colour "#FC2B16"] [--only 1] [--hold 0.6] [--size 0 --fit 0.86]
+                      [--tuck 0.25 | --base 0.24] [--track -0.06] [--font "Inter Display"] [--case lower]
+           --mode auto (default; owner, 2026-12-19: "Use flexible setting") measures every mode on the real frames
+           (colour difference, ΔE, of the letters against the wall) and takes the one that lifts the word most:
+           Difference on dark or light walls, Overlay on mid-tone walls (the pre-workout reel's tan wall: red Overlay
+           ΔE 82, Difference 22). timeline.py runs it as "effect": "blend-behind".
   pixelin  A card builds in from pixel blocks (0.4 s in the reference): mosaic blocks appear and refine to sharp.
              blend.py pixelin card.(mov|png) --out card_px.mov [--dur 0.4] [--block 56] [--hold 3] [--seed 7]
 
@@ -34,6 +44,8 @@ Read reference/style-references.md (R32) and reference/effect-names.md before us
 per video and applied only on the owner's OK (decision 29).
 """
 import argparse, json, math, os, random, shutil, subprocess, sys, tempfile
+
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.dirname(HERE)
@@ -61,7 +73,9 @@ def enc(out):
     """Working quality: lossless-ish intermediate for .mov, high-quality H.264 for .mp4 (final export is encode.py)."""
     if out.endswith(".mov"):
         return ["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le"]
-    return ["-c:v", "libx264", "-crf", "10", "-preset", "medium", "-pix_fmt", "yuv420p", "-c:a", "copy"]
+    sys.path.insert(0, HERE)            # the house step quality (CRF 4, or the preview's CRF 16), not CRF 10 (2026-12-19)
+    import encode
+    return [*encode.WORK, "-c:a", "copy"]
 
 
 def font_file(name, bold=True):
@@ -160,6 +174,156 @@ def cmd_words(a):
     run(cmd)
     shutil.rmtree(td, ignore_errors=True)
     print(f"words: {len(words)} words, modes {modes} -> {a.out}")
+
+
+# ---------------------------------------------------------------- behind (Blend Behind as a timeline step)
+def blend_px(base, col, a, mode):
+    """One word layer (colour col, coverage a) blended onto base, all float RGB 0-1. Difference and exclusion use the
+    layer as drawn on black (like ffmpeg's blend over a black layer); the others mix the blended colour in by coverage."""
+    c = np.asarray(col, np.float32)
+    if mode == "difference":
+        return np.abs(base - c * a[..., None])
+    if mode == "exclusion":
+        L = c * a[..., None]
+        return base + L - 2 * base * L
+    if mode == "overlay":
+        o = np.where(base < 0.5, 2 * base * c, 1 - 2 * (1 - base) * (1 - c))
+    elif mode == "softlight":
+        o = np.where(c < 0.5, base - (1 - 2 * c) * base * (1 - base), base + (2 * c - 1) * (np.sqrt(base) - base))
+    elif mode == "screen":
+        o = 1 - (1 - base) * (1 - c)
+    elif mode == "multiply":
+        o = base * c
+    else:                                                    # normal
+        o = np.broadcast_to(c, base.shape)
+    return base + (o - base) * a[..., None]
+
+
+AUTO_MODES = ("overlay", "difference", "exclusion", "softlight")      # in order of preference when two score the same
+
+
+def lab(rgb):
+    """sRGB 0-1 -> CIE Lab (D65), for how far a blended word stands off the wall."""
+    c = np.where(rgb > 0.04045, ((rgb + 0.055) / 1.055) ** 2.4, rgb / 12.92)
+    M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]], np.float32)
+    xyz = c @ M.T / np.array([0.9505, 1.0, 1.089], np.float32)
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def grab_rgb(video, t, W, H):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", video, "-frames:v", "1", "-vf", f"scale={W}:{H}",
+                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(H, W, 3).astype(np.float32) / 255 if len(raw) == W * H * 3 else None
+
+
+def hexrgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def cmd_behind(a):
+    """Blend Behind (effect-names.md): big words one at a time, in a blend mode, just above the speaker's head with
+    their foot tucked behind it, the person in front (owner, 2026-12-19: "Also use blend behind"; the words-behind
+    rule of the same day: "Behind the head just above the head (bottom just landed behind the head)"). Only the
+    window's frames are touched: every other frame goes through bit-exact (fx.frames raw, fx.Writer), at WORK quality."""
+    sys.path.insert(0, HERE)
+    import fx, person_matte as pm
+    from PIL import Image, ImageDraw, ImageFont
+    info = fx.probe(a.video)
+    W, H, fps = info["w"], info["h"], info["fps"]
+    s, e = (float(x) for x in a.at.split("-"))
+    ws = [w for w in load_words(a.words) if s - 0.02 <= w["s"] < e]
+    if not ws:
+        sys.exit(f"behind: no words start in {a.at}")
+    clean = lambda t: t.strip(" ,.!?;:\"'“”‘’")
+    keys = {int(k) - 1 for k in str(a.key or "").split(",") if k.strip()}      # 1-based, counted over the window's words
+    for i, w in enumerate(ws):
+        w["i"] = i
+    if a.only:                                               # show only these words (1-based), e.g. "1": one word held
+        keep = {int(k) - 1 for k in a.only.split(",")}       # over the whole phrase (owner, 2026-12-19: "Use proprietary")
+        ws = [w for w in ws if w["i"] in keep]
+    for i, w in enumerate(ws):                               # each word holds to the next one, the last to the window end
+        nxt = ws[i + 1]["s"] if i + 1 < len(ws) else e
+        w["end"] = min(nxt, e) if i + 1 < len(ws) else min(e, max(w["e"], w["s"] + 0.12) + a.hold)
+        w["t"] = clean(w["w"]).lower() if a.case == "lower" else clean(w["w"]).upper() if a.case == "upper" else clean(w["w"])
+    fpath = font_file(a.font, True)
+    if "Display" in a.font and "Display" not in os.path.basename(fpath):
+        r = subprocess.run(["fc-match", "-f", "%{file}", f"{a.font}:style=Bold"], capture_output=True, text=True)
+        fpath = r.stdout.strip() or fpath
+    def width(word, size):
+        f = ImageFont.truetype(fpath, size)
+        adv = sum(f.getlength(word[i:i + 2]) - f.getlength(word[i + 1:i + 2]) for i in range(len(word)))
+        return adv + a.track * size * (len(word) - 1), f
+    size = a.size or 400                                     # one size for every word: the longest fits a.fit of the width
+    while size > 40 and max(width(w["t"], size)[0] for w in ws) > a.fit * W:
+        size -= 4
+    fnt = ImageFont.truetype(fpath, size)
+    xh = -fnt.getbbox("x", anchor="ls")[1]                   # x-height in px (above the baseline)
+    fm = pm.FileMatte(a.matte, W, H, info["frames"])
+    if a.base is not None:
+        base_y = a.base * H
+    else:                                                    # the head top over the window (steady: the median)
+        tops = []
+        for t in np.linspace(s, e - 0.04, 6):
+            m = fm(int(round(t * fps)))
+            rows = np.where((m > 0.5).sum(1) > 8)[0]
+            if len(rows):
+                tops.append(rows[0])
+        if not tops:
+            sys.exit("behind: no person in the matte over the window; give --base")
+        base_y = float(np.median(tops)) + a.tuck * xh        # the baseline sits tuck x the x-height below the head top
+    layers = []
+    key_col = hexrgb(a.key_colour)
+    for w in ws:
+        img = Image.new("L", (W, H), 0)
+        d = ImageDraw.Draw(img)
+        tw = width(w["t"], size)[0]
+        x = (W - tw) / 2
+        for j, ch in enumerate(w["t"]):                      # tracked by hand, kerning kept from each pair's advance
+            d.text((x, base_y), ch, font=fnt, fill=255, anchor="ls")
+            x += fnt.getlength(w["t"][j:j + 2]) - fnt.getlength(w["t"][j + 1:j + 2]) + a.track * size
+        al = np.asarray(img, np.float32) / 255 * a.opacity
+        top = max(0, int(base_y - size * 1.1))
+        bot = min(H, int(base_y + size * 0.4))
+        col = key_col if w["i"] in keys else (1.0, 1.0, 1.0)
+        layers.append((w["s"], w["end"], al[top:bot], top, bot, col))
+        print(f"  {w['t']!r} {w['s']:.2f}-{w['end']:.2f} s, {'key colour ' + a.key_colour if w['i'] in keys else 'white'}")
+    if a.mode == "auto":     # flexible (owner, 2026-12-19: "Use flexible setting"): the mode that lifts the word most off
+        score = {md: [] for md in AUTO_MODES}       # this wall, measured as colour difference (ΔE) on the real frames
+        for s0, e0, al, top, bot, col in layers:
+            t = (s0 + e0) / 2
+            img = grab_rgb(a.video, t, W, H)
+            if img is None:
+                continue
+            band, mm = img[top:bot], fm(int(round(t * fps)))[top:bot]
+            mask = (al > 0.5) & (mm < 0.5)              # the letters' own pixels that show (not behind the person)
+            if mask.sum() < 50:
+                continue
+            L0 = lab(band[mask])
+            for md in AUTO_MODES:
+                score[md].append(float(np.linalg.norm(lab(blend_px(band, col, al, md)[mask]) - L0, axis=-1).mean()))
+        avg = {md: (sum(v) / len(v) if v else 0.0) for md, v in score.items()}
+        a.mode = max(AUTO_MODES, key=lambda md: (round(avg[md]), -AUTO_MODES.index(md))) if any(avg.values()) else "overlay"
+        print("mode auto: " + ", ".join(f"{md} ΔE {v:.0f}" for md, v in sorted(avg.items(), key=lambda kv: -kv[1]))
+              + f" -> {a.mode}")
+    print(f"behind: {len(layers)} words, {a.mode}, size {size}px (x-height {xh}px), baseline y {base_y:.0f}"
+          f"{'' if a.base is not None else f' (head top {base_y - a.tuck * xh:.0f} + {a.tuck:g} x-height)'}")
+    with fx.Writer(a.out, info, a.video) as wr:
+        for k, t, fr in fx.frames(a.video, info, raw=True):
+            live = [L for L in layers if L[0] - 1e-6 <= t < L[1]]
+            if not live:
+                wr.write(fr)
+                continue
+            img = fr.astype(np.float32) / 255
+            out = img.copy()
+            m = fm(k)
+            for _, _, al, top, bot, col in live:
+                band = blend_px(img[top:bot], col, al, a.mode)
+                mm = m[top:bot, :, None]
+                out[top:bot] = band * (1 - mm) + img[top:bot] * mm      # the person stays in front
+            wr.write(np.clip(out * 255 + 0.5, 0, 255).astype(np.uint8))
+    print(f"wrote {a.out}")
 
 
 # ---------------------------------------------------------------- key
@@ -314,6 +478,18 @@ def main():
     w.add_argument("--case", default="lower"); w.add_argument("--font", default="Inter Display")
     w.add_argument("--bold", type=int, default=1); w.add_argument("--behind"); w.add_argument("--hold", type=float, default=0.6)
     w.add_argument("--opacity", type=float, default=1.0)
+    b = sp.add_parser("behind"); b.add_argument("video"); b.add_argument("out")
+    b.add_argument("--words", required=True); b.add_argument("--at", required=True, help="S-E: the window, take time")
+    b.add_argument("--matte", required=True)
+    b.add_argument("--mode", default="auto", help="auto (the mode that lifts the word most off the wall), overlay, difference, exclusion, softlight, screen, multiply, normal")
+    b.add_argument("--key", help="which words (1-based, comma list) take the key colour"); b.add_argument("--key-colour", default="#D30204")
+    b.add_argument("--only", help="show only these words (1-based)")
+    b.add_argument("--size", type=int, default=0, help="font size in px (0 = the longest word fits --fit of the width)")
+    b.add_argument("--fit", type=float, default=0.86); b.add_argument("--track", type=float, default=-0.06)
+    b.add_argument("--tuck", type=float, default=0.25, help="how far the baseline sits below the head top, in x-heights")
+    b.add_argument("--base", type=float, default=None, help="the baseline, a share of the height (default: from the head top)")
+    b.add_argument("--case", default="lower"); b.add_argument("--font", default="Inter Display")
+    b.add_argument("--hold", type=float, default=0.3); b.add_argument("--opacity", type=float, default=1.0)
     k = sp.add_parser("key"); k.add_argument("base"); k.add_argument("element"); k.add_argument("--out", required=True)
     k.add_argument("--mode", default="screen"); k.add_argument("--x", type=float, default=0.5)
     k.add_argument("--y", type=float, default=0.6); k.add_argument("--w", type=float, default=0.7)
@@ -331,7 +507,7 @@ def main():
     p.add_argument("--seed", type=int, default=7); p.add_argument("--ox", type=float, default=0.5)
     p.add_argument("--oy", type=float, default=0.8)
     a = ap.parse_args()
-    {"words": cmd_words, "key": cmd_key, "surface": cmd_surface, "pixelin": cmd_pixelin}[a.cmd](a)
+    {"words": cmd_words, "behind": cmd_behind, "key": cmd_key, "surface": cmd_surface, "pixelin": cmd_pixelin}[a.cmd](a)
 
 
 if __name__ == "__main__":

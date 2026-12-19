@@ -339,6 +339,29 @@ All of these are implemented in `assets/brand.css`.
 
       Every effect lands within 1.5 dB of the clean voice, and away from the moments the voice is bit-for-bit the
       clean take. The old B throws (`--throw …`) give the same samples as before.
+    - **Planner fixes from the pre-workout label reel (2026-12-19):** on its first run the planner found only 2
+      moments, so it learned four things.
+      - **Hook fallback:** when the hook's big word isn't spoken (a "KAJU YA MOONGPHALI?" stack over "Ik changa
+        pre-workout te dry fruit mix…"), the Echo goes on the last content word of the first line, said 0.8–3 s in.
+        Function words never get it ("te", "de", "vich", "karan", "buy"…). Radio Hook plays on the words before it.
+      - **Verdicts:** a Glass UI `stack` counts as well as the chips, and so does a spoken no-word (nahi, na, galat,
+        myth) in a chip or item. A Tape Stop ends 0.03 s before the next word, so it never drags into it.
+      - **Warnings:** the first warn word (alert, savdhan, dhyan, warning, khatra, bacho) gets a Megaphone. It runs
+        from 0.45 s before the word to 0.6 s after it, within its line, for at most 1.6 s.
+      - **CTA:** when the last line has no CTA word, the CTA starts at the first CTA word in the last 4.5 s.
+      - **Result on the label reel:** 6 moments and 8 effects, each within 2 dB of the clean voice:
+        Radio Hook + Echo on "mix", Tape Stop on "nahi.", a throw on "label", Megaphone on "zaroor alert ho jao",
+        Reverse Swell on "nahi!", and Close Mic on the CTA with a throw on "moongphali?".
+      - **Two more fixes the same day:** a verdict word that lands as the chips fade (the card's 0.4 s fade-out) still
+        counts (the window runs to the card's end + 0.5 s), and a Tape Stop never runs over a take join (`"cuts"`).
+    - **Plan fixes from the same reel (2026-12-19):**
+      - **Beat chart:** a caption or sound before the first beat (the 0.0 s boom ahead of a hook at 0.15 s) goes to
+        the nearest beat, not the last one.
+      - **Moments inside an effect:** `"beats": [2.61]` on an `effects` entry counts as new pictures, as on overlays
+        and b-roll (the Split Background's second label landing on "kamm").
+      - **One sound off a card:** `glass-ui.html?mute=3.83` drops that page's cue at 3.83 s (±0.06 s), and
+        `motion-kit.html?sfx=0` silences a whole scene (the Glass Lens under the back label's own landing). These
+        held the reel at 4.9 sound beats per 10 s; the Director's ceiling is 5.
 - **P · 3D UI kit (owner request 2026-12-04: "Add more motion and ui graphics related skills with 3d effects").**
   `templates/ui-3d.html?scene=NAME`: 8 interface graphics with real depth in Liquid Glass, documented in the
   `liquid-glass-3d-ui` skill (when to use which, the workflow, the craft rules; `references/scenes.md` has every
