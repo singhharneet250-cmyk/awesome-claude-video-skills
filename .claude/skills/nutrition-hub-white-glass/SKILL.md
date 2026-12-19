@@ -475,7 +475,8 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - Its frames replace the old ones in the lossless film; the delivery file (CRF 14) and QA are made again.
     - The sound stays as it was: a new or moved sound needs the full render. `--recaption` remakes the window's
       captions when their words or places changed.
-    - Minutes instead of an hour on a 46 s R31 reel. A reel keeps its auto colour on every patch and re-render.
+    - Minutes instead of an hour on a 46 s R31 reel. A reel keeps its auto colour on every patch and re-render, and
+      its entry in `palette-history.json` keeps its first date and place (2026-12-19: a patch had restamped it).
     - Every render reuses the graphics it already drew (named by the page, its settings, the template, shared styles
       and scripts, looks, renderer, font, motion blur and supersampling), so a re-render redraws only what changed.
 
@@ -530,9 +531,11 @@ here and add the dated line under decision 15; "only this video" changes neither
    send for studio quality, b-roll to upload (decision 23), the look, the font (decision 26), voice A or B (send the
    A/B sound check), end card or logo, and any **Upgrade** beside **Current**. Say how long the render will take.
 7. **Render on the OK only:** `python3 scripts/timeline.py render edit.json` writes the one delivery file (CRF 14)
-   and runs `qa.py` and the reel check (`timeline.py verify edit.json`, 2026-12-17): captions on a card or the face
-   (each card's own pixels at that moment), a hidden face, flashes, the bottom bar and right rail, cards below y 1500.
-   Fix every WARN with a patch before sending. Send its download link (in the private reels repo). A later change is a patch
+   and runs `qa.py` (with the reel's key colour, `--accent`) and the reel check (`timeline.py verify edit.json`,
+   2026-12-17): captions on a card or the face (each card's own pixels at that moment, from the card files the render
+   listed in `timeline_work/overlays.json`, 2026-12-19), a hidden face, flashes, the bottom bar and right rail, card
+   bodies below y 1500. A "may sit on a card" line was measured by the card's whole-life box only (its files not
+   found): look at the frame before changing anything. Fix every real WARN with a patch before sending. Send its download link (in the private reels repo). A later change is a patch
    (`timeline.py patch edit.json --window a-b`, decision 33), never a full render.
 8. **Publishing pack** (decision 16, `reference/publishing-pack.md`).
 

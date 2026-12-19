@@ -17,6 +17,11 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
   sheets. It writes `edit.plan.md`: a one-line summary, the files to show the owner, what to fix first (rule FAILs and
   the Director's fixes) and the questions to ask in one question card (style, studio quality, look, font, voice A/B,
   end card or logo, upgrades). It exits 1 on a rule FAIL.
+  **Card floor in the plan** *(2026-12-19)*: `plan` and `check` measure every overlay on its own stills and FAIL a card
+  whose body ends under y 1500 (decision 18, 8 px allowed; cards with `slot=blur` and full-frame graphics left out).
+  Before, only the reel check after the render tested the floor. The body is alpha above 40: the pro-kit `reference`
+  theme's soft shadow (5-12 % black, about 20 px under a card) doesn't count; on the R31 test reel it made the
+  question card read y 1511 while its body ended at y 1490.
 - `python3 scripts/timeline.py fonts edit.json` *(2026-12-11, decision 26)* writes `edit.fonts.png`: the first glass
   card and a caption from this video in every face of `assets/fonts/fonts.json` (`--fonts inter,poppins` for some),
   about 80 s. Set `"font"` (cards and captions) or `"captions": {"font"}` (captions only) to the owner's pick.
@@ -29,6 +34,10 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
 - `python3 scripts/timeline.py render edit.json` builds the reel in the right order with the tested scripts
   and ends with `qa.py`. Overlays get real glass (§4 A); a b-roll entry with `"template"` renders a motion-kit
   beat (§4 L) and keeps its colours ungraded; `"motion_blur": 4` blurs every rendered graphic.
+  **Card list** *(2026-12-19)*: a final render (and every patch) writes `timeline_work/overlays.json`, the exact card
+  files each overlay used. Rendered graphics are named by the skill's current files, so after any skill update the reel
+  check could no longer find a finished reel's cards and fell back to each card's whole-life box: on the R31 test reel
+  that flagged a caption beside a chip that came later. The reel check reads the list first.
 - **Music is part of the render** *(2026-12-03: the creatine master first came out without its score)*:
   `"music": {"mood": "drama", "under": 14}` in edit.json scores `score.py` to the edit and mixes it under the voice
   (`"mood": "energy", "under": 11` for a bright, driving beat when the owner wants more energy, 2026-12-12)
@@ -138,7 +147,9 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
    - at most one serif accent word per line and one slam per beat; the serif is never on a number
    - the palette holds 55/20/15/10, there is one accent focal point, and no stray hues (a matched
      caption key word may be the video's own colour; run `qa.py` without `--graphics` then). The brand's ink and
-     slate gradients (hue 211-214°, saturation 0.5 or less) are not stray (2026-12-03); a saturated blue still is
+     slate gradients (hue 211-214°, saturation 0.5 or less) are not stray (2026-12-03); a saturated blue still is.
+     `--accent '#4EE2F4'` allows the reel's own key colour (`"accent"` in edit.json, hue within 20°); `timeline.py`
+     passes it (2026-12-19: the R31 test reel's auto Ice Cyan read as 7 % stray hue)
    - no text is clipped, colliding with icons or bars, or outside the safe zones
    - motion has no overshoot, timings are within range, and beats don't overlap
    - every number has a unit and a source

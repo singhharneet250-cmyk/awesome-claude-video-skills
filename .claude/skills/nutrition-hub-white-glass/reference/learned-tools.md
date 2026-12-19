@@ -141,12 +141,14 @@ Two tools share the name; the owner didn't pick, so the well-known one was added
 - **Added: Sherlock, the username finder** (github.com/sherlock-project/sherlock, MIT, 0.16.2). It checks whether
   an account with a given name exists on 400+ sites. For Nutrition Hub: see where the shop's handle is free or
   taken before claiming it, and spot look-alike accounts (an underscore or dot added, ...) that
-  could be impersonating the shop. `bash scripts/handle_check.sh` installs it in its own venv on first use (the system
+  could be impersonating the shop. `bash scripts/handle_check.sh --online` installs it in its own venv on first use (the system
   pip can't build its `stem` dependency on Debian Python) and checks Instagram, YouTube, TikTok, Threads, X,
   Pinterest, Snapchat, LinkedIn, Reddit, Telegram and GitHub, writing a CSV per name. Only for the brand's own handles
   and look-alikes, never to look up a private person; a hit means a name exists, not who runs it. In this cloud
   environment only GitHub answered (the social platforms are not allowed hosts); run it on the owner's computer, or
-  allow those hosts first.
+  allow those hosts first. *(2026-12-19)* Without `--online` the script is a dry run: Sherlock sends each name to every
+  site it checks, so it runs online only on the owner's ask, never as a privacy check or a test; its CSVs (named after
+  the handle) go to `$HANDLE_CHECK_DIR`, never inside a git checkout.
 - **Not added: Sherlock AI plugin** (github.com/proyecto26/sherlock-ai-plugin, MIT): six research skills (deep
   research reports, paper and PDF analysis with a MinerU key, paper-to-comic, diagrams, Gemini image generation
   with a Google sign-in). Its deep research could help find sources for supplement facts; add it if the owner asks

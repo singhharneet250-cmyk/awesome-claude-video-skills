@@ -85,7 +85,8 @@ scripts/png_kit.py             PNGs from open free sets (2026-12-18): Fluent 3D 
                                Health icons in a brand gradient; photo cut-outs (BiRefNet) and SVG drawings; search and a
                                choice sheet; a <png>.json licence record beside each; --emoji saves one into assets/emoji;
                                CC-BY sets only with --credit-ok, CC-BY-SA never
-scripts/timeline.py verify     the frame-by-frame reel check after every render and patch (2026-12-17)
+scripts/timeline.py verify     the frame-by-frame reel check after every render and patch (2026-12-17); reads the card files
+                               from timeline_work/overlays.json, which render and patch write (2026-12-19)
 scripts/transcribe.py          word timings for captions: IndicWhisper Punjabi (MIT, CTranslate2) with a draft Roman
                                Punjabi spelling per word; --lang hi/en for the regular Whisper (2026-12-17)
 scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cover (2026-12-17, decision 32): the
@@ -134,7 +135,8 @@ scripts/product_frame.py       the product image (decision 21): cut the product 
 templates/timeline-editor.html the drag-and-trim timeline page timeline.py edit fills in (style locked; live rule checks; copy edit.json)
 scripts/person_track.py        finds where the person is (face track) for auto caption placement and the blur band
 scripts/layout_plan.py         picks the vacant slot around the person for each caption and when the blur band is needed
-scripts/qa.py                  automated delivery QA (specs, loudness, logo hash, hues, frozen stretches, contact sheet)
+scripts/qa.py                  automated delivery QA (specs, loudness, logo hash, hues, frozen stretches, contact sheet);
+                               --accent '#RRGGBB' allows the reel's own key colour (2026-12-19)
 scripts/glass.py               real glass over footage: refraction, dispersion, frost, porcelain tint, rim light under each panel
 scripts/screen_insert.py       put a beat on a real screen in footage (auto-detect, --corners, --track, glare and glow)
 scripts/person_cutout.py       remove the background: MODNet every frame + BiRefNet-lite keyframe guide; stage, ink studio, blur, white, picture or clip; edge clean-up
@@ -143,7 +145,9 @@ scripts/voicefx.py             voice throws: a ducked plate tail (and echo on th
 scripts/freespace.py           the chest line, the free (calm) side under it and whether the bottom blur is needed, per card window
 scripts/textsize.cjs           small-text size check: every text under 44 px on a template frame, as drawn (floors 28 / 30 px)
 scripts/encode.py              output: CRF 4 steps, the one CRF 14 delivery file (2026-12-17; no CRF 2), Lanczos enlarging, source check
-scripts/handle_check.sh        Sherlock: where the owner's handle and its look-alikes exist on Instagram, YouTube, TikTok, Threads, X and more
+scripts/handle_check.sh        Sherlock: where the owner's handle and its look-alikes exist on Instagram, YouTube, TikTok, Threads, X and more;
+                               a dry run unless --online, which sends the names to those sites: only on the owner's ask
+                               (2026-12-19); CSVs go to $HANDLE_CHECK_DIR, never inside a git checkout
 reference/playbook.png         the original brand playbook sheet
 reference/captions.ass         caption style for ffmpeg/libass
 reference/footage-editing.md   tested ffmpeg recipes for real footage

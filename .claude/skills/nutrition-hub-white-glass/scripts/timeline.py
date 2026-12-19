@@ -873,8 +873,10 @@ def caption_cmd(e, cur, ass, work, look=None):
     return cmd
 
 
-def overlay_box(template, dur, work):
-    """Where an overlay sits on screen: the union of its visible pixels in three stills (1080x1920), padded."""
+def overlay_box(template, dur, work, alpha=12):
+    """Where an overlay sits on screen: the union of its visible pixels in three stills (1080x1920), padded. alpha=40
+    measures the card's body only, without the reference theme's soft shadow (5-12 % black, about 20 px under a card;
+    2026-12-19)."""
     from PIL import Image
     box = None
     for k, f in enumerate((0.3, 0.6, 0.9)):
@@ -883,11 +885,54 @@ def overlay_box(template, dur, work):
             run([*CJS(), SK / "templates" / template, "--transparent", "--still", str(round(dur * f, 2)), "--out", png],
                 f"measure where {template.split('?')[0]} sits")
         a = np.asarray(Image.open(png).convert("RGBA"))[..., 3]
-        ys, xs = np.nonzero(a > 12)
+        ys, xs = np.nonzero(a > alpha)
         if len(xs):
             b = (xs.min(), ys.min(), xs.max(), ys.max())
             box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
     return box
+
+
+def note_cards(work, template, **files):
+    """timeline_work/overlays.json: the exact card files a render used, by template (2026-12-19). The render names
+    them by the skill's current files (tpl_stamp), so after any skill update the reel check could no longer find a
+    finished reel's cards and measured them by their whole-life box instead (a false "caption on a card" on the R31
+    test reel). The reel check and patches read this list first."""
+    p = Path(work) / "overlays.json"
+    try:
+        m = json.loads(p.read_text())
+    except (OSError, ValueError):
+        m = {}
+    ent = m.setdefault(template, {})
+    if files.get("glass") or files.get("mask"):     # a card is real glass or flat: drop the other kind's old files
+        ent.pop("mov", None)
+    if files.get("mov"):
+        ent.pop("glass", None); ent.pop("mask", None)
+    ent.update({k: Path(v).name for k, v in files.items() if v})
+    p.write_text(json.dumps(m, indent=1, ensure_ascii=False) + "\n")
+
+
+def low_ok(template):
+    """A card placed in the bottom blur band on purpose (`slot=blur`, owner 2026-12-03) may end under y 1500."""
+    return "slot=blur" in template
+
+
+def card_floor(e):
+    """Decision 18 before the render (2026-12-19): every card over the talk ends by the floor, y 1500 (8 px of
+    anti-aliasing allowed), measured on the card's own stills (overlay_box, cached), so a low card is caught in the
+    plan, not by the reel check after the render. It reads the card's body (alpha > 40), as the reel check does: on
+    the R31 test reel the question card's body ended at y 1490 and only the reference theme's soft shadow reached
+    y 1511. Full-frame graphics and cards in the blur band (slot=blur) are left out."""
+    work = e["_base"] / "timeline_work"
+    work.mkdir(exist_ok=True)
+    out = []
+    for o in e.get("overlays", []):
+        if low_ok(o["template"]) or "_dur" not in o:
+            continue
+        bx = overlay_box(o["template"], o["_dur"], work, alpha=40)     # the body, as the reel check reads it
+        if bx and bx[3] > 1500 + 8 and not (bx[1] < 200 and bx[3] > 1800):
+            out.append(("FAIL", f"overlay {o['template'].split('&')[0][:48]} at {o['start']:.2f} s ends at y {bx[3]}, "
+                                f"under the card floor y 1500 (decision 18): raise it (y=, top=) or shrink it (scale=)"))
+    return out
 
 
 ROOM_VF = "scale=iw/4:ih/4,gblur=sigma=14,scale=iw*4:ih*4:flags=bicubic,eq=brightness=-0.10:saturation=0.85"
@@ -1823,6 +1868,8 @@ def render(e, preview=False, plate_only=False):
                 run([*CJS(), tpl, "--transparent", "--glass-mask", "--out", mask, *blur], "render its glass shapes")
             run([PY, HERE / "glass.py", cur, nxt, "--content", mov, "--mask", mask, "--at", str(o["start"]), *glass_args(o, look, e.get("style"))],
                 "real glass over the footage")
+            if not preview:
+                note_cards(work, o["template"], glass=mov, mask=mask)
         else:                                   # "glass": "flat": the near-opaque panels, as rendered
             mov = media(work, "overlay", o["template"], ".mov", blur)
             if not cached(mov, f"render overlay {o['template']}"):
@@ -1830,6 +1877,8 @@ def render(e, preview=False, plate_only=False):
             run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-itsoffset", str(o["start"]), "-i", mov, "-filter_complex",
                  "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
                  "-c:a", "copy", nxt], "composite overlay")
+            if not preview:
+                note_cards(work, o["template"], mov=mov)
         if mov.with_suffix(".sfx.json").is_file():
             cues.append((mov.with_suffix(".sfx.json"), o["start"]))
         if o.get("behind"):                     # the person back on top (Glass Halo, Card Fan): footage before the overlay, keyed by the matte
@@ -1851,6 +1900,8 @@ def render(e, preview=False, plate_only=False):
                  "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
                  "-c:a", "copy", fin], "the words in front of the speaker")
             nxt = fin
+            if not preview:
+                note_cards(work, o["template"], front=fmov)
         cur = advance(cur, nxt)
     if (e.get("lockups") or {}).get("cues"):     # lead-in + punch captions (R3, R21, R24), over everything but the captions
         from urllib.parse import quote
@@ -2006,7 +2057,9 @@ def deliver(e, mixed, out, png, preview=False):
         return pv
     print(f"→ delivery encode (x264 High, CRF {encode.FINAL_CRF}, slow: one compact file, owner 2026-12-17)", flush=True)
     encode.deliver(mixed, out)
-    qa = subprocess.run([PY, HERE / "qa.py", out, "--source", e["_src"]], capture_output=True, text=True)
+    qa = subprocess.run([PY, HERE / "qa.py", out, "--source", e["_src"],     # the reel's own key colour is not a stray
+                         *(["--accent", e["_accent"]] if e.get("_accent") else [])],   # hue (2026-12-19)
+                        capture_output=True, text=True)
     print(qa.stdout.strip())
     try:
         verify(e, out)                          # the frame-by-frame reel check (2026-12-17)
@@ -2020,10 +2073,12 @@ def deliver(e, mixed, out, png, preview=False):
                 h = json.loads(hist.read_text())
             except (OSError, ValueError):
                 h = []
-            h = [x for x in h if x.get("reel") != Path(out).stem]          # one entry per reel
-            h.append({"date": datetime.date.today().isoformat(), "reel": Path(out).stem, "accent": e["_accent"],
-                      "name": e.get("_accent_name", "")})
-            hist.write_text(json.dumps(h[-20:], indent=1) + "\n")
+            own = [x for x in h if x.get("reel") == Path(out).stem]
+            if not (own and own[-1].get("accent") == e["_accent"]):     # a patch or re-render in the same colour keeps
+                h = [x for x in h if x.get("reel") != Path(out).stem]   # its first date and place (2026-12-19: a patch
+                h.append({"date": datetime.date.today().isoformat(),    # restamped the test reel's entry); one per reel
+                          "reel": Path(out).stem, "accent": e["_accent"], "name": e.get("_accent_name", "")})
+                hist.write_text(json.dumps(h[-20:], indent=1) + "\n")
     print(f"\nwrote {out} ({out.stat().st_size / 1e6:.0f} MB)\ntimeline: {png}")
 
 
@@ -2069,13 +2124,19 @@ def verify(e, out=None):
         p.wait()
     blur = ["--blur", str(int(e["motion_blur"]))] if int(e.get("motion_blur", 1)) > 1 else []
     look = e.get("look", "liquid")
+    try:
+        cards = json.loads((work / "overlays.json").read_text())
+    except (OSError, ValueError):
+        cards = {}
     def card_frames(o):
         """The card's own pixels, 10 a second (540x960): its rendered content and glass shapes, read back."""
         global SS
         css = look_css(look, e.get("style"), o["template"])
         gkey = o["template"] + ((f" @look={look}" if look != "liquid" else " @style=glass-ui") if css else "")
-        files, keep = [], SS
-        for key, ext in ((gkey, ".glass.mov"), (o["template"], ".mask.mov"), (o["template"], ".mov")):
+        ent = cards.get(o["template"]) or {}         # the files this reel's render used (2026-12-19), found even
+        files = [work / ent[k] for k in ("glass", "mask", "mov") if ent.get(k) and (work / ent[k]).is_file()]
+        keep = SS                                    # after a skill update changed their names
+        for key, ext in (() if files else ((gkey, ".glass.mov"), (o["template"], ".mask.mov"), (o["template"], ".mov"))):
             for ss in (int(e.get("ss", 2)), 1):             # also renders named before the @ss key (2026-12-17)
                 SS = ss
                 f = media(work, "overlay", key, ext, blur)
@@ -2093,18 +2154,22 @@ def verify(e, out=None):
             fr = a if fr is None else (np.concatenate([fr, np.zeros((max(0, len(a) - len(fr)), 960, 540), bool)])[:max(len(fr), len(a))] |
                                        np.concatenate([a, np.zeros((max(0, len(fr) - len(a)), 960, 540), bool)])[:max(len(fr), len(a))])
         return fr
-    boxes = []
+    boxes, rough, band = [], set(), set()    # rough: measured by the whole-life box (render files not found); band:
+                                             # placed in the blur band on purpose (slot=blur)
     for o in e.get("overlays", []):
         name = o["template"].split("&")[0][:48]
+        if low_ok(o["template"]):
+            band.add(name)
         fr = card_frames(o)
         if fr is not None and fr.any():
             ys = np.nonzero(fr.any(axis=(0, 2)))[0]
             xs = np.nonzero(fr.any(axis=(0, 1)))[0]
             boxes.append((o["start"], o["start"] + o["_dur"], (xs.min() * 2, ys.min() * 2, xs.max() * 2, ys.max() * 2), name, fr))
         else:
-            bx = overlay_box(o["template"], o["_dur"], work)
+            bx = overlay_box(o["template"], o["_dur"], work, alpha=40)  # the body (alpha > 40), like the card files
             if bx:
                 boxes.append((o["start"], o["start"] + o["_dur"], bx, name, None))
+                rough.add(name)
     broll = [(b["start"], b["end"]) for b in e.get("broll", [])]
     in_broll = lambda t: any(a <= t <= z for a, z in broll)
     # captions over cards, and in the bottom bar or the right rail
@@ -2137,13 +2202,17 @@ def verify(e, out=None):
         for t, name, bx in hits:
             seen.setdefault(name, []).append(t)
         for name, ts in seen.items():
-            say(False, f"a caption sits on a card ({name}) at {spans(ts)}: drop it there (hand over to the card) or move it")
+            if name in rough:                # only the box of all its frames: a caption beside a later chip counts
+                say(False, f"a caption may sit on a card ({name}) at {spans(ts)}: measured by the card's whole-life box "
+                           "(its render files weren't found), so check the frame by eye before changing anything")
+            else:
+                say(False, f"a caption sits on a card ({name}) at {spans(ts)}: drop it there (hand over to the card) or move it")
             marks.append((ts[0], "caption on a card"))
     else:
         say(True, "no caption on a card")
     say(not low, "captions above Instagram's bottom bar (y 1590)" + (f"; below it at {spans(low)}" if low else ""))
     say(not rail, "captions clear of the right-hand buttons" + (f"; in them at {spans(rail)}" if rail else ""))
-    deep = [(name, bx) for a, z, bx, name, _ in boxes if bx[3] > 1500 + 8]
+    deep = [(name, bx) for a, z, bx, name, _ in boxes if bx[3] > 1500 + 8 and name not in band]
     say(not deep, "cards end above y 1500" + ("; " + ", ".join(f"{n} to y {bx[3]}" for n, bx in deep) if deep else ""))
     # face kept, captions off the face, flashes
     face = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
@@ -2438,6 +2507,11 @@ def _patch_one(e, at, recaption=False):
     for f in (pd / "timeline_work").iterdir():  # graphics the patch drew go into the reel's cache for the next run
         if re.match(r"^[a-z]+-[0-9a-f]{10}\.", f.name) and f.is_file() and not (work / f.name).exists():
             shutil.move(str(f), work / f.name)
+    try:                                        # and the cards it drew into the film's card list (overlays.json)
+        for tpl, files in json.loads((pd / "timeline_work" / "overlays.json").read_text()).items():
+            note_cards(work, tpl, **files)
+    except (OSError, ValueError):
+        pass
     shutil.rmtree(pd, ignore_errors=True)
     return png
 
@@ -2614,6 +2688,7 @@ def plan(e, motion=False, with_looks=True, stills=False):
     look sheet and, with --stills, a fast preview with one still per beat. Writes edit.plan.md: a short summary, the
     files to show, and every question for the owner, to ask in one go."""
     D, info, issues, png = check(e, motion)
+    issues = issues + card_floor(e)             # decision 18 on the cards' own stills, before the render (2026-12-19)
     bpng, bmd, n = beats(e)
     score, drows, dmd = direct(e)
     fixes = [r for r in drows if r[0] != "PASS"]
@@ -2706,6 +2781,7 @@ def main():
         sys.exit(1 if nf else 0)
     if a.action == "check":
         D, info, issues, png = check(e, a.motion)
+        issues = issues + card_floor(e)
         print(f"{Path(e['source']).name}: {D:.2f} s take" + (", HDR (will be tone-mapped)" if info["hdr"] else ""))
         for lvl, msg in issues:
             print(f"{lvl}  {msg}")
