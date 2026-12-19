@@ -2797,6 +2797,13 @@ def plan(e, motion=False, with_looks=True, stills=False):
     look = LOOKS.get(e.get("look", "liquid"))
     show = [p for p in (bpng, png, still_png, style_png, look_png, font_png) if p]
     needs = studio_needs(e)
+    vfx = []                                    # scene voice FX, option C (decision 36, owner 2026-12-19)
+    try:
+        import voicefx
+        vfx = voicefx.propose(e)
+    except (SystemExit, Exception) as ex:       # no word timings or no audio: the plan still runs, without option C
+        print(f"voice FX map skipped: {ex}")
+    vmoments = list(dict.fromkeys(it["scene"] for it in vfx))
     import fonts                                # the Director's cut (decision 34, owner 2026-12-19): one tap for every pick
     picks = [f"style {STYLES.get(e.get('style'), 'Glass UI')}", f"look {look}", f"font {fonts.get(e.get('font'))['name']}",
              f"colour {e.get('_accent_name') or e.get('accent') or 'Logo Red'}",
@@ -2812,7 +2819,10 @@ def plan(e, motion=False, with_looks=True, stills=False):
          if e.get("_needs") else []) + [f"**Look** for the glass cards and captions: {', '.join(f'{i + 1} {v}' for i, v in enumerate(LOOKS.values()))}"
          f" (now: {look}; decision 13)" + (f", see {Path(look_png).name}" if look_png else ""),
          font_question(e, font_png),
-         "**Voice**: A clean, or B reverb throws on 2-4 key words (name the words; send both as a sound check; decision 20)",
+         ("**Voice** (decisions 20, 36): A clean, B reverb throws on 2-4 key words (name them), or C scene voice FX "
+          f"(Upgrade, recommended: {len(vmoments)} moments, " + ", ".join(dict.fromkeys(it['name'] for it in vfx)) +
+          "; the Voice FX table above). Send A, B and C as a sound check (same music and SFX, -14 LUFS)" if len(vmoments) >= 3 else
+          "**Voice**: A clean, or B reverb throws on 2-4 key words (name the words; send both as a sound check; decision 20)"),
          ("**End card** is in the edit: keep it?" if e.get("endcard") else
           "**End card and logo**: none planned. Add one? (decision 1: ask, never assume)"),
          "**Upgrades**: at least one Upgrade (recommended) next to Current on the same still, one line why; "
@@ -2823,6 +2833,8 @@ def plan(e, motion=False, with_looks=True, stills=False):
           "## Show the owner", *[f"- {Path(p).name}" for p in show], f"- {Path(bmd).name} (the beat table, paste it)", "",
           "## Fix first" if nf else "## Rule notes", *([f"- {l} {m}" for l, m in issues] or ["- none"]), "",
           "## Director's fixes", *([f"- {r[1]}: {r[2]} -> {r[3]}" for r in fixes] or ["- none"]), "",
+          *(["## Voice FX by scene (option C; `voicefx.py plan` writes voicefx.json, `voicefx.py clean.mov body_C.mov --fx voicefx.json`)",
+              voicefx.table(vfx), ""] if vfx else []),
           "## Ask in one go (one question card, before the final render)", *[f"{i + 1}. {x}" for i, x in enumerate(q)], "",
           "Render only after the owner's OK; say how long it will take. Never render a full film unasked."]
     out = e["_path"].with_suffix(".plan.md"); out.write_text("\n".join(md) + "\n", encoding="utf-8")

@@ -31,8 +31,10 @@ other skill, plugin or default. In short:
    replaced Inter). In Glass UI the captions go Glass UI too: flat white,
    typed in word by word as spoken, the key word light red #FC472D, a small Inter lead line for a connector word
    (owner, 2026-12-11: "Also make the captions match Glass UI").
-6. Voice clear and natural (`voice.py` on every take). For every reel, always ask: clean, or reverb throws on 2-4 key
-   words (`voicefx.py`), with an A/B sound check (owner, 2026-12-03; never reverb on the whole voice). Output full HD in one compact, high-quality file
+6. Voice clear and natural (`voice.py` on every take). For every reel, always ask: A clean, B reverb throws on 2-4 key
+   words, or C scene voice FX (`voicefx.py plan`: one of 14 effects per scene, such as Radio Hook, Phone Voice, Thought
+   Voice, Tape Stop, Close Mic; owner, 2026-12-19, the skill's decision 36), with a sound check (owner, 2026-12-03;
+   never reverb on the whole voice). Output full HD in one compact, high-quality file
    (owner, 2026-12-17: "MAKE REEL COMPACT IN SIZE TO IT TAKE LESS TIME WITHOUT EFFECTING THE HIGH QUAILTY", picked CRF 14;
    "DONOT MAKE CRF 2"): `encode.py` x264 High CRF 14, preset slow, AAC 320k, -14 LUFS (about 78 MB for a 49 s reel,
    visually identical to the old CRF 2 master, about 4x faster to export); ask for the original camera file. That one

@@ -278,6 +278,12 @@ Sound effect names: **boom** (a dramatic opening hit on the first frame, 2026-11
 takes a soft **whoosh** 0.2 s before the cut, a Triple Stack a **split**. R30 Glass UI (2026-12-11): **glitch** (a
 Glitch Cut's digital stutter) and **island** (a pill grows out of a drop; a run steps up). Run with `sfx.py`.
 
+
+Voice effect names (decision 36, 2026-12-19, `scripts/voicefx.py`, components.md §4 O): **Reverb Throw**, **Echo
+Throw**, **Reverse Swell**, **Radio Hook**, **Hall Throw** (last word), **Beat Echo** (into a whip), **Stutter** (after
+a Glitch Cut), **Phone Voice** (a chat or DM line), **Megaphone** (an announcement said aloud), **Muffle Open** (a Focus
+Pull), **Tape Stop** (a myth's last word), **Power Double** (a headline), **Close Mic** (a question, the CTA), **Thought
+Voice** (an inner thought). `voicefx.py plan edit.json` picks them per scene; asked as C in the voice question.
 ## Colour schemes
 
 Liquid Glass (house, `?scheme=white-glass`), Charcoal Cards (`charcoal`), Mint (`mint`), Mustard (`mustard`), Navy + Lime (`navy-lime`): `hook-slam.html?scheme=`.
