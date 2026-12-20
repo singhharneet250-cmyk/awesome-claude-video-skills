@@ -98,6 +98,9 @@ templates/cover-editorial.html the editorial cover: white studio, Red Hat Displa
 scripts/fx_pro.py              R31 pro editor pack on footage (2026-12-17): stack (Tall Stack), bgsplit, bgcard, inset (Viewfinder
                                Inset, --behind), circle, neon, headline (Decode Headline), sweep (Pixel Sweep), xray (X-ray Flash);
                                --theme, --accent, --font; writes <out>.sfx.json for sfx.py --cues
+                               R33 colour type (2026-12-20, the r33 theme is the default): colorstack (Colour Stack, Blend
+                               Behind by default, --drain for the Colour Drain), statcard (Stat Card, --source), doodle (Line
+                               Doodle), pointer (Pointer Arrow), zoomcut (Zoom Blur Cut), streak (Streak Whip)
                                fx_pro.py palette take.mp4 --swatch pick.png: the auto key colour for a take (decision 31)
 scripts/blend.py               R32 blend modes on footage (2026-12-18), all blends in RGB: words (one word at a time, big, from a
                                words.json, in Difference/Overlay/Normal that can change mid-reel, --behind matte for the person

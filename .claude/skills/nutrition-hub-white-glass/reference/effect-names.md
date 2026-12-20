@@ -402,6 +402,27 @@ rules, not the reference's (owner, 2026-12-18: "We can fix the size accordingly 
 | Doc Scroll + Word Chips | A page (a study, a label scan, a guide) scrolls up on an ink dot grid while each spoken word appears on a chip in the middle | `blend-kit.html?scene=doc&img=&words=&times=` |
 | Comment CTA | A white dotted page: the words before it land big and red one at a time, "Comment" types in letter by letter, the keyword writes on in a marker face | `blend-kit.html?scene=comment&pre=if,you&key=PROTEIN&at=` |
 
+## R33 colour type kit (2026-12-20; the default type style for new reels, decision 37)
+
+Measured on the owner's two real-estate reels (`reference/style-references.md`, R33). The `r33` theme is fx_pro.py's
+default: red #F91C00 for a problem, blue #01D0FE for the answer, a place or a gain, orange #FE6301 for the topic or the
+question, yellow #FDCD01 for money, white for connectors, Outfit in every role (owner, 2026-12-20: "Use same blue and
+red colour scheme for future reels", "Also the orange colour too", "Typography style with same style"). Flexible: any
+role takes another colour (`--colors "red=#D30204"`, `"colors"` in edit.json), any house theme (`"theme": "house"`),
+any font family (`"font": "inter-display"`), and `"scheme": "house"` in edit.json brings back the whole earlier look.
+In edit.json: `pro-colorstack`, `pro-statcard`, `pro-doodle`, `pro-pointer`, `pro-zoomcut`, `pro-streak`.
+
+| Name | What it is | Where |
+|---|---|---|
+| Colour Stack | The R33 type: lines of mixed size in Outfit (key words Black, filling about 84 % of the width; leads Bold at half that; mid lines ExtraBold; thin tails Light), each tucked into the one above, a key word in its role colour with a soft cloud texture. Default place: just above the head, the lowest line's foot tucked behind it (`"anchor": "eyes"` = R33's own place across the eyes, for a wide shot). Behind the head in **Blend Behind** by default (owner, 2026-12-20: "Use blend behind with them"): auto takes the mode that lifts the words most off the wall while each colour keeps its hue (pre-workout take: blue in Screen, red in Overlay); `"blend": "normal"` = solid. A line marked `:front` comes in front, under the chin. Entries as measured: smear (sideways in 3 frames with a heavy motion blur), rise (4-5 frames up out of a blur), drop, flicker (on-off-on), pop, fade; one sound per line. `"drain": 0.8` adds the Colour Drain. Warns when a word's colour matches the room or clothes beside it. Used as the reel's type style, so it may carry every phrase | `fx_pro.py colorstack --matte --lines "Ik changa\|pre-workout:blue" --times 0,0.53`; edit.json `{"effect": "pro-colorstack", "lines": ..., "times": ...}` |
+| Colour Drain | The frame, person included, goes black and white in 0.4 s while the stack's words keep their colour (R33 "investing billion$") | `colorstack --drain SECONDS` |
+| Stat Card | A dark rounded card glitches in with an RGB split, its number counts up in 0.75 s, a label beside it, a rule and a small row under it (R33 189K views). Needs `"source"` (rule 9). Above the head, behind it, when every word clears the head; otherwise below the chest | `fx_pro.py statcard --value 200 --unit " mg" --label caffeine --source "EFSA 2015"` |
+| Line Doodle | One clean red stroke draws on in 0.47 s and holds: a heart round the head that comes in from the left edge (R33), a circle round the head, an underline, or an arrow. No boil (§5) | `fx_pro.py doodle --shape heart\|circle\|underline\|arrow` |
+| Pointer Arrow | A red arrow at the chest edge pops in and bobs toward the speaker (R33 #D70814 / #B80006) | `fx_pro.py pointer --side left\|right\|auto` |
+| Zoom Blur Cut | A radial zoom blur: 3 frames rush in before the cut, the next shot settles in 4 (R33's exit from the neon icon). A camera zoom: offered per video, never a default (§5) | `fx_pro.py zoomcut --at T` |
+| Streak Whip | A sideways whip with a blue light band across the chest, 4 frames each side of the cut (R33 b 11.7 s) | `fx_pro.py streak --at T` |
+| R33 captions | One word at a time on hard cuts, white Outfit Bold with a soft shadow, at the chest, 1.6x size, at least 0.5 s each; words a Colour Stack shows are handed over to it: the caption default under `"scheme": "r33"` (`"captions"` keys still override: `max_words`, `prefer`, `size`, `type_on`, `style`) | `timeline.py` (captions.py `--max-words 1 --prefer chest --no-type-on --size 1.6`) |
+
 ## Posters (R31 design images, 2026-12-17; stills, made and shown straight away)
 
 | Name | What it is | Where |

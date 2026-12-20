@@ -172,13 +172,21 @@ EFFECTS = ("orbit", "escape", "behind", "sticky", "wipe", "pullback", "scatter",
 NEEDS_MATTE = ("escape", "bgswap", "behind", "frames", "outline", "textbody", "colorpop", "spotlight", "ribbon", "silhouette", "bignum", "panel")
 # The R31 pro editor pack over footage (fx_pro.py, 2026-12-17): "effect": "pro-stack" and so on, the reference look by
 # default ("theme"), the key colour from "accent" (a hex, or "auto" in edit.json: picked from the take, fresh per video)
-PRO = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-inset", "pro-circle", "pro-neon", "pro-headline", "pro-sweep", "pro-xray")
-PRO_MATTE = ("pro-stack", "pro-bgsplit", "pro-bgcard")
-PRO_ON_BROLL = ("pro-headline", "pro-sweep", "pro-xray")       # on a cutaway, or on the join into one
-PRO_SHORT = ("pro-neon", "pro-sweep", "pro-xray")              # a few frames: not held to FX_MIN
+PRO = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-inset", "pro-circle", "pro-neon", "pro-headline", "pro-sweep", "pro-xray",
+       # R33 (2026-12-20): Colour Stack, Stat Card, Line Doodle, Pointer Arrow, Zoom Blur Cut, Streak Whip
+       "pro-colorstack", "pro-statcard", "pro-doodle", "pro-pointer", "pro-zoomcut", "pro-streak")
+PRO_MATTE = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-colorstack")
+PRO_ON_BROLL = ("pro-headline", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak")   # on a cutaway, or on the join into one
+PRO_SHORT = ("pro-neon", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak")         # a few frames: not held to FX_MIN
+PRO_AT = ("sweep", "xray", "zoomcut", "streak")                # these take "at": the cut's time
+PRO_TYPE = ("pro-colorstack", "pro-statcard", "pro-pointer")     # type and callouts on a phrase: short, and used often
 PRO_KEYS = ("lines", "kicker", "key", "outline", "width", "top", "bottom", "opacity", "dim", "enter", "pull", "text", "y",
             "frames", "glow", "dir", "dur", "block", "after", "clip", "clip_in", "split", "labels", "tag", "place", "w",
-            "card_y", "card_aspect", "tags", "d", "left", "right", "slant", "font", "theme", "accent", "icons", "label_at", "label_y", "front", "front_top", "front_h", "blend")
+            "card_y", "card_aspect", "tags", "d", "left", "right", "slant", "font", "theme", "accent", "icons", "label_at", "label_y", "front", "front_top", "front_h", "blend",
+            # R33 (2026-12-20)
+            "times", "anchor", "tuck", "overlap", "keyh", "texture", "shadow", "drift", "exit", "drain", "colors", "value",
+            "from", "unit", "label", "row", "source", "decimals", "card_colour", "color", "shape", "stroke", "scale", "side",
+            "span", "from_pt", "to", "x")
 PRO_FLAGS = ("light", "follow", "behind", "small")
 # Blend Behind (blend.py behind, 2026-12-19, owner: "Also use blend behind"): big words one at a time in a blend mode,
 # just above the head with their foot tucked behind it, the person in front; a few words, so not held to FX_MIN
@@ -281,6 +289,9 @@ def load(path):
     base = path.parent
     e["_base"], e["_path"] = base, path
     e["_src"] = (base / e["source"]).resolve()
+    if "scheme" not in e:                       # R33 is the default from 2026-12-20 (decision 37), but a reel rendered
+        rec, done = base / "timeline_work" / "scheme.txt", base / "timeline_work" / "09_music.mov"   # before keeps its look
+        e["scheme"] = rec.read_text().strip() if rec.is_file() else "house" if done.is_file() else "r33"   # on a patch
     # "need": a shot this video asks for that isn't here yet, such as an event, a place or an activity (decision 23,
     # owner 2026-12-10: "ask me to upload the relevant videos"). It stays out of the cut until the owner uploads it.
     e["_needs"] = [b for b in e.get("broll", []) if b.get("need") and not b.get("file") and not b.get("template")]
@@ -317,9 +328,9 @@ def load(path):
             if item["template"].startswith("pro-kit.html") and "accent=" not in item["template"]:
                 item["template"] += ("&" if "?" in item["template"] else "?") + "accent=" + quote(e["_accent"])
     global CARD_FONT
-    if "font" not in e:     # the house face, fonts.json "default": Inter Display since 2026-12-14 (it replaced Inter)
-        import fonts
-        e["font"] = fonts.registry().get("default", "inter")
+    if "font" not in e:     # the house face, fonts.json "default": Inter Display since 2026-12-14 (it replaced Inter);
+        import fonts        # the R33 scheme (default since 2026-12-20, owner: "Typography style with same style"): Outfit
+        e["font"] = "outfit" if e.get("scheme", "r33") == "r33" else fonts.registry().get("default", "inter")
     keys = [k for k in (e.get("font"), (e.get("captions") or {}).get("font")) if k]
     if keys:
         import fonts
@@ -351,6 +362,8 @@ def check(e, motion=False):
 
     if e.get("look", "liquid") not in LOOKS:
         bad("FAIL", f"look \"{e.get('look')}\": use one of {', '.join(LOOKS)} (timeline.py looks edit.json shows them)")
+    if e.get("scheme", "r33") not in ("r33", "house"):
+        bad("FAIL", f"scheme \"{e.get('scheme')}\": \"r33\" (default since 2026-12-20, decision 37) or \"house\" (the earlier look)")
     if e.get("font") and e["font"] != "inter" and not CARD_FONT:
         bad("WARN", f"font \"{e['font']}\" is for captions only: the cards stay in Inter (fonts.json)")
     if cap_font(e):
@@ -408,7 +421,7 @@ def check(e, motion=False):
         tag = f"{f.get('effect')} {f['start']:.2f}-{f['end']:.2f}"
         if f.get("effect") not in EFFECTS + PRO + BLEND:
             bad("FAIL", f"{tag}: effect must be one of {', '.join(EFFECTS + PRO + BLEND)}")
-        if (f.get("effect") not in PRO_SHORT + BLEND and f["end"] - f["start"] < FX_MIN) or f["end"] > D or f["start"] < 0:
+        if (f.get("effect") not in PRO_SHORT + BLEND + PRO_TYPE and f["end"] - f["start"] < FX_MIN) or f["end"] > D or f["start"] < 0:
             bad("FAIL", f"{tag}: needs at least {FX_MIN} s inside the take")
         if f.get("effect") not in PRO_ON_BROLL and any(b["start"] < f["end"] and f["start"] < b["end"] for b in br):
             bad("FAIL", f"{tag}: overlaps b-roll; effects follow the speaker, who isn't on screen then")
@@ -424,11 +437,15 @@ def check(e, motion=False):
             bad("FAIL", f"{tag}: needs a matte video (\"matte\": a file, or leave it out to make one)")
         if f.get("effect") in ("pro-stack",) and not f.get("lines"):
             bad("FAIL", f"{tag}: Tall Stack needs \"lines\": \"LINE|LINE\"")
+        if f.get("effect") == "pro-colorstack" and not f.get("lines"):
+            bad("FAIL", f"{tag}: Colour Stack needs \"lines\": \"lead|key:red|...\" (text:colour:size:entry[:front])")
+        if f.get("effect") == "pro-statcard" and (f.get("value") is None or not f.get("source")):
+            bad("FAIL", f"{tag}: a Stat Card needs \"value\" and \"source\" (every number has a unit and a source, rule 9)")
         if f.get("effect") in ("pro-neon", "pro-headline") and not f.get("text"):
             bad("FAIL", f"{tag}: needs \"text\"")
         if f.get("effect") in ("pro-inset", "pro-bgcard") and not f.get("clip"):
             bad("FAIL", f"{tag}: needs \"clip\" (the b-roll inside it)")
-        if f.get("effect") in PRO_ON_BROLL[1:] and not any(abs(b[k] - f.get("at", f["start"])) < 0.05 for b in br for k in ("start", "end")):
+        if f.get("effect") in ("pro-sweep", "pro-xray") and not any(abs(b[k] - f.get("at", f["start"])) < 0.05 for b in br for k in ("start", "end")):
             bad("WARN", f"{tag}: a Pixel Sweep or X-ray Flash sits on a join: put \"at\" on a b-roll start or end")
         if f.get("effect") == "bignum" and not (f.get("word") and f.get("text")):
             bad("FAIL", f"{tag}: a big number needs \"word\" (the number) and \"text\" (its unit)")
@@ -462,7 +479,8 @@ def check(e, motion=False):
                 bad("FAIL", f"{tag}: {key} file not found: {v}")
         seen[f.get("effect")] = seen.get(f.get("effect"), 0) + 1
     for k, n in seen.items():
-        if n > 1 and k not in BLEND:        # Blend Behind is a type style: it may carry every word behind the head (2026-12-19)
+        if n > 1 and k not in BLEND + PRO_TYPE:   # Blend Behind and the Colour Stack are type styles: they may carry
+                                                  # every phrase (2026-12-19, 2026-12-20); the Stat Card one per number
             bad("WARN", f"{k} is used {n} times; use each effect at most once per reel")
     ov = []
     for o in e.get("overlays", []):
@@ -541,6 +559,8 @@ def check(e, motion=False):
                     | {x for a, b, _ in ov for x in (a, min(b, D))}
                     | {o["start"] + float(x) for o in e.get("overlays", []) for x in o.get("beats", [])}   # an element added = new picture
                     | {f["start"] + float(x) for f in e.get("effects", []) for x in f.get("beats", [])}   # moments inside an effect (2026-12-19)
+                    | {f["start"] + float(x) for f in e.get("effects", []) if f.get("effect") == "pro-colorstack"
+                       for x in str(f.get("times", "")).split(",") if x.strip()}     # each Colour Stack line landing (2026-12-20)
                     | {b["start"] + float(x) for b in br for x in b.get("beats", [])}   # moments inside a template beat (2026-12-12)
                     | {c[k] for c in (e.get("lockups") or {}).get("cues", []) for k in ("start", "fill") if k in c}   # caption swaps and fills
                     | {float(x) for x in e.get("cuts", [])}                     # the joins between clips (jump cuts)
@@ -834,10 +854,36 @@ def glass_args(o, look, style=None):
             *(["--white-words"] if o.get("glass_white_words") else [])]
 
 
+def cap_words(e, work):
+    """The words captions.py gets: the take's words without the ones a Colour Stack shows big while it shows them
+    (decision 6: never repeat a word that is big on screen; hand over to it). An .srt is passed as it is."""
+    src = Path(e["_words"])
+    stacks = [f for f in e.get("effects", []) if f.get("effect") == "pro-colorstack" and f.get("lines")]
+    if not stacks or src.suffix.lower() != ".json":
+        return src
+    norm = lambda t: re.sub(r"[^\w'-]", "", str(t).lower()).strip("-'")
+    data = json.loads(src.read_text(encoding="utf-8-sig"))
+    shown = [(float(f["start"]) - 0.05, float(f["end"]),
+              {norm(w) for ln in f["lines"].split("|") for w in ln.split(":")[0].split()} - {""}) for f in stacks]
+    def keep(w):
+        t, st = norm(w.get("word") or w.get("text") or ""), w.get("start", w.get("startMs", 0) / 1000)
+        return not any(a <= float(st) < b and t in toks for a, b, toks in shown)
+    if isinstance(data, dict) and "segments" in data:
+        for seg in data["segments"]:
+            seg["words"] = [w for w in seg.get("words", []) if keep(w)]
+    elif isinstance(data, dict) and "words" in data:
+        data["words"] = [w for w in data["words"] if keep(w)]
+    elif isinstance(data, list):
+        data = [w for w in data if keep(w)]
+    out = Path(work) / "_cap_words.json"
+    out.write_text(json.dumps(data, ensure_ascii=False))
+    return out
+
+
 def caption_cmd(e, cur, ass, work, look=None):
     """The captions.py command for this edit (used by render and by looks)."""
     cap = e["captions"]
-    cmd = [PY, HERE / "captions.py", e["_words"], "--out", ass, "--match", cur, "--position", cap.get("position", "auto")]
+    cmd = [PY, HERE / "captions.py", cap_words(e, work), "--out", ass, "--match", cur, "--position", cap.get("position", "auto")]
     avoid = []                                  # captions never cover an overlay while it shows
     for o in e.get("overlays", []):
         box = overlay_box(o["template"], o["_dur"], work)
@@ -853,9 +899,18 @@ def caption_cmd(e, cur, ass, work, look=None):
             avoid.append(f"{float(f['start']):.2f}-{float(f['end']):.2f}:0,0,1080,{y1}")
         if f.get("source"):                     # and its bare source line (y 1463-1489 on the 25–40 Big Number)
             avoid.append(f"{float(f['start']):.2f}-{float(f['end']):.2f}:0,1420,1080,1530")
+        if f.get("effect") == "pro-colorstack":   # and a Colour Stack's lines: their boxes from fx_pro.py once rendered,
+            bx = [b for b in e.get("_boxes", []) if f["start"] - 1e-3 <= b["t0"] <= f["end"]]   # else the band above the head
+            avoid += [f"{b['t0']:.2f}-{b['t1']:.2f}:{','.join(map(str, b['box']))}" for b in bx] or \
+                     [f"{float(f['start']):.2f}-{float(f['end']):.2f}:0,0,1080,700"]
     if avoid and cap.get("position", "auto") == "auto":
         cmd += ["--avoid", ";".join(avoid)]
-    mw = cap.get("max_words", 3 if cap.get("position", "auto") == "auto" else None)   # short captions fit beside the head
+    r33 = e.get("scheme", "r33") == "r33"     # R33 captions (2026-12-20): one word at a time on hard cuts, white Outfit
+    mw = cap.get("max_words", 1 if r33 else 3 if cap.get("position", "auto") == "auto" else None)   # Bold, at the chest
+    if r33 and cap.get("position", "auto") == "auto" and not cap.get("prefer"):
+        cmd += ["--prefer", "chest"]
+    elif cap.get("prefer"):
+        cmd += ["--prefer", cap["prefer"]]
     if mw:
         cmd += ["--max-words", str(mw)]
     if cap.get("keywords"):
@@ -866,7 +921,7 @@ def caption_cmd(e, cur, ass, work, look=None):
         cmd += ["--accent", cap["accent"]]
     if cap.get("style"):                       # footage | strong | ink: e.g. "strong" for a darker halo on a red wall
         cmd += ["--style", cap["style"]]
-    elif e.get("style") == "glass-ui" and (look or e.get("look", "liquid")) == "liquid":
+    elif e.get("style") == "glass-ui" and (look or e.get("look", "liquid")) == "liquid" and not r33:
         cmd += ["--style", "glass"]            # Glass UI captions (decision 25, owner 2026-12-11 "make the captions match
                                                # Glass UI"): white, tight, typed in as spoken, light red key word; an aura
                                                # look keeps its own caption colours, as its cards keep their skin
@@ -874,10 +929,12 @@ def caption_cmd(e, cur, ass, work, look=None):
         cmd += ["--lead", cap.get("lead", "sans")]   # the small lead line; "serif" = R30's own, "none" = off
     if "type_on" in cap:
         cmd += ["--type-on" if cap["type_on"] else "--no-type-on"]
+    elif r33:
+        cmd += ["--no-type-on"]                # R33: each word cuts in whole
     if cap.get("d3"):                          # 3D captions (owner, 2026-12-12: "Make used captions in 3d")
         cmd += ["--d3"]
-    if cap.get("size"):                        # bigger captions (owner, 2026-12-17: "Increase captions size")
-        cmd += ["--size", str(cap["size"])]
+    if cap.get("size") or r33:                 # bigger captions (owner, 2026-12-17: "Increase captions size"); R33's
+        cmd += ["--size", str(cap.get("size") or 1.6)]   # one-word captions stand about 1.6x ours (108-120 px at 1080)
     if cap.get("depth"):                       # 3D depth on the words (owner, 2026-12-17: "add 3d effects for better visibility")
         cmd += ["--depth", str(cap["depth"])]
     if cap_font(e):
@@ -1170,6 +1227,8 @@ def page_info(template):
 PRO_NAMES = {"pro-stack": "Tall Stack", "pro-bgsplit": "Split Background", "pro-bgcard": "Card Behind",
              "pro-inset": "Viewfinder Inset", "pro-circle": "Shrink to Circle", "pro-neon": "Neon Echo Pass",
              "pro-headline": "Decode Headline", "pro-sweep": "Pixel Sweep", "pro-xray": "X-ray Flash",
+             "pro-colorstack": "Colour Stack", "pro-statcard": "Stat Card", "pro-doodle": "Line Doodle",
+             "pro-pointer": "Pointer Arrow", "pro-zoomcut": "Zoom Blur Cut", "pro-streak": "Streak Whip",
              "blend-behind": "Blend Behind"}
 
 
@@ -1306,6 +1365,8 @@ def beats(e):
         seq_ = [x.rpartition("@") for x in str(f.get("seq", "")).split("|") if "@" in x]   # R26 word sequence behind the head
         words = (f.get("words") or f.get("word") or f.get("text") or f.get("lines") or f.get("labels") or f.get("tags")
                  or (Path(f["clip"]).stem if f.get("clip") else "") or " / ".join(w for w, _, _ in seq_)).replace(",", " / ").replace("|", " / ")
+        if f["effect"] == "pro-colorstack" and f.get("lines"):     # lines split on "|" only: a comma is part of a line
+            words = " / ".join(ln.split(":")[0] for ln in str(f["lines"]).split("|"))
         if f["effect"] == "pro-stack" and f.get("kicker"):
             words = f"{f['kicker']} / {words}"
         nm = PRO_NAMES.get(f["effect"]) or ("Typed Word Behind" if f["effect"] == "behind" and f.get("reveal") == "type" else
@@ -1792,6 +1853,8 @@ def render(e, preview=False, plate_only=False):
     import os
     global SS
     SS = 1 if preview else int(e.get("ss", 2))
+    (e["_base"] / "timeline_work").mkdir(exist_ok=True)       # the scheme this film was made in, for later patches
+    (e["_base"] / "timeline_work" / "scheme.txt").write_text(e.get("scheme", "r33"))
     if preview:
         os.environ["NH_PREVIEW"] = "1"                       # every script it runs encodes fast (encode.py)
         encode.WORK = encode.PREVIEW_WORK
@@ -1843,7 +1906,7 @@ def render(e, preview=False, plate_only=False):
         nxt = work / f"03_fx{i}_{f['effect']}.mp4"
         if f["effect"] in PRO:                                   # R31 pro pack (fx_pro.py)
             eff = f["effect"][4:]
-            at = f"{f.get('at', f['start'])}" if eff in ("sweep", "xray") else f"{f['start']}-{f['end']}"
+            at = f"{f.get('at', f['start'])}" if eff in PRO_AT else f"{f['start']}-{f['end']}"
             cmd = [PY, HERE / "fx_pro.py", eff, cur, nxt, "--at", at]
             for k in PRO_KEYS:
                 v = f.get(k, e.get("_accent") if k == "accent" else None)
@@ -1853,8 +1916,15 @@ def render(e, preview=False, plate_only=False):
                     v = str((base / v).resolve())
                 cmd += [f"--{k.replace('_', '-')}", str(v)]
             cmd += [f"--{k}" for k in PRO_FLAGS if f.get(k)]
-            if eff in ("stack", "bgsplit", "bgcard", "inset"):
+            if f.get("lead_in") is False:
+                cmd += ["--no-lead-in"]
+            if e.get("scheme", "r33") == "house" and "theme" not in f:
+                cmd += ["--theme", "reference"]            # the R31 look these pieces had before the R33 scheme
+            if eff in ("stack", "bgsplit", "bgcard", "inset", "colorstack", "statcard", "pointer", "doodle"):
                 m = f.get("matte")
+                if m in (None, "auto"):                          # reuse the edit's own matte before making one (2026-12-20)
+                    m = e.get("matte") or next((g["matte"] for g in e["effects"]
+                                                if g.get("matte") not in (None, "auto")), None)
                 if m in (None, "auto"):
                     m = work / f"person_matte_{Path(e['source']).stem}.mp4"
                     if not m.is_file():
@@ -1863,10 +1933,12 @@ def render(e, preview=False, plate_only=False):
                             "the person's matte for the R31 pieces (about 20 minutes, once)")
                 else:
                     m = (base / m).resolve()
-                if eff != "inset" or f.get("behind"):
+                if eff not in ("inset", "doodle") or f.get("behind"):
                     cmd += ["--matte", str(m)]
             run(cmd, f"{f['effect']} {f['start']}-{f['end']} s")
             cues.append((nxt.with_suffix(".sfx.json"), 0))
+            if nxt.with_suffix(".boxes.json").is_file():          # the Colour Stack's line boxes, for the captions
+                e.setdefault("_boxes", []).extend(json.loads(nxt.with_suffix(".boxes.json").read_text()))
             cur = advance(cur, nxt)
             continue
         if f["effect"] in BLEND:                                 # Blend Behind (blend.py behind, 2026-12-19): every
@@ -2146,7 +2218,8 @@ def deliver(e, mixed, out, png, preview=False):
     print(f"→ delivery encode (x264 High, CRF {encode.FINAL_CRF}, slow: one compact file, owner 2026-12-17)", flush=True)
     encode.deliver(mixed, out)
     qa = subprocess.run([PY, HERE / "qa.py", out, "--source", e["_src"],     # the reel's own key colour is not a stray
-                         *(["--accent", e["_accent"]] if e.get("_accent") else [])],   # hue (2026-12-19)
+                         *(["--accent", ",".join(x for x in (e.get("_accent"), *(("#01D0FE", "#0190FF") if e.get("scheme", "r33") == "r33" else ())) if x)]
+                           if e.get("_accent") or e.get("scheme", "r33") == "r33" else [])],   # hue (2026-12-19); R33's blues (2026-12-20)
                         capture_output=True, text=True)
     print(qa.stdout.strip())
     try:
@@ -2713,6 +2786,8 @@ def direct(e):
     starts = {c["start"] for c in lk} | {c.get("fill", c["start"]) for c in lk} | {c[0] for c in cues}
     lands = {float(f["word_at"]) for f in fx if f.get("word_at") is not None}   # an effect's word landing is a new picture (2026-12-14)
     lands |= {f["start"] + float(x) for f in fx for x in f.get("beats", [])}       # moments inside an effect (2026-12-19)
+    lands |= {f["start"] + float(x) for f in fx if f.get("effect") == "pro-colorstack"    # each Colour Stack line landing
+              for x in str(f.get("times", "")).split(",") if x.strip()}                  # is a new picture (2026-12-20)
     pics = {0.0} | {x for b in br for x in (b["start"], b["end"])} | {f["start"] for f in fx} | lands | starts \
         | {x for o in ov for x in (o["start"], min(o["start"] + o.get("_dur", 0), D))} \
         | {o["start"] + float(x) for o in ov for x in o.get("beats", [])} | {float(x) for x in e.get("cuts", [])} \
@@ -2843,6 +2918,8 @@ def font_question(e, font_png=None):
     import fonts
     reg = fonts.registry()
     now, rec = fonts.get(e.get("font")), fonts.get(reg["recommended"])
+    if e.get("scheme") == "r33":        # R33's face is Outfit in every role (owner, 2026-12-20; decision 37)
+        rec = fonts.get("outfit")
     up = (f", Upgrade (recommended) {rec['name']}: {rec['note'].split(':')[0]}" if now["key"] != rec["key"] else
           " (the recommended face)")
     return (f"**Font** for the cards and captions (decision 26): Current {now['name']}{up}; or any other in `timeline.py "

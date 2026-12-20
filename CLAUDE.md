@@ -14,13 +14,15 @@ other skill, plugin or default. In short:
    reference's colours, up to 2 Glitch Cuts and 1 Light Wipe on joins) or **House Liquid Glass** (warm-to-cool tint,
    ink text). In Glass UI every glass goes Glass UI: house cards, the 3D UI, the motion kit, and the b-roll beats
    (these in the speaker's blurred room); owner, 2026-12-11.
-   Accent colour: Logo Red #D30204, taken from the H of the logo (it replaced the old orange, 2026-11-27).
+   Accent colour: Logo Red #D30204, taken from the H of the logo (it replaced the old orange, 2026-11-27); for type and
+   graphics over footage the R33 colours by role took over on 2026-12-20 (item 18).
    Small text (sources, notes, handles) is bare, no glass. Cards sit below the chest, on the calm side, sized to fit
    above y 1500; the bottom blur runs only while something sits low (`freespace.py`; owner, 2026-12-03).
 4. Gradients on type, fills, icons, glass and captions, in brand colours only (Glass UI icon tiles keep the
    reference's colours, decision 25); never on the logo, photos or video.
    Big words, numbers, ribbons and beams sit at 70 % in the white scheme: white words and beams; numbers, key words
    and ribbons in a red from the logo's H, light on a dark or red room, deep on a light one; no gold (owner, 2026-12-10).
+   Since 2026-12-20 the big words over footage are the R33 Colour Stack instead (item 18); `"scheme": "house"` keeps this.
 5. Captions in Roman script (Roman Punjabi for the owner's talks), short, beside the head, never over a card. Use them
    wisely: never repeat a word that is big on screen (hand over to it), place each line where the frame is clean
    ({top}/{low} per .srt cue), read top to bottom, and check every position on preview stills; caption font is
@@ -30,7 +32,8 @@ other skill, plugin or default. In short:
    plan asks it with a font sheet; Inter Display is the default since 2026-12-14 (the owner picked the upgrade; it
    replaced Inter). In Glass UI the captions go Glass UI too: flat white,
    typed in word by word as spoken, the key word light red #FC472D, a small Inter lead line for a connector word
-   (owner, 2026-12-11: "Also make the captions match Glass UI").
+   (owner, 2026-12-11: "Also make the captions match Glass UI"). Since 2026-12-20 the default captions are R33: one word
+   at a time, white Outfit Bold at the chest, 1.6x (item 18); `"scheme": "house"` brings back the captions above.
 6. Voice clear and natural (`voice.py` on every take). For every reel, always ask: A clean, B reverb throws on 2-4 key
    words, or C scene voice FX (`voicefx.py plan`: one of 14 effects per scene, such as Radio Hook, Phone Voice, Thought
    Voice, Tape Stop, Close Mic; owner, 2026-12-19, the skill's decision 36), with a sound check (owner, 2026-12-03;
@@ -92,6 +95,22 @@ other skill, plugin or default. In short:
       the reel check.
 
     `takes.py build --match` (evening out the colour) is offered on a still first, as decision 29 asks.
+
+18. R33 colour type is the default for future reels (owner, 2026-12-20, after two real-estate reference reels: "Use same
+    blue and red colour scheme for future reels", "Also the orange colour too", "Typography style with same style",
+    "Make them flexible to use according to our editing style", "Use blend behind with them"; the skill's decision 37):
+    - colours by role on type and graphics over footage: red #F91C00 (problem, warning), blue #01D0FE (answer, gain),
+      orange #FE6301 (topic, question), yellow #FDCD01 (money, optional), white (connectors);
+    - Outfit (free, OFL) in every role, key words Black, leads Bold at half size; captions one word at a time, white
+      Outfit Bold at the chest, 1.6x;
+    - words behind the head are the Colour Stack in Blend Behind, just above the head with the last line tucked behind
+      it, the blend mode picked so each colour keeps its hue (`"blend": "normal"` = solid);
+    - new pieces: Stat Card, Line Doodle, Pointer Arrow, Streak Whip, Zoom Blur Cut and the Colour Drain, each offered
+      with a still the first time (item 14);
+    - flexible: `"scheme": "house"` in edit.json brings back the earlier look (Inter Display, Logo Red key, 3-word
+      captions), and each effect takes its own `"theme"`, `"colors"`, `"font"`, `"anchor"` and `"blend"`;
+    - unchanged: the logo and its Logo Red, the glass cards' skins and the Glass UI or House question for them, and
+      every Fixed rule.
 
 **Work lean and smooth** (owner, 2026-12-05: "use less tokens with more effective results. Make process smoother"):
 

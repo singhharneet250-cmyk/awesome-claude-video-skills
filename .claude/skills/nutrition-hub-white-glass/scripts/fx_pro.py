@@ -33,7 +33,29 @@ ON A CUT (T = the cut's time in the video, e.g. a b-roll join from broll.py)
   xray      X-ray Flash: 1 frame pixelated, 3 frames inverted high-key tinted in the theme's x-ray colour, 1 white
             frame, then the cut (R31 v3 "replaceable")                                    --at T
 
+R33 COLOUR TYPE (2026-12-20; the owner's two real-estate reels; the r33 theme is the default since that day: "Use same
+blue and red colour scheme for future reels", "Also the orange colour too", "Typography style with same style")
+  colorstack  Colour Stack: lines of mixed size in one geometric face (Outfit), tucked into each other, behind the head,
+            in Blend Behind on the real wall (owner: "Use blend behind with them"; --blend normal = solid). A line is
+            'text:colour:size:entry[:front][:l|r]': colour red (a problem) | blue (the answer, a place, a gain) |
+            orange (the topic, the question) | yellow (money) | white (connectors) | key | #hex; size key | mid | lead |
+            thin; entry smear | rise | drop | flicker | pop | fade; front = in front of the speaker under the chin
+              fx_pro.py colorstack take.mp4 out.mp4 --at 0-1.25 --matte m.mp4 --lines "Ik changa|pre-workout:blue"
+              --times 0,0.53 (when each line lands)  --anchor above (default: just above the head, its foot tucked
+              behind it) | eyes (R33 exactly) | top   --drain 0.8 (Colour Drain: the frame goes black and white, the
+              words keep their colour)   --colors "red=#D30204" (any role recoloured)   --font inter-display ...
+            It warns when a word's colour matches the room or clothes round it (an orange word by an orange turban).
+  statcard  Stat Card: a dark card glitches in (RGB split), its number counts up in 0.75 s   --value 200 --unit " mg"
+            --label caffeine --source "EFSA 2015" (required by rule 9) --row "a|b"; --place auto (above the head when
+            it fits, else below the chest) | chest | top
+  doodle    Line Doodle: one red stroke draws on in 0.47 s: --shape heart (round the head, from the left edge, R33) |
+            circle | underline --span 0.2-0.8 --y 0.62 | arrow --from-pt 0.2,0.62 --to x,y; --behind (needs --matte)
+  pointer   Pointer Arrow: a red arrow at the chest edge pops in and bobs toward the speaker; --side left|right|auto
+  zoomcut   Zoom Blur Cut: 3 frames rush into a radial zoom blur, the next shot settles in 4 (an option only, §5)  --at T
+  streak    Streak Whip: a sideways whip with a blue light band across the chest, 4 frames each side      --at T
+
 Timing as measured on R31: entries 0.3-0.45 s ease-out, exits 0.3 s, cuts within 0-3 frames before a phrase onset.
+R33: a smear lands in 3 frames, a rise in 4-5, a flicker is on-off-on, one frame each; lines 0.16-0.7 s apart.
 Needs numpy, OpenCV, Pillow and ffmpeg. Audio is copied unchanged.
 """
 import argparse
@@ -1006,14 +1028,744 @@ class Headline:
         return out
 
 
+# ---------------------------------------------------------------- R33 kinetic type (2026-12-20)
+# Measured on the owner's two R33 reels (West Palm Beach vs Delray; "hiring the wrong agent"). The owner: "Check
+# typography, colour combinations in typography and motion graphics", "Use same blue and red colour scheme for future
+# reels", "Also the orange colour too", "Typography style with same style", "Make them flexible to use according to our
+# editing style". Every piece reads the theme (default r33), --font (any family below), --colors and the matte, so it
+# works in every house style.
+R33_ROLES = {   # (light, base, deep), sampled on the reels' letters (medians of the fill pixels, 720x1280 frames)
+    "red": ("#FF5A3C", "#F91C00", "#C81600"),        # wrong / need / a lot of / the heart: #F91C00-#FB1E00, flat
+    "blue": ("#01EEFE", "#01D0FE", "#0190FF"),       # Real Estate #01EEFE, cost #01D0FE, Delray #00CDFF, America to #018FFF
+    "orange": ("#FE8F0C", "#FE6301", "#E05200"),     # obvious #FE6301, Palm #FB7306 (top #FE8702)
+    "yellow": ("#FFE14A", "#FDCD01", "#E3AE00"),     # GO #FDCD01, $30M #FEC902, billion$ #FED601 (not in the house set)
+    "white": ("#FFFFFF", "#FFFFFF", "#E6EBF0"),
+}
+TEXTURE = {"red": 0.16, "blue": 0.62, "orange": 0.5, "yellow": 0.5, "white": 0.0}   # the soft cloud inside the fill
+FAMILIES = {    # weight -> file or (variable file, wght); 900 key, 800 mid, 700 lead and captions, 300 thin tail
+    "outfit": {w: (FONTS / "Outfit-Variable.ttf", w) for w in (300, 600, 700, 800, 900)},     # R33's match (free, OFL)
+    "inter-display": {900: INTER / "InterDisplay-Black.otf", 800: INTER / "InterDisplay-ExtraBold.otf",
+                      700: INTER / "InterDisplay-Bold.otf", 600: INTER / "InterDisplay-SemiBold.otf",
+                      300: INTER / "InterDisplay-Light.otf"},
+    "poppins": {900: FONTS / "Poppins-ExtraBold.ttf", 800: FONTS / "Poppins-ExtraBold.ttf", 700: FONTS / "Poppins-Bold.ttf",
+                600: FONTS / "Poppins-SemiBold.ttf", 300: FONTS / "Poppins-Regular.ttf"},
+    "montserrat": {w: (FONTS / "Montserrat-Variable.ttf", w) for w in (300, 600, 700, 800, 900)},
+    "red-hat": {w: (FONTS / "RedHatDisplay-Variable.ttf", w) for w in (300, 600, 700, 800, 900)},
+    "geist": {w: (FONTS / "Geist-Variable.ttf", w) for w in (300, 600, 700, 800, 900)},
+    "plus-jakarta": {w: (FONTS / "PlusJakartaSans-Variable.ttf", min(w, 800)) for w in (300, 600, 700, 800, 900)},
+}
+for _fam, _ws in FAMILIES.items():
+    for _w, _v in _ws.items():
+        FONT_FILES[f"{_fam}@{_w}"] = _v
+SIZES = {"key": (1.0, 900, -0.02), "mid": (0.62, 800, -0.01), "lead": (0.5, 700, 0.0), "thin": (0.5, 300, 0.0)}   # R33:
+# "then you" / "could" / "best" / "in" stand 0.5-0.6 of the key word under them, "answer?" 0.85, "a lot of" 0.5
+ENTRIES = ("smear", "rise", "drop", "flicker", "pop", "fade", "none")
+
+
+def role_colours(T, a, col):
+    """(light, base, deep) rgb for a colour role: red | blue | orange | yellow | white | key (the theme's key ramp) |
+    word | #hex; --colors "red=#hex,blue=#hex" and the theme's own red/blue/orange/yellow ramps come first."""
+    over_ = dict(kv.split("=") for kv in (a.colors or "").replace(" ", "").split(",") if "=" in kv)
+    if col in over_:
+        col = over_[col]
+    if col.startswith("#"):
+        c = hex_rgb(col)
+        return c + (1 - c) * 0.35, c, c * 0.78
+    if col in ("key", "word"):
+        st = T[col]
+        return st[0][1], st[len(st) // 2][1], st[-1][1]
+    if T.get(col):
+        st = T[col]
+        return hex_rgb(st[0][1]), hex_rgb(st[len(st) // 2][1]), hex_rgb(st[-1][1])
+    return tuple(hex_rgb(h) for h in R33_ROLES[col])
+
+
+def cloud(h, w, seed=7, scale=None):
+    """A soft cloud field in -1..1 (three octaves of smoothed noise): the R33 fill texture."""
+    rng = np.random.default_rng(seed)
+    scale = scale or max(h, w) / 9
+    n = np.zeros((h, w), np.float32)
+    for oc, amp in ((scale, 1.0), (scale / 2.2, 0.45), (scale / 5, 0.18)):
+        g = rng.standard_normal((max(2, int(h / oc) + 2), max(2, int(w / oc) + 2))).astype(np.float32)
+        n += amp * cv2.resize(g, (w, h), interpolation=cv2.INTER_CUBIC)
+    n = (n - n.mean()) / (n.std() + 1e-6)
+    return np.clip(n / 2.2, -1, 1)
+
+
+def textured(h, w, cols, amt, field):
+    """The fill for a word box: the base colour, toward the light tone where the cloud is up and the deep tone where it
+    is down, by amt."""
+    light, base, deep = cols
+    n = field[:h, :w, None] * amt
+    return np.clip(base + np.where(n > 0, (light - base) * n, (base - deep) * n), 0, 1).astype(np.float32)
+
+
+def mblur(pm, al, L, axis):
+    """Motion blur along x (axis 1) or y (axis 0) over L px on a premultiplied layer; returns (pm, al, pad)."""
+    L = int(L)
+    if L < 2:
+        return pm, al, 0
+    p = L
+    pads = ((0, 0), (p, p)) if axis == 1 else ((p, p), (0, 0))
+    al2 = np.pad(al, pads)
+    pm2 = np.pad(pm, pads + ((0, 0),))
+    k = np.ones((1, L), np.float32) / L if axis == 1 else np.ones((L, 1), np.float32) / L
+    return cv2.filter2D(pm2, -1, k), cv2.filter2D(al2, -1, k), p
+
+
+def put(rgb, al, pm, a, x, y):
+    """Premultiplied over into a layer, clipped."""
+    h, w = a.shape
+    H, W = al.shape
+    x, y = int(round(x)), int(round(y))
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+    if x0 >= x1 or y0 >= y1:
+        return
+    aa = a[y0 - y:y1 - y, x0 - x:x1 - x]
+    rgb[y0:y1, x0:x1] = rgb[y0:y1, x0:x1] * (1 - aa[..., None]) + pm[y0 - y:y1 - y, x0 - x:x1 - x]
+    al[y0:y1, x0:x1] = al[y0:y1, x0:x1] + aa * (1 - al[y0:y1, x0:x1])
+
+
+def parse_kline(part):
+    """'text:colour:size:entry[:front][:l|r]' -> dict; the text may hold ':' (trailing words are read as options)."""
+    bits = part.split(":")
+    o = {"col": None, "size": None, "entry": None, "front": False, "dir": None}
+    while len(bits) > 1:
+        b = bits[-1].strip().lower()
+        if b in R33_ROLES or b in ("key", "word") or (b.startswith("#") and len(b) in (4, 7)):
+            o["col"] = o["col"] or b
+        elif b in SIZES:
+            o["size"] = o["size"] or b
+        elif b in ENTRIES:
+            o["entry"] = o["entry"] or b
+        elif b == "front":
+            o["front"] = True
+        elif b in ("l", "r", "left", "right"):
+            o["dir"] = -1 if b[0] == "l" else 1
+        else:
+            break
+        bits.pop()
+    o["text"] = ":".join(bits).strip()
+    o["col"] = o["col"] or "white"
+    o["size"] = o["size"] or ("lead" if o["col"] in ("white", "word") else "key")
+    o["entry"] = o["entry"] or {"key": "smear", "mid": "flicker", "lead": "rise", "thin": "rise"}[o["size"]]
+    return o
+
+
+def head_top(m0, face, W, H):
+    """The top of the speaker's head (a turban included) in px: the matte's first row with person across the face's
+    width; without a matte, about half a face above the face box."""
+    if m0 is not None:
+        x0, x1 = int(max(0, (face["cx"] - 0.5 * face["fw"]) * W)), int(min(W, (face["cx"] + 0.5 * face["fw"]) * W))
+        rows = np.where((m0[:, x0:x1] > 0.5).mean(1) > 0.25)[0]
+        if len(rows):
+            return float(rows.min())
+    return float((face["top"] - 0.5 * face["fh"]) * H)
+
+
+def clash(items, f0, T, a):
+    """Lines whose colour nearly matches what sits round them in the frame (a turban, a wall, clothes): a share of the
+    pixels in the line's box, and half a line under it, within 20 Lab units of the word's colour. Returns warnings with
+    the role that stands off best (auto colour, 2026-12-17: the take's own colours decide)."""
+    out = []
+    H, W = f0.shape[:2]
+    for o in items:
+        if o["col"] in ("white", "word"):
+            continue
+        h, w = o["m"].shape
+        y0, y1 = int(max(0, o["y"])), int(min(H, o["y"] + 1.5 * h))
+        x0, x1 = int(max(0, o["x"])), int(min(W, o["x"] + w))
+        if y1 <= y0 or x1 <= x0:
+            continue
+        reg = lab(f0[y0:y1:4, x0:x1:4].reshape(-1, 3))
+        def near(c):
+            return float((np.linalg.norm(reg - lab(np.asarray(c, np.float32)[None])[0], axis=1) < 20).mean())
+        share = near(o["cols"][1])
+        if share > 0.06:
+            alt = min((r for r in ("red", "blue", "orange", "yellow") if r != o["col"]),
+                      key=lambda r: near(role_colours(T, a, r)[1]))
+            out.append(f"{o['text']!r} in {o['col']}: {share:.0%} of the frame round it is the same colour; try "
+                       f":{alt} (or --colors {o['col']}=#hex)")
+    return out
+
+
+class ColourStack:
+    """Colour Stack (R33): lines of mixed size and weight, one geometric face (Outfit, matched to the reels' letters),
+    stacked tight and overlapping (each line tucks 35 % of the smaller one into the one above), behind the head. Key
+    words in Black fill about 84 % of the width; mid lines 0.62 of that size, leads and thin tails 0.5; a key word is
+    red (a problem),
+    blue (the answer, a place, a gain) or orange (the topic or the question), connectors white. Coloured words carry a
+    soft cloud texture; white words a faint shadow. Entries measured frame by frame: smear (the word slams in sideways in
+    3 frames with a heavy motion blur, a hair of overshoot), rise (4-5 frames up out of a vertical blur), drop (from
+    above), flicker (on, off, on: 1 frame each), pop. The block drifts larger by 2 %/s while it holds."""
+    def __init__(self, a, T, W, H, face, fps, m0=None, f0=None):
+        self.a, self.T, self.W, self.H, self.fps = a, T, W, H, fps
+        parts = [p for p in a.lines.split("|") if p.strip()]
+        if not 1 <= len(parts) <= 6:
+            sys.exit("--lines: 1 to 6 lines split with |, e.g. \"hiring the|wrong:red|Real Estate:blue:mid|Agent\"")
+        L = [parse_kline(p) for p in parts]
+        fam = (a.font or T.get("fonts", {}).get("kinetic") or "outfit").lower()
+        if fam not in FAMILIES:
+            sys.exit(f"--font {fam!r} for colorstack: one of {', '.join(FAMILIES)}")
+        times = [float(x) for x in (a.times or "").split(",") if x.strip()]
+        while len(times) < len(L):
+            times.append((times[-1] + 0.16) if times else 0.0)
+        # sizes: every key line one size, the longest fitted to --width (R33 84-90 %), capped at --keyh of the height
+        ref = 200
+        def nat(o, px):
+            sc, wg, tr = SIZES[o["size"]]
+            return text_mask(o["text"], f"{fam}@{wg}", px, tr)
+        keys = [o for o in L if o["size"] == "key"] or L[:1]
+        widest = max(nat(o, ref).shape[1] * SIZES[o["size"]][0] for o in keys)
+        tallest = max(nat(o, ref).shape[0] * SIZES[o["size"]][0] for o in keys)
+        kpx = min(ref * a.width * W / widest, ref * (a.keyh or 0.15) * H / tallest)
+        kmin = ref * 0.045 * H / tallest                   # the key words never under 4.5 % of the height (86 px)
+        flip = [-1]
+        for o in L:                                        # smears alternate sides, as the reels
+            if o["entry"] == "smear" and o["dir"] is None:
+                o["dir"] = flip[0]
+                flip[0] = -flip[0]
+        def build(kpx):
+            items = []
+            for o, t0 in zip(L, times):
+                o = dict(o)
+                px = kpx * SIZES[o["size"]][0]
+                m = nat(o, px)
+                if m.shape[1] > a.width * W * 1.04:           # a long mid or lead line is fitted to the width
+                    m = nat(o, px * a.width * W * 1.04 / m.shape[1])
+                cols = role_colours(T, a, o["col"])
+                o.update(m=m, t0=a.s + t0, cols=cols, amt=TEXTURE.get(o["col"], 0.35) * a.texture,
+                         neutral=float(np.ptp(np.asarray(cols[1], np.float32))) < 0.08)   # white or grey: never blended
+                items.append(o)
+            return items
+        def stack(group):                                  # each line tucks --overlap of the smaller one into the one above
+            ys, y = [], 0.0
+            for i, o in enumerate(group):
+                if i:
+                    y -= a.overlap * min(group[i - 1]["m"].shape[0], o["m"].shape[0])
+                ys.append(y)
+                y += o["m"].shape[0]
+            return ys, y
+        # where (--anchor): above (default; the owner's "just above the head, bottom just landed behind the head",
+        # 2026-12-19) = the behind lines' foot tucked --tuck of a line behind the head's top, sized down to fit under
+        # Instagram's top bar; eyes = R33 exactly (the first key line across the eyes: for a small speaker in a wide shot);
+        # top = from --top. Lines marked :front come in front of the speaker from just under the chin (R33 "a lot of money").
+        anchor = "top" if a.top_given else (a.anchor or "above")
+        ht = head_top(m0, face, W, H)
+        self.head_top = ht
+        items = build(kpx)
+        if anchor == "above":
+            for _ in range(2):
+                back = [o for o in items if not o["front"]]
+                if not back:
+                    break
+                ys, bh = stack(back)
+                lh = back[-1]["m"].shape[0]
+                need = bh - a.tuck * lh * (0.6 if back[-1]["m"].shape[1] < 2.6 * face["fw"] * W else 1.0)
+                room = ht - 0.13 * H
+                if need <= room or kpx <= kmin:
+                    break
+                kpx = max(kmin, kpx * room / need)
+                items = build(kpx)
+        self.kpx = kpx
+        self.items = items
+        cx = face["cx"] * W if a.follow else W / 2
+        back = [o for o in items if not o["front"]] if anchor == "above" else items
+        front = [o for o in items if o["front"]] if anchor == "above" else []
+        ys, bh = stack(back)
+        tuck = a.tuck
+        if anchor == "above" and back and back[-1]["m"].shape[1] < 2.6 * face["fw"] * W:
+            tuck *= 0.6                                    # a short word ("mix?") keeps more of itself over the head
+        if anchor == "above" and back:
+            top = ht + tuck * back[-1]["m"].shape[0] - bh
+        elif anchor == "top":
+            top = a.top * H
+        else:
+            kk = next((i for i, o in enumerate(back) if o["size"] == "key"), 0)
+            eye = (face["top"] + 0.42 * (face["chin"] - face["top"])) * H
+            top = eye - (ys[kk] + back[kk]["m"].shape[0] / 2) if back else 0.13 * H
+        top = float(np.clip(top, 0.13 * H, max(0.13 * H, 0.80 * H - bh)))   # under Instagram's top bar, over the caption floor
+        for o, yy in zip(back, ys):
+            o["y"], o["x"] = top + yy, cx - o["m"].shape[1] / 2
+        self.cx, self.top, self.block_h = cx, top, bh
+        if front:
+            fys, fh_ = stack(front)
+            ftop = (a.front_top if a.front_top is not None else face["chin"] + 0.04) * H   # clear of a beard (2026-12-20)
+            ftop = float(np.clip(ftop, 0.13 * H, max(0.13 * H, 0.80 * H - fh_)))
+            for o, yy in zip(front, fys):
+                o["y"], o["x"] = ftop + yy, cx - o["m"].shape[1] / 2
+            if not back:
+                self.top, self.block_h = ftop, fh_
+        for i, o in enumerate(items):                      # a thin tail sits right-aligned under the key above it
+            if o["size"] == "thin" and i:
+                ab = next((p for p in reversed(items[:i]) if p["size"] in ("key", "mid") and p["front"] == o["front"]), None)
+                if ab is not None:
+                    o["x"] = ab["x"] + ab["m"].shape[1] - o["m"].shape[1]
+        self.field = cloud(H + 64, W + 64, seed=11)
+        self.order = [o for o in items if o["size"] in ("key", "mid")] + [o for o in items if o["size"] in ("lead", "thin")]
+        self.warnings = clash(items, f0, T, a) if f0 is not None else []
+        # Blend Behind (owner, 2026-12-20: "Use blend behind with them"; the default for the lines behind the head): the
+        # behind lines take a blend mode on the real wall, no shadow; auto = the mode that lifts them most off the wall
+        # while every coloured word keeps its hue (red stays red, blue stays blue); --blend normal = the solid R33 look
+        mode = (a.blend or "auto").lower()
+        self.mode = None if mode in ("none", "normal", "off") else mode
+        # White lines stay solid white (2026-12-20: on the pre-workout take Overlay turned "te dry fruit" the wall's
+        # orange, which reads as the orange role): only the coloured words blend.
+        back = [o for o in items if not o["front"] and not o["neutral"]]
+        if self.mode == "auto":                            # measured once, on the first frame with every line in place
+            if back and f0 is not None:
+                t_full = min(a.e - 0.01, max(o["t0"] for o in back) + 0.25)
+                self.mode = self.pick_mode(f0, m0, *self.layer(t_full, False, "blend"))
+            else:
+                self.mode = "overlay"
+        self.drain_t = None if a.drain is None else a.s + a.drain
+
+    def pick_mode(self, f, m, rgb, al):
+        """Blend Behind's auto for colour words: every mode scored by how far the letters stand off the wall (mean CIE
+        Lab ΔE, the person left out); a mode that turns a coloured word more than 35 degrees off its hue is left out."""
+        sel = (al > 0.5) & ((m < 0.5) if m is not None else True)
+        if sel.sum() < 50:
+            sel = al > 0.5
+        col = rgb / np.maximum(al, 1e-4)[..., None]
+        base, want = lab(f[sel]), lab(col[sel])
+        coloured = np.hypot(want[:, 1], want[:, 2]) > 25
+        score = {}
+        for md in ("overlay", "softlight", "screen", "multiply", "difference", "exclusion"):
+            got = lab(blend_px(f, col, al, md)[sel])
+            de = float(np.linalg.norm(got - base, axis=-1).mean())
+            if coloured.any():
+                h1 = np.degrees(np.arctan2(got[coloured, 2], got[coloured, 1]))
+                h0 = np.degrees(np.arctan2(want[coloured, 2], want[coloured, 1]))
+                dh = float(np.median(np.abs((h1 - h0 + 180) % 360 - 180)))
+                if dh > 35:
+                    score[md] = (de, dh, False)
+                    continue
+            else:
+                dh = 0.0
+            score[md] = (de, dh, True)
+        ok = [md for md, v in score.items() if v[2]] or ["overlay"]
+        best = max(ok, key=lambda md: score[md][0])
+        print("colorstack blend auto: " + ", ".join(f"{md} ΔE {v[0]:.0f} hue {v[1]:.0f}°{'' if v[2] else ' (off hue)'}"
+                                                    for md, v in sorted(score.items(), key=lambda kv: -kv[1][0])) + f" -> {best}")
+        return best
+
+    def state(self, o, t):
+        """(dx, dy, scale, alpha, blur_px, axis) of a line at t."""
+        fps, W, H = self.fps, self.W, self.H
+        d = t - o["t0"]
+        if d < -1e-6:
+            return None
+        e = o["entry"]
+        if e == "smear":
+            def xo(dd):
+                p = clip01(dd / 0.11)
+                return o["dir"] * (1 - backout(p, 1.2)) * 0.62 * W
+            dx = xo(d)
+            return dx, 0.0, 1.0, 1.0, abs(dx - xo(d - 1 / fps)) * 0.9, 1
+        if e in ("rise", "drop"):
+            sgn = 1 if e == "rise" else -1
+            dur = 0.15 if e == "rise" else 0.13
+            def yo(dd):
+                p = clip01(dd / dur)
+                return sgn * (1 - (fx.ease_out(p) if e == "rise" else backout(p, 1.4))) * (0.05 if e == "rise" else 0.08) * H
+            dy = yo(d)
+            al = clip01(d / (0.1 if e == "rise" else 0.04))
+            return 0.0, dy, 1.0, al, abs(dy - yo(d - 1 / fps)) * 1.2, 0
+        if e == "flicker":
+            j = int(d * fps + 1e-6)
+            return 0.0, 0.0, 1.03 if j == 0 else 1.0, 0.0 if j == 1 else 1.0, 0, 1
+        if e == "pop":
+            p = clip01(d / 0.2)
+            return 0.0, 0.0, 0.6 + 0.4 * backout(p, 1.8), clip01(d / 0.07), 0, 1
+        if e == "fade":
+            return 0.0, 0.0, 1.0, fx.ease_out(clip01(d / 0.2)), 0, 1
+        return 0.0, 0.0, 1.0, 1.0, 0, 1
+
+    def layer(self, t, front, kind=None):
+        """The type layer at t: the front or the behind lines; kind "blend" = only the coloured ones, "solid" = only
+        the white ones (Blend Behind keeps white words solid)."""
+        W, H, a = self.W, self.H, self.a
+        rgb = np.zeros((H, W, 3), np.float32)
+        al = np.zeros((H, W), np.float32)
+        sh = a.shadow
+        ox, oy = int(t * 9) % 32, int(t * 5) % 32          # the cloud drifts slowly through the letters
+        for pass_ in ("shadow", "type"):
+            for o in self.order:
+                if o["front"] != front or (kind == "blend" and o["neutral"]) or (kind == "solid" and not o["neutral"]):
+                    continue
+                st = self.state(o, t)
+                if st is None:
+                    continue
+                dx, dy, sc, alpha, bl, axis = st
+                if alpha <= 0:
+                    continue
+                m = o["m"]
+                if sc != 1.0:
+                    m = cv2.resize(m, (max(1, int(m.shape[1] * sc)), max(1, int(m.shape[0] * sc))), interpolation=cv2.INTER_LINEAR)
+                h, w = m.shape
+                x = o["x"] + dx - (w - o["m"].shape[1]) / 2
+                y = o["y"] + dy - (h - o["m"].shape[0]) / 2
+                if pass_ == "shadow":
+                    if sh <= 0 or (self.mode and not front and not o["neutral"]):   # a blended word has no shadow
+                        continue
+                    k = 0.35 if o["col"] in ("white", "word") else 0.2
+                    pad = int(0.012 * H)
+                    mm = cv2.GaussianBlur(np.pad(m, pad), (0, 0), 0.006 * H) * sh * k * alpha
+                    put(rgb, al, np.zeros(mm.shape + (3,), np.float32), mm, x - pad, y - pad + 0.004 * H)
+                    continue
+                yy, xx = int(np.clip(o["y"] + oy, 0, H)), int(np.clip(o["x"] + ox, 0, W))
+                fld = self.field[yy:yy + h, xx:xx + w]
+                if fld.shape != (h, w):
+                    fld = cv2.resize(self.field[:max(h, 2), :max(w, 2)], (w, h))
+                light, base, deep = o["cols"]
+                n = fld[..., None] * o["amt"]
+                col = np.clip(base + np.where(n > 0, (light - base) * n, (base - deep) * n), 0, 1)
+                aa = m * alpha * a.opacity
+                pm = col * aa[..., None]
+                pm, aa, p = mblur(pm, aa, bl, axis)
+                put(rgb, al, pm, aa, x - (p if axis == 1 else 0), y - (p if axis == 0 else 0))
+        q = (t - a.s) * a.drift                              # the slow grow while it holds
+        if q > 0:
+            M = cv2.getRotationMatrix2D((self.cx, self.top + self.block_h / 2), 0, 1 + q)
+            rgb = cv2.warpAffine(rgb, M, (W, H))
+            al = cv2.warpAffine(al, M, (W, H))
+        if a.exit == "fade" and t > a.e - 0.12:
+            k = clip01((a.e - t) / 0.12)
+            rgb, al = rgb * k, al * k
+        return rgb, al
+
+    def __call__(self, f, t, k, m):
+        if self.drain_t is not None and t >= self.drain_t:   # Colour Drain: the frame goes grey, the type keeps colour
+            d = fx.ease_out(clip01((t - self.drain_t) / 0.4))
+            g = luma(f)[..., None]
+            f = f * (1 - d) + np.repeat(g, 3, -1) * d
+        if self.mode:                                      # Blend Behind on the real wall; white lines solid on top
+            rgb, al = self.layer(t, False, "blend")
+            out = blend_px(f, rgb / np.maximum(al, 1e-4)[..., None], al, self.mode) if al.any() else f
+            rs, as_ = self.layer(t, False, "solid")
+            out = out * (1 - as_[..., None]) + rs
+        else:
+            rgb, al = self.layer(t, False)
+            out = f * (1 - al[..., None]) + rgb
+        if m is not None:
+            mm = m[..., None]
+            out = out * (1 - mm) + f * mm
+        if any(o["front"] for o in self.items):
+            rf, af = self.layer(t, True)
+            out = out * (1 - af[..., None]) + rf
+        return out
+
+
+class StatCard:
+    """Stat Card (R33 b 6.5-9.5 s): a dark rounded card glitches in (2-3 frames of RGB split, sliding 5 % in) and a big
+    number counts up with an ease-out over 0.75 s (R33: 90K > 189K in 22 frames), a label beside it, a thin rule and a
+    small row of items under it. --place auto = above the head with the head in front of its lower quarter (R33) when
+    the take has the headroom, else below the chest; chest = below the chest, in front (the house card rule, decision
+    18); top = at the top safe line."""
+    def __init__(self, a, T, W, H, face, fps, m0=None):
+        self.a, self.W, self.H, self.fps = a, W, H, fps
+        fam = (a.font or T.get("fonts", {}).get("kinetic") or "outfit").lower()
+        fam = fam if fam in FAMILIES else "outfit"
+        self.fam = fam
+        self.value = float(a.value)
+        self.v0 = float(a.from_) if a.from_ is not None else self.value * 0.45
+        cw = int(a.w * W)
+        pad = int(0.034 * W)
+        self.npx = int(0.058 * H)
+        self.num_h = text_mask("0123456789", f"{fam}@800", self.npx).shape[0]
+        lab = text_mask(a.label, f"{fam}@600", int(0.42 * self.npx)) if a.label else None
+        row = [text_mask(x.strip(), f"{fam}@600", int(0.017 * H)) for x in (a.row or "").split("|") if x.strip()]
+        rh = max((r.shape[0] for r in row), default=0)
+        ch = pad + self.num_h + (int(0.6 * pad) + 2 + int(0.6 * pad) + rh if row else 0) + pad
+        self.cw, self.ch, self.pad = cw, ch, pad
+        base = np.zeros((ch, cw, 4), np.float32)
+        card = rounded(cw, ch, int(0.03 * W), 1.2)
+        base[..., :3] = hex_rgb(a.card_colour or "#0C0E12")
+        base[..., 3] = card * 0.9
+        rim = np.clip(card - cv2.erode(card, np.ones((3, 3), np.uint8)), 0, 1) * 0.12
+        base[..., :3] = base[..., :3] * (1 - rim[..., None]) + rim[..., None]
+        self.lab = lab
+        if row:
+            ry = pad + self.num_h + int(0.6 * pad)
+            base[ry:ry + 2, pad:cw - pad, :3] = base[ry:ry + 2, pad:cw - pad, :3] * 0.8 + 0.2
+            x, yy = pad, ry + 2 + int(0.6 * pad)
+            for r in row:
+                hh, ww = r.shape
+                if x + ww > cw - pad:
+                    break
+                sub = base[yy:yy + hh, x:x + ww]
+                sub[..., :3] = sub[..., :3] * (1 - r[..., None] * 0.92) + hex_rgb("#DDE2E8") * r[..., None] * 0.92
+                x += ww + int(0.05 * W)
+        self.base = base
+        cx = face["cx"] * W
+        ht = head_top(m0, face, W, H)
+        place = a.place
+        if place == "auto":                                # behind the head only when all its words clear it
+            place = "above" if ht - 0.13 * H >= ch - 0.8 * pad else "chest"
+        self.place = place
+        if place == "chest":
+            y0 = (face["chin"] + 0.6 * face["fh"]) * H
+        elif place == "top":
+            y0 = 0.13 * H
+        else:
+            y0 = ht + 0.8 * pad - ch                       # the head covers only the card's bottom margin
+        self.x0 = int(np.clip((a.x * W - cw / 2) if a.x is not None else cx - cw / 2, 0.04 * W, W - cw - 0.04 * W))
+        self.y0 = int(np.clip((a.y * H) if a.y_given else y0, 0.13 * H, 0.78 * H - ch))
+        self.key = role_colours(T, a, a.color or "white")[1]
+
+    def number(self, v):
+        a = self.a
+        txt = f"{v:,.{a.decimals}f}" if a.decimals else f"{int(round(v)):,}"
+        return text_mask(txt + (a.unit or ""), f"{self.fam}@800", self.npx, -0.01)
+
+    def __call__(self, f, t, k, m):
+        a, W, H = self.a, self.W, self.H
+        d = t - a.s
+        p_in = clip01(d / 0.12)
+        p_out = clip01((a.e - t) / 0.15)
+        vis = min(p_in, p_out)
+        if vis <= 0:
+            return f
+        card = self.base.copy()
+        v = self.v0 + (self.value - self.v0) * fx.ease_out(clip01((d - 0.04) / 0.75))
+        nm = self.number(v)
+        y = self.pad
+        x = self.pad
+        hh, ww = nm.shape
+        ww = min(ww, self.cw - 2 * x)
+        sub = card[y:y + hh, x:x + ww]
+        sub[..., :3] = sub[..., :3] * (1 - nm[:, :ww, None]) + self.key * nm[:, :ww, None]
+        if self.lab is not None:
+            lh, lw = self.lab.shape
+            lx, ly = x + ww + int(0.02 * W), y + hh - lh - int(0.06 * hh)
+            if lx + lw < self.cw - 4:
+                s2 = card[ly:ly + lh, lx:lx + lw]
+                s2[..., :3] = s2[..., :3] * (1 - self.lab[..., None] * 0.85) + hex_rgb("#C9CED6") * self.lab[..., None] * 0.85
+        split = (1 - min(p_in, 1.0)) * 0.016 * W + (1 - p_out) * 0.012 * W
+        slide = (1 - fx.ease_out(p_in)) * -0.05 * W
+        rgb = card[..., :3]
+        al = card[..., 3] * vis
+        x0, y0 = self.x0 + slide, self.y0
+        bg = f.copy()
+        lay = np.zeros_like(f)
+        la = np.zeros(f.shape[:2], np.float32)
+        if split > 0.5:                                     # RGB split while it glitches in or out
+            for ch_, off in ((0, split), (1, 0), (2, -split)):
+                tmp_rgb = np.zeros_like(f); tmp_a = np.zeros_like(la)
+                put(tmp_rgb, tmp_a, rgb * al[..., None], al, x0 + off, y0)
+                lay[..., ch_] = tmp_rgb[..., ch_]
+                la = np.maximum(la, tmp_a)
+        else:
+            put(lay, la, rgb * al[..., None], al, x0, y0)
+        out = bg * (1 - la[..., None]) + lay
+        if m is not None and self.place != "chest":
+            mm = m[..., None]
+            out = out * (1 - mm) + f * mm
+        return out
+
+
+def stroke_mask(pts, W, H, width, ss=2):
+    """An anti-aliased round-capped polyline mask (H, W), drawn supersampled."""
+    m = np.zeros((H * ss, W * ss), np.uint8)
+    if len(pts) < 2:
+        return np.zeros((H, W), np.float32)
+    P = (np.asarray(pts) * ss).astype(np.int32)
+    th = max(1, int(width * ss))
+    cv2.polylines(m, [P], False, 255, th, cv2.LINE_AA)
+    for q in (P[0], P[-1]):
+        cv2.circle(m, tuple(int(v) for v in q), th // 2, 255, -1, cv2.LINE_AA)
+    return cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+
+
+class Doodle:
+    """Line Doodle (R33 a 31.2-31.7 s): one hand-drawn stroke draws on in about 0.47 s (R33: 14 frames) and holds:
+    heart (a line comes in from the left edge and loops a heart round the head), circle (a loop round the head, a
+    little past closed), underline (a swoosh under --y), arrow (a curve from --from to --to with a head). Clean line, no
+    boil (the boiling doodle stays out, §5); red by default, any role or #hex with --color; --behind puts the speaker in
+    front of it."""
+    def __init__(self, a, T, W, H, face, fps):
+        self.a, self.W, self.H = a, W, H
+        cx, top, chin, fw, fh = face["cx"] * W, face["top"] * H, face["chin"] * H, face["fw"] * W, face["fh"] * H
+        hy = (top + chin) / 2
+        rng = np.random.default_rng(3)
+        sh = a.shape or "heart"
+        sc = a.scale or {"heart": 2.1, "circle": 1.45}.get(sh, 1.0)
+        if sh == "heart":
+            u = np.linspace(np.pi, -np.pi - 0.28, 260)
+            hx = 16 * np.sin(u) ** 3
+            hyv = -(13 * np.cos(u) - 5 * np.cos(2 * u) - 2 * np.cos(3 * u) - np.cos(4 * u))
+            s = sc * fw / 32
+            pts = np.stack([cx + hx * s, hy - 0.18 * fh + hyv * s], -1)
+            if a.lead_in:
+                tip = pts[0]
+                lx = np.linspace(-0.02 * W, tip[0], 60)
+                ly = tip[1] + 0.05 * H * (1 - ((lx - lx[0]) / (tip[0] - lx[0] + 1e-6))) ** 2 * 0.6
+                pts = np.concatenate([np.stack([lx, ly], -1), pts[1:]])
+        elif sh == "circle":
+            u = np.linspace(np.radians(200), np.radians(200 + 395), 240)
+            r = 1 - 0.05 * (u - u[0]) / (u[-1] - u[0])
+            pts = np.stack([cx + np.cos(u) * 0.62 * fw * sc * r, hy + np.sin(u) * 0.62 * fh * sc * r], -1)
+        elif sh == "underline":
+            x0, x1 = (float(v) for v in (a.span or "0.2-0.8").split("-"))
+            yy = (a.y if a.y_given else 0.62) * H
+            xs = np.linspace(x0 * W, x1 * W, 120)
+            pts = np.stack([xs, yy + 0.012 * H * np.sin((xs - xs[0]) / (xs[-1] - xs[0]) * np.pi * 1.1)], -1)
+        elif sh == "arrow":
+            p0 = np.array([float(v) for v in (a.from_pt or "0.2,0.62").split(",")]) * [W, H]
+            p1 = np.array([float(v) for v in (a.to or f"{face['cx'] - 0.08:.3f},{face['chin'] + 0.02:.3f}").split(",")]) * [W, H]
+            c = (p0 + p1) / 2 + np.array([0, -0.08 * H])
+            tt = np.linspace(0, 1, 120)[:, None]
+            pts = (1 - tt) ** 2 * p0 + 2 * (1 - tt) * tt * c + tt ** 2 * p1
+            self.head = p1, p1 - pts[-8]
+        else:
+            sys.exit("--shape: heart, circle, underline or arrow")
+        n = len(pts)
+        wob = cv2.GaussianBlur(rng.standard_normal((n, 2)).astype(np.float32), (0, 0), 12)[:, :] if n > 4 else 0
+        pts = pts + np.asarray(wob) * 0.004 * W * 4
+        self.pts, self.shape = pts, sh
+        seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
+        self.cum = seg / seg[-1]
+        self.col = role_colours(T, a, a.color or "red")[1]
+        self.w = a.stroke * W
+        self.dur = a.dur
+
+    def __call__(self, f, t, k, m):
+        a = self.a
+        p = fx.ease_out(clip01((t - a.s) / self.dur))
+        if p <= 0:
+            return f
+        n = max(2, int(np.searchsorted(self.cum, p)))
+        mk = stroke_mask(self.pts[:n], self.W, self.H, self.w)
+        if self.shape == "arrow" and p > 0.92:
+            tip, d = self.head
+            d = d / (np.linalg.norm(d) + 1e-6)
+            nrm = np.array([-d[1], d[0]])
+            L = 0.035 * self.W
+            for s_ in (1, -1):
+                mk = np.maximum(mk, stroke_mask([tip, tip - d * L + nrm * L * 0.6 * s_], self.W, self.H, self.w))
+        mk *= clip01((a.e - t) / 0.12)
+        out = f * (1 - mk[..., None]) + self.col * mk[..., None]
+        if m is not None and a.behind:
+            mm = m[..., None]
+            out = out * (1 - mm) + f * mm
+        return out
+
+
+class Pointer:
+    """Pointer Arrow (R33 a 34.4 s on): a small red arrow beside the speaker at the chest, pointing in, pops in (0.16 s)
+    and bobs gently toward them; a lighter top face and a deeper underside, as the reel's (#D70814 / #B80006)."""
+    def __init__(self, a, T, W, H, face, fps, m0):
+        self.a, self.W, self.H = a, W, H
+        y = (a.y if a.y_given else face["chin"] + 0.45 * face["fh"]) * H
+        side = a.side or "left"
+        if side == "auto":
+            side = "left" if face["cx"] > 0.5 else "right"
+        row = None if m0 is None else np.nonzero(m0[int(np.clip(y, 0, H - 1))] > 0.5)[0]
+        if row is not None and len(row):
+            edge = row[0] if side == "left" else row[-1]
+        else:
+            edge = face["cx"] * W + (-0.3 if side == "left" else 0.3) * W
+        self.sgn = 1 if side == "left" else -1                 # +1 points right (sits left of the speaker)
+        self.tip = np.array([edge - self.sgn * 0.025 * W, y])
+        L = 0.12 * W * (a.scale or 1.0)                     # R33's arrow is about an eighth of the width
+        s = self.sgn
+        self.poly = np.array([[0, 0], [-s * 0.45 * L, -0.32 * L], [-s * 0.45 * L, -0.12 * L], [-s * L, -0.12 * L],
+                              [-s * L, 0.12 * L], [-s * 0.45 * L, 0.12 * L], [-s * 0.45 * L, 0.32 * L]], np.float32)
+        lt, base, dp = role_colours(T, a, a.color or "red")
+        self.top_c, self.bot_c = base * 0.92 + lt * 0.08, dp * 0.92
+
+    def __call__(self, f, t, k, m):
+        a, W, H = self.a, self.W, self.H
+        d = t - a.s
+        if d < 0:
+            return f
+        sc = 0.3 + 0.7 * backout(clip01(d / 0.16), 2.0)
+        bob = np.sin(2 * np.pi * 1.6 * d) * 0.006 * W * self.sgn
+        P = self.poly * sc + self.tip + [bob, 0]
+        mk = np.zeros((H * 2, W * 2), np.uint8)
+        cv2.fillPoly(mk, [(P * 2).astype(np.int32)], 255, cv2.LINE_AA)
+        mk = cv2.resize(mk, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+        mk *= clip01((a.e - t) / 0.1)
+        ys = np.clip((np.arange(H, dtype=np.float32) - self.tip[1]) / (0.02 * W) + 0.5, 0, 1)[:, None, None]
+        col = self.top_c * (1 - ys) + self.bot_c * ys
+        shadow = cv2.GaussianBlur(mk, (0, 0), 0.004 * W)
+        shadow = np.roll(shadow, int(0.003 * H), 0) * 0.3
+        out = f * (1 - shadow[..., None])
+        return out * (1 - mk[..., None]) + col * mk[..., None]
+
+
+def radial(f, s, k, n=8, c=None):
+    """A radial zoom blur: the frame scaled by s, averaged over n steps out to s*(1+k)."""
+    H, W = f.shape[:2]
+    c = c or (W / 2, H / 2)
+    acc = np.zeros_like(f)
+    for i in range(n):
+        M = cv2.getRotationMatrix2D(c, 0, s * (1 + k * i / max(n - 1, 1)))
+        acc += cv2.warpAffine(f, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+    return acc / n
+
+
+class ZoomCut:
+    """Zoom Blur Cut (R33 a 34.2 s, b 11.8 s): the last 3 frames before the cut rush forward in a radial zoom blur, the
+    next shot opens zoomed in and blurred and settles in 4 frames. A camera-zoom move: an option only on the owner's
+    pick (§5 keeps zoom punches out of the defaults)."""
+    def __init__(self, a, T, W, H, fps):
+        self.a, self.fps = a, fps
+
+    def __call__(self, f, t, k, m):
+        T0, fps = self.a.s, self.fps
+        if t < T0:
+            q = clip01(1 - (T0 - t) * fps / 3)
+            return radial(f, 1 + 0.25 * q * q, 0.16 * q) if q > 0 else f
+        q = clip01(1 - (t - T0) * fps / 4)
+        return radial(f, 1 + 0.16 * q * q, 0.12 * q) if q > 0 else f
+
+
+class Streak:
+    """Streak Whip (R33 b 11.75 s, a 9.2 s): the shot whips sideways with a horizontal motion blur while a band of
+    coloured light (blue by default, any role or #hex) streaks across, and the next shot lands from the other side in 4
+    frames."""
+    def __init__(self, a, T, W, H, fps):
+        self.a, self.W, self.H, self.fps = a, W, H, fps
+        self.col = role_colours(T, a, a.color or "blue")[1]
+        self.y = (a.y if a.y_given else 0.64) * H          # below the face: the light never crosses it
+
+    def __call__(self, f, t, k, m):
+        a, W, H, fps = self.a, self.W, self.H, self.fps
+        T0 = a.s
+        j = (t - T0) * fps                                 # frames from the cut (-4..4)
+        q = clip01(1 - abs(j + (0.5 if j < 0 else -0.5)) / 4.5)
+        if q <= 0:
+            return f
+        dx = (1 if j < 0 else -1) * 0.3 * W * q * q
+        M = np.float32([[1, 0, dx], [0, 1, 0]])
+        g = cv2.warpAffine(f, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+        L = int(0.25 * W * q)
+        if L > 2:
+            g = cv2.filter2D(g, -1, np.ones((1, L), np.float32) / L)
+        yy = np.arange(H, dtype=np.float32)[:, None]
+        band = np.exp(-((yy - self.y) / (0.035 * H)) ** 2) * q
+        xs = np.arange(W, dtype=np.float32)[None, :]
+        head = (0.5 + 0.6 * (j / 4.5)) * W
+        band = band * np.clip(1 - np.abs(xs - head) / (0.9 * W), 0, 1)
+        g = 1 - (1 - g) * (1 - band[..., None] * self.col)
+        return np.clip(g, 0, 1)
+
+
 # ---------------------------------------------------------------- main
 SOUNDS = {   # effect -> [(offset from start, sfx, gain dB)]; the new R31 sounds are in sfx.py's kit
     "stack": [(0.04, "sub", 0), (0.06, "air", -4)], "neon": [(0.0, "air", -2)],
     "sweep": [(-0.26, "pixel", -2), (0.0, "sub", -3)], "xray": [(-0.17, "xray", 0), (0.0, "sub", -2)],
     "inset": [(0.0, "dclick", -2), (0.18, "air", -6)], "circle": [(0.0, "air", -3), (0.45, "uiblip", -6)],
     "bgsplit": [(0.0, "crack", -2)], "bgcard": [(0.0, "air", -4)], "headline": [(0.04, "decode", -3)],
+    # R33 (2026-12-20): colorstack also gets one cue per line from its entry (LINE_SOUNDS)
+    "colorstack": [(0.0, "sub", -3)], "statcard": [(0.0, "glitch", -6), (0.79, "count", -3)],
+    "doodle": [(0.0, "swish", -9)], "pointer": [(0.0, "pop", -6)],
+    "zoomcut": [(-0.1, "whoosh", -3), (0.0, "sub", -4)], "streak": [(-0.13, "whoosh", -2), (0.0, "sub", -5)],
 }
-NEEDS_MATTE = ("stack", "bgsplit", "bgcard")
+LINE_SOUNDS = {"smear": ("swish", -4), "rise": ("air", -8), "drop": ("thud", -5), "flicker": ("tick", -8),
+               "pop": ("pop", -6)}
+NEEDS_MATTE = ("stack", "bgsplit", "bgcard", "colorstack")
 
 
 # ---------------------------------------------------------------- auto colour (owner, 2026-12-17: "Auto adjust the
@@ -1098,8 +1850,9 @@ def main():
     ap.add_argument("video")
     ap.add_argument("out")
     ap.add_argument("--at", required=True, help="START-END in seconds; sweep and xray: the cut's time T")
-    ap.add_argument("--theme", default="reference",
-                    help="reference (R31 exact, default) | white | house | glass-ui | red | ink | sky (assets/themes.js)")
+    ap.add_argument("--theme", default="r33",
+                    help="r33 (the R33 colour type, default since 2026-12-20) | reference (R31 exact) | white | house | "
+                         "glass-ui | red | ink | sky (assets/themes.js)")
     ap.add_argument("--accent", help="any key colour, e.g. \"#2E8BFF\": replaces the theme's key, glow and x-ray colours")
     ap.add_argument("--font", help="the big type's face: anton, bigshoulders, bebas, league-gothic, barlow-italic, ...")
     ap.add_argument("--matte", help="a matte or cut-out video of the take (stack, bgsplit, bgcard; inset reads the head top)")
@@ -1116,7 +1869,7 @@ def main():
     ap.add_argument("--dim", type=float, default=None, help="stack: darken the room behind the type 0-0.6 (auto)")
     ap.add_argument("--enter", choices=["hot", "rise"], help="stack: hot = lands whole, ice-cyan cooling to white (R31; the "
                     "reference theme's default); rise = each line rises out of its box (house themes' default)")
-    ap.add_argument("--blend", default=None, help="stack: the lines behind the head in a blend mode, as Blend Behind: auto (the mode that lifts them most off the wall), overlay, difference, exclusion, softlight, screen; the room is not dimmed")
+    ap.add_argument("--blend", default=None, help="stack, colorstack: the lines behind the head in a blend mode, as Blend Behind: auto (the mode that lifts them most off the wall; colorstack keeps each word's hue), overlay, difference, exclusion, softlight, screen, multiply; normal = solid. Off by default on stack, auto by default on colorstack (owner, 2026-12-20: \"Use blend behind with them\")")
     ap.add_argument("--front", type=int, default=0, help="stack: this line (1-3) comes in front of the speaker under the chin; the others stay behind, above the head")
     ap.add_argument("--front-top", type=float, default=None, help="stack: the front line's top, a share of the height (default: just under the chin)")
     ap.add_argument("--front-h", type=float, default=None, help="stack: the front line's height, a share of the height (default: about its natural size)")
@@ -1148,14 +1901,53 @@ def main():
     ap.add_argument("--label-y", type=float, default=None, help="bgsplit: the labels' top, a share of the height (R31 0.07; 0.13+ clears Instagram's top bar)")
     ap.add_argument("--label-at", help="bgsplit: when each label lands, seconds after the start, \"0.12,2.6\" (default 0.12,0.20)")
     ap.add_argument("--small", action="store_true", help="headline: sentence case, low (scenic b-roll)")
+    # R33 (2026-12-20): colorstack, statcard, doodle, pointer, zoomcut, streak
+    ap.add_argument("--times", help="colorstack: when each line lands, seconds after the start, \"0,0.2,0.5\" (default 0.16 apart)")
+    ap.add_argument("--anchor", choices=["above", "eyes", "top"], default=None, help="colorstack: above = the block just above "
+                    "the head, its foot tucked behind it (default, the owner's 2026-12-19 rule); eyes = R33 exactly, the first "
+                    "key word across the eyes (a small speaker in a wide shot); top = from --top")
+    ap.add_argument("--tuck", type=float, default=0.3, help="colorstack above: how much of the lowest line goes behind the head")
+    ap.add_argument("--overlap", type=float, default=0.35, help="colorstack: how far each line tucks into the one above (R33 0.3-0.6)")
+    ap.add_argument("--keyh", type=float, default=0.15, help="colorstack: the key words' cap on height, a share of the frame (R33 0.14)")
+    ap.add_argument("--texture", type=float, default=1.0, help="colorstack: the cloud inside coloured letters, 0 = flat, 1 = R33")
+    ap.add_argument("--shadow", type=float, default=0.3, help="colorstack: the soft shadow under the words, 0-1")
+    ap.add_argument("--drift", type=float, default=0.02, help="colorstack: the slow grow while it holds, per second (0 = still)")
+    ap.add_argument("--exit", default="cut", choices=["cut", "fade"], help="colorstack: leave on the cut (R33) or a 0.12 s fade")
+    ap.add_argument("--drain", type=float, default=None, help="colorstack: Colour Drain this many seconds after the start: the frame "
+                    "goes black and white in 0.4 s while the words keep their colour (R33 \"billion$\")")
+    ap.add_argument("--colors", help="colorstack, statcard, doodle, pointer, streak: recolour the roles, \"red=#D30204,blue=#2E8BFF\"")
+    ap.add_argument("--value", type=float, help="statcard: the number it counts up to")
+    ap.add_argument("--from", dest="from_", type=float, default=None, help="statcard: where the count starts (default 45 %% of it)")
+    ap.add_argument("--unit", default="", help="statcard: after the number, e.g. \"K\", \" g\", \"%%\"")
+    ap.add_argument("--label", help="statcard: the word beside the number, e.g. \"views\"")
+    ap.add_argument("--row", help="statcard: small items under the rule, \"7.7K likes|21K followers\"")
+    ap.add_argument("--source", help="statcard: where the number comes from, added to the row as \"Source: ...\" (rule 9: every number has a unit and a source)")
+    ap.add_argument("--decimals", type=int, default=0, help="statcard: decimals on the number")
+    ap.add_argument("--card-colour", default=None, help="statcard: the card's fill (R33 #0C0E12)")
+    ap.add_argument("--color", help="statcard: the number's colour role; doodle, pointer: the stroke (red); streak: the light (blue)")
+    ap.add_argument("--shape", choices=["heart", "circle", "underline", "arrow"], help="doodle: the stroke (heart, as R33)")
+    ap.add_argument("--stroke", type=float, default=0.012, help="doodle: the line width, a share of the width")
+    ap.add_argument("--scale", type=float, default=None, help="doodle: the size round the head; pointer: the arrow's size (1)")
+    ap.add_argument("--side", choices=["left", "right", "auto"], help="pointer: which side of the speaker it sits (left)")
+    ap.add_argument("--lead-in", action=argparse.BooleanOptionalAction, default=True,
+                    help="doodle heart: the line comes in from the left edge first (R33); --no-lead-in for the heart alone")
+    ap.add_argument("--span", help="doodle underline: from-to across the width, \"0.2-0.8\"")
+    ap.add_argument("--from-pt", help="doodle arrow: start point, \"x,y\" shares of the frame")
+    ap.add_argument("--to", help="doodle arrow: end point, \"x,y\" (default: beside the chin)")
+    ap.add_argument("--x", type=float, default=None, help="statcard: centre x, a share of the width (default: the face)")
     a = ap.parse_args()
+    given = {x.split("=")[0] for x in sys.argv[1:] if x.startswith("--")}
+    a.top_given, a.y_given = "--top" in given, "--y" in given
+    if a.effect == "doodle" and "--dur" not in given:
+        a.dur = 0.47                                   # R33: the heart draws on in 14 frames
     info = fx.probe(a.video)
     W, H, fps = info["w"], info["h"], info["fps"]
     T = theme(a.theme, a.accent)
-    if a.effect in ("sweep", "xray"):
+    if a.effect in ("sweep", "xray", "zoomcut", "streak"):
         a.s = float(a.at.split("-")[0])
-        lo = a.s - (0.48 * a.dur if a.effect == "sweep" else 6 / fps)
-        hi = a.s + (0.55 * a.dur if a.effect == "sweep" else (a.after + 1) / fps)
+        lo = a.s - {"sweep": 0.48 * a.dur, "xray": 6 / fps, "zoomcut": 3.5 / fps, "streak": 5 / fps}[a.effect]
+        hi = a.s + {"sweep": 0.55 * a.dur, "xray": (a.after + 1) / fps, "zoomcut": 4.5 / fps, "streak": 5 / fps}[a.effect]
+        lo, hi = max(0.0, lo), min(info["dur"], hi)
         a.e = hi
         win = (lo, hi)
     else:
@@ -1170,8 +1962,15 @@ def main():
         sys.exit(f"--at {a.at}: must sit inside the video (0-{info['dur']:.2f} s)")
     if a.effect in NEEDS_MATTE and not a.matte:
         sys.exit(f"{a.effect} needs --matte FILE (a matte or cut-out video of the take)")
-    if a.effect == "stack" and not a.lines:
-        sys.exit("stack needs --lines")
+    if a.effect in ("stack", "colorstack") and not a.lines:
+        sys.exit(f"{a.effect} needs --lines")
+    if a.effect == "statcard" and a.value is None:
+        sys.exit("statcard needs --value")
+    if a.effect == "statcard":
+        if a.source:
+            a.row = (a.row + "|" if a.row else "") + "Source: " + a.source
+        elif "source" not in (a.row or "").lower():
+            print("WARN statcard: no --source; every number on screen needs a unit and a source (rule 9)")
     if a.effect in ("neon", "headline") and not a.text:
         sys.exit(f"{a.effect} needs --text")
     if a.effect in ("inset", "bgcard") and not a.clip:
@@ -1180,22 +1979,35 @@ def main():
     if a.y is None:
         a.y = 0.67 if a.effect == "neon" else 0.07
     if a.w is None:
-        a.w = 0.74 if a.effect == "bgcard" else 0.86
+        a.w = {"bgcard": 0.74, "statcard": 0.62}.get(a.effect, 0.86)
+    if a.effect == "colorstack" and a.opacity is None:
+        a.opacity = float(T.get("opacity", 1.0))        # r33 1.0 (solid, as the reels); house themes keep their own
     a.video = str(a.video)
 
     import person_matte as pm
     fm = pm.FileMatte(a.matte, W, H, info["frames"]) if a.matte else None
     k0 = int(round(win[0] * fps))
-    face = steady_face(a.video, *win) if a.effect in ("stack", "inset", "circle", "bgsplit") else None
-    f0 = grab(a.video, info, k0) if a.effect in ("stack", "inset") else None
-    m0 = fm(k0) if (fm is not None and a.effect == "inset") else None
+    face = (steady_face(a.video, *win) if a.effect in ("stack", "inset", "circle", "bgsplit", "colorstack", "statcard",
+                                                       "doodle", "pointer") else None)
+    f0 = grab(a.video, info, k0) if a.effect in ("stack", "inset", "colorstack") else None
+    m0 = fm(k0) if (fm is not None and a.effect in ("inset", "pointer", "colorstack", "statcard")) else None
+    if a.effect == "doodle" and a.behind and fm is None:
+        sys.exit("doodle --behind needs --matte FILE")
     if a.effect == "inset" and a.behind and fm is None:
         sys.exit("inset --behind needs --matte FILE")
     eff = {"stack": lambda: Stack(a, T, W, H, face, f0), "neon": lambda: Neon(a, T, W, H, fps),
            "sweep": lambda: Sweep(a, T, W, H, info), "xray": lambda: XRay(a, T, W, H, info),
            "inset": lambda: Inset(a, T, W, H, face, f0, m0, fps), "circle": lambda: Circle(a, T, W, H, face),
            "bgsplit": lambda: BgSplit(a, T, W, H, face, fps), "bgcard": lambda: BgCard(a, T, W, H, fps),
-           "headline": lambda: Headline(a, T, W, H, fps)}[a.effect]()
+           "headline": lambda: Headline(a, T, W, H, fps),
+           "colorstack": lambda: ColourStack(a, T, W, H, face, fps, m0, f0), "statcard": lambda: StatCard(a, T, W, H, face, fps, m0),
+           "doodle": lambda: Doodle(a, T, W, H, face, fps), "pointer": lambda: Pointer(a, T, W, H, face, fps, m0),
+           "zoomcut": lambda: ZoomCut(a, T, W, H, fps), "streak": lambda: Streak(a, T, W, H, fps)}[a.effect]()
+    for w_ in getattr(eff, "warnings", []):
+        print("WARN colour:", w_)
+    if a.effect == "colorstack":
+        kh = max((o["m"].shape[0] for o in eff.items if o["size"] == "key"), default=0)
+        print(f"colorstack: key words {kh} px tall, block top y {eff.top:.0f}, head top y {eff.head_top:.0f}")
     with fx.Writer(a.out, info, a.video) as wr:
         for k, t, fr in fx.frames(a.video, info, raw=True):
             if not win[0] - 1e-6 <= t < win[1]:
@@ -1205,8 +2017,19 @@ def main():
             res = eff(fr.astype(np.float32) / 255, t, k, m)
             wr.write(np.clip(res * 255 + 0.5, 0, 255).astype(np.uint8))
     cues = [{"t": round(max(0.0, a.s + dt), 3), "sfx": s, "gain": g, "what": f"{a.effect}"} for dt, s, g in SOUNDS[a.effect]]
+    if a.effect == "colorstack":                       # one sound per line, from its entry
+        cues += [{"t": round(o["t0"], 3), "sfx": LINE_SOUNDS[o["entry"]][0], "gain": LINE_SOUNDS[o["entry"]][1],
+                  "what": f"colorstack: {o['text']}"} for o in eff.items if o["entry"] in LINE_SOUNDS]
+        cues.sort(key=lambda c: c["t"])
     Path(str(Path(a.out).with_suffix("")) + ".sfx.json").write_text(json.dumps(cues, indent=2))
-    extra = f", inset placed {eff.place}" if a.effect == "inset" else ""
+    if a.effect == "colorstack":                       # where each line sits, for the captions (timeline.py hands over to
+        pad = 0.01 * H                                 # these words and keeps captions off these boxes)
+        boxes = [{"t0": round(o["t0"], 3), "t1": round(a.e, 3), "text": o["text"], "front": o["front"],
+                  "box": [int(max(0, o["x"] - pad)), int(max(0, o["y"] - pad)),
+                          int(min(W, o["x"] + o["m"].shape[1] + pad)), int(min(H, o["y"] + o["m"].shape[0] + pad))]}
+                 for o in eff.items]
+        Path(str(Path(a.out).with_suffix("")) + ".boxes.json").write_text(json.dumps(boxes, indent=2))
+    extra = f", placed {eff.place}" if a.effect in ("inset", "statcard") else ""
     print(f"wrote {a.out} ({a.effect}, theme {a.theme}{extra}); SFX cues -> {Path(a.out).with_suffix('')}.sfx.json")
 
 
