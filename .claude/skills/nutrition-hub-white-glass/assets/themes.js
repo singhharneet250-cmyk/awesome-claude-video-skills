@@ -9,6 +9,11 @@
      red       a red room (aura-red look): white to warm paper words, blush key, deep red canvas
      ink       the ink studio (only when the owner asks for it, CLAUDE.md 2): navy canvas, white words, light red key
      sky       the R26/R31 sky look (cyan to azure key, ice and coral sweep); an option per video, never a default
+     r33       the R33 colour type (owner, 2026-12-20: "Use same blue and red colour scheme for future reels", "Also the
+               orange colour too"): white connectors, red #F91C00 for a problem, blue #01D0FE for the answer or a place,
+               orange #FE6301 for the topic or question, yellow #FDCD01 for money (optional); Outfit in every role.
+               The default of fx_pro.py since 2026-12-20. Optional role ramps: red, blue, orange, yellow (fx_pro.py
+               colorstack / statcard / doodle / pointer / streak read them; --colors "red=#hex" recolours one)
    A ramp is top-to-bottom stops [position 0-1, "#hex"]. Everything between the { } below is strict JSON (Python reads
    it with json.loads after stripping this comment and the assignment): no comments or trailing commas inside it.
    fonts: stack = the tall behind-the-head lines (anton | bigshoulders), light = a light first line (league-gothic),
@@ -80,6 +85,20 @@ window.NH_THEMES = {
     "cardKey": "#FC472D", "chip": "#FFFFFF", "opacity": 0.85,
     "fonts": {"stack": "bigshoulders", "light": "league-gothic", "kicker": "montserrat", "serif": "serif-italic",
               "ui": "Inter Display", "poster": "barlow-italic"}
+  },
+  "r33": {
+    "name": "R33 colour type (default since 2026-12-20)",
+    "word": [[0, "#FFFFFF"], [1, "#F2F4F7"]],
+    "key": [[0, "#FF5A3C"], [0.5, "#F91C00"], [1, "#C81600"]],
+    "red": [[0, "#FF5A3C"], [0.5, "#F91C00"], [1, "#C81600"]],
+    "blue": [[0, "#01EEFE"], [0.5, "#01D0FE"], [1, "#0190FF"]],
+    "orange": [[0, "#FE8F0C"], [0.5, "#FE6301"], [1, "#E05200"]],
+    "yellow": [[0, "#FFE14A"], [0.5, "#FDCD01"], [1, "#E3AE00"]],
+    "kicker": "#FFFFFF", "glow": "#01D0FE", "sweep": ["#F91C00", "#01D0FE"], "xray": "#01D0FE",
+    "bracket": "#FFFFFF", "canvas": [[0, "#1A1D23"], [1, "#0C0E12"]], "card": "ink", "cardText": "#FFFFFF",
+    "cardKey": "#F91C00", "chip": "#FFFFFF", "chipFill": "#01D0FE", "opacity": 1.0,
+    "fonts": {"stack": "outfit@900", "light": "outfit@300", "kicker": "outfit@700", "caps": "outfit@800",
+              "serif": "pt-serif-bold-italic", "ui": "Outfit", "chip": "Outfit", "poster": "anton-skew", "kinetic": "outfit"}
   },
   "sky": {
     "name": "Sky (R26/R31 look)",

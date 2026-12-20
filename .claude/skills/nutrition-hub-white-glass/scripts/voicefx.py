@@ -397,6 +397,13 @@ def write(y, src, out):
 
 CTA_WORDS = ("dm", "whatsapp", "comment", "follow", "link", "call", "visit", "message", "likho", "save", "share")
 SLAMS = ("behind", "bignum", "colorpop", "radio", "pro-stack", "escape", "silhouette")
+# 2026-12-19 (pre-workout label reel): small words a hook's echo never lands on (Punjabi, Hindi, English helpers);
+# negative verdicts that make chips or pills a myth or a "no"; warnings said like an announcement
+FUNCTION_WORDS = {"te", "ate", "de", "da", "di", "nu", "ne", "ki", "ke", "ka", "vich", "ch", "hai", "han", "si", "ho",
+                  "karan", "karo", "karna", "kar", "lagge", "laggi", "keeta", "keete", "gaye", "gayi", "eh", "oh", "is",
+                  "us", "jo", "ja", "ya", "par", "and", "the", "a", "an", "to", "of", "in", "is", "are", "for", "buy"}
+NO_WORDS = ("nahi", "nahin", "na", "no", "not", "galat", "myth", "wrong")
+WARN_WORDS = ("alert", "savdhan", "saavdhan", "dhyan", "warning", "khatra", "careful", "bacho", "bach")
 
 
 def norm(w):
@@ -559,6 +566,11 @@ def propose(e, words=None, x=None, gap=2.0, most=None, say=lambda *a: None):
                 add(100, [item("radio", s, en, inside(s, en))], "hook: Radio Hook", "the voice goes small with the picture")
                 continue
             w = find(key, s, max(en, 3.5)) or next((v for v in inside(0, 3.5) if norm(v["word"]) in keys), None)
+            if not w:                                       # the hook's words come later (a question the reel answers):
+                first_line = [v for v in line(words[0], 3.0) if v["start"] < 3.5]   # the last content word of the
+                content = [v for v in first_line if norm(v["word"]) not in FUNCTION_WORDS and len(norm(v["word"])) >= 3
+                           and 0.8 <= v["start"] - words[0]["start"] <= 3.0]       # first spoken line (2026-12-19)
+                w = content[-1] if content else None
             if w:
                 first = words[0]
                 its = [item("echo", w["start"], w["end"] + 0.08, [w])]
@@ -610,13 +622,18 @@ def propose(e, words=None, x=None, gap=2.0, most=None, say=lambda *a: None):
             if ws and ws[-1]["end"] - ws[0]["start"] <= 3.0:
                 add(45, [item("thought", ws[0]["start"], ws[-1]["end"] + 0.05, ws)], f"split: {p.get('labels', '')}",
                     "the craving as an inner thought: a small room, a little softer")
-        elif kind.endswith(":chips") and "cross:" in str(p.get("items", "")) or kind.endswith(":flip") or "myth" in kind:
-            ws = inside(s - 0.3, en)
-            ends = [v for v in ws if re.search(r"[.?!]$", v["word"])] or ws[-1:]
+        elif (kind.endswith(":chips") or kind.endswith(":stack")) and ("cross:" in str(p.get("items", "")) or "x" in
+                str(p.get("mark", "")).split(",") or any(norm(t) in NO_WORDS for t in re.split(r"[\s,–-]+", str(p.get("items", "")))))\
+                or kind.endswith(":flip") or "myth" in kind:
+            ws = inside(s - 0.3, en + 0.5)                  # + the card's 0.4 s fade-out: the verdict word often
+            ends = [v for v in ws if re.search(r"[.?!]$", v["word"])] or ws[-1:]   # lands as it leaves (2026-12-19)
             w = ends[0] if ends else None
             if w and pause_after(w) >= 0.15:
                 a = max(w["start"], w["end"] - 0.18)
-                add(45, [item("tapestop", a, a + min(0.6, max(0.3, 0.18 + pause_after(w) - 0.03)), [w])],
+                k = words.index(w)                          # never into the next word (a soft first sound reads as
+                nxt = words[k + 1]["start"] - 0.03 if k + 1 < len(words) else D     # silence; 2026-12-19)
+                nxt = min([nxt] + [float(c) - 0.03 for c in e.get("cuts", []) if float(c) > w["end"] - 0.01])  # nor over a join
+                add(45, [item("tapestop", a, min(nxt, a + min(0.6, max(0.3, 0.18 + pause_after(w) - 0.03))), [w])],
                     f"verdict: {kind}", "the wrong habit stops dead before the fact")
         elif kind in ("glitch", "pro-xray"):
             w = next((v for v in words if v["start"] >= s - 0.05 and len(norm(v["word"])) >= 3), None)
@@ -636,16 +653,30 @@ def propose(e, words=None, x=None, gap=2.0, most=None, say=lambda *a: None):
             if ws and ws[-1]["end"] - ws[0]["start"] <= 1.6:
                 add(45, [item("megaphone", ws[0]["start"], ws[-1]["end"] + 0.04, ws)], f"sign: {p.get('text', '')}",
                     "said like an announcement")
-        elif kind in ("pro-circle",) or kind.endswith(":tags") or kind.endswith(":chips"):
+        elif kind in ("pro-circle",) or kind.endswith(":tags") or kind.endswith(":chips") or kind == "glass-ui:stack":
             label = str(p.get("items", p.get("tags", "")))
             ws = inside(s, en + 0.5)
-            w = find(re.sub(r"\b[a-z]+:", "", label), s, en + 0.5) or next((v for v in ws if norm(v["word"]) in keys), None) \
+            w = find(re.sub(r"\b[a-z-]+:", "", label), s, en + 0.5) or next((v for v in ws if norm(v["word"]) in keys), None) \
                 or (max(ws, key=lambda v: len(norm(v["word"]))) if ws else None)
             if w:
-                add(30, [item("throw", w["start"], w["end"] + 0.06, [w])], f"tags: {label[:40]}", "a plate tail on the key word")
+                add(30, [item("throw", w["start"], w["end"] + 0.06, [w])], f"tags: {re.sub(r'[a-z-]+:', '', label)[:40]}",
+                    "a plate tail on the key word")
+    # a warning ("zaroor alert ho jao"): said like an announcement (2026-12-19)
+    for w in words:
+        if norm(w["word"]) in WARN_WORDS:
+            ws = [v for v in line(w) if v["start"] >= w["start"] - 0.45 and v["end"] <= w["end"] + 0.6]
+            if ws and ws[-1]["end"] - ws[0]["start"] <= 1.6:
+                add(50, [item("megaphone", ws[0]["start"], ws[-1]["end"] + 0.04, ws)], f"warning: {said(ws)}",
+                    "a warning said like an announcement")
+            break
     # the CTA: a hall tail on the last word, a close voice on the line (when no chat line took it)
     last = words[-1]
     cta = line(last, 4.5)
+    if not any(norm(v["word"]) in CTA_WORDS for v in cta):  # the ask word before a comma ("comment ... dasso, tusi
+        ask = [v for v in words if norm(v["word"]) in CTA_WORDS and v["start"] >= last["end"] - 4.5]   # kaju ...?")
+        if ask:
+            k = words.index(ask[0])
+            cta = words[k:]
     if any(norm(v["word"]) in CTA_WORDS for v in cta) and not any(c[2].startswith("chat") and len(c[1]) > 1 for c in cand):
         add(90, [item("close", cta[0]["start"], min(cta[-1]["end"], cta[0]["start"] + 4.5), cta),
                  item(end_fx, last["start"], last["end"] + 0.08, [last])], "CTA",

@@ -98,12 +98,18 @@ templates/cover-editorial.html the editorial cover: white studio, Red Hat Displa
 scripts/fx_pro.py              R31 pro editor pack on footage (2026-12-17): stack (Tall Stack), bgsplit, bgcard, inset (Viewfinder
                                Inset, --behind), circle, neon, headline (Decode Headline), sweep (Pixel Sweep), xray (X-ray Flash);
                                --theme, --accent, --font; writes <out>.sfx.json for sfx.py --cues
+                               R33 colour type (2026-12-20, the r33 theme is the default): colorstack (Colour Stack, Blend
+                               Behind by default, --drain for the Colour Drain), statcard (Stat Card, --source), doodle (Line
+                               Doodle), pointer (Pointer Arrow), zoomcut (Zoom Blur Cut), streak (Streak Whip)
                                fx_pro.py palette take.mp4 --swatch pick.png: the auto key colour for a take (decision 31)
 scripts/blend.py               R32 blend modes on footage (2026-12-18), all blends in RGB: words (one word at a time, big, from a
                                words.json, in Difference/Overlay/Normal that can change mid-reel, --behind matte for the person
                                in front), key (Screen drops a black background, Multiply a white one; --x --y --w --at --dur
                                --fade), surface (words lying in perspective on a floor, table, wall or screen, --quad, --matte),
-                               pixelin (a card .mov or .png builds in from pixel blocks in 0.4 s)
+                               pixelin (a card .mov or .png builds in from pixel blocks in 0.4 s), behind (Blend Behind as a
+                               timeline step, "effect": "blend-behind": words just above the head, foot tucked, the person in
+                               front, --mode auto picks the blend from the wall; only the window's frames touched; --spec runs
+                               every window in one pass at one size, as timeline.py does for a reel; 2026-12-19)
 scripts/fx.py                  person-aware effects: orbit (spheres or word chips around the head) and frame escape, plus the pack below;
                                --seq "WORD@t|WORD@t" swaps the word behind the head (Behind Sequence, escape and behind)
                                --frame down (2026-12-10): the speaker scales down over a clean plate of the room

@@ -180,8 +180,11 @@ def sample_frames(path, meta, every=0.5, width=180):
 
 
 def accent_hue(hexcol):
-    """The hue (0-360) of a reel's key colour, e.g. #4EE2F4 (Ice Cyan) -> 187."""
+    """The hue (0-360) of a reel's key colour, e.g. #4EE2F4 (Ice Cyan) -> 187; a comma list gives a list (the R33 role
+    colours, 2026-12-20: "#01D0FE,#0190FF" -> [191, 206])."""
     import colorsys
+    if "," in str(hexcol):
+        return [x for x in (accent_hue(c) for c in str(hexcol).split(",") if c.strip()) if x is not None] or None
     h = str(hexcol).strip().lstrip("#")
     if len(h) != 6 or any(c not in "0123456789abcdefABCDEF" for c in h):
         report("WARN", "hues", f"--accent {hexcol!r} is not a #RRGGBB colour: the key colour isn't excluded")
@@ -213,8 +216,9 @@ def check_pixels(path, meta, graphics, accent=None):
         # were flagged on ink headlines (creatine reel, 2026-12-03). A saturated off-brand blue (saturation 0.6+) still is.
         ink = (hue >= 200) & (hue <= 226) & (sat < 0.58)
         stray = (sat >= 0.35) & (mx >= 0.25) & (hue > 60) & (hue < 330) & ~ink
-        if accent is not None:  # the reel's own key colour (--accent; auto-picked Ice Cyan on the R31 test reel was
-            stray &= np.abs((hue - accent + 180) % 360 - 180) > 20   # flagged as stray at 7 %, 2026-12-19)
+        for ac in (accent if isinstance(accent, list) else [accent] if accent is not None else []):
+            stray &= np.abs((hue - ac + 180) % 360 - 180) > 20   # the reel's own key colour (--accent; auto-picked Ice
+                                                                 # Cyan on the R31 test reel was flagged at 7 %, 2026-12-19)
         share = float(stray.mean() * 100)
         worst = max(worst, share)
         if share > (1.0 if graphics else 3.0):
@@ -224,7 +228,8 @@ def check_pixels(path, meta, graphics, accent=None):
     limit = 1.0 if graphics else 3.0
     if not flagged:
         report("PASS", "hues", f"no stray green/blue/purple above {limit:g}% of a frame (worst {worst:.1f}%)"
-               + (f"; the reel's key colour (hue {accent:.0f}°) allowed" if accent is not None else ""))
+               + (f"; the reel's key colours (hue {', '.join(f'{x:.0f}°' for x in (accent if isinstance(accent, list) else [accent]))}) allowed"
+                  if accent is not None else ""))
     else:
         status = "FAIL" if graphics else "WARN"
         why = "graphics must stay white, ice, ink and Logo Red" if graphics else "check whether it is footage (fine) or a graphic (fix)"
@@ -285,8 +290,8 @@ def main():
     ap.add_argument("--expect", type=float, help="expected length in seconds")
     ap.add_argument("--sheet", type=Path, help="contact sheet path (default: <video>.sheet.png)")
     ap.add_argument("--source", type=Path, help="the camera file: warns when it had to be enlarged (low detail)")
-    ap.add_argument("--accent", help="the reel's key colour, e.g. '#4EE2F4' (\"accent\" in edit.json): its hue, "
-                                     "within 20 degrees, is not a stray hue")
+    ap.add_argument("--accent", help="the reel's key colour, e.g. '#4EE2F4' (\"accent\" in edit.json), or a comma list "
+                                     "(the R33 blues): its hue, within 20 degrees, is not a stray hue")
     args = ap.parse_args()
     if not args.video.exists():
         sys.exit(f"{args.video} not found")

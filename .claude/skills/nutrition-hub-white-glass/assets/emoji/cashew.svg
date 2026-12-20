@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <!-- an original cashew in the soft 3D emoji look of the kit's peanut (Nutrition Hub drawing, 2026-12-19) -->
+    <radialGradient id="body" cx="0.36" cy="0.28" r="0.85">
+      <stop offset="0" stop-color="#FBE9C6"/>
+      <stop offset="0.45" stop-color="#F1D39C"/>
+      <stop offset="0.8" stop-color="#E2B474"/>
+      <stop offset="1" stop-color="#D59E60"/>
+    </radialGradient>
+    <linearGradient id="blush" x1="0.2" y1="0.1" x2="0.75" y2="1">
+      <stop offset="0.55" stop-color="#E77FA3" stop-opacity="0"/>
+      <stop offset="1" stop-color="#E77FA3" stop-opacity="0.62"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="soft2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+    <clipPath id="clip"><path id="nut" d="M 62 68 C 100 26 198 30 222 108 C 246 182 186 236 118 230 C 72 226 40 200 48 168 C 54 146 80 142 100 144 C 118 146 130 134 126 120 C 122 108 108 106 94 114 C 74 126 42 124 36 104 C 32 88 44 76 62 68 Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="256" height="256" fill="url(#body)"/>
+    <rect width="256" height="256" fill="url(#blush)"/>
+    <!-- the inner groove shading along the concave side -->
+    <path d="M 46 170 C 58 148 84 150 104 152 C 126 154 140 138 136 116 C 132 98 110 92 88 100 C 70 118 44 116 38 102" fill="none" stroke="#B9824A" stroke-opacity="0.45" stroke-width="16" filter="url(#soft)"/>
+    <!-- the gloss: a soft light along the outer back -->
+    <path d="M 74 62 C 120 28 196 48 208 112" fill="none" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="16" stroke-linecap="round" filter="url(#soft2)"/>
+    <ellipse cx="92" cy="62" rx="16" ry="9" fill="#FFFFFF" opacity="0.85" transform="rotate(-28 92 62)" filter="url(#soft2)"/>
+    <!-- the faint seam where the two halves meet -->
+    <path d="M 60 92 C 112 46 190 64 200 124 C 208 178 170 214 120 214" fill="none" stroke="#C48C52" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

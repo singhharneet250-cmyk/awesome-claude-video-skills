@@ -441,7 +441,9 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
 32. **The editorial cover, with a smile** *(2026-12-17: "This is the refrence for the new cover style", "u can also use
     depth scatter too for this cover", "ALWAYS USE POSITIVE SMILE FACE FOR COVER")*. Every reel cover shows the speaker
     with a warm, open smile, eyes open and on the lens: `cover_frame.py smiles <clips>` ranks every take's frames and
-    makes a numbered contact sheet; pick from it, then `frame --source <clip> --source-frame <n> --no-escape`.
+    makes a numbered contact sheet; pick from it, then `frame --at 0 --source <clip> --source-frame <n> --no-escape`
+    (it writes `front4k.png` as the whole frame, and `editorial` cuts the person out with its own still matte;
+    2026-12-19, the pre-workout label cover).
     The cover style, from the owner's two reference covers, is `cover_frame.py editorial params.json`
     (`templates/cover-editorial.html`):
     - a white studio, the speaker cut out at the bottom right and fading into white (the owner's reference removes the
@@ -524,6 +526,31 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       `voicefx.py samples` (each effect dry, then with it) the first time an effect is offered (decision 29).
 
     **Read `reference/components.md` §4 O before using them.**
+37. **R33 colour type, the default for future reels** *(2026-12-20, after the two real-estate reference reels: "Use
+    same blue and red colour scheme for future reels", "Also the orange colour too", "Typography style with same
+    style", "Make them flexible to use according to our editing style", "Use blend behind with them")*.
+    - **Colours by role** on the type and graphics over footage: red `#F91C00` for a problem or a warning, blue
+      `#01D0FE` (light `#01EEFE`, deep `#0190FF`) for the answer, a place or a gain, orange `#FE6301` for the topic or
+      the question, yellow `#FDCD01` for money (optional), white for connectors; at most one hot and one cool colour per
+      stack. A soft cloud texture inside the coloured letters replaces the top-to-bottom ramp on this type.
+    - **Type:** Outfit (free, OFL; matched to the reels' letters) in every role: key words Black, mid lines ExtraBold,
+      leads Bold at half the key size, thin tails Light; captions Outfit Bold, one word at a time at the chest, 1.6x,
+      hard cuts.
+    - **Words behind the head** are the **Colour Stack** in **Blend Behind**: just above the head, the lowest line's foot
+      tucked behind it (decision from 2026-12-19), auto-picking the blend mode that lifts the words most while each
+      colour keeps its hue; `"blend": "normal"` = solid.
+    - **The pieces:** Colour Stack, Colour Drain, Stat Card, Line Doodle, Pointer Arrow, Streak Whip, Zoom Blur Cut
+      (`fx_pro.py`, the `r33` theme; `reference/effect-names.md`, R33 colour type kit). Zoom Blur Cut stays an option
+      only (§5). Each new piece is still offered with a still the first time (decision 29).
+    - **Flexible** (the owner's "according to our editing style"): `"scheme": "house"` in edit.json brings back the
+      whole earlier look (Inter Display, Logo Red key, 3-word captions, the R31 reference theme); per effect,
+      `"theme"`, `"colors"` (`"red=#D30204"`), `"font"`, `"anchor"`, `"blend"`; a colour check warns when a word's
+      colour matches the turban, clothes or wall beside it and names the role to swap to.
+    - **Unchanged:** the original logo and its Logo Red (end card, cover brand), the glass cards' own skins, the style
+      question (Glass UI or House) for the cards, and every Fixed rule. It replaces, for type and graphics over footage,
+      Logo Red as the key colour (decision 4), the white scheme at 70 % for big words, the per-reel auto colour (decision
+      31, now `"accent": "auto"` only on request) and Inter Display as the face (decision 26's default). Details:
+      `reference/style-references.md`, R33.
 
 ## Current defaults (one row per default)
 
@@ -536,12 +563,12 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Background | the real one; removed only on the owner's ask (the ink studio, `--bg ink`, only when the owner says so; 2026-12-12) | 2026-11-25 | 2 |
 | Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow; Glass UI: clear 0.9, no tint, white words; every moving part glass (glass fills, `.nh-lens`); in Glass UI every b-roll beat, transition and cut-out on the blurred room | 2026-12-13 | 3, 25, 27, 28, §4 A |
 | Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
-| Accent | Logo Red `#D30204`, one red focal point a frame; red type in the H's red and gloss (text `#D30204`) | 2026-12-09 | 4, §2 |
+| Accent | R33 colours by role on type and graphics over footage: red `#F91C00` problem, blue `#01D0FE` answer or place, orange `#FE6301` topic or question, yellow `#FDCD01` money, white connectors; Logo Red `#D30204` stays on the logo's own parts; `"scheme": "house"` = Logo Red key | 2026-12-20 | 37, 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
-| Type | Inter Display (Inter before 2026-12-14); accents Instrument Serif Italic and Bebas Neue; another free face per video (`"font"`, asked in the plan) | 2026-11-25; 2026-12-11; 2026-12-14 | §3, 26 |
-| Big type, ribbons, beams | the white scheme at 70 %: white words and beam; numbers, key words and ribbons in a red from the logo's H, light on a dark or red room, deep on a light one (`--red`, `--opacity`); Glass Type an option | 2026-12-10 | 15 |
+| Type | Outfit in every role (key Black, mid ExtraBold, lead Bold, thin Light; Inter Display before 2026-12-20, `"scheme": "house"`); another free face per video (`"font"`, asked in the plan) | 2026-12-20 | 37, §3, 26 |
+| Big type, ribbons, beams | the Colour Stack (`pro-colorstack`): just above the head, foot tucked behind it, in Blend Behind (auto mode that keeps each colour's hue; `"blend": "normal"` = solid); under `"scheme": "house"` the white scheme at 70 % with red from the logo's H | 2026-12-20 | 37, 15 |
 | Cover | the editorial cover with a smile (`cover_frame.py smiles`, then `editorial`): white studio, Red Hat Display headline with one highlighted italic line, Depth Scatter beside and on the chest; it replaced the Anton slam cover | 2026-12-17 | 32 |
-| Captions | Inter Display Bold 63, sized to look like Inter 62 (2026-12-14; or the video's `"font"`, sized to look the same), bare, Roman script, about 3 words, beside the head, `{top}`/`{low}` per cue, no serif words; in Glass UI: flat white, typed in as spoken, light red key word, an Inter lead line | 2026-11-27; 2026-12-11; 2026-12-14 | 6, 25, 26, §6 |
+| Captions | R33: Outfit Bold, white, one word at a time on hard cuts, at the chest, 1.6x, bare, Roman script, never repeating a big word on screen; under `"scheme": "house"`: Inter Display Bold 63, about 3 words beside the head (Glass UI: typed in, light red key word) | 2026-12-20 | 37, 6, 25, §6 |
 | Look | asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13 |
 | Cards | below the chest, above y 1500, glass on the calm side (`freespace.py`) | 2026-12-03 | 18, 19 |
 | Big numbers and words | room made on a tight shot: Frame Down (`--frame down`) or Frame Escape | 2026-12-10 | 24 |
@@ -555,8 +582,8 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Product image | the frame-escape post, 2160x2700 | 2026-12-04 | 21 |
 | B-roll the talk needs | asked for: `"need"` entries, first question in the plan card | 2026-12-10 | 23 |
 | Owner's asks and upgrades | an ask overrides a default for that job; every plan carries an **Upgrade (recommended)** beside **Current** | 2026-12-10 | 22 |
-| UI pieces | vector HTML, `render.cjs --ss 2 --blur 4`, real glass; R31 pieces in the reference look, any theme on request | 2026-12-17 | 30 |
-| Key colour of the R31 pieces | `"accent": "auto"`: picked from the take, fresh per video, asked beside Logo Red | 2026-12-17 | 31 |
+| UI pieces | vector HTML, `render.cjs --ss 2 --blur 4`, real glass; fx_pro.py pieces in the `r33` theme (R31's reference look with `"theme": "reference"` or `"scheme": "house"`) | 2026-12-20 | 30, 37 |
+| Key colour of the R31 pieces | the R33 roles (decision 37); `"accent": "auto"` (picked from the take, fresh per video) on request | 2026-12-20 | 37, 31 |
 
 ## Standard workflow (every reel from footage)
 

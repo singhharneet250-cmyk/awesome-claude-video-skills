@@ -1192,6 +1192,95 @@ Smaller chest words later in the reel use the same face at about 40 % of the hoo
 - Tested on the owner's post-workout take and b-roll (2026-12-18): legible over the maroon sweater and the beige wall;
   Overlay and Difference behind the head need a word long enough to read past the head.
 
+## R33: two real-estate reels, colour type, measured and made ours (added 2026-12-20)
+
+The owner uploaded two reels by a Florida real-estate agent ("West Palm Beach vs. Delray Beach", 40.7 s; "More
+exposure ... hiring the wrong agent", 28.3 s; both 720x1280, 29.97 fps) and asked: "Check typography, colour
+combinations in typography and motion graphics", "Typography font as well as effects too", "Use same blue and red
+colour scheme for future reels", "Also the orange colour too", "Typography style with same style", "Make them flexible
+to use according to our editing style", then "Use blend behind with them". Their footage and audio are never used.
+Sizes below are scaled to 1080x1920 (x1.5).
+
+**Typography.** One geometric sans in every role: a single-storey a and g, a round e, a straight y. The free match is
+**Outfit** (SIL OFL, already bundled): closer than Urbanist (too narrow); Poppins, Lexend and Sora fail on the
+double-storey a. Weights: key words Black 900, mid lines ExtraBold 800, lead words Bold 700, thin tails Light 300
+("Beach" thin, right-aligned under "Palm"), captions Bold 700. Mixed case, as spoken ("hiring the wrong", "Real
+Estate", "Agent").
+
+**Sizes and layout.** Key words fill 80-90 % of the width ("need" 83 %, "wrong" 88 %, "Real Estate" 90 %); a key
+word's letters stand about 0.14 of the height ("need" 272 px). A lead line ("then you", "could", "best", "in") stands
+0.5-0.6 of the key word under it, a mid line ("answer?") about 0.85. Lines are centred and stacked tight, each tucked
+30-60 % into the one above. The stack sits behind the speaker, who stands in front of it; a lower line can come in
+front ("a lot of money" over the chest).
+
+**Colours** (medians of the letters' fill pixels):
+| Role | Colour | Words |
+|---|---|---|
+| a problem, a warning | red #F91C00 (nearly flat; the heart #FB1E00) | wrong, need, a lot of |
+| the answer, a gain, a place | blue #01D0FE, light #01EEFE, deep #0190FF ("America" runs #00C6FF to #018FFF) | Real Estate, cost, maximize, higher, agent, Delray |
+| the topic, the question | orange #FE6301 (top #FE8702, "Palm" #FB7306) | Palm, obvious |
+| money | yellow #FDCD01 ($30M #FEC902, billion$ #FED601) | GO, $30M, billion$ |
+| connectors | white | then you, could, in |
+At most one hot and one cool colour per stack, plus white. Coloured letters carry a soft cloud texture (lighter and
+deeper patches); red is nearly flat. The pointer arrow: #D70814 on top, #B80006 underneath.
+
+**Captions.** One word at a time on hard cuts, no animation, white Outfit Bold with a soft shadow, centred at the
+chest (y 0.51-0.6 H); about 108-120 px at 1080, which is our 1.6x caption size.
+
+**Motion, timed frame by frame**
+| Where | Piece | Measured |
+|---|---|---|
+| b 0.0-0.7 s | Smear in | frame 0 red streak bars; frames 1-2 "hiring the wrong" smears in sideways with a heavy motion blur, lands oversized and settles by frame 20 while the frame zooms out |
+| b 1.0-1.5 s | Flicker on | "Real Estate": on, off, on, one frame each (30/31/32); "Agent" the same at 43-45 |
+| a 0.0-1.0 s | Rise | "West" fades and rises (frames 2-4); "Palm" orange rises out of a vertical blur (4-6); "Beach" (8-10); "vs." (21); "Delray" rises from below with a heavy blur (24-30); then the stack drifts slowly larger |
+| a 9.2 s | Smear + rise | "obvious" smears in from the left in 1-2 frames, "answer?" rises with blur (4 frames) |
+| b 22.2 s | Smear, smear, pop | "need" smears in (4 frames), "agent" smears in with a blue streak, "another" pops in between them |
+| a 18.4 s | Drop | "over" rises and fades; "$30M" drops from above with a vertical blur and a small overshoot |
+| a 22.9 s | Colour Drain | the whole frame, person included, fades to black and white in about 12 frames while the yellow word keeps its colour; a white flash into the next shot |
+| b 6.5-8.0 s | Stat Card | a dark rounded card glitches in with an RGB-split ghost; the number counts 90K to 189K, ease-out, about 22 frames; rows "189K views", "7.7K" likes, "21K Followers"; behind the speaker's head |
+| b 11.7-12.0 s | Streak Whip | the text whips sideways with blur, a blue light band crosses, a whip blur into the next shot |
+| b 12.5-13.0 s | Photo cards | tall photo cards slide in from the right with motion blur, behind the speaker (our Photo Frames) |
+| a 31.2-31.7 s | Line Doodle | a red stroke comes in from the left edge and loops a heart round the head in 14 frames (0.47 s) |
+| a 33.7-34.4 s | Neon icon, Zoom Blur Cut | a blue neon outline icon pops in, grows, then leaves in a radial zoom blur, which is the cut |
+| a 34.4 s on | Pointer Arrow | a small red arrow at chest left, pointing at the speaker |
+
+**Made ours** (`fx_pro.py`, the `r33` theme in `assets/themes.js`; names in `effect-names.md`, R33 colour type kit):
+- The `r33` theme is the default of fx_pro.py and of every new edit.json (`"scheme": "r33"`, decision 37): the four
+  role colours above, Outfit in every role, solid words; `"scheme": "house"` brings back the earlier look.
+- **Colour Stack** (`colorstack`): the R33 type. Our talking heads are close-ups, so the default place is just above
+  the head with the lowest line's foot tucked behind it (the owner's rule from 2026-12-19), sized down to fit under
+  Instagram's top bar; `--anchor eyes` keeps R33's place for a small speaker in a wide shot. Lines marked `:front` come
+  in front under the chin. Words behind the head are in **Blend Behind** by default (owner, 2026-12-20: "Use blend
+  behind with them"): auto takes the mode that lifts them most off the wall while each coloured word keeps its hue
+  (more than 35 degrees off is left out). On the pre-workout take: blue picked Screen (ΔE 53, hue 7 degrees; Difference
+  scored 54 but turned blue to magenta), red picked Overlay (ΔE 69, hue 0). `--blend normal` gives R33's solid words.
+- A colour check warns when a word's colour matches what sits round it: the orange "pre-workout" by the owner's
+  orange turban (13 % of the frame round it), with the best role to swap to.
+- **Stat Card** needs a source (rule 9): `--source` adds "Source: ..." to its row; the plan check stops without it.
+  Above the head only when every word on it clears the head, else below the chest (decision 18).
+- Tested on the pre-workout take (2026-12-20): Colour Stack key words 138-145 px tall above the head (the take's head
+  top at y 415-419), lead lines 0.5 of that, the front line under the chin over the black hoodie.
+- Fixed after the full timeline test (2026-12-20, 4 s of the pre-workout take, every QA check passing):
+  - white lines stay solid white in Blend Behind; only the coloured words blend (Overlay had turned "te dry fruit" the
+    wall's orange, which reads as the orange role);
+  - captions hand over to the stack: a word the Colour Stack shows is left out of the captions while it shows
+    (`timeline.py` `cap_words`), and captions keep off each line's box (fx_pro.py writes `<out>.boxes.json`);
+  - one-word captions hold at least 0.5 s, not 1 s ("lagge," had held a second after the speaker moved on);
+  - `qa.py --accent` takes a comma list, and R33 reels pass the two blues, so they aren't flagged as stray hues;
+  - `timeline.py` reuses a matte the edit already names before making one (it had spent 20 minutes on a second matte
+    for the Stat Card).
+- Learned on the pre-workout v2 remake (2026-12-20, the old reel with the R33 pieces mixed in):
+  - **Overlay on a warm wall turns the R33 blue teal** (hue 175° on the beige wall against 191° wanted); auto had
+    picked Screen, which keeps the hue but goes pale. When the owner asks for Overlay, hold the blue with a deeper
+    source: `"colors": "blue=#01A8FF"` on the stack lands on 189° (#0190FF overshoots to 197°). The owner picked this
+    ("B Overlay, blue held") for the v2 reel only; red keeps its hue in Overlay as it is.
+  - A front line (`:front`) sits under the chin, where the chest cards go: end a chest card before a stack with a
+    front line starts (the v2 Supplement Facts card now ends at 28.6 s, where "zaroor alert / ho jao," begins).
+  - The old Blend Behind words read the take's full word timings (`<take>.words.json` next to edit.json), not the
+    caption words file: link it in when the edit's `"words"` is a trimmed captions list.
+  - The Director counts each Colour Stack line landing as a new picture; the beat chart lists stack lines split on
+    `|` only (a comma is part of a line); the plan's font tip recommends Outfit when the scheme is R33.
+
 ## R2 and R3 revisited: transitions, captions, movement (2026-11-30)
 
 The owner sent R2 and R3 again. They are the same files: 26.4 s and 26.7 s, 720×1280, 30 fps. This pass looked frame by

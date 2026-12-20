@@ -171,7 +171,10 @@ def load_words(path: Path):
         except (KeyError, TypeError, ValueError):
             sys.exit(f"Word {n} ({t!r}) needs numeric start and end times "
                      "('start'/'end' in seconds or 'startMs'/'endMs').")
-        words.append({"text": t, "start": s, "end": max(e, s + 0.05)})
+        pos = w.get("pos")                       # a word's own place, as an .srt cue's {top}/{low} (2026-12-20: exact
+        if pos is not None and pos not in POSITIONS:   # word times with a per-word place, for one-word captions)
+            sys.exit(f"Word {n} ({t!r}): \"pos\" is one of {', '.join(sorted(POSITIONS))}.")
+        words.append({"text": t, "start": s, "end": max(e, s + 0.05), **({"pos": pos} if pos else {})})
     if not words:
         sys.exit("No words found in the input.")
     words.sort(key=lambda w: w["start"])
@@ -225,7 +228,8 @@ def phrases(words):
     """Split at sentence ends and at pauses: a caption never spans either."""
     runs, cur = [], []
     for w in words:
-        if cur and (w["start"] - cur[-1]["end"] >= PAUSE_BREAK or ends_sentence(cur[-1]["text"]) or cur[-1].get("cue_end")):
+        if cur and (w["start"] - cur[-1]["end"] >= PAUSE_BREAK or ends_sentence(cur[-1]["text"]) or cur[-1].get("cue_end")
+                    or cur[-1].get("pos") != w.get("pos")):     # a caption never spans two places
             runs.append(cur)
             cur = []
         cur.append(w)
@@ -289,13 +293,15 @@ def split_words(cap, n):
     return out
 
 
-def fix_timing(caps):
+def fix_timing(caps, min_dur=MIN_DUR):
+    """(start, end, words) per caption: at least min_dur on screen (1 s; 0.5 s for one-word captions, R33, 2026-12-20:
+    a word held a full second after the speaker moved on), bridged over short gaps, never past the next one."""
     out = []
     for i, c in enumerate(caps):
         start, end = c[0]["start"], c[-1]["end"]
         nxt = caps[i + 1][0]["start"] if i + 1 < len(caps) else None
-        if end - start < MIN_DUR:
-            end = start + MIN_DUR
+        if end - start < min_dur:
+            end = start + min_dur
         if nxt is not None:
             if nxt - end <= BRIDGE_GAP:
                 end = nxt
@@ -641,7 +647,7 @@ def main():
     groups = group(words)
     if args.max_words:
         groups = [c for g in groups for c in split_words(g, args.max_words)]
-    caps = fix_timing(groups)
+    caps = fix_timing(groups, 0.5 if args.max_words == 1 else MIN_DUR)
 
     events, srt_blocks, highlighted = [], [], 0
     own_schemes = {}
