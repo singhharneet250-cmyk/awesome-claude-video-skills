@@ -1280,6 +1280,11 @@ chest (y 0.51-0.6 H); about 108-120 px at 1080, which is our 1.6x caption size.
     caption words file: link it in when the edit's `"words"` is a trimmed captions list.
   - The Director counts each Colour Stack line landing as a new picture; the beat chart lists stack lines split on
     `|` only (a comma is part of a line); the plan's font tip recommends Outfit when the scheme is R33.
+  - **R33 on the editorial cover** (2026-12-21, the v2 cover; the owner picked A): `cover-editorial.html` lines take a
+    colour of their own after `@` (`"lines": "Pre-workout:|*kaju ya*@#01D0FE|moongphali?@#F91C00"`: a block line
+    colours its block, a plain line its ink), and `back_hl` / `front_hl` colour the Depth Scatter words. For an R33 reel,
+    A of the three cover colours (decision 32) is the reel's roles: the answer word on a blue block, the problem word
+    and the big "?" in red; on a white studio the true R33 blue (#01D0FE) is used, not the Overlay-held one.
 
 ## R2 and R3 revisited: transitions, captions, movement (2026-11-30)
 
