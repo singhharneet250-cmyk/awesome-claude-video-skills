@@ -67,4 +67,7 @@
       - Copy only what the reel says. Add no new numbers. If a number is used, it needs its unit and source. No cure
         claims. Add the varied-diet line when supplements are named, and "General jaankari, medical salah nahi".
       - Five focused hashtags on Instagram.
+      - Keywords *(2026-12-21)*: with the vidIQ plugin on (`reference/companions.md`), check the three Shorts titles and
+        the tags with its keyword research (search volume and competition), put the strongest title first and say why
+        in one line. The words still come from the reel.
     - First example: `Protein-Muscle-Reel-Publishing/` in the reels repo (2026-12-03).
