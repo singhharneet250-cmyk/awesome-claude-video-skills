@@ -66,6 +66,8 @@ const key = rgb(P.get("hl")) || [211, 2, 4];
   st.setProperty("--acc-hi", hex(light ? key : key.map((x) => x + (255 - x) * 0.25)));
   st.setProperty("--acc-lo", hex(key.map((x) => x * (light ? 0.6 : 0.62)))); }
 
+// a colour's own top-to-bottom ramp (light top, deep foot), as the key's .acc ramp
+const ramp = (c) => `linear-gradient(180deg, ${hex(c.map((v) => v + (255 - v) * 0.25))} 0%, ${hex(c)} 45%, ${hex(c.map((v) => v * 0.62))} 100%)`;
 function word(parent, text, px, italic, klass, left, top) {
   const el = document.createElement("div"); el.className = "ln " + klass;
   el.style.font = `${italic ? "italic " : ""}900 ${px}px "Red Hat Display"`; el.style.letterSpacing = "-0.035em";
@@ -103,16 +105,18 @@ function build() {
   const px = num("px", "165") * S, lh = num("lh", "0.97"), x = W * num("x", "0.042");
   let y = H * num("top", "0.205");
   const lines = String(P.get("lines") || "Muscle|*nahi grow*|kar rahe?").split("|");
-  const dark = lum(key) < 0.3;
-  for (const raw of lines) {
+  for (const raw0 of lines) {
+    // a line's own colour after "@" (the R33 roles on a cover, 2026-12-21): "*kaju ya*@#01A8FF" is that block's
+    // colour, "moongphali?@#F91C00" that word's ink; lines without one keep the key and ink
+    const [raw, own] = raw0.split("@"), oc = rgb(own), lk = oc || key;
     const hi = /^\*.*\*$/.test(raw.trim()), t = raw.trim().replace(/^\*|\*$/g, "");
     if (hi) {
-      const block = document.createElement("div"); block.className = "hl"; block.style.background = hex(key);
+      const block = document.createElement("div"); block.className = "hl"; block.style.background = hex(lk);
       fore.appendChild(block);
-      const el = word(fore, t, px, true, dark ? "paper" : "ink", x + px * 0.06, y);
+      const el = word(fore, t, px, true, lum(lk) < 0.3 ? "paper" : "ink", x + px * 0.06, y);
       Object.assign(block.style, { left: `${x - px * 0.07}px`, top: `${y + px * 0.06}px`,
         width: `${el.offsetWidth + px * 0.2}px`, height: `${px * 1.06}px` });
-    } else word(fore, t, px, false, "ink", x, y);
+    } else { const el = word(fore, t, px, false, "ink", x, y); if (oc) el.style.backgroundImage = ramp(oc); }
     y += px * lh * (hi ? 1.04 : 1);
   }
   window.__headBottom = y / H;
@@ -123,11 +127,13 @@ function build() {
     el.style.left = `${W * num("back_cx", "0.80") - el.offsetWidth / 2}px`;
     if (P.get("back_box")) fitBox(el, P.get("back_box"), false);
     if (P.get("back_tone") === "ghost") el.style.opacity = "0.10";
+    if (rgb(P.get("back_hl"))) el.style.backgroundImage = ramp(rgb(P.get("back_hl")));
   }
   if (P.get("front")) {
     const fp = num("front_px", "120") * S, el = word(fore, P.get("front"), fp, true, tone(P.get("front_tone"), "paper"), 0, H * num("front_top", "0.66"));
     el.style.left = `${W * num("front_cx", "0.76") - el.offsetWidth / 2}px`;
     if (P.get("front_box")) fitBox(el, P.get("front_box"), true);
+    if (rgb(P.get("front_hl"))) el.style.backgroundImage = ramp(rgb(P.get("front_hl")));
   }
   if (P.get("guides")) for (const g of [0.125, 0.875]) { const d = document.createElement("div");
     Object.assign(d.style, { position: "absolute", left: 0, right: 0, top: `${H * g}px`, borderTop: "3px dashed #00A0FF", zIndex: 9 }); fore.appendChild(d); }

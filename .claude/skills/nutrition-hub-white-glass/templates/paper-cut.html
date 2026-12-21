@@ -94,6 +94,8 @@ document.getElementById("bg").setAttribute("fill", BG);
 if (ROOM) ["bg", "vig-r"].forEach((id) => { document.getElementById(id).style.display = "none"; });
 const INKTEXT = BGK === "ink" || ROOM ? PAPER.white : PAPER.ink;
 const LINK = BGK === "ink" || ROOM ? PAPER.slate : PAPER.ink;   // ink paper pieces turn slate on a dark sheet or the room
+const DARK = BGK === "ink" || ROOM;   // 2026-12-21: ink pieces drawn on a dark sheet or the room lift a step so they
+const BODY = DARK ? PAPER.slate : PAPER.ink, PLATE = DARK ? PAPER.ice : PAPER.slate;   // don't vanish (scale body, pin, blade)
 
 function svg(tag, attrs = {}, parent = world) {
   const e = document.createElementNS(NS, tag);
@@ -183,10 +185,10 @@ const SCENES = {
   scale() {
     const grams = num("grams", 30), fAt = num("fill_at", 0.15), fDur = num("fill_dur", 0.75), tAt = num("tag_at", 1.75);
     const base = g();
-    cut(base, "rect", { x: 170, y: 1180, width: 740, height: 300, rx: 46 }, PAPER.ink);
+    cut(base, "rect", { x: 170, y: 1180, width: 740, height: 300, rx: 46 }, BODY);
     cut(base, "rect", { x: 310, y: 1262, width: 460, height: 150, rx: 22 }, PAPER.ice);
     const disp = words(base, "0 g", 540, 1342, 104, { w: 800 });
-    cut(base, "rect", { x: 210, y: 1118, width: 660, height: 70, rx: 22 }, PAPER.slate);
+    cut(base, "rect", { x: 210, y: 1118, width: 660, height: 70, rx: 22 }, PLATE);
     const bowl = g();
     const mound = g(bowl);
     cut(mound, "ellipse", { cx: 540, cy: 952, rx: 200, ry: 84 }, PAPER.cream);
@@ -199,7 +201,7 @@ const SCENES = {
     const note = tag(world, str("note", "1 scoop"), 790, 360, 40, PAPER.white, PAPER.ink);
     const tg = g();
     tag(tg, str("tag", "24 g protein"), 120, 760, 62, PAPER.red, PAPER.white, "start");
-    cut(tg, "circle", { cx: 128, cy: 712, r: 18 }, PAPER.ink);
+    cut(tg, "circle", { cx: 128, cy: 712, r: 18 }, BODY);
     const kick = str("kicker", "") ? tag(world, str("kicker", ""), 160, 250, 34, PAPER.white, PAPER.ink) : null;
     const DUR = num("dur", tAt + 1.9);
     return { dur: DUR, seek(t0) {
@@ -239,7 +241,7 @@ const SCENES = {
     const sc = g();                                             // paper scissors, pointing down
     const bladeA = g(sc), bladeB = g(sc);
     cut(bladeA, "path", { d: "M 0 0 L 14 -150 L -8 -150 Z" }, PAPER.slate); cut(bladeA, "circle", { cx: 6, cy: -205, r: 34, stroke: PAPER.red, "stroke-width": 24 }, "none");
-    cut(bladeB, "path", { d: "M 0 0 L 8 -150 L -14 -150 Z" }, PAPER.ink); cut(bladeB, "circle", { cx: -6, cy: -205, r: 34, stroke: PAPER.deep, "stroke-width": 24 }, "none");
+    cut(bladeB, "path", { d: "M 0 0 L 8 -150 L -14 -150 Z" }, DARK ? PAPER.ice : PAPER.ink); cut(bladeB, "circle", { cx: -6, cy: -205, r: 34, stroke: PAPER.deep, "stroke-width": 24 }, "none");
     const title = tag(world, str("title", "Hydrolysed whey"), 540, 470, 64, PAPER.white, PAPER.ink);
     const tg = tag(world, str("tag", "Pre-digested"), 540, 1330, 70, PAPER.red, PAPER.white);
     const kick = str("kicker", "") ? tag(world, str("kicker", ""), 160, 250, 34, PAPER.white, PAPER.ink) : null;

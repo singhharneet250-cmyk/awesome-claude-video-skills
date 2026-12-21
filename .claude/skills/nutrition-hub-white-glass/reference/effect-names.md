@@ -342,6 +342,8 @@ that sets aside "no drop shadows" for paper only; glass keeps none. The rule for
 paper for full-screen cutaways** (b-roll track, `"room": "stage"`). In the Glass UI style the paper pieces stand in the
 speaker's blurred room instead (`bg=room`, added by `timeline.py`; owner, 2026-12-13: "use glass ui like background for
 papercut animations"). Common: `bg=paper|ink|rose|room`, `kicker`, `fps`, `dur`.
+On a dark sheet (`bg=ink`) or the room, the ink paper pieces drawn straight on the sheet lift a step so they don't
+vanish (2026-12-21): the scale body turns slate with an ice plate, the tag pin slate, the second scissor blade ice.
 
 | Name | Scene | What it is | Main parameters |
 |---|---|---|---|
