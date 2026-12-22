@@ -138,6 +138,7 @@ class Glass:
         self.t_smooth = {}                                     # per panel (in reading order)
         self.white_words = False                               # white words on the glass: dim instead of whiten on light footage
         self.dim = {}
+        self.smoke, self.wisps, self.time = 0.0, 0.0, 0.0      # smoked glass: how dark; drifting smoke inside; the overlay's clock
         self.W = None
 
     # gradient glass (owner, 2026-11-26): the tint runs from a warm peach at the lit corner, through white, to a cool
@@ -155,6 +156,28 @@ class Glass:
         white = np.float32(255)
         col = np.where(p > 0, white + (self.WARM - white) * p, white + (self.COOL - white) * -p)
         return white + (col - white) * self.grad
+
+    # Smoked glass (owner, 2026-12-22: "Also make glass ui smoke"): the same clear lens with a dark charcoal body, as a
+    # smoked window: the room still shows and bends through it, the bright rim and sheen stay, white words read on a
+    # light room without a shadow. --wisps adds soft smoke that drifts inside the pane.
+    SMOKE = np.array([16, 17, 21], np.float32)
+
+    def wisp_field(self, x0, y0, w, h):
+        """Soft drifting smoke, 0-1, in frame coordinates: three octaves of smooth noise, stretched sideways and bent
+        by a fourth, each moving at its own slow speed. Seeded, so every render and every patch gets the same smoke."""
+        if not hasattr(self, "_noise"):
+            rng = np.random.default_rng(22)
+            self._noise = [cv2.GaussianBlur(np.pad(rng.random((256, 256), np.float32), 8, mode="wrap"), (0, 0), 1.6)[8:-8, 8:-8] for _ in range(4)]
+            self._noise = [(n - n.min()) / (n.max() - n.min()) for n in self._noise]
+        X, Y = np.meshgrid(np.arange(w, dtype=np.float32) + x0, np.arange(h, dtype=np.float32) + y0)
+        X, Y, t = X / self.s, Y / self.s, self.time
+        def at(i, px, dx, dy, u=X, v=Y):
+            return cv2.remap(self._noise[i], np.mod(u / (px * 1.7) + dx * t, 256).astype(np.float32),
+                             np.mod(v / px + dy * t, 256).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        bend = (at(3, 46, 0.35, -0.2) - 0.5) * 150
+        f = 0.55 * at(0, 38, 0.5, 0.35, X + bend, Y + bend * 0.6) + 0.3 * at(1, 17, -0.6, 0.8, X, Y + bend) + 0.15 * at(2, 8, 0.9, 1.2)
+        f = np.clip((f - 0.42) / 0.26, 0, 1)
+        return cv2.GaussianBlur(f * f * (3 - 2 * f), (0, 0), 3.0 * self.s)
 
     def apply(self, base, mask):
         """base: HxWx3 uint8 footage; mask: HxW float 0-1 (the glass panels). Returns the footage with glass.
@@ -239,6 +262,12 @@ class Glass:
         out = out * (1 - tmap[..., None]) + col * tmap[..., None]
         if self.grad > 0:                                        # tinted glass filters the light it lets through
             out = out * (1 - 0.55 * k * (1 - col / 255))
+        if self.smoke > 0:
+            sm = self.smoke * k * (0.72 + 0.28 * u)                # the rim a little clearer, so the bent light shows there
+            out = out * (1 - sm[..., None]) + self.SMOKE * sm[..., None]
+            if self.wisps > 0:                                     # pale smoke drifting inside the dark pane
+                wv = self.wisp_field(x0, y0, x1 - x0, y1 - y0) * self.wisps * 0.30 * k * u
+                out = out + (np.array([198, 204, 214], np.float32) - out) * wv[..., None]
         g = np.sqrt(gx ** 2 + gy ** 2) + 1e-6
         facing = np.clip(-(gx * L[0] + gy * L[1]) / g, -1, 1)   # +1 where the rim faces the light (top left)
         band = (1 - u) * (g > 1e-3)
@@ -301,6 +330,8 @@ def main():
     ap.add_argument("--gloss", type=float, default=1.0, help="sheen, bloom, far-edge and fresnel highlights (0 = rim light only)")
     ap.add_argument("--variant", choices=["clear", "regular"], default="clear")
     ap.add_argument("--white-words", action="store_true", help="white words on the glass (Glass UI): the tint dims instead of whitening over light footage")
+    ap.add_argument("--smoke", type=float, default=0.0, help="smoked glass: 0 = clear, 0.35 = light, 0.55 = medium (the Glass UI default since 2026-12-22); white words")
+    ap.add_argument("--wisps", type=float, default=0.0, help="soft smoke drifting inside the smoked pane, 0-1")
     ap.add_argument("--compare", metavar="FLAT.mov", help="write a side-by-side: this flat-glass overlay left, real glass right")
     a = ap.parse_args()
     if a.tint != "auto":
@@ -314,6 +345,7 @@ def main():
     strength = a.strength if a.strength is not None else (0.9 if a.variant == "clear" else 0.4)
     glass = Glass(W / 1080, a.frost, a.tint, a.rim, a.ior, a.dispersion, a.light, strength, a.gloss, a.liquid, a.grad, a.lens)
     glass.white_words = a.white_words
+    glass.smoke, glass.wisps = float(np.clip(a.smoke, 0, 0.95)), float(np.clip(a.wisps, 0, 1))
     start = int(round(a.at * bi["fps"]))
     content = frames(a.content, W, H, "rgba", bi["rate"])
     mask = frames(a.mask, W, H, "rgba", bi["rate"])
@@ -334,6 +366,7 @@ def main():
         out, left = f, f
         if i >= start:
             c, m = next(content, None), next(mask, None)
+            glass.time = (i - start) / bi["fps"]
             if c is not None and m is not None and (c[..., 3].any() or m[..., 3].any()):
                 out = over(glass.apply(f, m[..., 3].astype(np.float32) / 255), c)
             if flat is not None:

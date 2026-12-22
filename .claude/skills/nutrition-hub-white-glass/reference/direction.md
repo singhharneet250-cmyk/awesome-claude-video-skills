@@ -48,6 +48,26 @@ unasked, units and sources, no cure claims, nothing paid without the OK, the ori
    shares, comments), a short review: where people stayed, where they left (by second, against the beat chart), and
    what changes in the next reel. Only the owner's numbers: none invented, and no promise of reach.
 
+## 0.5 Every reel its own mix (owner, 2026-12-22: "Add everything in your direction skills", "So you can make every video unique in their own way")
+
+Every piece in every kit is in one catalogue, sorted by the job it does, and each reel gets its own mix from it
+(`scripts/director.py`; it runs inside `timeline.py direct` and `plan`).
+
+1. **Pick a world first.** A world is a whole look (room, type, font, music, cuts): Light Room, Night Collage, Real Room
+   Colour, Glass Lab, Paper Story, Pro Editor, Night Grid, White Studio, UI Flow, Clean Cards. The picker offers the one the
+   last reels did not use; `"world": "ui-flow"` in edit.json keeps one. The owner's style and look questions still stand.
+2. **Then a piece per line, by its job.** It reads the spoken lines (hook, warning, label, number, question, compare, time,
+   answer, people, product, list, call to action) and proposes a different piece for each, new ones first, with a second
+   choice beside it. Take 5-8 of them; the speaker's face carries the rest.
+3. **The 35 % rule.** At most 35 % of a reel's pieces may be in the reel before it. The Director's report shows the share as a
+   tip and names what to swap. Captions, the smooth zoom and other signature parts don't count. Measured when it was built: v2
+   of the pre-workout reel shared 92 % of its pieces with v1, v3 58 % with v2.
+4. **It remembers.** Every final render is logged in `reel-history.json` in the private reels repo; a patch only updates its row.
+5. **The rules win over the picker.** A new piece is shown on a still first (decision 29), a number needs its unit and
+   source, and the owner's ask beats any pick.
+
+`python3 scripts/director.py catalog` lists every piece and where it was last used; `picks edit.json` proposes one reel's mix.
+
 ## 1. The hook (0–1.5 s): earn the next second
 
 | Do | Measured in the refs | Our tools |
@@ -107,6 +127,7 @@ Scores the plan out of 100 and lists fixes with timestamps:
 | Cut pace (tip) | a cut every 4 s or less (R25 every 2.2 s, R26 every 1.8 s; measured 2026-12-10) |
 | Montage burst (tip) | 3+ quick shots (0.35-0.5 s) in the last 8 s before the CTA (R25 12 in 4.1 s, R26 9 in 3.7 s) |
 | Rule check | `timeline.py check` has no FAIL |
+| Unique (tip) | 35 % or less of the pieces shared with the last reel (§0.5, 2026-12-22) |
 | Polish: colour across the takes (tip) | the colour jump at every take join under 4 ΔE (decision 35, 2026-12-19) |
 | Polish: J and L cuts (tip) | a cutaway with its own sound has `"nat"`, `"j"` and `"l"` |
 | Polish: a sound on every cut (tip) | every b-roll cut has a transition sound or an sfx cue (R25 97 %, R26 84 %) |

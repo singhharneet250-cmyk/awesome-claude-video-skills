@@ -94,6 +94,11 @@ edit.json (paths are relative to the file; every track is optional):
                                            Liquid Glass cards, ink words, rose-to-ice tint); render stops until it is set.
                                            Under glass-ui every other card takes the Glass UI skin and the b-roll beats
                                            sit in the speaker's blurred room
+  "world": "night-collage"                 the reel's own look (director.py, 2026-12-22): light-room, night-collage, real-room,
+                                           glass-lab, paper-story, pro-editor, night-grid, white-studio, ui-flow or clean-cards; the Director's report picks one
+                                           the last reels didn't use, and a fresh piece for each spoken line
+  "glass_smoke": 0.55                      Glass UI's smoked glass (2026-12-22): 0 clear, 0.35 light, 0.55 medium (default);
+                                           one card can take its own "glass_smoke", and "glass_wisps" for drifting smoke
   "beat_room": "ink"                       Glass UI room for the b-roll beats, transitions and cut-out stills: "take"
                                            (default, the speaker's room blurred) or "ink" (the dark ink studio); "room"
                                            on one entry, "stage" = white (2026-12-13: Paper Cut gets ?bg=room, broll.py --room)
@@ -174,7 +179,7 @@ NEEDS_MATTE = ("escape", "bgswap", "behind", "frames", "outline", "textbody", "c
 # default ("theme"), the key colour from "accent" (a hex, or "auto" in edit.json: picked from the take, fresh per video)
 PRO = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-inset", "pro-circle", "pro-neon", "pro-headline", "pro-sweep", "pro-xray",
        # R33 (2026-12-20): Colour Stack, Stat Card, Line Doodle, Pointer Arrow, Zoom Blur Cut, Streak Whip
-       "pro-colorstack", "pro-statcard", "pro-doodle", "pro-pointer", "pro-zoomcut", "pro-streak")
+       "pro-colorstack", "pro-statcard", "pro-doodle", "pro-pointer", "pro-zoomcut", "pro-streak", "pro-cardstage")
 PRO_MATTE = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-colorstack")
 PRO_ON_BROLL = ("pro-headline", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak")   # on a cutaway, or on the join into one
 PRO_SHORT = ("pro-neon", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak")         # a few frames: not held to FX_MIN
@@ -186,7 +191,7 @@ PRO_KEYS = ("lines", "kicker", "key", "outline", "width", "top", "bottom", "opac
             # R33 (2026-12-20)
             "times", "anchor", "tuck", "overlap", "keyh", "texture", "shadow", "drift", "exit", "drain", "colors", "white_opacity", "finish", "value",
             "from", "unit", "label", "row", "source", "decimals", "card_colour", "color", "shape", "stroke", "scale", "side",
-            "span", "from_pt", "to", "x")
+            "span", "from_pt", "to", "x", "fan", "wall")
 PRO_FLAGS = ("light", "follow", "behind", "small")
 # Blend Behind (blend.py behind, 2026-12-19, owner: "Also use blend behind"): big words one at a time in a blend mode,
 # just above the head with their foot tucked behind it, the person in front; a few words, so not held to FX_MIN
@@ -379,6 +384,10 @@ def load(path):
     if "scheme" not in e:                       # R33 is the default from 2026-12-20 (decision 37), but a reel rendered
         rec, done = base / "timeline_work" / "scheme.txt", base / "timeline_work" / "09_music.mov"   # before keeps its look
         e["scheme"] = rec.read_text().strip() if rec.is_file() else "house" if done.is_file() else "r33"   # on a patch
+    if "glass_smoke" not in e:                  # medium smoke is the Glass UI default from 2026-12-22, but a reel rendered before
+        rec, done = base / "timeline_work" / "smoke.txt", base / "timeline_work" / "09_music.mov"     # stays clear on a patch
+        e["glass_smoke"] = float(rec.read_text()) if rec.is_file() else 0.0 if done.is_file() else 0.55
+    GLASS_UI["smoke"] = float(e["glass_smoke"])
     # "need": a shot this video asks for that isn't here yet, such as an event, a place or an activity (decision 23,
     # owner 2026-12-10: "ask me to upload the relevant videos"). It stays out of the cut until the owner uploads it.
     e["_needs"] = [b for b in e.get("broll", []) if b.get("need") and not b.get("file") and not b.get("template")]
@@ -928,7 +937,8 @@ def look_css(look, style=None, template=""):
     return None
 
 
-GLASS_UI = {"strength": 0.9, "tint": 0, "lens": 0.12}   # Glass UI (R30): the clear glass the owner picked (2026-12-11)
+GLASS_UI = {"strength": 0.9, "tint": 0, "lens": 0.12, "smoke": 0.55}   # Glass UI (R30): the clear glass the owner picked
+# (2026-12-11), smoked since 2026-12-22 ("Also make glass ui smoke", "Medium smoke"); load() takes a project's own "glass_smoke"
 
 
 def glass_args(o, look, style=None):
@@ -937,13 +947,16 @@ def glass_args(o, look, style=None):
     clear glass: strength 0.9, no tint, no warm-to-cool gradient, the house lens 0.12 (owner, 2026-12-11, "I like top
     portion glass setting" on the 0.9 / 0.7 sheet; it replaced the 70 % glass, strength 0.7 with a 30 % white tint, set
     earlier the same day). Per overlay: "glass_strength", "glass_tint" (0.3 = the 70 % look), "glass_lens" (0.2 bends
-    more) and "glass_white_words": true (a dark dimming layer behind white words over light footage)."""
+    more), "glass_smoke" (0 = clear, 0.35 light, 0.55 medium, the default), "glass_wisps" (smoke drifting inside, 0-1)
+    and "glass_white_words": true (a dark dimming layer behind white words over light footage)."""
     gui = Path(str(o.get("template", "")).split("?")[0]).name == "glass-ui.html" or (style == "glass-ui" and not look_css(look))
     strength = o.get("glass_strength", GLASS_UI["strength"] if gui else None)
     tint = o.get("glass_tint", GLASS_UI["tint"] if gui else None)
+    smoke = float(o.get("glass_smoke", GLASS_UI["smoke"] if gui and not look_css(look) else 0))
     return [*(["--strength", str(strength)] if strength is not None else []),
             *(["--lens", str(o.get("glass_lens", GLASS_UI["lens"]))] if "glass_lens" in o or gui else []),
             *(["--tint", str(tint), "--grad", "0"] if tint is not None else ["--grad", "0", "--tint", "0"] if look_css(look) else []),
+            *(["--smoke", str(smoke)] if smoke else []), *(["--wisps", str(o["glass_wisps"])] if smoke and o.get("glass_wisps") else []),
             *(["--white-words"] if o.get("glass_white_words") else [])]
 
 
@@ -1358,7 +1371,7 @@ def page_info(template):
 
 
 PRO_NAMES = {"pro-stack": "Tall Stack", "pro-bgsplit": "Split Background", "pro-bgcard": "Card Behind",
-             "pro-inset": "Viewfinder Inset", "pro-circle": "Shrink to Circle", "pro-neon": "Neon Echo Pass",
+             "pro-inset": "Viewfinder Inset", "pro-circle": "Shrink to Circle", "pro-cardstage": "Speaker Card", "pro-neon": "Neon Echo Pass",
              "pro-headline": "Decode Headline", "pro-sweep": "Pixel Sweep", "pro-xray": "X-ray Flash",
              "pro-colorstack": "Colour Stack", "pro-statcard": "Stat Card", "pro-doodle": "Line Doodle",
              "pro-pointer": "Pointer Arrow", "pro-zoomcut": "Zoom Blur Cut", "pro-streak": "Streak Whip",
@@ -1925,8 +1938,9 @@ def styles(e):
     fb = next((f for f in ("/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
                if Path(f).is_file()), None)
     F, f2 = (ImageFont.truetype(fb, 30), ImageFont.truetype(fb, 21)) if fb else (ImageFont.load_default(),) * 2
-    notes = {"glass-ui": "clear glass, white words, icon tiles; house cards, 3D UI and b-roll beats (in the speaker's "
-                         "blurred room) turn clear and white too; captions white, typed in as spoken, light red key word; "
+    kind = "smoked" if GLASS_UI["smoke"] > 0 else "clear"         # medium smoke since 2026-12-22; an older reel stays clear
+    notes = {"glass-ui": f"{kind} glass, white words, icon tiles; house cards, 3D UI and b-roll beats (in the speaker's "
+                         f"blurred room) turn {kind} and white too; captions white, typed in as spoken, light red key word; "
                          "Glitch Cut, Light Wipe",
              "house": "rose-to-ice glass, ink words, Logo Red; b-roll beats on the white stage; captions white to ice, "
                       "Logo Red key word; calm springs; Whip Slide only"}
@@ -1988,6 +2002,7 @@ def render(e, preview=False, plate_only=False):
     SS = 1 if preview else int(e.get("ss", 2))
     (e["_base"] / "timeline_work").mkdir(exist_ok=True)       # the scheme this film was made in, for later patches
     (e["_base"] / "timeline_work" / "scheme.txt").write_text(e.get("scheme", "r33"))
+    (e["_base"] / "timeline_work" / "smoke.txt").write_text(str(GLASS_UI["smoke"]))
     if preview:
         os.environ["NH_PREVIEW"] = "1"                       # every script it runs encodes fast (encode.py)
         encode.WORK = encode.PREVIEW_WORK
@@ -2048,6 +2063,8 @@ def render(e, preview=False, plate_only=False):
                     continue
                 if k == "clip":
                     v = str((base / v).resolve())
+                if k == "fan":
+                    v = "|".join(str((base / q).resolve()) for q in str(v).split("|"))
                 cmd += [f"--{k.replace('_', '-')}", str(v)]
             cmd += [f"--{k}" for k in PRO_FLAGS if f.get(k)]
             if f.get("lead_in") is False:
@@ -2383,6 +2400,12 @@ def deliver(e, mixed, out, png, preview=False):
                 h.append({"date": datetime.date.today().isoformat(),    # restamped the test reel's entry); one per reel
                           "reel": Path(out).stem, "accent": e["_accent"], "name": e.get("_accent_name", "")})
                 hist.write_text(json.dumps(h[-20:], indent=1) + "\n")
+    try:                                 # the picker's memory (2026-12-22): the next reel gets another world and other pieces
+        import director
+        if not preview:
+            director.log(e)
+    except Exception as err:
+        print(f"WARN  the reel wasn't noted in reel-history.json: {err}")
     print(f"\nwrote {out} ({out.stat().st_size / 1e6:.0f} MB)\ntimeline: {png}")
 
 
@@ -2944,6 +2967,14 @@ def polish(e, D, sounds):
     return rows
 
 
+def director_picks(e):
+    """The reel's own world and a fresh piece per spoken line (director.py; owner, 2026-12-22: "So you can make every
+    video unique in their own way"). Empty when the take has no word timings."""
+    import director
+    words = director.spoken(e)
+    return director.table(e, words) if words else []
+
+
 def direct(e):
     """The Director's report (owner, 2026-12-03: "add director skill for editing improvement"; reference/direction.md):
     attention checks on the plan, a score out of 100 and timestamped fixes. Writes edit.direct.md."""
@@ -3034,10 +3065,18 @@ def direct(e):
          f"{len(burst)} quick shots in the last 8 s", "cut 4-8 shots of 0.35-0.5 s on the beat just before the CTA (a stack for 2-3 of them)", 0)
     fails = [m for l, m in issues if l == "FAIL"]
     item(not fails, "Rule check (timeline.py check)", "no FAIL" if not fails else f"{len(fails)} FAIL", "fix the FAIL lines first", 5)
+    import director                                             # a mix of its own (owner, 2026-12-22)
+    share, reel, both = director.overlap(e)
+    item(share <= 0.35, "Unique: pieces shared with the last reel (target 35 % or less)",
+         f"{share:.0%} with {reel}" if reel else "no earlier reel noted",
+         "swap for the Director's picks below: " + ", ".join(director.P[k][0] if k in director.P else k for k in both[:6]), 0)
     for ok, what, detail, fix in polish(e, D, sounds):          # the editor's polish pass (decision 35, 2026-12-19)
         item(ok, what, detail, fix, 0)
     md = [f"# Director's report: {e.get('out', e['_path'].stem)} ({D:.1f} s) · score {score}/100", "",
           "| | Check | Now | Fix |", "|---|---|---|---|"] + [f"| {a} | {b} | {c} | {d} |" for a, b, c, d in rows]
+    pk = director_picks(e)
+    if pk:
+        md += ["", *pk]
     md += ["", "Rules: reference/direction.md. Picture changes counted: " + ", ".join(f"{x:.1f}" for x in pics)]
     out = e["_path"].with_suffix(".direct.md"); out.write_text("\n".join(md) + "\n", encoding="utf-8")
     return score, rows, out
@@ -3188,6 +3227,7 @@ def plan(e, motion=False, with_looks=True, stills=False):
           "## Director's fixes", *([f"- {r[1]}: {r[2]} -> {r[3]}" for r in fixes] or ["- none"]), "",
           *(["## Voice FX by scene (option C; `voicefx.py plan` writes voicefx.json, `voicefx.py clean.mov body_C.mov --fx voicefx.json`)",
               voicefx.table(vfx), ""] if vfx else []),
+          *([*pk, ""] if (pk := director_picks(e)) else []),
           "## Ask in one go (one question card, before the final render)", *[f"{i + 1}. {x}" for i, x in enumerate(q)], "",
           "Render only after the owner's OK; say how long it will take. Never render a full film unasked."]
     out = e["_path"].with_suffix(".plan.md"); out.write_text("\n".join(md) + "\n", encoding="utf-8")

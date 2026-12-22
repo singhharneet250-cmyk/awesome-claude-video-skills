@@ -96,7 +96,7 @@ scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cove
                                smile finder, the cover with its three colour samples, and the cover QA
 templates/cover-editorial.html the editorial cover: white studio, Red Hat Display headline, highlight block, Depth Scatter
 templates/canvas-kit.html      Canvas Story (R34, 2026-12-22): ideas on one light canvas with a travelling camera: words, img, box,
-                               ring, branch, grid, floor, note, ribbon, disc, ghost, cta; looks paper, light, poster, ink
+                               ring, branch, grid, floor, note, ribbon, disc, ghost, cta, and the R35 to R39 pieces; looks paper, light, poster, ink
 scripts/rvm_matte.py           the sharper cut-out (RobustVideoMatting, about 0.2 s a frame), a matte video for the steps below
 scripts/bg_camera.py           the speaker in a light photo room with a 3D camera push: several --bg with their own --crop and
                                --gain, --rooms per shot, --cuts, --down, --strength, --blur; writes the body and its matte
@@ -170,6 +170,8 @@ reference/blender-mcp.md       Blender MCP (the repo's .mcp.json): one-time set-
 reference/openchatcut.md       OpenChatCut MCP (the repo's .mcp.json): timeline editing with draft approval, set-up, and the Liquid Glass rules inside it
 reference/ghost-editor.md      ghost-editor on the owner's Mac: only its raw cut (retakes out) and its person matte for the frame escape
 reference/effect-names.md      every effect, style, sound and tool by the name the owner uses, mapped to its command
+scripts/director.py            the Director's picks (2026-12-22): every piece by its job, 10 worlds, the 35 % rule and the memory of past reels
+                               (reel-history.json in the private reels repo): picks edit.json, catalog, log edit.json
 reference/direction.md         the director's playbook for attention (hook, retention, sound, text, ending) and the
                                Director's report (timeline.py direct edit.json): run it on every plan before the beat chart
 reference/style-references.md  the owner's reference reels: techniques, measured rhythm, colours and fonts, open decisions

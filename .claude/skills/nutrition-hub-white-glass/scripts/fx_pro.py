@@ -20,6 +20,8 @@ OVER THE SPEAKER
   inset     Viewfinder Inset: corner brackets open and a b-roll inset focuses in while the speaker keeps talking;
             --place auto|top|chest (top as R31, above the head; chest = the house rule, below the chest),
             --split FILE --labels "BEFORE|AFTER" (before/after halves), --tag "TEXT" (a key-colour tag on its edge)
+  cardstage Speaker Card (R38): the picture shrinks to a card on a clean wall, --text stands up behind its top edge, --fan
+            pictures slide out at the sides; --wall light|room|ink, --d the card's width, --color the word's role
   circle    Shrink to Circle: the frame closes to a pill, then a circle on the theme canvas; --tags "A|B|C" orbit chips
   neon      Neon Echo Pass: the phrase lands in white condensed caps on a whip (2 frames), then echoes as a big neon
             outline in the serif (2 frames), before the caption
@@ -805,6 +807,81 @@ class Circle:
             dot = int(0.012 * W * sc)
             paste(out, ramp(dot, dot, self.T["key"]), rounded(dot, dot, dot / 2, 0.8) * q, px - bw_ / 2 + 0.03 * W * sc, py - dot / 2)
             paste(out, tc, tmr * q, px - tmr.shape[1] / 2 + 0.012 * W * sc, py - tmr.shape[0] / 2)
+        return out
+
+
+class CardStage:
+    """Speaker Card (R38, 2026-12-22, from the owner's "10% better" pin): the whole picture shrinks to a rounded card on a
+    clean wall in 0.45 s, a big word or number stands up behind its top edge, and --fan pictures slide out at the sides
+    from behind it. The speaker keeps talking in the card; at the end it grows back to the full frame."""
+    def __init__(self, a, T, W, H):
+        self.a, self.W, self.H = a, W, H
+        self.cw, self.top = int((a.d if a.d_given else 0.62) * W), int((a.top if a.top_given else 0.265) * H)
+        light, base, deep = role_colours(T, a, a.color or "red")
+        self.m = None
+        if a.text:
+            m = text_mask(a.text, a.font or "inter-display", 0.30 * W, -0.05)
+            k = min(0.80 * W / m.shape[1], 0.16 * H / m.shape[0])
+            self.m = cv2.resize(m, (max(1, int(m.shape[1] * k)), max(1, int(m.shape[0] * k))), interpolation=cv2.INTER_AREA)
+            self.col = flat_glass_fill(self.m, (light, base, deep))[0]
+        self.fan = []
+        for q in [x for x in (a.fan or "").split("|") if x][:6]:
+            im = cv2.imread(q, cv2.IMREAD_UNCHANGED)
+            if im is None:
+                sys.exit(f"--fan: can't read {q}")
+            im = im.astype(np.float32) / 255
+            al = im[..., 3] if im.shape[2] == 4 else rounded(im.shape[1], im.shape[0], 0.05 * im.shape[1])
+            k = 0.30 * W / im.shape[1]
+            sz = (int(im.shape[1] * k), int(im.shape[0] * k))
+            self.fan.append((cv2.resize(im[..., 2::-1], sz, interpolation=cv2.INTER_AREA), cv2.resize(al, sz, interpolation=cv2.INTER_AREA)))
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        g = np.clip(1.06 - 0.11 * yy / H - 0.10 * np.hypot((xx - W / 2) / W, (yy - 0.4 * H) / H), 0, 1)[..., None]
+        self.light = hex_rgb("#F1F3F4") * g
+
+    def wall(self, f):
+        if self.a.wall == "light":
+            return self.light
+        b = cv2.GaussianBlur(cv2.resize(f, (self.W // 8, self.H // 8), interpolation=cv2.INTER_AREA), (0, 0), 0.03 * self.W / 8)
+        b = cv2.resize(b, (self.W, self.H), interpolation=cv2.INTER_CUBIC)
+        return b * 0.62 if self.a.wall == "room" else b * 0.10 + hex_rgb("#050607") * 0.9
+
+    def __call__(self, f, t, k, m):
+        a, W, H = self.a, self.W, self.H
+        p = env(t, a.s, a.e, 0.45, 0.38)
+        if p <= 0:
+            return f
+        z = 1 + (self.cw / W - 1) * p                          # the whole picture, never cropped: the card is a small reel
+        cw, ch = max(2, int(round(W * z))), max(2, int(round(H * z)))
+        x, y = (W - cw) / 2, self.top * p + (0 if p < 1 else 0)
+        out = self.wall(f).copy()
+        q = fx.ease_out(clip01((t - a.s - 0.20) / 0.42)) * (1 - fx.ease_in(clip01((t - (a.e - 0.38)) / 0.2)))
+        if self.m is not None and q > 0:                       # the word: its foot sits 20 % behind the card's top edge
+            h, w = self.m.shape
+            paste(out, self.col, self.m * clip01(q * 1.6), (W - w) / 2, self.top - 0.80 * h * q + 0.35 * h * (1 - q))
+        for i, (im, al) in enumerate(self.fan):
+            q = fx.ease_out(clip01((t - a.s - 0.55 - 0.07 * i) / 0.40)) * (1 - fx.ease_in(clip01((t - (a.e - 0.40)) / 0.2)))
+            if q <= 0:
+                continue
+            sd, row = (-1 if i % 2 == 0 else 1), i // 2
+            rot, h, w = sd * (7 - 5 * row) * q, *al.shape
+            R = cv2.getRotationMatrix2D((w / 2, h / 2), rot, 1.0)
+            c, n = abs(R[0, 0]), abs(R[0, 1])
+            bw, bh = int(h * n + w * c) + 2, int(h * c + w * n) + 2
+            R[:, 2] += ((bw - w) / 2, (bh - h) / 2)
+            im2, al2 = cv2.warpAffine(im, R, (bw, bh), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), cv2.warpAffine(al, R, (bw, bh))
+            cx = W / 2 + sd * q * (self.cw / 2 + 0.055 * W)
+            paste(out, im2, al2, cx - bw / 2, self.top + 0.17 * H + row * 0.125 * H - bh / 2)
+        rad = 0.045 * W * clip01(p * 3)
+        body = rounded(cw, ch, max(1, rad), 0.8) if rad >= 1 else np.ones((ch, cw), np.float32)
+        if a.wall == "light":                                  # a photo card's soft contact shade on the wall (not glass)
+            sh = np.zeros((H // 4, W // 4), np.float32)
+            paste3 = cv2.resize(body, (max(1, cw // 4), max(1, ch // 4)))
+            sy, sx = int((y + 0.012 * H) / 4), int(x / 4)
+            hh, ww = min(paste3.shape[0], sh.shape[0] - sy), min(paste3.shape[1], sh.shape[1] - sx)
+            sh[sy:sy + hh, sx:sx + ww] = paste3[:hh, :ww]
+            sh = cv2.resize(cv2.GaussianBlur(sh, (0, 0), 0.02 * W / 4), (W, H)) * 0.26 * p
+            out *= 1 - sh[..., None]
+        paste(out, cv2.resize(f, (cw, ch), interpolation=cv2.INTER_AREA), body, x, y)
         return out
 
 
@@ -1828,6 +1905,7 @@ SOUNDS = {   # effect -> [(offset from start, sfx, gain dB)]; the new R31 sounds
     "stack": [(0.04, "sub", 0), (0.06, "air", -4)], "neon": [(0.0, "air", -2)],
     "sweep": [(-0.26, "pixel", -2), (0.0, "sub", -3)], "xray": [(-0.17, "xray", 0), (0.0, "sub", -2)],
     "inset": [(0.0, "dclick", -2), (0.18, "air", -6)], "circle": [(0.0, "air", -3), (0.45, "uiblip", -6)],
+    "cardstage": [(0.0, "air", -3), (0.24, "sub", -5)],
     "bgsplit": [(0.0, "crack", -2)], "bgcard": [(0.0, "air", -4)], "headline": [(0.04, "decode", -3)],
     # R33 (2026-12-20): colorstack also gets one cue per line from its entry (LINE_SOUNDS)
     "colorstack": [(0.0, "sub", -3)], "statcard": [(0.0, "glitch", -6), (0.79, "count", -3)],
@@ -2019,6 +2097,9 @@ def main():
     ap.add_argument("--card-aspect", type=float, default=0.75, help="bgcard: width / height (R31: 3:4 = 0.75; 16/9 for a wide card)")
     ap.add_argument("--tags", help="circle: orbit chips \"Whey|Creatine|Omega-3\"")
     ap.add_argument("--d", type=float, default=0.62, help="circle: the circle's diameter, a share of the width")
+    ap.add_argument("--fan", help="cardstage: up to 6 pictures that slide out from behind the card, \"a.png|b.png\"")
+    ap.add_argument("--wall", choices=["light", "room", "ink"], default="light", help="cardstage: the wall behind the card: light, "
+                    "the speaker's own room blurred, or ink")
     ap.add_argument("--icons", help="bgsplit: an icon under each label, \"samosa|cup-straw\" (assets/emoji names or picture files)")
     ap.add_argument("--left", default="room", help="bgsplit: room (the room in the key colour) or a file")
     ap.add_argument("--right", default="room", help="bgsplit: room (the room in ink) or a file")
@@ -2062,7 +2143,7 @@ def main():
     ap.add_argument("--x", type=float, default=None, help="statcard: centre x, a share of the width (default: the face)")
     a = ap.parse_args()
     given = {x.split("=")[0] for x in sys.argv[1:] if x.startswith("--")}
-    a.top_given, a.y_given = "--top" in given, "--y" in given
+    a.top_given, a.y_given, a.d_given = "--top" in given, "--y" in given, "--d" in given
     if a.effect == "doodle" and "--dur" not in given:
         a.dur = 0.47                                   # R33: the heart draws on in 14 frames
     info = fx.probe(a.video)
@@ -2126,6 +2207,7 @@ def main():
     eff = {"stack": lambda: Stack(a, T, W, H, face, f0), "neon": lambda: Neon(a, T, W, H, fps),
            "sweep": lambda: Sweep(a, T, W, H, info), "xray": lambda: XRay(a, T, W, H, info),
            "inset": lambda: Inset(a, T, W, H, face, f0, m0, fps), "circle": lambda: Circle(a, T, W, H, face),
+           "cardstage": lambda: CardStage(a, T, W, H),
            "bgsplit": lambda: BgSplit(a, T, W, H, face, fps), "bgcard": lambda: BgCard(a, T, W, H, fps),
            "headline": lambda: Headline(a, T, W, H, fps),
            "colorstack": lambda: ColourStack(a, T, W, H, face, fps, m0, f0), "statcard": lambda: StatCard(a, T, W, H, face, fps, m0),

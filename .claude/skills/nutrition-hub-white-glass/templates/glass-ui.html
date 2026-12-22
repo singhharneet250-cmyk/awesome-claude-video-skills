@@ -446,7 +446,7 @@ const SCENES = {
         y += 38 * u;
       }
       y += 14 * u;
-      cols.slice(0, nv).forEach((c, j) => parts.push([el(card, "gu", { left: px(colX(j) - 200 * u), top: px(y), width: px(200 * u), textAlign: "right", ...font(600, 30 * u, "0"), opacity: 0.75 }, esc(c)), at + 0.22]));
+      cols.slice(0, nv).forEach((c, j) => parts.push([el(card, "gu", { left: px(colX(j) - Math.max(200 * u, textW(c, 600, 30 * u, 0) + 4 * u)), top: px(y), width: px(Math.max(200 * u, textW(c, 600, 30 * u, 0) + 4 * u)), whiteSpace: "nowrap", textAlign: "right", ...font(600, 30 * u, "0"), opacity: 0.75 }, esc(c)), at + 0.22]));
       y += 30 * u + 10 * u;
       parts.push([el(card, "gu", { left: px(pd), top: px(y - 2 * u), width: px(CW - 2 * pd), height: px(2 * u), background: "rgba(255,255,255,.5)" }), at + 0.22]);
       const glow = str("glow", "").split(",").filter(Boolean).map((g) => g.split(":").map(Number)), glowAt = num("glow_at", -1);

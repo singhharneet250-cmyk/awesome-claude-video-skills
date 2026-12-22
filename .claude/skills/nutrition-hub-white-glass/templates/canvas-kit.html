@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=1080, height=1920">
 <title>Canvas Story</title>
 <link rel="stylesheet" href="../assets/brand.css">
+<script src="../assets/vendor/lucide/icons.js"></script>
+<style>@font-face{font-family:"NH Tall";src:url("../assets/fonts/Anton-Regular.ttf")}</style>
 <style>
   html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; }
-  #bg, #room, #veil, #vig, #cam, #world { position: absolute; inset: 0; }
+  #bg, #room, #veil, #vig, #iris, #cam, #world { position: absolute; inset: 0; }
   #world { transform-origin: 0 0; }
   .e { position: absolute; left: 0; top: 0; white-space: nowrap; }
   .w { display: inline-block; will-change: transform; }
@@ -45,10 +47,75 @@
       {"type": "ribbon", "x": , "y": , "at": }   {"type": "disc", "x": , "y": , "r": 300, "at": }  an S-curve; a red circle
       {"type": "ghost", "text": "LABEL", "x": , "y": , "size": 560, "speed": 60}               a huge soft word sliding behind
       {"type": "cta", "text": "Comment karo", "x": , "y": , "at": , "click": 1.0}               a stacked button and a cursor press
-    ]}
+      R35 (2026-12-22, from the owner's "Attention is expensive" pin): seven more pieces, timed as measured there at 60 fps:
+      {"type": "dial", "x": , "y": , "r": 1050, "at": , "from": 8, "to": 34, "steps": [0.6, 1.2]}   a big clock hand sweeping under an arc; it
+                 ticks on by a step at each time in "steps"; x, y is the hand's pivot, usually off to one side
+      {"type": "people", "x": , "y": , "at": , "w": 860}                     a row of people, the one in the middle picked out in a focus bracket
+      {"type": "frame", "x": , "y": , "w": 860, "h": 1200, "at": }           four corner brackets round an idea
+      {"type": "timer", "x": , "y": , "r": 230, "at": , "to": 10, "dur": 1.6, "unit": "s", "label": "label check"}   a ring that fills as it counts
+      {"type": "hex", "x": , "y": , "r": 190, "at": , "icon": "scale", "label": "Dose", "side": "up-left"}   a hexagon with a line icon and a
+                 bent callout line (side: up-left, up-right, down-left, down-right); icons are Lucide names
+      {"type": "pills", "x": , "y": , "at": , "rows": [["Dose clear", 0, "red"], ["Serving size", 0.4], ...]}   pills sliding in from the two
+                 sides in turn and packing into rows; tone red, blue or line (outlined)
+      {"type": "loop", "x": , "y": , "w": 760, "h": 260, "at": }             an orange loop drawn round the answer
+      {"type": "halo", "x": , "y": , "r": 300, "drift": 160}                  a huge soft ring drifting behind (behind everything)
+      R36 (2026-12-22, from the owner's "Social Heaven" pin): the collage pieces, letters measured there at 30 fps:
+      {"type": "lockup", "x": , "y": , "size": 150, "lines": [["pre-workout", "thin", -60], ["*KHREEDAN", "key", 40], ["ton pehlan", "it", 120]], "times": [0, 0.4, 0.9]}
+                 a stack of mixed weights, each line pushed sideways and tucked under the one above; every letter drops up out of a blur.
+                 Weights: thin, bold, key (big, heavy), it (italic); *line red, ^line blue; "box": a solid red box behind a line
+      {"type": "chapter", "x": , "y": , "n": 1, "at": , "text": "Dose"}      a silver number with a thin curve drawn across the screen
+      {"type": "pointer", "from": [x, y], "to": [x, y], "bend": 0.4, "at": }   a dashed arc that draws from a word to the thing it names
+      {"type": "sheet", "x": , "y": , "at": , "title": , "sub": , "rows": [["Caffeine", "200 mg"], ...], "focus": [[1.2, 0], [2.4, 2]], "source": }
+                 a white back label; at each focus time one row stays sharp in a dashed box, a little bigger, and the rest goes soft and dim
+      {"type": "breakout", "x": , "y": , "src": "cutout.png", "w": 820, "at": , "tone": "red"}   a cut-out person in one colour, the head and shoulders
+                 breaking out of the top of a white frame; tone red, blue or none
+      {"type": "panel", "x": , "y": , "w": 900, "h": 1200, "at": }             a red panel that opens upward from a line
+      R37 (2026-12-22, from the owner's "Attract customers" pin):
+      {"type": "steps", "x": , "y": , "at": , "items": [["Label padho", 0.2], ["Dose dekho", 1.0], ["Phir khreedo", 1.8]], "size": 96, "soft": 4}
+                 number tiles slide in from the left edge, each line types in and overlaps its tile; "soft": the time it all goes soft and dim
+      {"type": "flow", "x": , "y": , "items": [["search", "label", "PADHO", 0.2], ["scale", "dose", "SAMJHO", 1.2], ...], "size": 120, "gap": 420}
+                 an idea chain: icon, small word, big word, then a dotted arrow draws down to the next; the last is the answer (blue)
+      {"type": "trace", "x": , "y": , "w": 860, "h": 420, "at": , "lines": [["hype", "thin"], ["*NAHI", "key"], ...], "times": [...]}
+                 a thin box with a light running round its border, the words landing inside
+      {"type": "tower", "x": , "y": , "word": "KAJU", "src": "object.png", "w": 620, "at": }   a tall word stands up behind an object
+      R38 (2026-12-22, from the owner's "10% better" pin):
+      {"type": "gauge", "x": , "y": , "r": 380, "at": , "to": 0.5, "from": 0.04, "swing": 0.92, "left": "HYPE", "right": "LABEL", "move": 0.6}
+                 a half dial: the needle swings past ("swing") and settles on "to" (0-1), and an arc lights up there
+      {"type": "ticket", "x": , "y": , "at": , "big": "0 mg", "small": "dose likhi?", "icon": "scan-search", "size": 120}   a punched ticket
+      {"type": "tiles", "x": , "y": , "w": 740, "cols": 20, "rows": 14, "at": , "dur": 1.6, "hot": 0.1}   a count as small tiles that fill in
+                 at random; "hot": the share that turns red at "hot_at"
+      {"type": "strike", "x": , "y": , "text": "HYPE", "size": 200, "at": , "cut": 0.6}      a word, then a stroke through it
+      {"type": "merge", "x": , "y": , "r": 200, "at": , "a": ["dose", 0], "b": ["quality", 0.5], "join": 1.4, "word": "RESULT"}
+                 two soft circles, labelled with drawn arrows, slide together into one with the word under it
+      {"type": "glass", "x": , "y": , "h": 620, "at": , "dur": 3}   an hourglass, the sand runs for "dur"
+      {"type": "wall", "x": , "y": , "w": 960, "at": , "src": "label.jpg", "eye": 0.7, "odd": 4}   nine same cards; an eye on torn paper looks
+                 along them and blinks; "odd": the one card (0-8) that lights up red at "odd_at"
+      "trace" takes "shape": "hex" for a six-sided outline that draws itself round the words
+      R39 (2026-12-22, UI motion from the owner's "one free tool" pin); a picture is a file, or "emoji:brain" from assets/emoji, or "icon:scale":
+      words take "enter": "stair" (each new word starts low and pale and climbs into the line) or "track" (wide letters close up)
+      {"type": "hub", "x": , "y": , "r": 330, "at": , "src": "tub.png", "nodes": [["emoji:biceps", 0.3, "PUMP"], ...], "to": ["emoji:trophy", 2.0, "RESULT"]}
+                 round chips pop up about a centre, a line runs from each to it, then one line down to the result
+      {"type": "wire", "from": [x, y], "to": [x, y], "at": }                         a dotted curve that draws from one thing to the next
+      {"type": "screen", "x": , "y": , "w": 820, "h": 620, "at": , "src": "page.png", "scroll": [[0.6, 0], [2.4, 0.7]], "zoom": [2.6, 1.7, 0.3, 0.4], "turn": -14}
+                 a thick 3D screen turns in, its page scrolls ([time, 0-1]) and zooms to a spot (time, scale, x, y); "title" + "rows" draw a page
+      {"type": "checks", "x": , "y": , "items": [["Proprietary blend", 0.2, "x"], ["Dose likhi", 1.0, "ok"]], "size": 84}   cross and tick rows
+      {"type": "meter", "x": , "y": , "w": 760, "at": , "icon": "scan-search", "title": "Label check", "to": 0.9, "text": "3 of 3 done", "stack": 2}   a UI
+                 card with a bar that fills, on a small stack of cards
+      {"type": "shatter", "x": , "y": , "w": 420, "at": , "crack": 0.6, "src": "emoji:bulb"}      an object lands, then cracks into pieces
+      UI-motion check of all eight links (2026-12-22): words "enter" also takes "zoom" (starts huge and soft, lands in place) or "floor" (stands up
+                 from the ground); "shine": t sends one light sweep across the words; img takes "copies": 2 (soft copies float round it),
+                 "turn3d": 70 (turns in like a real object) and "shine": t; ghost takes "outline": true (hollow letters)
+      {"type": "tap", "x": , "y": , "at": 1.2, "from": [900, 1700], "color": "red"}       a pointer glides in, taps, and a colour circle floods the screen
+      {"type": "build", "x": , "y": , "w": 560, "at": , "title": "Example label", "rows": ["Dose", "Serving"], "hot": 0, "hot_at": }   a page builds
+                 itself, wireframe first, then its rows; one row lights up
+      {"type": "join", "x": , "y": , "at": , "items": ["dose", "label", "brand"], "word": "sahi choice", "join": 1.4}   dashed boxes funnel into one answer
+      {"type": "seal", "x": , "y": , "at": , "text": "label dekho", "icon": "check"}      a round seal rolls across and leaves a banner behind it
+      {"type": "coins", "x": , "y": , "at": , "items": [["icon:zap", "icon:check", 1.0], ...], "size": 230}   tiles that flip when the pointer taps them
+    ],
+    "iris": [t, 0.5]                                                          an oval of black closes on the frame at the end}
   Any item takes "end" (it fades out). Every number on screen still needs its unit and source (rule 9).
 -->
-<div id="bg"></div><div id="room"></div><div id="veil"></div><div id="cam"><div id="world"></div></div><div id="vig"></div>
+<div id="bg"></div><div id="room"></div><div id="veil"></div><div id="cam"><div id="world"></div></div><div id="vig"></div><div id="iris"></div>
 <script>
 const P = new URLSearchParams(location.search);
 const DEMO = { dur: 5, bg: [[0, "paper"]], camera: [[0, 540, 960, 1, 0, 0], [2.4, 1700, 960, 1, 0, 1]],
@@ -71,11 +138,18 @@ const glass2d = (c) => `background:linear-gradient(172deg, ${mix(c, 0.26)} 0%, $
 const room = document.getElementById("room"), veil = document.getElementById("veil");
 if (D.room) Object.assign(room.style, { inset: "-22%" });
 const FONT = "'Inter Display', Inter, sans-serif";              // single quotes: it goes inside style attributes
-const UP = [], SFX = [];
+const iris = document.getElementById("iris"), UP = [], SFX = [];
 const add = (o, html, css = {}) => { const e = document.createElement("div"); e.className = "e"; e.innerHTML = html; Object.assign(e.style, css); world.appendChild(e); return e; };
 const fade = (o, t) => (o.end != null ? 1 - prog(t, o.end, 0.25) : 1);
 const rise = (w, t, at, px) => { const p = out4(prog(t, at, 0.28)); w.style.opacity = t < at ? 0 : p; w.style.transform = `translateY(${(1 - p) * 0.3 * px}px)`; w.style.filter = p < 0.995 ? `blur(${((1 - p) * px * 0.045).toFixed(2)}px)` : "none"; };
 const lookOf = (o, at) => LOOK[o.on] || lookAt(at);
+
+const pic = (q, px, c) => { q = String(q || ""); if (q.startsWith("icon:")) return `<svg viewBox="0 0 24 24" style="width:${px}px;height:${px}px;display:block" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${((window.LUCIDE || {})[q.slice(5)] || []).map(([g, a]) => `<${g} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join("")}</svg>`;
+  return `<img src="${q.startsWith("emoji:") ? `../assets/emoji/${esc(q.slice(6))}.webp` : esc(q)}" style="width:${px}px;height:${px}px;object-fit:contain;display:block">`; };
+const glint = (e, at, o) => { const g = e.cloneNode(true); g.querySelectorAll(".w").forEach((w) => { w.style.color = "#fff"; w.style.webkitTextFillColor = "#fff"; w.style.background = "none"; }); g.style.cssText += ";position:absolute;left:0;top:0"; world.appendChild(g);   // one light sweep: a white copy seen through a moving slit
+  UP.push((t) => { const q = prog(t, at, 0.8), v = -30 + 160 * io(q); g.style.opacity = q <= 0 || q >= 1 ? 0 : 0.92 * fade(o, t); g.style.transform = e.style.transform; const m = `linear-gradient(105deg, transparent ${v - 13}%, #000 ${v}%, transparent ${v + 13}%)`; g.style.webkitMaskImage = g.style.maskImage = m; }); };
+const ARROW = `<svg width="118" height="132" viewBox="0 0 46 52" style="display:block;filter:drop-shadow(0 8px 10px rgba(0,0,0,.28))"><path d="M4 3l34 25-15 2 9 17-8 4-9-17-10 11z" fill="#14171C" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`;
+const spring = (q, d = 9, w = 10) => (q <= 0 ? 0 : 1 - Math.exp(-d * q) * Math.cos(w * q));
 
 const MAKE = {
   words(o) {
@@ -83,19 +157,27 @@ const MAKE = {
     const html = String(o.text).split("|").map((ln) => {
       const k = ln[0] === "*" ? "key" : ln[0] === "^" ? "blue" : ln[0] === "+" ? "bold" : "lead", px = k === "lead" ? size * 0.62 : size, col = k === "key" ? L.red : k === "blue" ? L.blue : L.ink, fin = (k === "key" || k === "blue") && (o.finish || D.finish) !== "flat" ? glass2d(col) : "";
       const words = ln.replace(/^[*+^]/, "").split(" ").map((w) => { ws.push(px); return `<span class="w" data-i="${n++}" style="${fin}">${esc(w)}</span>`; }).join(`<span style="display:inline-block;width:${k === "lead" ? 0.2 : 0.17}em"></span>`);
-      return `<span class="line" style="font:${k === "lead" ? 500 : 700} ${px}px ${FONT};letter-spacing:${k === "lead" ? -0.05 : -0.06}em;line-height:${k === "lead" ? 1.02 : 0.98};color:${col};${L.glow ? `text-shadow:0 0 ${px * 0.32}px ${k === "key" ? "rgba(252,71,45,.55)" : k === "blue" ? "rgba(47,168,255,.5)" : "rgba(255,255,255,.4)"}` : ""}">${words}</span>`;
+      return `<span class="line" style="font:${k === "lead" ? 500 : 700} ${px}px ${FONT};letter-spacing:${k === "lead" ? -0.05 : -0.06}em;line-height:${k === "lead" ? 1.02 : 0.98};color:${col};${L.glow && o.glow !== false ? `text-shadow:0 0 ${px * 0.32}px ${k === "key" ? "rgba(252,71,45,.55)" : k === "blue" ? "rgba(47,168,255,.5)" : "rgba(255,255,255,.4)"}` : ""}">${words}</span>`;
     }).join("");
     const e = add(o, html, { transform: `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) rotate(${o.rot || 0}deg)` }), els = [...e.querySelectorAll(".w")];
     const fit = Math.min(1, (o.max || 920) / e.offsetWidth); if (fit < 1) e.style.transform += ` scale(${fit})`;       // no line runs past the side margins
     const times = els.map((_, i) => (o.times && o.times[i] != null ? o.times[i] : (o.times ? o.times[o.times.length - 1] + 0.16 * (i - o.times.length + 1) : at + i * 0.16)));
-    UP.push((t) => { e.style.opacity = fade(o, t); els.forEach((w, i) => rise(w, t, times[i], ws[i])); });
+    UP.push((t) => { e.style.opacity = fade(o, t); els.forEach((w, i) => { if (!o.enter) return rise(w, t, times[i], ws[i]);
+      const p = prog(t, times[i], o.enter === "stair" ? 0.55 : 0.5), q = 1 - (1 - p) ** 3; w.style.opacity = t < times[i] ? 0 : Math.min(1, 0.12 + 0.88 * q * 1.1); w.style.filter = "none";
+      if (o.enter === "zoom") { const z = 1 - (1 - p) ** 4; w.style.opacity = t < times[i] ? 0 : Math.min(1, p * 5); w.style.transform = `scale(${lerp(3.4, 1, z)})`; w.style.filter = z < 0.99 ? `blur(${(1 - z) * ws[i] * 0.09}px)` : "none"; }
+      else if (o.enter === "floor") { w.style.transformOrigin = "50% 100%"; w.style.transform = `perspective(${ws[i] * 5}px) translateY(${(1 - q) * 0.7 * ws[i]}px) rotateX(${(1 - q) * -78}deg)`; }
+      else if (o.enter === "stair") w.style.transform = `translateY(${(1 - q) * 0.62 * ws[i]}px)`; else { w.style.letterSpacing = `${lerp(0.3, -0.055, q)}em`; w.style.transform = `scale(${lerp(0.8, 1, q)})`; } }); });
+    if (o.shine != null) glint(e, o.shine, o);
   },
   img(o) {
     const at = o.at || 0, w = o.w || 460, dark = lookOf(o, at).glow;
     const e = add(o, `<img src="${esc(o.src)}" style="display:block;width:${w}px;filter:${o.grey ? "grayscale(1) contrast(1.08) " : ""}drop-shadow(${w * 0.05}px ${w * 0.075}px ${w * 0.055}px rgba(20,14,8,${dark ? 0 : 0.3}))">`);
     UP.push((t) => { const p = out4(prog(t, at, 0.5)), f = o.float === 0 ? 0 : 1, k = lerp(0.62, 1, p) * (1 + 0.012 * f * Math.max(0, t - at));
       e.style.opacity = (t < at ? 0 : prog(t, at, 0.16)) * fade(o, t);
-      e.style.transform = `translate(${o.x}px, ${o.y + (1 - p) * 60 + Math.sin((t - at) * 1.5) * 7 * f}px) translate(-50%, -50%) rotate(${(o.rot || 0) + (1 - p) * -10 + Math.sin((t - at) * 1.1) * 1.1 * f}deg) scale(${k})`; });
+      e.style.transform = `translate(${o.x}px, ${o.y + (1 - p) * 60 + Math.sin((t - at) * 1.5) * 7 * f}px) translate(-50%, -50%) rotate(${(o.rot || 0) + (1 - p) * (o.turn3d ? 0 : -10) + Math.sin((t - at) * 1.1) * 1.1 * f}deg) scale(${k})${o.turn3d ? ` perspective(${w * 3}px) rotateY(${(1 - out4(prog(t, at, 0.9))) * o.turn3d + Math.sin((t - at) * 1.2) * 5}deg)` : ""}`; });
+    for (let i = 0; i < (o.copies || 0); i++) { const q = w * (0.62 - 0.1 * (i % 2)), c = document.createElement("div"); c.className = "e"; c.innerHTML = `<img src="${esc(o.src)}" style="display:block;width:${q}px;filter:blur(${w * 0.012}px)">`; world.insertBefore(c, e);
+      UP.push((t) => { const p = out4(prog(t, at + 0.1, 0.7)), a = -Math.PI * (i + 0.5) / o.copies + 0.16 * Math.sin((t - at) * 0.7 + i), R = (o.spread || w * 1.05) * lerp(0.4, 1, p); c.style.opacity = t < at + 0.1 ? 0 : 0.34 * p * fade(o, t); c.style.transform = `translate(${o.x + Math.cos(a) * R}px, ${o.y + Math.sin(a) * R * 1.15}px) translate(-50%, -50%) rotate(${18 * Math.sin(a + i)}deg)`; }); }
+    if (o.shine != null) { const b = e.firstChild, g = document.createElement("div"); g.style.cssText = `position:absolute;inset:0;-webkit-mask:url("${encodeURI(o.src)}") center/100% 100%;mask:url("${encodeURI(o.src)}") center/100% 100%`; e.appendChild(g); UP.push((t) => { const q = prog(t, o.shine, 0.8), v = -30 + 160 * io(q); g.style.background = q <= 0 || q >= 1 ? "none" : `linear-gradient(115deg, transparent ${v - 15}%, rgba(255,255,255,.75) ${v}%, transparent ${v + 15}%)`; }); }
     if (o.sfx !== false) SFX.push({ t: at + 0.05, sfx: "pop", gain: -5, what: "an object lands" });
   },
   box(o) {
@@ -154,8 +236,349 @@ const MAKE = {
     UP.push((t) => { e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) scale(${out4(prog(t, at, 0.6))})`; });
   },
   ghost(o) {
-    const at = o.at || 0, L = lookOf(o, at), px = o.size || 560, e = add(o, esc(o.text), { font: `700 ${px}px ${FONT}`, letterSpacing: "-.06em", lineHeight: 0.9, color: L.ink, filter: `blur(${o.blur ?? 5}px)` });
-    UP.push((t) => { e.style.opacity = (o.opacity ?? (L.glow ? 0.22 : 0.09)) * prog(t, at, 0.4) * fade(o, t); e.style.transform = `translate(${o.x - (t - at) * (o.speed ?? 60)}px, ${o.y}px) translate(-50%, -50%)`; });
+    const at = o.at || 0, L = lookOf(o, at), px = o.size || 560, e = add(o, esc(o.text), { font: `700 ${px}px ${FONT}`, letterSpacing: "-.06em", lineHeight: 0.9, color: L.ink, filter: `blur(${o.blur ?? (o.outline ? 0 : 5)}px)` });
+    if (o.outline) { e.style.color = "transparent"; e.style.webkitTextFillColor = "transparent"; e.style.webkitTextStroke = `${Math.max(2.5, px * 0.008)}px ${L.ink}`; e.style.letterSpacing = "-.02em"; }
+    UP.push((t) => { e.style.opacity = (o.opacity ?? (o.outline ? 0.4 : L.glow ? 0.22 : 0.09)) * prog(t, at, 0.4) * fade(o, t); e.style.transform = `translate(${o.x - (t - at) * (o.speed ?? 60)}px, ${o.y}px) translate(-50%, -50%)`; });
+  },
+  dial(o) {
+    const at = o.at || 0, L = lookOf(o, at), r = o.r || 1050, a0 = o.from ?? 8, a1 = o.to ?? 34, st = o.steps || [at + 0.5], A = [];
+    const pt = (deg, q) => { const a = ((deg - 90) * Math.PI) / 180; return `${(Math.cos(a) * q).toFixed(1)} ${(Math.sin(a) * q).toFixed(1)}`; };
+    for (let d = -60; d <= 195; d += 1.5) A.push(`<path d="M${pt(d, r * 0.9)}L${pt(d, r * (d % 15 ? 0.925 : 0.955))}" stroke="${d % 15 ? L.grid : L.ink}" stroke-width="${d % 15 ? 3 : 5}"/>`);
+    const dots = []; for (let d = -60; d < 195; d += 15) dots.push(`<circle cx="${pt(d + 7.5, r).split(" ")[0]}" cy="${pt(d + 7.5, r).split(" ")[1]}" r="11" fill="${L.bg}" stroke="${L.blue}" stroke-width="7"/>`);
+    const hand = `<path d="M-13 150L-24 0L-13 ${-r * 0.7}H13L24 0L13 150Z"/><path d="M-9 ${-r * 0.7}L-9 ${-r * 0.72}L-46 ${-r * 0.79}L0 ${-r * 0.885}L46 ${-r * 0.79}L9 ${-r * 0.72}V${-r * 0.7}Z M0 ${-r * 0.735}L-22 ${-r * 0.79}L0 ${-r * 0.84}L22 ${-r * 0.79}Z" fill-rule="evenodd"/><path d="M-6 ${-r * 0.87}L0 ${-r * 1.06}L6 ${-r * 0.87}Z"/>`;
+    const e = add(o, `<svg width="10" height="10" style="overflow:visible"><g class="d">${A.join("")}<path d="M${pt(-60, r)}A${r} ${r} 0 1 1 ${pt(195, r)}" fill="none" stroke="#FE8A1D" stroke-width="8"/>${dots.join("")}</g><g class="s" fill="rgba(14,17,22,${L.glow ? 0 : 0.13})">${hand}</g><g class="h" fill="${L.ink}">${hand}</g><circle r="44" fill="${L.ink}"/><circle r="22" fill="${L.blue}"/></svg>`);
+    const [d, sh, h] = ["d", "s", "h"].map((c) => e.querySelector("." + c));
+    UP.push((t) => { const p = out4(prog(t, at, 0.7)); let a = lerp(a0 - 26, a0, p); st.forEach((k) => { const q = t - k; if (q > 0) a += ((a1 - a0) / st.length) * (1 - Math.exp(-11 * q) * Math.cos(16 * q)); });   // each tick lands with a small spring
+      e.style.opacity = (t < at ? 0 : prog(t, at, 0.18)) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) scale(${lerp(1.25, 1, p)})`;
+      h.setAttribute("transform", `rotate(${a})`); sh.setAttribute("transform", `translate(20 24) rotate(${a})`); d.setAttribute("transform", `rotate(${(1 - p) * -14 - (t - at) * 1.2})`); });
+    if (o.sfx !== false) st.forEach((k) => SFX.push({ t: k, sfx: "tick", gain: -3, what: "the hand ticks" }));
+  },
+  frame(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 860, h = o.h || 1200, c = Math.min(w, h) * (o.corner ?? 0.2), k = o.stroke || 6;
+    const e = add(o, `<svg width="${w}" height="${h}" style="display:block;overflow:visible"><path d="M0 ${c}V0H${c}M${w - c} 0H${w}V${c}M${w} ${h - c}V${h}H${w - c}M${c} ${h}H0V${h - c}" fill="none" stroke="${o.color || L.red}" stroke-width="${k}"/></svg>`);
+    UP.push((t) => { const p = out4(prog(t, at, 0.5)); e.style.opacity = (t < at ? 0 : p) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) scale(${lerp(o.from ?? 1.22, 1, p) + 0.006 * Math.max(0, t - at)})`; });
+    if (o.sfx !== false) SFX.push({ t: at + 0.08, sfx: "tick", gain: -5, what: "the focus locks" });
+  },
+  people(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 860, R = [0.62, 0.8, 1, 0.8, 0.62], X = [0.075, 0.26, 0.5, 0.74, 0.925], u = w / 5.1;
+    const e = add(o, `<svg width="${w}" height="${u * 1.4}" style="display:block;overflow:visible">${[0, 4, 1, 3, 2].map((i) => `<g class="p" data-i="${i}"><g transform="translate(${X[i] * w} ${u * 1.4}) scale(${(R[i] * u) / 100})" fill="${i === 2 ? L.ink : L.red}" fill-opacity="${[0.55, 0.85, 1, 0.85, 0.55][i]}"><circle cy="-101" r="29"/><path d="M-54 0V-14C-54 -46 -32 -64 0 -64S54 -46 54 -14V0Z"/></g></g>`).join("")}</svg>`), g = [...e.querySelectorAll(".p")];
+    UP.push((t) => { e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%)`;
+      g.forEach((n) => { const i = +n.dataset.i, k = Math.abs(i - 2), p = out4(prog(t, at + k * 0.07, 0.5)); n.style.opacity = p; n.setAttribute("transform", `translate(${(2 - i) * u * 0.55 * (1 - p)} ${(1 - p) * 40})`); }); });
+    if (o.focus !== 0) MAKE.frame({ ...o, y: o.y, w: u * 1.42, h: u * 1.78, at: o.focus_at ?? at + 0.45, corner: 0.24, stroke: 5, from: 1.6 });
+    if (o.sfx !== false) SFX.push({ t: at + 0.05, sfx: "pop", gain: -6, what: "people line up" });
+  },
+  timer(o) {
+    const at = o.at || 0, L = lookOf(o, at), r = o.r || 230, d = o.dur || 1.6, k = r * 0.16, len = 2 * Math.PI * r, to = o.to ?? 10, R = r + k;
+    const e = add(o, `<svg width="${2 * R}" height="${2 * R}" style="display:block;overflow:visible"><circle cx="${R}" cy="${R}" r="${r}" fill="none" stroke="${L.glow ? "rgba(255,255,255,.18)" : "rgba(14,17,22,.15)"}" stroke-width="${k}"/><circle class="a" cx="${R}" cy="${R}" r="${r}" fill="none" stroke="${L.red}" stroke-width="${k}" stroke-linecap="round" stroke-dasharray="${len}" transform="rotate(-90 ${R} ${R})"/></svg>
+      <div style="position:absolute;left:0;top:0;width:${2 * R}px;height:${2 * R}px;display:flex;align-items:center;justify-content:center;font:700 ${r * 0.86}px ${FONT};letter-spacing:-.05em;color:${L.ink};font-variant-numeric:tabular-nums"><span class="n"></span><span style="font-size:.5em;font-weight:600;margin-left:.12em;align-self:center;padding-top:.42em">${esc(o.unit || "")}</span></div>
+      ${o.label ? `<div style="position:absolute;left:50%;top:${2 * R + r * 0.16}px;transform:translateX(-50%);font:600 ${r * 0.36}px ${FONT};letter-spacing:-.045em;color:${L.ink}">${esc(o.label)}</div>` : ""}`), a = e.querySelector(".a"), n = e.querySelector(".n");
+    UP.push((t) => { const p = out4(prog(t, at, 0.45)), q = prog(t, at + 0.1, d); a.setAttribute("stroke-dashoffset", len * (1 - q)); a.style.opacity = q > 0 ? 1 : 0; n.textContent = Math.floor(q * to + 1e-6);
+      e.style.opacity = (t < at ? 0 : p) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y + (1 - p) * 90}px) translate(-50%, -50%) scale(${lerp(0.8, 1, p)})`; });
+    if (o.sfx !== false) { for (let i = 1; i <= Math.min(to, 12); i++) SFX.push({ t: at + 0.1 + (d * i) / Math.min(to, 12), sfx: "tick", gain: -9, what: "the timer counts" }); }
+  },
+  hex(o) {
+    const at = o.at || 0, L = lookOf(o, at), r = o.r || 190, col = o.tone === "red" ? L.red : L.blue, side = o.side || "up-left", up = side.startsWith("up"), sx = side.endsWith("left") ? -1 : 1, v = up ? -1 : 1, px = o.size || 58;
+    const P = (q, i) => { const a = ((60 * i - 90) * Math.PI) / 180; return [Math.cos(a) * q, Math.sin(a) * q]; }, pts = (q) => [0, 1, 2, 3, 4, 5].map((i) => P(q, i).map((n) => n.toFixed(1)).join(",")).join(" ");
+    const cr = (i) => { const c = P(r * 1.1, i), m = (j) => { const b = P(r * 1.1, j); return [c[0] + (b[0] - c[0]) * 0.24, c[1] + (b[1] - c[1]) * 0.24]; }; return `M${m(i + 5)}L${c}L${m(i + 1)}`; };
+    const y1 = v * r * 1.1, y2 = v * r * 1.52, x3 = sx * r * 0.5, y3 = v * r * 1.86, id = "hx" + UP.length, nodes = (window.LUCIDE || {})[o.icon || "circle"] || [];
+    const e = add(o, `<svg width="10" height="10" style="overflow:visible"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="${mix(col, 0.26)}"/><stop offset=".47" stop-color="${mix(col, 0.1)}"/><stop offset=".476" stop-color="${col}"/><stop offset="1" stop-color="${mix(col, -0.12)}"/></linearGradient></defs>
+      <g class="g"><polygon points="${pts(r)}" fill="url(#${id})" stroke="url(#${id})" stroke-width="10" stroke-linejoin="round"/><path d="${[0, 2, 4].map(cr).join("")}" fill="none" stroke="${L.ink}" stroke-width="8"/><g transform="scale(${(r * 1.02) / 24}) translate(-12 -12)" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${nodes.map(([t, a]) => `<${t} ${Object.entries(a).map(([k, q]) => `${k}="${q}"`).join(" ")}/>`).join("")}</g></g>
+      <path class="l" d="M0 ${y1}V${y2}L${x3} ${y3}" fill="none" stroke="${L.ink}" stroke-width="5" pathLength="100" stroke-dasharray="100"/></svg>
+      <div class="t" style="position:absolute;left:${x3}px;top:${y3 + v * px * 0.72}px;font:600 ${px}px ${FONT};letter-spacing:-.045em;line-height:1;color:${L.ink}">${esc(o.label || "")}</div>`), g = e.querySelector(".g"), l = e.querySelector(".l"), tx = e.querySelector(".t");
+    UP.push((t) => { const q = t - at, p = q <= 0 ? 0 : 1 - Math.exp(-9 * q) * Math.cos(11 * q); e.style.opacity = (q < 0 ? 0 : prog(t, at, 0.12)) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y + 5 * Math.sin(q * 1.3)}px)`;
+      g.setAttribute("transform", `scale(${Math.max(0.01, p)})`); l.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, at + 0.16, 0.34)))); const w = out4(prog(t, at + 0.36, 0.28)); tx.style.opacity = w; tx.style.filter = w < 0.99 ? `blur(${(1 - w) * 5}px)` : "none"; tx.style.transform = `translate(-50%, -50%) translateY(${(1 - w) * -v * 16}px)`; });
+    if (o.sfx !== false) SFX.push({ t: at + 0.05, sfx: "pop", gain: -5, what: "hexagon: " + (o.label || "") });
+  },
+  pills(o) {
+    const at = o.at || 0, L = lookOf(o, at), px = o.size || 62, w = o.w || 940, gap = 24, bh = px * 1.9, M = document.createElement("canvas").getContext("2d"); M.font = `600 ${px}px "Inter Display", Inter, sans-serif`;
+    const rows = [[]]; let x = 0;                                     // packed left to right, a new row when the next one would not fit
+    (o.rows || []).forEach(([txt, tt = 0, tone = "line"]) => { const pw = Math.min(w, M.measureText(txt).width * 0.96 + px * 1.5); if (x && x + pw > w) { rows.push([]); x = 0; } rows[rows.length - 1].push({ txt, tt: at + tt, tone, pw }); x += pw + gap; });
+    rows.forEach((row, j) => { const tw = row.reduce((s, b) => s + b.pw, 0) + gap * (row.length - 1); let bx = o.x - tw / 2;
+      row.forEach((b, i) => { const cx = bx + b.pw / 2, cy = o.y + (j - (rows.length - 1) / 2) * (bh + gap), dir = row.length > 1 ? (i ? 1 : -1) : j % 2 ? 1 : -1, c = b.tone === "blue" ? L.blue : L.red, solid = b.tone !== "line"; bx += b.pw + gap;
+        const e = add(o, esc(b.txt), { width: b.pw + "px", height: bh + "px", lineHeight: bh - (solid ? 0 : 8) + "px", textAlign: "center", borderRadius: bh / 2 + "px", font: `600 ${px}px/${bh - (solid ? 0 : 8)}px ${FONT}`, letterSpacing: "-.045em", color: solid ? "#fff" : L.ink,
+          ...(solid ? { background: `linear-gradient(174deg, ${mix(c, 0.24)} 0%, ${mix(c, 0.1)} 47%, ${c} 47.6%, ${mix(c, -0.1)} 100%)` } : { background: L.glow ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.55)", border: `4px solid ${L.ink}` }) });
+        UP.push((t) => { const p = out4(prog(t, b.tt, 0.62)), v = (1 - p) * (1 - p); e.style.opacity = (t < b.tt ? 0 : 1) * fade(o, t); e.style.filter = v > 0.02 ? `blur(${(v * 14).toFixed(1)}px)` : "none"; e.style.transform = `translate(${cx + dir * (1 - p) * 1050}px, ${cy}px) translate(-50%, -50%)`; });
+        if (o.sfx !== false) SFX.push({ t: b.tt + 0.05, sfx: "swish", gain: -9, what: "pill: " + b.txt }); }); });
+  },
+  loop(o) {
+    const at = o.at || 0, w = o.w || 760, h = o.h || 260, a = w / 2, b = h / 2;
+    const e = add(o, `<svg width="10" height="10" style="overflow:visible"><path d="M0 ${-b}C${a * 0.62} ${-b * 1.04} ${a} ${-b * 0.56} ${a} 0S${a * 0.52} ${b} 0 ${b}S${-a} ${b * 0.56} ${-a} 0S${-a * 0.5} ${-b * 1.12} ${a * 0.16} ${-b * 1.1}" fill="none" stroke="${o.color || "#FE6301"}" stroke-width="${o.stroke || 9}" stroke-linecap="round" pathLength="100" stroke-dasharray="100 200"/></svg>`), q = e.querySelector("path");
+    UP.push((t) => { q.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, at, o.dur || 0.7)))); e.style.opacity = (t < at + 0.02 ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) rotate(${o.rot ?? -1.5}deg)`; });
+    if (o.sfx !== false) SFX.push({ t: at, sfx: "tick", gain: -5, what: "a loop is drawn round the answer" });
+  },
+  halo(o) {
+    const at = o.at || 0, L = lookOf(o, at), r = o.r || 300, k = r * 0.42, R = r * 1.8, c = o.color || L.red;
+    const e = add(o, `<svg width="${2 * R}" height="${2 * R}" style="display:block;overflow:visible"><circle cx="${R}" cy="${R}" r="${r}" fill="none" stroke="${c}" stroke-width="${k}"/></svg>`, { filter: `blur(${r * 0.07}px)` });
+    UP.push((t) => { e.style.opacity = (o.opacity ?? 0.12) * prog(t, at, 0.5) * fade(o, t); const s = ((t - at) * 2 * Math.PI) / (o.period || 6); e.style.transform = `translate(${o.x + Math.sin(s) * (o.drift ?? 160)}px, ${o.y + Math.cos(s) * (o.drift ?? 160) * 0.3}px) translate(-50%, -50%)`; });
+  },
+  lockup(o) {
+    const at = o.at || 0, L = lookOf(o, at), size = o.size || 150, F = { thin: [400, 0.62, "normal"], bold: [700, 0.8, "normal"], key: [800, 1.18, "normal"], it: [500, 0.62, "italic"] }, ws = [];
+    const e = add(o, (o.lines || []).map(([raw, st = "bold", dx = 0, box], i) => {
+      const [wt, k, fs] = F[st] || F.bold, px = size * k, c = raw[0] === "*" ? L.red : raw[0] === "^" ? L.blue : L.ink, col = box ? "#fff" : c, tt = o.times?.[i] ?? at + i * 0.4, big = st === "key" && !box && c !== L.ink;
+      const letters = [...raw.replace(/^[*^]/, "")].map((ch, j) => { ws.push([tt + j * 0.034, px]); return ch === " " ? `<span class="l" style="display:inline-block;width:.24em"></span>` : `<span class="l" style="display:inline-block;${big ? glass2d(c) : ""}">${esc(ch)}</span>`; }).join("");
+      return `<div style="position:relative;transform:translateX(${dx}px);font:${fs} ${wt} ${px}px ${FONT};letter-spacing:-.055em;line-height:${st === "key" ? 0.92 : 0.98};text-align:center;color:${col};z-index:${i}"><span style="display:inline-block;position:relative;${box ? `padding:${px * 0.07}px ${px * 0.2}px ${px * 0.12}px;margin:${px * 0.06}px 0` : ""}">${box ? `<i class="b" data-t="${tt}" style="position:absolute;inset:0;background:linear-gradient(174deg, ${mix(L.red, 0.2)}, ${L.red} 50%, ${mix(L.red, -0.12)});border-radius:${px * 0.09}px;transform-origin:0 50%"></i>` : ""}<span style="position:relative">${letters}</span></span></div>`;
+    }).join("")), ls = [...e.querySelectorAll(".l")], bs = [...e.querySelectorAll(".b")];
+    const mdx = Math.max(0, ...(o.lines || []).map((l) => Math.abs(l[2] || 0))), fit = Math.min(1, (o.max || 960) / (e.offsetWidth + mdx));
+    UP.push((t) => { e.style.opacity = fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) scale(${fit * (1 + 0.01 * Math.max(0, t - at))})`;
+      ls.forEach((l, i) => { const [a, px] = ws[i], p = out4(prog(t, a, 0.34)); l.style.opacity = t < a ? 0 : p; l.style.transform = `translateY(${(1 - p) * 0.55 * px}px)`; l.style.filter = p < 0.99 ? `blur(${((1 - p) * px * 0.06).toFixed(2)}px)` : "none"; });
+      bs.forEach((b) => { b.style.transform = `scaleX(${io(prog(t, +b.dataset.t - 0.06, 0.26))})`; }); });
+    if (o.sfx !== false) (o.lines || []).forEach((l, i) => (l[1] === "key" || l[3]) && SFX.push({ t: (o.times?.[i] ?? at + i * 0.4) + 0.05, sfx: "thud", gain: -8, what: "key word: " + l[0] }));
+  },
+  chapter(o) {
+    const at = o.at || 0, L = lookOf(o, at), px = o.size || 300, sil = L.glow ? "linear-gradient(172deg,#fff 0%,#D9DDE3 46%,#8D939C 47%,#E9ECF0 100%)" : "linear-gradient(172deg,#6B7380 0%,#2C3440 46%,#12161C 47%,#48505C 100%)";
+    const c = add(o, `<svg width="10" height="10" style="overflow:visible"><path d="M600 -900C640 -420 260 -150 -60 -40S-560 190 -500 520S-180 900 -120 1100" fill="none" stroke="${L.glow ? "rgba(255,255,255,.75)" : "rgba(14,17,22,.5)"}" stroke-width="4" pathLength="100" stroke-dasharray="100 200"/></svg>`), q = c.querySelector("path");
+    const e = add(o, [..."#" + (o.n ?? 1)].map((ch) => `<span class="l" style="display:inline-block;background:${sil};-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding:0 .06em .12em 0;margin-right:-.06em">${esc(ch)}</span>`).join("") + (o.text ? `<div class="s" style="font:600 ${px * 0.36}px ${FONT};letter-spacing:-.05em;color:${L.ink};text-align:center;margin-top:${-px * 0.04}px">${esc(o.text)}</div>` : ""), { font: `800 ${px}px ${FONT}`, letterSpacing: "-.05em", lineHeight: 1, textAlign: "center" });
+    const ls = [...e.querySelectorAll(".l")], tx = e.querySelector(".s");
+    UP.push((t) => { const f = (t < at ? 0 : 1) * fade(o, t); c.style.opacity = f; e.style.opacity = f; q.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, at, 1.0)))); c.style.transform = `translate(${o.x}px, ${o.y}px)`; e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%)`;
+      ls.forEach((l, i) => rise(l, t, at + 0.1 + i * 0.1, px)); if (tx) rise(tx, t, at + 0.4, px * 0.36); });
+    if (o.sfx !== false) SFX.push({ t: at + 0.15, sfx: "thud", gain: -6, what: "chapter #" + (o.n ?? 1) });
+  },
+  pointer(o) {
+    const at = o.at || 0, L = lookOf(o, at), [x, y] = o.from, [a, b] = o.to, k = o.bend ?? 0.4, mx = (x + a) / 2 - (b - y) * k, my = (y + b) / 2 + (a - x) * k, id = "pt" + UP.length, col = o.color || L.red, ang = (Math.atan2(b - my, a - mx) * 180) / Math.PI, d = `M${x} ${y}Q${mx} ${my} ${a} ${b}`;
+    const e = add(o, `<svg width="10" height="10" style="overflow:visible;position:absolute;left:0;top:0"><mask id="${id}" maskUnits="userSpaceOnUse" x="-9000" y="-9000" width="18000" height="18000"><path class="m" d="${d}" fill="none" stroke="#fff" stroke-width="30" pathLength="100" stroke-dasharray="100 200"/></mask><path d="${d}" mask="url(#${id})" fill="none" stroke="${col}" stroke-width="8" stroke-dasharray="26 18" stroke-linecap="round"/><path class="h" d="M-30 -22L4 0L-30 22" transform="translate(${a} ${b}) rotate(${ang})" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`), m = e.querySelector(".m"), h = e.querySelector(".h");
+    UP.push((t) => { e.style.opacity = (t < at ? 0 : 1) * fade(o, t); m.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, at, 0.55)))); h.style.opacity = prog(t, at + 0.45, 0.1); });
+    if (o.sfx !== false) SFX.push({ t: at + 0.1, sfx: "swish", gain: -10, what: "a pointer draws" });
+  },
+  sheet(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 820, rh = 116, F = o.focus || [], rows = o.rows || [], pad = 54;
+    const e = add(o, `<div style="width:${w}px;background:linear-gradient(168deg,#fff,#F1F2F4);border-radius:34px;padding:50px ${pad}px 40px;color:#1E2530;box-shadow:0 40px 80px rgba(0,0,0,${L.glow ? 0 : 0.2})">
+      <div class="q" style="font:800 84px ${FONT};letter-spacing:-.055em;line-height:1;padding-bottom:22px;border-bottom:12px solid #1E2530">${esc(o.title || "Supplement Facts")}</div>
+      ${o.sub ? `<div class="q" style="font:600 42px ${FONT};letter-spacing:-.03em;text-align:right;padding:16px 0 12px;border-bottom:3px solid #1E2530">${esc(o.sub)}</div>` : ""}
+      ${rows.map(([a, b]) => `<div class="r q" style="position:relative;height:${rh}px;display:flex;align-items:center;justify-content:space-between;font:600 56px ${FONT};letter-spacing:-.045em;border-bottom:2px solid rgba(30,37,48,.25)"><span>${esc(a)}</span><b style="font-weight:800">${esc(b || "")}</b><svg class="x" style="position:absolute;left:-26px;top:2px;width:${w - 2 * pad + 52}px;height:${rh - 4}px;overflow:visible"><rect x="3" y="3" width="${w - 2 * pad + 46}" height="${rh - 10}" rx="16" fill="none" stroke="#DC2211" stroke-width="6" stroke-dasharray="20 14"/></svg></div>`).join("")}</div>
+      ${o.source ? `<div style="font:500 32px ${FONT};letter-spacing:-.02em;text-align:center;margin-top:26px;color:${L.ink}">${esc(o.source)}</div>` : ""}`), qs = [...e.querySelectorAll(".q")], rs = [...e.querySelectorAll(".r")], xs = [...e.querySelectorAll(".x")];
+    // every line shrinks to fit the label: the title and header alone, the rows all to one size
+    const need = (n) => { const r = document.createElement("span"); r.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap"; r.style.font = getComputedStyle(n).font; r.style.letterSpacing = getComputedStyle(n).letterSpacing; r.textContent = n.textContent; e.appendChild(r); const v = r.offsetWidth; r.remove(); return v; }, room = w - 2 * pad;
+    qs.forEach((n) => { n.style.whiteSpace = "nowrap"; if (!n.classList.contains("r")) n.style.fontSize = parseFloat(getComputedStyle(n).fontSize) * Math.min(1, room / need(n)) + "px"; });
+    const rf = Math.min(1, ...rs.map((r) => (room - 44) / (need(r.children[0]) + need(r.children[1])))); rs.forEach((r) => (r.style.fontSize = 56 * rf + "px"));
+    UP.push((t) => { const p = out4(prog(t, at, 0.55)), cur = F.filter((f) => f[0] <= t).pop(), prev = cur ? F[F.indexOf(cur) - 1] : null, k = cur ? io(prog(t, cur[0], 0.32)) : 0;
+      e.style.opacity = (t < at ? 0 : p) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y + (1 - p) * 130}px) translate(-50%, -50%) rotate(${(o.rot ?? -2) + (1 - p) * 5}deg)`;
+      const lit = (i) => (cur && cur[1] === i ? k : prev && prev[1] === i ? 1 - k : 0), any = cur ? (prev ? 1 : k) : 0;
+      qs.forEach((n) => { const i = rs.indexOf(n), f = i < 0 ? 0 : lit(i), s = any * (1 - f); n.style.filter = s > 0.01 ? `blur(${(s * 6).toFixed(2)}px)` : "none"; n.style.opacity = 1 - 0.5 * s; if (i >= 0) { n.style.transform = `scale(${1 + 0.06 * f})`; xs[i].style.opacity = f; xs[i].firstChild.setAttribute("stroke-dashoffset", -t * 26); } }); });
+    if (o.sfx !== false) { SFX.push({ t: at + 0.05, sfx: "swish", gain: -8, what: "the label slides in" }); F.forEach((f) => SFX.push({ t: f[0], sfx: "tick", gain: -4, what: "spotlight on a row" })); }
+  },
+  panel(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 900, h = o.h || 1200, c = o.tone === "blue" ? L.blue : "#D30204", e = add(o, "", { width: w + "px", height: h + "px", borderRadius: "30px", background: `linear-gradient(170deg, ${mix(c, 0.12)}, ${c} 48%, ${mix(c, -0.16)})`, transformOrigin: "50% 100%" });
+    UP.push((t) => { const p = io(prog(t, at, 0.18)), q = out4(prog(t, at + 0.14, 0.5)); e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) scale(${p}, ${lerp(0.02, 1, q)})`; });
+    if (o.sfx !== false) SFX.push({ t: at + 0.12, sfx: "whoosh", gain: -8, what: "the panel opens" });
+  },
+  breakout(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 820, h = o.h || w * 0.92, hi = o.over ?? 0.24, id = "bo" + UP.length, T = { red: [[0.3, 0.03, 0.03], [0.93, 0.27, 0.22], [1, 0.9, 0.87]], blue: [[0, 0.05, 0.18], [0.03, 0.42, 0.86], [0.8, 0.92, 1]] }[o.tone ?? "red"];
+    const tab = (c) => T.map((v) => v[c]).join(" "), fl = T ? `filter:url(#${id})` : "", im = (x) => `<img src="${esc(o.src)}" style="position:absolute;left:50%;bottom:${-(o.drop ?? 0.18) * h}px;width:${w * (o.zoom ?? 0.94)}px;transform:translateX(-50%);${fl}${x}">`;
+    const e = add(o, `${T ? `<svg width="0" height="0" style="position:absolute"><filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="${tab(0)}"/><feFuncG type="table" tableValues="${tab(1)}"/><feFuncB type="table" tableValues="${tab(2)}"/></feComponentTransfer></filter></svg>` : ""}
+      <div class="f" style="position:relative;width:${w}px;height:${h}px"><div style="position:absolute;inset:0;border:26px solid #fff;border-radius:18px;background:${L.glow ? "linear-gradient(170deg,#23262B,#0E1013)" : "linear-gradient(170deg,#E4E6EA,#C9CDD3)"};box-shadow:0 34px 70px rgba(0,0,0,.28)"></div><div class="i" style="position:absolute;left:26px;right:26px;bottom:26px;top:${-hi * h * 2}px;overflow:hidden">${im("")}</div><div class="g" style="position:absolute;inset:26px;overflow:hidden"><i style="position:absolute;top:-30%;height:160%;width:26%;left:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent)"></i></div></div>`), g = e.querySelector(".g i"), im1 = e.querySelector("img");
+    UP.push((t) => { const p = out4(prog(t, at, 0.6)), q = out4(prog(t, at + 0.12, 0.7)); e.style.opacity = (t < at ? 0 : prog(t, at, 0.16)) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y + (1 - p) * 90}px) translate(-50%, -50%) rotate(${(o.rot ?? -2) + (1 - p) * -7}deg) scale(${lerp(0.82, 1, p) + 0.008 * Math.max(0, t - at)})`;
+      im1.style.marginBottom = `${-(1 - q) * h * 0.3}px`; const s = io(prog(t, at + 0.7, 0.8)); g.style.transform = `translateX(${lerp(-w * 0.5, w * 1.2, s)}px) rotate(18deg)`; });
+    if (o.sfx !== false) SFX.push({ t: at + 0.05, sfx: "pop", gain: -4, what: "the cut-out breaks out" });
+  },
+  steps(o) {
+    const at = o.at || 0, L = lookOf(o, at), px = o.size || 96, T = px * 1.75, gap = T * 1.36, it = o.items || [], cols = [L.red, mix(L.red, -0.1), mix(L.red, -0.2)];
+    const e = add(o, it.map(([w], i) => { const c = o.tone === "blue" ? L.blue : i === it.length - 1 && o.last !== "red" ? L.blue : L.red;
+      return `<div class="s" style="position:relative;height:${gap}px;white-space:nowrap"><b class="n" style="position:absolute;left:0;top:0;width:${T}px;height:${T}px;border-radius:${T * 0.12}px;display:grid;place-items:center;font:800 ${T * 0.74}px ${FONT};letter-spacing:-.05em;color:#fff;background:linear-gradient(172deg, ${mix(c, 0.22)} 0%, ${mix(c, 0.08)} 47%, ${c} 47.6%, ${mix(c, -0.12)} 100%)">${i + 1}</b><span class="w" style="position:absolute;left:${T * 1.14}px;top:${T / 2}px;transform:translateY(-54%);font:700 ${px}px ${FONT};letter-spacing:-.05em;color:${L.ink}">${[...w].map((ch) => `<i class="l" style="font-style:normal;display:inline-block;white-space:pre">${esc(ch)}</i>`).join("")}</span></div>`; }).join(""));
+    const ns = [...e.querySelectorAll(".n")], ls = [...e.querySelectorAll(".s")].map((q) => [...q.querySelectorAll(".l")]), wide = T * 1.14 + Math.max(0, ...[...e.querySelectorAll(".w")].map((q) => q.offsetWidth)), k = Math.min(1, 920 / wide), H = gap * it.length - (gap - T);
+    e.style.transformOrigin = "0 0";
+    UP.push((t) => { const q = o.soft != null ? io(prog(t, o.soft, 0.35)) : 0; e.style.opacity = fade(o, t) * (1 - 0.72 * q); e.style.filter = q > 0.01 ? `blur(${(q * 9).toFixed(1)}px)` : "none"; e.style.transform = `translate(${o.x - (wide * k) / 2}px, ${o.y - (H * k) / 2}px) scale(${k})`;
+      it.forEach(([w, a], i) => { a = a ?? at + i * 0.8; const p = out4(prog(t, a, 0.42)); ns[i].style.opacity = t < a ? 0 : 1; ns[i].style.transform = `translateX(${(1 - p) * -900}px)`; ls[i].forEach((l, j) => rise(l, t, a + 0.24 + j * 0.026, px)); }); });
+    if (o.sfx !== false) it.forEach(([w, a], i) => { a = a ?? at + i * 0.8; SFX.push({ t: a, sfx: "swish", gain: -8, what: "tile " + (i + 1) }); SFX.push({ t: a + 0.3, sfx: "tick", gain: -6, what: w }); });
+  },
+  flow(o) {
+    const at = o.at || 0, L = lookOf(o, at), px = o.size || 120, gap = o.gap || 420, it = o.items || [], y0 = (-gap * (it.length - 1)) / 2;
+    const e = add(o, `<svg width="10" height="10" style="overflow:visible;position:absolute;left:0;top:0">${it.slice(1).map((_, i) => { const a = y0 + gap * i + px * 1.12, b = y0 + gap * (i + 1) - px * 1.5; return `<mask id="fl${UP.length}_${i}" maskUnits="userSpaceOnUse" x="-60" y="-9000" width="120" height="18000"><path class="m" d="M0 ${a}V${b}" stroke="#fff" stroke-width="40" pathLength="100" stroke-dasharray="100 200"/></mask><path d="M0 ${a}V${b}" mask="url(#fl${UP.length}_${i})" stroke="${L.ink}" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 17"/><path class="h" d="M-17 ${b - 4}L0 ${b + 14}L17 ${b - 4}" fill="none" stroke="${L.ink}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`; }).join("")}</svg>` + it.map(([ic, a, b], i) => { const c = i === it.length - 1 ? L.blue : L.red;
+      return `<div class="k" style="position:absolute;left:0;top:${y0 + gap * i}px"><svg class="i" viewBox="0 0 24 24" style="position:absolute;width:${px * 0.8}px;height:${px * 0.8}px;left:${-px * 0.4}px;top:${-px * 1.36}px" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${((window.LUCIDE || {})[ic] || []).map(([g, q]) => `<${g} ${Object.entries(q).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join("")}</svg><div style="position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;line-height:.86;letter-spacing:-.055em;top:${px * 0.25}px"><div class="a" style="font:600 ${px * 0.6}px ${FONT};color:${L.ink};letter-spacing:-.05em;line-height:1">${esc(a)}</div><div class="b" style="font:italic 800 ${px}px ${FONT};line-height:1;margin-top:${-px * 0.1}px;${glass2d(c)}">${esc(b)}</div></div></div>`; }).join(""));
+    const g = (c) => [...e.querySelectorAll(c)], I = g(".i"), A = g(".a"), B = g(".b"), M = g(".m"), Hh = g(".h");
+    UP.push((t) => { e.style.opacity = fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px)`; it.forEach((n, i) => { const a = n[3] ?? at + i; rise(I[i], t, a, px); rise(A[i], t, a + 0.06, px); rise(B[i], t, a + 0.2, px * 1.6); if (i) { M[i - 1].setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, a - 0.42, 0.42)))); Hh[i - 1].style.opacity = prog(t, a - 0.08, 0.08); } }); });
+    if (o.sfx !== false) it.forEach((n, i) => { const a = n[3] ?? at + i; if (i) SFX.push({ t: a - 0.4, sfx: "tick", gain: -8, what: "the arrow draws" }); SFX.push({ t: a + 0.2, sfx: "pop", gain: -6, what: n[2] }); });
+  },
+  hexline(o) {
+    const at = o.at || 0, L = lookOf(o, at), r = (o.w || 860) / 1.732, c = o.tone === "red" ? L.red : L.blue, P = [0, 1, 2, 3, 4, 5].map((i) => { const a = ((60 * i - 90) * Math.PI) / 180; return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`; }), id = "hl" + UP.length;
+    const e = add(o, `<svg width="10" height="10" style="overflow:visible"><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>${[1, 0].map((g) => `<path class="p" d="M${P.join("L")}Z" fill="none" stroke="${c}" stroke-width="${g ? 14 : 5}" ${g ? `opacity="${L.glow ? 0.55 : 0.25}" filter="url(#${id})"` : ""} stroke-linejoin="round" pathLength="100" stroke-dasharray="100"/>`).join("")}</svg>`), ps = [...e.querySelectorAll(".p")];
+    UP.push((t) => { e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px)`; ps.forEach((p) => p.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, at, 1.0))))); });
+    if (o.sfx !== false) SFX.push({ t: at, sfx: "swish", gain: -9, what: "the outline draws" });
+    if (o.lines) MAKE.lockup({ ...o, type: "lockup", at: at + 0.25, max: (o.w || 860) * 0.74, size: o.size || 120 });
+  },
+  gauge(o) {
+    const at = o.at || 0, L = lookOf(o, at), r = o.r || 380, to = o.to ?? 0.5, a0 = o.from ?? 0.04, sw = o.swing ?? Math.min(0.96, to + 0.4), mv = at + (o.move ?? 0.6), c = o.tone === "red" ? L.red : L.blue, id = "ga" + UP.length;
+    const pt = (v, q) => { const a = Math.PI * (1 - v); return [Math.cos(a) * q, -Math.sin(a) * q]; }, arc = (q) => `M${-q} 0A${q} ${q} 0 0 1 ${q} 0`;
+    const e = add(o, `<svg width="10" height="10" style="overflow:visible"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="${L.glow ? "#DCE2E8" : "#EDF0F3"}"/></linearGradient></defs>
+      <path d="${arc(r * 1.05)}Z" fill="${L.glow ? "#2A3038" : "#D3D9DF"}"/><path d="${arc(r * 0.985)}Z" fill="url(#${id})"/>
+      ${Array.from({ length: 31 }, (_, i) => { const v = i / 30, big = i % 5 === 0, p = pt(v, r * 0.93), q = pt(v, r * (big ? 0.82 : 0.875)); return `<path d="M${p}L${q}" stroke="#1E2530" stroke-opacity="${big ? 0.85 : 0.3}" stroke-width="${big ? 6 : 4}" stroke-linecap="round"/>`; }).join("")}
+      <path class="z" d="${arc(r * 1.0)}" fill="none" stroke="${c}" stroke-width="${r * 0.06}" stroke-linecap="round" pathLength="100"/>
+      <path class="n" d="M0 ${-r * 0.028}L${r * 0.8} 0L0 ${r * 0.028}Z" fill="${c}"/><path d="M${-r * 1.08} 0H${r * 1.08}" stroke="${L.ink}" stroke-width="${r * 0.04}" stroke-linecap="round"/><circle r="${r * 0.062}" fill="${L.ink}"/><circle r="${r * 0.028}" fill="${c}"/></svg>
+      ${[["left", -1, o.left], ["right", 1, o.right]].map(([, k, w]) => `<div style="position:absolute;left:${k * r * 0.86}px;top:${r * 0.15}px;transform:translate(-50%,-50%);font:700 ${r * 0.115}px ${FONT};letter-spacing:-.02em;white-space:nowrap;color:${L.ink}">${esc(w || "")}</div>`).join("")}`), n = e.querySelector(".n"), z = e.querySelector(".z");
+    UP.push((t) => { const p = out4(prog(t, at, 0.4)), k = t - mv; let v = a0; if (k > 0) v = k < 0.45 ? lerp(a0, sw, io(k / 0.45)) : to + (sw - to) * Math.exp(-4.2 * (k - 0.45)) * Math.cos(7.5 * (k - 0.45));
+      e.style.opacity = (t < at ? 0 : p) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y + (1 - p) * 70}px)`; n.setAttribute("transform", `rotate(${-180 * (1 - Math.max(0.01, Math.min(0.99, v)))})`);
+      const g = io(prog(t, mv + 1.15, 0.3)) * 16; z.setAttribute("stroke-dasharray", `${g} 200`); z.setAttribute("stroke-dashoffset", -(to * 100 - g / 2)); z.style.opacity = g > 0.2 ? 1 : 0; });
+    if (o.sfx !== false) SFX.push({ t: mv, sfx: "swish", gain: -8, what: "the needle swings" }, { t: mv + 1.15, sfx: "tick", gain: -4, what: "the needle settles" });
+  },
+  ticket(o) {
+    const at = o.at || 0, L = lookOf(o, at), px = o.size || 120, w = o.w || px * 5.6, h = px * 1.95, c = o.tone === "blue" ? L.blue : L.red, n = px * 0.17, s = w * 0.7;
+    const nodes = ((window.LUCIDE || {})[o.icon || "scan-search"] || []).map(([g, q]) => `<${g} ${Object.entries(q).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join("");
+    const e = add(o, `<div style="position:relative;width:${w}px;height:${h}px"><svg width="${w}" height="${h}" style="position:absolute;inset:0;overflow:visible"><path d="M18 0H${w - 18}Q${w} 0 ${w} 18V${h / 2 - n}A${n} ${n} 0 0 0 ${w} ${h / 2 + n}V${h - 18}Q${w} ${h} ${w - 18} ${h}H18Q0 ${h} 0 ${h - 18}V${h / 2 + n}A${n} ${n} 0 0 0 0 ${h / 2 - n}V18Q0 0 18 0Z" fill="#fff"/><path d="M${s} ${h * 0.12}V${h * 0.88}" stroke="#1E2530" stroke-opacity=".28" stroke-width="4" stroke-dasharray="3 13" stroke-linecap="round"/><g transform="translate(${s + (w - s) / 2} ${h / 2}) scale(${px / 24}) translate(-12 -12)" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${nodes}</g></svg>
+      <div style="position:absolute;left:${px * 0.38}px;top:${h / 2}px;transform:translateY(-50%);white-space:nowrap;width:${s - px * 0.6}px"><div class="a" style="font:800 ${px}px ${FONT};letter-spacing:-.055em;line-height:.95;color:#1E2530">${esc(o.big || "")}</div><div class="b" style="font:700 ${px * 0.44}px ${FONT};letter-spacing:-.04em;line-height:1.15;color:${c}">${esc(o.small || "")}</div></div></div>`), A = e.querySelector(".a"), B = e.querySelector(".b"), room = s - px * 0.6;
+    [A, B].forEach((q) => { const k = Math.min(1, room / Math.max(1, q.scrollWidth)); if (k < 1) q.style.fontSize = parseFloat(q.style.fontSize) * k + "px"; });
+    UP.push((t) => { const q = t - at, p = q <= 0 ? 0 : 1 - Math.exp(-8 * q) * Math.cos(9 * q); e.style.opacity = (q < 0 ? 0 : prog(t, at, 0.12)) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) rotate(${(o.rot ?? -3) - (1 - p) * 9}deg) scale(${lerp(0.6, 1, p)})`; rise(B, t, at + 0.3, px * 0.5); });
+    if (o.sfx !== false) SFX.push({ t: at + 0.03, sfx: "pop", gain: -4, what: "ticket: " + (o.big || "") });
+  },
+  tiles(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 740, C = o.cols || 20, R = o.rows || 14, g = w / C, dur = o.dur || 1.6, N = C * R, rnd = (i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+    const h = g * 0.8, id = "ti" + UP.length, order = [...Array(N).keys()].sort((a, b) => rnd(a) - rnd(b)), hot = new Set([...Array(N).keys()].sort((a, b) => rnd(a + 900) - rnd(b + 900)).slice(0, Math.round(N * (o.hot || 0))));
+    const cols = [o.tone === "red" ? L.red : L.blue, L.red];
+    const e = add(o, `<svg width="${w}" height="${h * R}" style="overflow:visible;display:block"><defs>${cols.map((c, i) => `<linearGradient id="${id}${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(c, 0.32)}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join("")}</defs>${order.map((k) => `<rect data-k="${k}" x="${(k % C) * g + g * 0.09}" y="${Math.floor(k / C) * h + h * 0.13}" width="${g * 0.82}" height="${h * 0.74}" rx="${g * 0.13}" fill="url(#${id}0)"/>`).join("")}</svg>`), q = [...e.querySelectorAll("rect")], ha = o.hot_at ?? at + dur + 0.3;
+    UP.push((t) => { e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x - w / 2}px, ${o.y - (h * R) / 2}px)`; q.forEach((c, i) => { c.setAttribute("opacity", prog(t, at + dur * Math.sqrt(i / N), 0.1).toFixed(2)); const H = hot.has(+c.dataset.k), z = prog(t, ha, 0.35); c.setAttribute("fill", `url(#${id}${H && z > 0.3 ? 1 : 0})`); if (hot.size && !H) c.setAttribute("fill-opacity", 1 - 0.68 * z); }); });
+    if (o.sfx !== false) { SFX.push({ t: at, sfx: "count", gain: -8, what: "the tiles fill" }); if (hot.size) SFX.push({ t: ha, sfx: "pop", gain: -5, what: "the share lights up" }); }
+  },
+  strike(o) {
+    const at = o.at || 0, cut = o.cut ?? at + 0.6, L = lookOf(o, at), px = o.size || 200, c = o.tone === "blue" ? L.blue : L.red;
+    const e = add(o, `<div style="position:relative;white-space:nowrap;font:800 ${px}px ${FONT};letter-spacing:-.055em;line-height:1;color:${L.ink}"><span class="w" style="display:inline-block">${esc(o.text || "")}</span><i class="s" style="position:absolute;left:-4%;width:108%;top:56%;height:${px * 0.085}px;border-radius:${px * 0.05}px;background:linear-gradient(180deg, ${mix(c, 0.25)}, ${c});transform-origin:0 50%"></i></div>`), w = e.querySelector(".w"), s = e.querySelector(".s"), k = Math.min(1, (o.max || 860) / e.offsetWidth);
+    UP.push((t) => { e.style.opacity = fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) scale(${k})`; rise(w, t, at, px); const p = io(prog(t, cut, 0.26)); s.style.transform = `rotate(-2deg) scaleX(${p})`; s.style.opacity = t < cut ? 0 : 1; if (t >= cut) w.style.opacity = 1 - 0.45 * p; });
+    if (o.sfx !== false) SFX.push({ t: cut, sfx: "swish", gain: -4, what: "struck out: " + (o.text || "") });
+  },
+  merge(o) {
+    const at = o.at || 0, L = lookOf(o, at), r = o.r || 200, j = o.join ?? at + 1.4, [la, ta] = [o.a?.[0] || "", o.a?.[1] ?? at], [lb, tb] = [o.b?.[0] || "", o.b?.[1] ?? at + 0.5], px = o.size || 76, d = r * 1.03;
+    const disc = (c) => `radial-gradient(circle, ${L.glow ? "rgba(255,255,255,.95)" : "#fff"} 0 24%, ${mix(c, 0.62)} 46%, ${c} 76%, ${c} 88%, transparent 100%)`;
+    const ball = (k, c) => `<div class="${k}" style="position:absolute;left:${-r}px;top:${-r}px;width:${2 * r}px;height:${2 * r}px;border-radius:50%;background:${disc(c)}"></div>`;
+    const lab = (k, x, w, c) => `<div class="${k}" style="position:absolute;left:${x}px;top:${-r * 1.62}px;white-space:nowrap"><div style="transform:translate(-50%,-50%);font:700 ${px}px ${FONT};letter-spacing:-.05em;line-height:1;color:${c}">${esc(w)}</div></div>`;
+    const arr = (k, s) => `<path class="${k}" d="M${s * d * 1.02} ${-r * 1.36}C${s * d * 1.42} ${-r * 1.28} ${s * d * 1.36} ${-r * 0.98} ${s * d * 1.06} ${-r * 0.9}" fill="none" stroke="${L.ink}" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/><path class="${k}h" d="M${s * d * 1.17} ${-r * 1.02}L${s * d * 1.05} ${-r * 0.9}L${s * d * 1.2} ${-r * 0.83}" fill="none" stroke="${L.ink}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const e = add(o, `<div style="position:absolute;left:0;top:0">${ball("A", L.red)}${ball("B", L.blue)}${ball("C", L.blue)}<svg width="10" height="10" style="position:absolute;overflow:visible">${arr("p", -1)}${arr("q", 1)}</svg>${lab("la", -d, la, L.red)}${lab("lb", d, lb, L.blue)}<div class="w" style="position:absolute;left:0;top:${r * 1.62}px;white-space:nowrap"><div style="transform:translate(-50%,-50%);font:800 ${px * 1.9}px ${FONT};letter-spacing:-.055em;line-height:1"><span style="${glass2d(L.blue)}">${esc(o.word || "")}</span></div></div></div>`), g = (c) => e.querySelector("." + c), A = g("A"), B = g("B"), C = g("C"), ph = g("ph"), qh = g("qh");
+    const pop = (t, a) => { const q = t - a; return q <= 0 ? 0 : 1 - Math.exp(-9 * q) * Math.cos(10 * q); };
+    UP.push((t) => { e.style.opacity = fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px)`; const m = io(prog(t, j, 0.5)), k = 1 - prog(t, j + 0.36, 0.16), gone = 1 - prog(t, j, 0.22);
+      A.style.transform = `translateX(${-d * (1 - m)}px) scale(${pop(t, ta)})`; B.style.transform = `translateX(${d * (1 - m)}px) scale(${pop(t, tb)})`; A.style.opacity = B.style.opacity = k; C.style.opacity = prog(t, j + 0.3, 0.16); C.style.transform = `scale(${1.02 + 0.2 * pop(t, j + 0.34)})`;
+      [["p", ph, ta], ["q", qh, tb]].forEach(([c, h, a]) => { g(c).setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, a + 0.18, 0.3)))); g(c).style.opacity = t < a + 0.18 ? 0 : gone; h.style.opacity = prog(t, a + 0.42, 0.08) * gone; });
+      rise(g("la"), t, ta + 0.08, px); rise(g("lb"), t, tb + 0.08, px); if (t >= j) { g("la").style.opacity = gone; g("lb").style.opacity = gone; } rise(g("w"), t, j + 0.36, px * 1.6); });
+    if (o.sfx !== false) SFX.push({ t: ta, sfx: "pop", gain: -6, what: la }, { t: tb, sfx: "pop", gain: -6, what: lb }, { t: j + 0.36, sfx: "thud", gain: -5, what: "they join: " + (o.word || "") });
+  },
+  glass(o) {
+    const at = o.at || 0, L = lookOf(o, at), H = o.h || 620, w = H * 0.29, h = H * 0.44, dur = o.dur || 3, id = "hg" + UP.length, c = o.tone === "blue" ? L.blue : L.red, F = L.glow ? "#E9EDF1" : "#1E2530";
+    const bulb = `M${-w * 0.86} ${-h}H${w * 0.86}C${w * 0.86} ${-h * 0.42} ${w * 0.1} ${-h * 0.2} ${w * 0.06} 0C${w * 0.1} ${h * 0.2} ${w * 0.86} ${h * 0.42} ${w * 0.86} ${h}H${-w * 0.86}C${-w * 0.86} ${h * 0.42} ${-w * 0.1} ${h * 0.2} ${-w * 0.06} 0C${-w * 0.1} ${-h * 0.2} ${-w * 0.86} ${-h * 0.42} ${-w * 0.86} ${-h}Z`;
+    const e = add(o, `<svg width="10" height="10" style="overflow:visible"><defs><clipPath id="${id}"><path d="${bulb}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${mix(c, 0.3)}"/><stop offset=".5" stop-color="${mix(c, 0.12)}"/><stop offset="1" stop-color="${mix(c, -0.1)}"/></linearGradient></defs>
+      <path d="${bulb}" fill="${L.glow ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.55)"}"/><g clip-path="url(#${id})"><path class="u" fill="url(#${id}g)"/><path class="d" fill="url(#${id}g)"/><path class="s" stroke="${c}" stroke-width="${w * 0.045}"/></g><path d="${bulb}" fill="none" stroke="${F}" stroke-opacity=".45" stroke-width="5"/><path d="M${-w * 0.6} ${-h * 0.82}C${-w * 0.58} ${-h * 0.55} ${-w * 0.36} ${-h * 0.36} ${-w * 0.22} ${-h * 0.24}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="9" stroke-linecap="round"/>
+      ${[-1, 1].map((k) => `<rect x="${-w * 1.12}" y="${k * h - (k < 0 ? H * 0.05 : 0)}" width="${w * 2.24}" height="${H * 0.05}" rx="${H * 0.018}" fill="${F}"/><rect x="${k * w * 1.0 - w * 0.045}" y="${-h}" width="${w * 0.09}" height="${2 * h}" fill="${F}"/>`).join("")}</svg>`), u = e.querySelector(".u"), d = e.querySelector(".d"), s = e.querySelector(".s"), f0 = at + 0.45;
+    UP.push((t) => { const q = t - at, p = q <= 0 ? 0 : 1 - Math.exp(-8 * q) * Math.cos(9 * q), k = prog(t, f0, dur); e.style.opacity = (q < 0 ? 0 : prog(t, at, 0.12)) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) rotate(${(1 - p) * -14}deg) scale(${lerp(0.55, 1, p)})`;
+      const y = -h * lerp(0.78, 0.02, k), dip = h * 0.13 * Math.min(1, k * 8) * (1 - k); u.setAttribute("d", `M${-w} ${y}Q0 ${y + dip * 2} ${w} ${y}V0H${-w}Z`); const pk = h * (1 - 0.6 * Math.sqrt(k)), sh = h * (1 - 0.24 * k); d.setAttribute("d", k > 0 ? `M${-w} ${h}V${sh}Q${-w * 0.25} ${sh - (sh - pk) * 0.35} 0 ${pk}Q${w * 0.25} ${sh - (sh - pk) * 0.35} ${w} ${sh}V${h}Z` : ""); s.setAttribute("d", k > 0 && k < 1 ? `M0 ${-h * 0.05}V${lerp(-h * 0.05, pk, prog(t, f0, 0.25))}` : ""); });
+    if (o.sfx !== false) SFX.push({ t: at + 0.03, sfx: "pop", gain: -5, what: "the hourglass lands" });
+  },
+  wall(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 960, g = w / 3, ch = g * (o.aspect || 1.12), odd = o.odd, oa = o.odd_at ?? at + 2.2, ey = o.eye === false ? null : (typeof o.eye === "number" ? o.eye : at + 0.7), id = "wl" + UP.length, eh = o.eye_w || w * 0.44;
+    const bars = [0.62, 0.44, 0.54, 0.36].map((k) => `<i style="display:block;height:${ch * 0.045}px;width:${k * 100}%;margin-bottom:${ch * 0.04}px;border-radius:9px;background:rgba(30,37,48,.2)"></i>`).join("");
+    const face = o.src ? `<img src="${esc(o.src)}" style="width:100%;height:100%;object-fit:cover;display:block;filter:${o.grey === false ? "none" : "grayscale(1)"}">` : `<div style="height:${ch * 0.24}px;background:#3A414B;color:#fff;font:800 ${ch * 0.105}px ${FONT};letter-spacing:-.04em;display:grid;place-items:center">${esc(o.title || "PRE-WORKOUT")}</div><div style="padding:${ch * 0.08}px ${g * 0.09}px">${bars}</div>`;
+    const e = add(o, `<div style="position:relative;width:${w}px;height:${ch * 3}px">${[...Array(9).keys()].map((i) => `<div class="c" style="position:absolute;left:${(i % 3) * g + g * 0.05}px;top:${Math.floor(i / 3) * ch + ch * 0.05}px;width:${g * 0.9}px;height:${ch * 0.9}px"><div style="width:100%;height:100%;overflow:hidden;border-radius:12px;background:#fff">${face}</div><i class="o" style="position:absolute;inset:-9px;border-radius:19px;border:9px solid ${L.red};opacity:0"></i><i style="position:absolute;left:50%;top:-9px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:radial-gradient(circle at 35% 30%, ${mix(L.red, 0.5)}, ${L.red} 60%)"></i></div>`).join("")}
+      ${ey == null ? "" : `<svg class="E" viewBox="-200 -120 400 240" style="position:absolute;left:${w / 2 - eh / 2}px;top:${ch * 1.5 - eh * 0.3}px;width:${eh}px;height:${eh * 0.6}px;overflow:visible"><path d="M-196 -108L-150 -114L-96 -106L-30 -113L40 -107L110 -115L194 -108L190 -40L197 30L191 106L150 113L128 104L100 114L70 105L40 115L6 105L-28 114L-62 104L-96 115L-130 106L-160 114L-192 106L-187 40L-195 -20Z" fill="#FBF6EC"/><clipPath id="${id}"><path class="l" /></clipPath><path class="k" fill="#fff"/><g clip-path="url(#${id})"><g class="i"><circle r="50" fill="${L.blue}"/><circle r="50" fill="none" stroke="${mix(L.blue, -0.35)}" stroke-width="7"/><circle r="23" fill="#0E1116"/><circle cx="-15" cy="-17" r="9" fill="#fff"/></g></g><path class="r" fill="none" stroke="#0E1116" stroke-width="9" stroke-linejoin="round"/><g class="h" stroke="#0E1116" stroke-width="7" stroke-linecap="round">${[-95, -55, -10, 35, 78, 112].map((x) => `<path d="M${x} ${-Math.sqrt(Math.max(0, 1 - (x / 165) ** 2)) * 62 - 6}l${x * 0.11} -22"/>`).join("")}</g></svg>`}</div>`);
+    const cs = [...e.querySelectorAll(".c")], os = [...e.querySelectorAll(".o")], E = e.querySelector(".E"), Q = (c) => E.querySelector("." + c), lid = (k) => `M-150 0Q0 ${-125 * k} 150 0Q0 125 -150 0Z`, look = [[0, 0], [0.35, -62], [0.85, 62], [1.3, 0]];
+    UP.push((t) => { e.style.opacity = fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%)`; const lit = odd == null ? 0 : io(prog(t, oa, 0.35));
+      cs.forEach((c, i) => { const q = t - at - i * 0.045, p = q <= 0 ? 0 : 1 - Math.exp(-9 * q) * Math.cos(9 * q); c.style.opacity = (q < 0 ? 0 : prog(q, 0, 0.1)) * (i === odd ? 1 : 1 - 0.55 * lit); c.style.transform = `rotate(${(i % 2 ? 1.6 : -1.8) + (i % 3) * 0.7}deg) scale(${lerp(0.7, 1, p) * (i === odd ? 1 + 0.07 * lit : 1)})`; c.style.zIndex = i === odd ? 2 : 1; os[i].style.opacity = i === odd ? lit : 0; });
+      if (E) { const q = t - ey, p = q <= 0 ? 0 : 1 - Math.exp(-9 * q) * Math.cos(10 * q), off = odd == null ? 1 : 1 - prog(t, oa - 0.15, 0.2); E.style.zIndex = 3; E.style.opacity = (q < 0 ? 0 : prog(t, ey, 0.1)) * off; E.style.transform = `rotate(-3deg) scale(${lerp(0.5, 1, p)})`;
+        let x = 0; for (let i = 1; i < look.length; i++) x = lerp(x, look[i][1], io(prog(q, look[i][0], 0.16))); const b = Math.max(0.04, 1 - Math.sin(Math.PI * prog(q, 1.62, 0.2))); ["l", "k", "r"].forEach((c) => Q(c).setAttribute("d", lid(b))); Q("i").setAttribute("transform", `translate(${x} 0)`); Q("h").style.opacity = b; } });
+    if (o.sfx !== false) { SFX.push({ t: at, sfx: "air", gain: -8, what: "the cards land" }); if (ey != null) SFX.push({ t: ey, sfx: "pop", gain: -5, what: "the eye looks along them" }); if (odd != null) SFX.push({ t: oa, sfx: "thud", gain: -6, what: "one stands out" }); }
+  },
+  hub(o) {
+    const at = o.at || 0, L = lookOf(o, at), r = o.r || 330, cs = o.size || r * 0.62, ns = cs * 0.68, N = o.nodes || [], a0 = o.turn ?? (N.length === 4 ? -45 : -90), px = o.text || 46;
+    const P = N.map((_, i) => { const a = ((a0 + (360 / N.length) * i) * Math.PI) / 180; return [Math.cos(a) * r, Math.sin(a) * r * (o.squash ?? 1)]; }), T = o.to ? [0, r * 1.62] : null, chip = L.glow ? "rgba(255,255,255,.12)" : "#fff";
+    const cap = (w, k, up) => w ? `<div style="position:absolute;left:50%;${up ? "bottom" : "top"}:100%;transform:translate(-50%,${px * (up ? -0.2 : 0.2)}px);font:700 ${px * k}px ${FONT};letter-spacing:-.04em;line-height:1;white-space:nowrap;color:${L.ink}">${esc(w)}</div>` : "";
+    const disc = (k, q, d, w, sq, kk, up) => `<div class="${k}" style="position:absolute;left:0;top:0;width:${d}px;height:${d}px;margin:${-d / 2}px 0 0 ${-d / 2}px;border-radius:${sq ? d * 0.24 : d / 2}px;background:${sq ? `linear-gradient(172deg, ${mix(L.red, 0.2)} 0%, ${mix(L.red, 0.08)} 47%, ${L.red} 47.6%, ${mix(L.red, -0.1)} 100%)` : chip};display:grid;place-items:center">${pic(q, d * 0.66, sq ? "#fff" : L.red)}${cap(w, kk, up)}</div>`;
+    const ln = (k, x1, y1, x2, y2) => `<path class="${k}" d="M${x1} ${y1}L${x2} ${y2}" stroke="${L.ink}" stroke-opacity=".7" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100 200"/>`;
+    const e = add(o, `<svg width="10" height="10" style="position:absolute;left:0;top:0;overflow:visible">${P.map(([x, y]) => { const m = Math.hypot(x, y), a = ns * 0.56 / m, b = 1 - cs * 0.62 / m; return ln("l", x * (1 - a), y * (1 - a), x * (1 - b), y * (1 - b)); }).join("")}${T ? ln("z", 0, cs * 0.62 + (o.label ? px * 1.4 : 0), 0, T[1] - cs * 0.5) : ""}</svg>${P.map((_, i) => disc("n", N[i][0], ns, N[i][2], false, 0.95, P[i][1] < 0 && Math.abs(P[i][0]) < ns * 0.6)).join("")}${disc("c", o.src || "icon:pill", cs, o.label, o.plate !== false, 1)}${T ? disc("t", o.to[0], cs * 0.86, o.to[2], false, 1.15) : ""}`);
+    const g = (c) => [...e.querySelectorAll(c)], ns_ = g(".n"), ls = g(".l"), c = g(".c")[0], z = g(".z")[0], tt = g(".t")[0];
+    UP.push((t) => { e.style.opacity = fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px)`; const put = (n, x, y, a) => { const p = spring(t - a); n.style.opacity = t < a ? 0 : prog(t, a, 0.1); n.style.transform = `translate(${x}px, ${y}px) scale(${Math.max(0.01, p)})`; };
+      put(c, 0, 0, at); N.forEach((n, i) => { const a = n[1] ?? at + 0.3 * (i + 1); put(ns_[i], ...P[i], a); ls[i].setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, a + 0.2, 0.34)))); ls[i].style.opacity = t < a + 0.2 ? 0 : 1; });
+      if (T) { const a = o.to[1]; z.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, a - 0.34, 0.36)))); z.style.opacity = t < a - 0.34 ? 0 : 1; put(tt, ...T, a); } });
+    if (o.sfx !== false) { SFX.push({ t: at, sfx: "pop", gain: -4, what: "the centre" }); N.forEach((n, i) => SFX.push({ t: n[1] ?? at + 0.3 * (i + 1), sfx: "pop", gain: -8, what: n[2] || "a chip" })); if (T) SFX.push({ t: o.to[1], sfx: "thud", gain: -6, what: "the result" }); }
+  },
+  wire(o) {
+    const at = o.at || 0, L = lookOf(o, at), [x1, y1] = o.from, [x2, y2] = o.to, id = "wi" + UP.length, my = (y1 + y2) / 2, d = `M${x1} ${y1}C${x1} ${my + (y2 - y1) * 0.22} ${x2} ${my - (y2 - y1) * 0.22} ${x2} ${y2}`;
+    const e = add(o, `<svg width="10" height="10" style="overflow:visible"><mask id="${id}" maskUnits="userSpaceOnUse" x="${Math.min(x1, x2) - 60}" y="${Math.min(y1, y2) - 60}" width="${Math.abs(x2 - x1) + 120}" height="${Math.abs(y2 - y1) + 120}"><path class="m" d="${d}" fill="none" stroke="#fff" stroke-width="30" pathLength="100" stroke-dasharray="100 200"/></mask><path d="${d}" mask="url(#${id})" fill="none" stroke="${L.ink}" stroke-opacity=".75" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 15"/></svg>`), m = e.querySelector(".m");
+    UP.push((t) => { e.style.opacity = fade(o, t); m.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, at, o.dur || 0.5)))); });
+    if (o.sfx !== false) SFX.push({ t: at, sfx: "tick", gain: -10, what: "the wire draws" });
+  },
+  screen(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 820, h = o.h || 620, dark = o.skin === "dark", px = w * 0.052, sc = o.scroll || [[at + 0.6, 0]], zm = o.zoom, side = dark ? "#2A3038" : "#C9CED4";
+    const row = ([a, b, k]) => `<div style="display:flex;justify-content:space-between;align-items:baseline;padding:${px * 0.62}px 0;border-bottom:2px solid ${dark ? "rgba(255,255,255,.12)" : "rgba(30,37,48,.1)"};font:600 ${px}px ${FONT};letter-spacing:-.04em"><span>${esc(a)}</span><b style="font-weight:800;color:${k === "blue" ? L.blue : k === "red" || /\?$/.test(b || "") ? L.red : "inherit"}">${esc(b || "")}</b></div>`;
+    const page = o.src ? `<img src="${esc(o.src)}" style="width:100%;display:block">` : `<div style="padding:${px * 1.1}px ${px * 1.3}px ${px * 2}px;color:${dark ? "#fff" : "#1E2530"}"><div style="font:800 ${px * 1.5}px ${FONT};letter-spacing:-.05em;padding-bottom:${px * 0.7}px;border-bottom:${px * 0.2}px solid ${L.red}">${esc(o.title || "Label")}</div>${(o.rows || []).map(row).join("")}</div>`;
+    const edge = Array.from({ length: 16 }, (_, i) => `${i + 1}px ${(i + 1) * 0.8}px 0 ${side}`).join(",");
+    const e = add(o, `<div style="perspective:1900px;width:${w}px;height:${h}px"><div class="s" style="width:100%;height:100%;border-radius:${w * 0.035}px;background:${dark ? "#0E1116" : "#fff"};box-shadow:${edge},${w * 0.045}px ${w * 0.06}px ${w * 0.07}px rgba(20,24,30,${L.glow ? 0 : 0.22})"><div style="position:absolute;inset:0;overflow:hidden;border-radius:inherit"><div class="z" style="position:absolute;inset:0;transform-origin:0 0"><div class="p">${page}</div></div></div></div></div>`), s = e.querySelector(".s"), p = e.querySelector(".p"), z = e.querySelector(".z"), t0 = o.turn ?? -14;
+    UP.push((t) => { const q = out4(prog(t, at, 0.6)), away = Math.max(0, p.offsetHeight - h); let y = sc[0][1]; for (let i = 1; i < sc.length; i++) y = lerp(y, sc[i][1], io(prog(t, sc[i - 1][0], sc[i][0] - sc[i - 1][0])));
+      e.style.opacity = (t < at ? 0 : prog(t, at, 0.14)) * fade(o, t); e.style.transform = `translate(${o.x + (1 - q) * 420}px, ${o.y + 5 * Math.sin((t - at) * 1.1)}px) translate(-50%, -50%)`; s.style.transform = `rotateY(${t0 * (0.45 + 1.6 * (1 - q)) + Math.sin((t - at) * 0.8) * 1.5}deg) rotateX(${4 + (1 - q) * 6}deg)`; p.style.transform = `translateY(${-away * y}px)`;
+      if (zm) { const k = lerp(1, zm[1], io(prog(t, zm[0], 0.5))), f = (v, n) => Math.min(0, Math.max(n - n * k, n / 2 - v * n * k)) * (k > 1 ? 1 : 0); z.style.transform = `translate(${f(zm[2] ?? 0.5, w) * Math.min(1, (k - 1) / (zm[1] - 1))}px, ${f(zm[3] ?? 0.5, h) * Math.min(1, (k - 1) / (zm[1] - 1))}px) scale(${k})`; } });
+    if (o.sfx !== false) { SFX.push({ t: at, sfx: "air", gain: -7, what: "the screen turns in" }); if (zm) SFX.push({ t: zm[0], sfx: "swish", gain: -8, what: "it zooms to the spot" }); }
+  },
+  checks(o) {
+    const at = o.at || 0, L = lookOf(o, at), px = o.size || 84, it = o.items || [], d = px * 1.02;
+    const e = add(o, it.map(([w, , k]) => { const ok = k === "ok", c = ok ? L.blue : L.red; return `<div class="r" style="position:relative;height:${px * 1.75}px;white-space:nowrap;padding-left:${d * 1.42}px"><svg class="d" viewBox="-12 -12 24 24" style="position:absolute;left:0;top:${px * 0.875 - d / 2}px;width:${d}px;height:${d}px"><circle r="12" fill="${c}"/><path class="k" d="${ok ? "M-5 .4L-1.4 4L5.4 -3.8" : "M-4 -4L4 4M4 -4L-4 4"}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100"/></svg><span style="font:${ok ? 700 : 600} ${px}px ${FONT};letter-spacing:-.05em;line-height:${px * 1.75}px;color:${L.ink}">${w.split(" ").map((q) => `<i class="w" style="font-style:normal;display:inline-block;white-space:pre">${esc(q)} </i>`).join("")}</span></div>`; }).join("")), R = [...e.querySelectorAll(".r")].map((q) => [q.querySelector(".d"), q.querySelector(".k"), [...q.querySelectorAll(".w")]]), k = Math.min(1, (o.max || 920) / e.offsetWidth);
+    UP.push((t) => { e.style.opacity = fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) scale(${k})`; it.forEach((q, i) => { const a = q[1] ?? at + 0.8 * i, [D_, K, W] = R[i]; D_.style.opacity = t < a ? 0 : 1; D_.style.transform = `scale(${Math.max(0.01, spring(t - a))})`; K.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, a + 0.12, 0.24)))); W.forEach((w, j) => { const p = prog(t, a + 0.1 + j * 0.1, 0.4), z = 1 - (1 - p) ** 3; w.style.opacity = p ? 0.1 + 0.9 * z : 0; w.style.transform = `translateX(${(1 - z) * px * 0.5}px)`; }); }); });
+    if (o.sfx !== false) it.forEach((q, i) => SFX.push({ t: (q[1] ?? at + 0.8 * i) + 0.03, sfx: q[2] === "ok" ? "pop" : "tick", gain: -5, what: q[0] }));
+  },
+  meter(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 760, px = w * 0.068, c = o.tone === "red" ? L.red : L.blue, st = o.stack ?? 2, card = L.glow ? "#1B2026" : "#fff";
+    const e = add(o, `<div style="position:relative;width:${w}px">${Array.from({ length: st }, (_, i) => `<i class="b" style="position:absolute;inset:0;border-radius:${w * 0.04}px;background:${L.glow ? mix(card, 0.1 * (i + 1)) : ["#DDE2E7", "#CBD2D9", "#BAC3CC"][i % 3]};z-index:${-i - 1}"></i>`).join("")}<div style="position:relative;border-radius:${w * 0.04}px;background:${card};padding:${px * 0.8}px ${px * 0.95}px ${px * 0.95}px;color:${L.ink}"><div style="display:flex;align-items:center;gap:${px * 0.4}px;font:700 ${px}px ${FONT};letter-spacing:-.045em">${pic("icon:" + (o.icon || "scan-search"), px * 1.15, c)}${esc(o.title || "")}</div><div style="height:${px * 0.42}px;border-radius:99px;background:${L.glow ? "rgba(255,255,255,.14)" : "#E3E7EB"};margin:${px * 0.6}px 0 ${px * 0.5}px;overflow:hidden"><i class="f" style="display:block;height:100%;border-radius:99px;background:linear-gradient(180deg, ${mix(c, 0.25)}, ${c})"></i></div><div class="t" style="font:600 ${px * 0.78}px ${FONT};letter-spacing:-.035em;line-height:1.1">${esc(o.text || "")}</div></div></div>`), b = [...e.querySelectorAll(".b")], f = e.querySelector(".f"), tx = e.querySelector(".t");
+    UP.push((t) => { const p = out4(prog(t, at, 0.5)); e.style.opacity = (t < at ? 0 : prog(t, at, 0.12)) * fade(o, t); e.style.transform = `translate(${o.x + (1 - p) * 500}px, ${o.y}px) translate(-50%, -50%) rotate(${(1 - p) * 5}deg)`; b.forEach((q, i) => { const z = spring(t - at - 0.25 - 0.07 * i); q.style.transform = `rotate(${(i % 2 ? -1 : 1) * 3.2 * (1 + i * 0.4) * z}deg) translateY(${8 * z * (i + 1)}px)`; }); f.style.width = `${100 * (o.to ?? 0.8) * io(prog(t, at + 0.4, o.dur || 0.9))}%`; rise(tx, t, at + 0.55, px); });
+    if (o.sfx !== false) SFX.push({ t: at, sfx: "air", gain: -9, what: "the card slides in" }, { t: at + 0.4, sfx: "count", gain: -9, what: "the bar fills" });
+  },
+  shatter(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 420, ck = o.crack ?? at + 0.6, rnd = (i) => { const v = Math.sin(i * 91.7 + 4.3) * 43758.5; return v - Math.floor(v); }, M = 9;
+    const ang = (i) => ((i + 0.55 * (rnd(i % M) - 0.5)) / M) * 2 * Math.PI, R = [0, 0.2, 0.36, 0.95], pt = (i, k) => { const a = ang(i), q = R[k] * (k && k < 3 ? 0.8 + 0.45 * rnd((i % M) * 7 + k) : 1); return [50 + Math.cos(a) * q * 100, 50 + Math.sin(a) * q * 100]; }, cells = [];
+    for (let i = 0; i < M; i++) for (let k = 0; k < 3; k++) cells.push([k ? [pt(i, k), pt(i + 1, k), pt(i + 1, k + 1), pt(i, k + 1)] : [pt(i, 0), pt(i, 1), pt(i + 1, 1)], (ang(i) + ang(i + 1) + (i === M - 1 ? 0 : 0)) / 2, k, i]);
+    const img = pic(o.src || "emoji:bulb", w, L.red), e = add(o, `<div style="position:relative;width:${w}px;height:${w}px"><div class="o">${img}</div>${cells.map(([P]) => `<div class="c" style="position:absolute;inset:0;clip-path:polygon(${P.map((q) => q.map((v) => v.toFixed(1) + "%").join(" ")).join(",")})">${img}</div>`).join("")}</div>`), ob = e.querySelector(".o"), cs = [...e.querySelectorAll(".c")];
+    UP.push((t) => { const p = spring(t - at, 8, 9), q = spring(t - ck, 9, 13), hit = Math.exp(-10 * Math.max(0, t - ck)) * (t < ck ? 0 : 1); e.style.opacity = (t < at ? 0 : prog(t, at, 0.1)) * fade(o, t); e.style.transform = `translate(${o.x + Math.sin(t * 90) * 7 * hit}px, ${o.y}px) translate(-50%, -50%) scale(${Math.max(0.01, lerp(0.35, 1, p))})`; ob.style.opacity = t < ck ? 1 : 0;
+      cs.forEach((c, j) => { const [, a, k, i] = cells[j], m = (0.018 + 0.026 * k + 0.014 * rnd(j)) * w * q + (t > ck ? (t - ck) * w * 0.006 * (k + 1) : 0); c.style.opacity = t < ck ? 0 : 1; c.style.transform = `translate(${Math.cos(a) * m}px, ${Math.sin(a) * m}px) rotate(${(rnd(j + 40) - 0.5) * 9 * q}deg)`; }); });
+    if (o.sfx !== false) SFX.push({ t: at + 0.03, sfx: "pop", gain: -5, what: "it lands" }, { t: ck, sfx: "crack", gain: -4, what: "it cracks" });
+  },
+  tap(o) {
+    const at = o.at || 0, L = lookOf(o, at), c = o.color === "blue" ? L.blue : L.red, [fx, fy] = o.from || [o.x + 420, o.y + 720];
+    const f = document.createElement("div"); f.className = "e"; f.style.cssText += `;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;background:${c}`; world.insertBefore(f, world.firstChild);
+    const e = add(o, `<i class="r" style="position:absolute;left:-100px;top:-100px;width:200px;height:200px;border-radius:50%;border:9px solid ${c};box-sizing:border-box"></i><div style="position:absolute;left:-10px;top:-8px">${ARROW}</div>`), rg = e.querySelector(".r");
+    UP.push((t) => { const m = io(prog(t, at - 0.65, 0.6)), d = Math.sin(Math.PI * prog(t, at - 0.05, 0.22)), g = prog(t, at + 0.04, 0.6), z = g * g * (3 - 2 * g), h = prog(t, at + 0.75, 0.45);
+      e.style.opacity = prog(t, at - 0.65, 0.12) * (1 - prog(t, at + 0.55, 0.2)); e.style.transform = `translate(${lerp(fx, o.x, m)}px, ${lerp(fy, o.y, m)}px) scale(${1 - 0.14 * d})`; const v = prog(t, at + 0.02, 0.4); rg.style.opacity = v > 0 ? 1 - v : 0; rg.style.transform = `scale(${lerp(0.3, 2, out4(v))})`;
+      f.style.opacity = g > 0 ? (o.strength ?? 0.9) * (1 - h * (o.keep ? 0 : 1)) : 0; f.style.transform = `translate(${o.x}px, ${o.y}px) scale(${0.1 + 24 * z})`; });
+    if (o.sfx !== false) SFX.push({ t: at, sfx: "tick", gain: -2, what: "the tap" }, { t: at + 0.08, sfx: "whoosh", gain: -7, what: "the colour spreads" });
+  },
+  build(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 560, px = w * 0.076, R = o.rows || [], h = o.h || px * (5.4 + 2.5 * R.length), hot = o.hot, ha = o.hot_at ?? at + 1.6, top = px * 4.9, rh = Math.min(px * 2.5, (h - top - px * 0.8) / Math.max(1, R.length));
+    const ln = L.glow ? "rgba(255,255,255,.55)" : "rgba(30,37,48,.5)", bar = L.glow ? "rgba(255,255,255,.18)" : "#DDE2E7", box = (x, y, a, b, q = 14) => `<rect class="l" x="${x}" y="${y}" width="${a}" height="${b}" rx="${q}" fill="none" stroke="${ln}" stroke-width="3.5" pathLength="100" stroke-dasharray="100"/>`;
+    const e = add(o, `<div style="position:relative;width:${w}px;height:${h}px"><div class="p" style="position:absolute;inset:0;border-radius:${w * 0.075}px;background:${L.glow ? "#171B21" : "#fff"}"></div><svg width="${w}" height="${h}" style="position:absolute;inset:0;overflow:visible">${box(2, 2, w - 4, h - 4, w * 0.075)}${box(px * 0.9, px * 0.9, px * 2.6, px * 2.6, px * 1.3)}${R.map((_, i) => box(px * 0.7, top + rh * i, w - px * 1.4, rh * 0.84)).join("")}</svg>
+      <div class="a" style="position:absolute;left:${px * 0.9}px;top:${px * 0.9}px;width:${px * 2.6}px;height:${px * 2.6}px;border-radius:50%;background:linear-gradient(172deg,${mix(L.red, 0.22)},${L.red});display:grid;place-items:center">${pic(o.icon || "icon:scan-search", px * 1.5, "#fff")}</div><div class="h" style="position:absolute;left:${px * 4.1}px;right:${px * 0.8}px;top:${px * 0.95}px;white-space:normal;font:700 ${px * 1.12 * Math.min(1, Math.max(0.72, ((w - px * 4.9) * 1.7) / (String(o.title || "").length * px * 0.56)))}px/1.05 ${FONT};letter-spacing:-.05em;color:${L.ink}">${esc(o.title || "")}</div>
+      ${R.map((q, i) => `<div class="q" style="position:absolute;left:${px * 0.7}px;top:${top + rh * i}px;width:${w - px * 1.4}px;height:${rh * 0.84}px;border-radius:14px;box-sizing:border-box;padding:0 ${px * 0.7}px;display:flex;align-items:center;justify-content:space-between;gap:${px * 0.5}px;font:600 ${px * Math.min(1, (w - px * 2.8) / (String(q).length * px * 0.53))}px/1 ${FONT};letter-spacing:-.04em;color:${L.ink}"><span style="white-space:nowrap">${esc(q)}</span><i style="flex:0 1 auto;min-width:0;width:${px * (2.6 + (i % 3) * 0.7)}px;height:${px * 0.42}px;border-radius:99px;background:${bar}"></i></div>`).join("")}</div>`);
+    const g = (c) => [...e.querySelectorAll(c)], ls = g(".l"), p = g(".p")[0], a = g(".a")[0], hd = g(".h")[0], qs = g(".q");
+    UP.push((t) => { e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y + 5 * Math.sin((t - at) * 1.2)}px) translate(-50%, -50%)`; ls.forEach((l, i) => { l.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, at + i * 0.09, 0.5)))); l.style.opacity = t < at + i * 0.09 ? 0 : 1 - 0.85 * prog(t, at + 0.75 + i * 0.1, 0.3); });
+      p.style.opacity = prog(t, at + 0.35, 0.4); const s = spring(t - at - 0.6); a.style.opacity = t < at + 0.6 ? 0 : 1; a.style.transform = `scale(${Math.max(0.01, s)})`; rise(hd, t, at + 0.7, px);
+      qs.forEach((q, i) => { rise(q, t, at + 0.85 + i * 0.11, px * 2); const b = i === hot ? prog(t, ha, 0.25) : 0; q.style.background = b ? L.red : "none"; if (i === hot) { q.style.color = b > 0.4 ? "#fff" : L.ink; q.style.transform += ` scale(${1 + 0.07 * spring(t - ha) * (t > ha ? 1 : 0)})`; q.style.zIndex = 2; } else if (hot != null) q.style.opacity *= 1 - 0.55 * prog(t, ha, 0.25); }); });
+    if (o.sfx !== false) { SFX.push({ t: at, sfx: "swish", gain: -8, what: "the page draws itself" }, { t: at + 0.6, sfx: "pop", gain: -7, what: "its icon" }); if (hot != null) SFX.push({ t: ha, sfx: "pop", gain: -3, what: "the row lights up" }); }
+  },
+  join(o) {
+    const at = o.at || 0, L = lookOf(o, at), it = o.items || [], px = o.size || 92, jn = o.join ?? at + 0.3 * it.length + 0.4, bw = o.w || Math.max(...it.map((q) => String(q).length)) * px * 0.56 + px * 1.2, bh = px * 1.6, gp = px * 0.36, H0 = it.length * (bh + gp) - gp, drop = o.drop || px * 2.4, cy = (i) => i * (bh + gp) + bh / 2, X = bw / 2;
+    const e = add(o, `<svg width="10" height="10" style="position:absolute;left:0;top:0;overflow:visible"><mask id="jn${UP.length}" maskUnits="userSpaceOnUse" x="${-X - 220}" y="0" width="${bw + 440}" height="${H0 + drop + 60}">${it.map((_, i) => [-1, 1].map((k) => `<path class="m" d="M${k * X} ${cy(i)}C${k * (X + 190 - i * 62)} ${cy(i)} ${k * (X + 150 - i * 62)} ${H0 + drop * 0.25} ${0} ${H0 + drop}" fill="none" stroke="#fff" stroke-width="22" pathLength="100" stroke-dasharray="100 200"/>`).join("")).join("")}</mask><g mask="url(#jn${UP.length})">${it.map((_, i) => [-1, 1].map((k) => `<path d="M${k * X} ${cy(i)}C${k * (X + 190 - i * 62)} ${cy(i)} ${k * (X + 150 - i * 62)} ${H0 + drop * 0.25} ${0} ${H0 + drop}" fill="none" stroke="${L.ink}" stroke-opacity=".6" stroke-width="4.5" stroke-dasharray="13 11"/>`).join("")).join("")}</g></svg>${it.map((q, i) => `<div class="b" style="position:absolute;left:${-X}px;top:${cy(i) - bh / 2}px;width:${bw}px;height:${bh}px;display:grid;place-items:center;font:700 ${px}px ${FONT};letter-spacing:-.055em;color:${L.ink}"><svg style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><rect x="2" y="2" width="${bw - 4}" height="${bh - 4}" rx="${px * 0.2}" fill="none" stroke="${L.line}" stroke-width="3.5" stroke-dasharray="13 9"/></svg><span>${esc(q)}</span></div>`).join("")}<div class="w" style="position:absolute;left:0;top:${H0 + drop + px * 0.2}px;white-space:nowrap;font:700 ${px * 1.55}px ${FONT};letter-spacing:-.06em;line-height:1.05;${glass2d(o.red ? L.red : L.blue)}">${esc(o.word || "")}</div>`), B = [...e.querySelectorAll(".b")], M = [...e.querySelectorAll(".m")], wd = e.querySelector(".w"), k0 = Math.min(1, 940 / Math.max(1, wd.offsetWidth)), mid = (H0 + drop + px * 1.8) / 2;
+    UP.push((t) => { e.style.opacity = fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y - mid}px)`; B.forEach((b, i) => { const a = at + i * 0.3, p = io(prog(t, a, 0.4)); b.firstChild.style.clipPath = `inset(-6px ${(1 - p) * 100}% -6px -6px)`; b.firstChild.style.opacity = p; rise(b.lastChild, t, a + 0.15, px); });
+      M.forEach((m, i) => { m.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, jn + (i >> 1) * 0.06, 0.5)))); }); const p = spring(t - jn - 0.42); wd.style.opacity = t < jn + 0.42 ? 0 : Math.min(1, (t - jn - 0.42) * 8); wd.style.transform = `translateX(-50%) scale(${k0 * lerp(0.6, 1, p)})`; });
+    if (o.sfx !== false) { it.forEach((q, i) => SFX.push({ t: at + i * 0.3 + 0.12, sfx: "tick", gain: -7, what: q })); SFX.push({ t: jn, sfx: "air", gain: -8, what: "the lines run together" }, { t: jn + 0.45, sfx: "thud", gain: -6, what: o.word || "the answer" }); }
+  },
+  seal(o) {
+    const at = o.at || 0, L = lookOf(o, at), px = o.size || 104, c = o.blue ? L.blue : L.red, d = px * 2.1, pts = Array.from({ length: 32 }, (_, i) => { const a = (i / 32) * 6.2832, q = i % 2 ? 43 : 50; return `${50 + Math.cos(a) * q},${50 + Math.sin(a) * q}`; }).join(" ");
+    const e = add(o, `<div style="position:relative;height:${px * 1.7}px;display:inline-block"><div class="n" style="height:100%;box-sizing:border-box;border-radius:${px * 0.34}px;background:${L.glow ? "rgba(255,255,255,.1)" : "#fff"};padding:0 ${px * 1.5}px 0 ${px * 0.6}px;font:700 ${px}px/${px * 1.62}px ${FONT};letter-spacing:-.055em;white-space:nowrap;color:${L.ink}">${esc(o.text || "")}</div><div class="s" style="position:absolute;top:${px * 0.85 - d / 2}px;left:0;width:${d}px;height:${d}px"><svg class="g" viewBox="0 0 100 100" style="position:absolute;inset:0"><polygon points="${pts}" fill="${c}"/><polygon points="${pts}" fill="#fff" opacity=".13" clip-path="inset(0 0 52% 0)"/></svg><div style="position:absolute;inset:0;display:grid;place-items:center">${pic("icon:" + (o.icon || "check"), d * 0.46, "#fff")}</div></div></div>`), n = e.querySelector(".n"), s = e.querySelector(".s"), g = e.querySelector(".g"), W0 = n.offsetWidth, k = Math.min(1, 860 / (W0 + d * 0.4));
+    UP.push((t) => { const z = spring(t - at, 9, 10), p = io(prog(t, at + 0.3, 0.7)), x = lerp(-d * 0.1, W0 - d * 0.62, p); e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) scale(${k})`; n.style.clipPath = `inset(0 ${Math.max(0, W0 - x - d / 2)}px 0 0 round ${px * 0.34}px)`; n.style.opacity = prog(t, at + 0.3, 0.1); s.style.transform = `translateX(${x}px) scale(${Math.max(0.01, z)})`; g.style.transformOrigin = "50% 50%"; g.style.transform = `rotate(${(x / (d / 2)) * 57.3 + Math.max(0, t - at - 1) * 9}deg)`; });
+    if (o.sfx !== false) SFX.push({ t: at, sfx: "pop", gain: -4, what: "the seal lands" }, { t: at + 0.4, sfx: "air", gain: -7, what: "it rolls the banner out" });
+  },
+  coins(o) {
+    const at = o.at || 0, L = lookOf(o, at), it = o.items || [], d = o.size || 230, gp = d * 0.24, W0 = it.length * d + (it.length - 1) * gp, X = (i) => i * (d + gp), px = d * 0.2;
+    const face = (q, bg, col, k) => `<div class="${k}" style="position:absolute;inset:0;border-radius:50%;background:${bg};display:grid;place-items:center">${pic(q, d * 0.56, col)}</div>`;
+    const e = add(o, `<div style="position:relative;width:${W0}px;height:${d}px">${it.map((q, i) => `<div class="t" style="position:absolute;left:${X(i)}px;top:0;width:${d}px;height:${d}px">${face(q[0], L.glow ? "rgba(255,255,255,.13)" : "#fff", L.red, "a")}${face(q[1], `linear-gradient(172deg,${mix(L.blue, 0.22)} 47%,${L.blue} 47.6%)`, "#fff", "z")}${q[3] ? `<div style="position:absolute;left:50%;top:${d + px * 0.4}px;transform:translateX(-50%);font:700 ${px}px ${FONT};letter-spacing:-.045em;white-space:nowrap;color:${L.ink}">${esc(q[3])}</div>` : ""}</div>`).join("")}<div class="k" style="position:absolute;left:0;top:0">${ARROW}</div></div>`), T = [...e.querySelectorAll(".t")], K = e.querySelector(".k"), ts = it.map((q, i) => q[2] ?? at + 0.8 + 0.7 * i);
+    UP.push((t) => { e.style.opacity = fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%)`; T.forEach((q, i) => { const a = at + i * 0.09, s = spring(t - a), f = io(prog(t, ts[i], 0.42)), an = f * 180, back = an > 90; q.style.opacity = t < a ? 0 : 1; q.style.transform = `scale(${Math.max(0.01, s)})`; [q.children[0], q.children[1]].forEach((c, j) => { c.style.opacity = (j === 1) === back ? 1 : 0; c.style.transform = `scale(${1 + 0.1 * Math.sin(Math.PI * f)}) scaleX(${Math.max(0.02, Math.abs(Math.cos((an * Math.PI) / 180)))})`; }); });
+      let x = X(0) + d * 0.5 + 330, y = d + 360; ts.forEach((a, i) => { const m = io(prog(t, a - (i ? Math.min(0.5, ts[i] - ts[i - 1] - 0.15) : 0.5), i ? Math.min(0.45, ts[i] - ts[i - 1] - 0.15) : 0.45)); x = lerp(x, X(i) + d * 0.62, m); y = lerp(y, d * 0.6, m); }); const l = ts[ts.length - 1], out = prog(t, l + 0.45, 0.35), dn = ts.reduce((v, a) => Math.max(v, Math.sin(Math.PI * prog(t, a - 0.06, 0.2))), 0);
+      K.style.opacity = prog(t, ts[0] - 0.5, 0.12) * (1 - out); K.style.transform = `translate(${x}px, ${y + out * 120}px) scale(${1 - 0.13 * dn})`; });
+    if (o.sfx !== false) it.forEach((q, i) => SFX.push({ t: ts[i], sfx: "tick", gain: -3, what: q[3] || "a tile flips" }));
+  },
+  trace(o) {
+    if (o.shape === "hex") return MAKE.hexline(o);
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 860, h = o.h || 420, per = 2 * (w + h), c = o.tone === "red" ? L.red : L.blue, id = "tr" + UP.length, hot = L.glow ? "#fff" : mix(c, 0.55);
+    const e = add(o, `<svg width="${w}" height="${h}" style="overflow:visible;display:block"><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter><rect class="b" width="${w}" height="${h}" rx="20" fill="${L.glow ? "rgba(255,255,255,.035)" : "rgba(255,255,255,.45)"}" stroke="${c}" stroke-width="4"/>${[0, 1].map((i) => `<rect class="r" width="${w}" height="${h}" rx="20" fill="none" stroke="${i ? hot : c}" stroke-width="${i ? 6 : 14}" stroke-linecap="round" ${i ? "" : `filter="url(#${id})"`} stroke-dasharray="${per * 0.075} ${per * 0.425}"/>`).join("")}</svg>`), b = e.querySelector(".b"), rs = [...e.querySelectorAll(".r")];
+    UP.push((t) => { const p = out4(prog(t, at, 0.45)); e.style.opacity = (t < at ? 0 : p) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) scale(${lerp(1.08, 1, p)})`; rs.forEach((r) => r.setAttribute("stroke-dashoffset", -(t - at) * per * 0.22)); });
+    if (o.sfx !== false) SFX.push({ t: at + 0.05, sfx: "swish", gain: -9, what: "the box lights up" });
+    if (o.lines) MAKE.lockup({ ...o, type: "lockup", at: at + 0.25, max: w * 0.86, size: o.size || 120 });
+  },
+  tower(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 620, W = o.wide || 760, H = o.tall || 620, c = o.tone === "red" ? L.red : o.tone === "blue" ? L.blue : L.ink;
+    const e = add(o, `<div class="t" style="position:absolute;left:0;top:0;white-space:nowrap;font:400 300px 'NH Tall', ${FONT};line-height:1;letter-spacing:.01em;transform-origin:50% 100%">${[...String(o.word || "")].map((ch) => `<span class="l" style="display:inline-block;color:${c}">${esc(ch)}</span>`).join("")}</div>`), tx = e.querySelector(".t"), ls = [...e.querySelectorAll(".l")];
+    const fx = W / tx.offsetWidth, fy = H / (300 * 0.86), bx = tx.offsetWidth, by = tx.offsetHeight;
+    UP.push((t) => { e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px)`; tx.style.transform = `translate(${-bx / 2}px, ${-by}px) scale(${fx}, ${fy})`;
+      ls.forEach((l, i) => { const p = out4(prog(t, at + 0.18 + i * 0.05, 0.5)); l.style.transform = `translateY(${(1 - p) * 60}%)`; l.style.opacity = p; l.style.filter = p < 0.99 ? `blur(${((1 - p) * 9).toFixed(1)}px)` : "none"; }); });
+    if (o.sfx !== false) SFX.push({ t: at + 0.25, sfx: "thud", gain: -6, what: "the tall word stands up: " + o.word });
+    if (o.src) MAKE.img({ ...o, type: "img", w, y: o.y + (o.drop ?? 40), at, sfx: o.sfx });
   },
   cta(o) {
     const at = o.at || 0, ck = o.click ?? at + 0.7, px = o.size || 78, face = `border:4.5px solid #14171C;border-radius:${px * 0.62}px;background:#fff;position:absolute;inset:0`;
@@ -178,10 +601,12 @@ function seek(t) {
   if (D.room) { const a = CAM[0]; room.style.transform = `translate(${Math.max(-200, Math.min(200, (a[1] - c.x) * 0.1)) * S}px, ${Math.max(-300, Math.min(300, (a[2] - c.y) * 0.1)) * S}px) scale(${1 + (c.z - 1) * 0.4})`; veil.style.background = L.bg; veil.style.opacity = D.veil ?? (L.glow ? 0.8 : 0.66); }
   world.style.transform = `scale(${S}) translate(${W / 2}px, ${H / 2}px) scale(${c.z}) rotate(${c.r}deg) translate(${-c.x}px, ${-c.y}px)`;
   UP.forEach((u) => u(t));
+  const I = D.iris, q = I ? io(prog(t, I[0], I[1] || 0.5)) : 0; iris.style.display = q > 0 ? "block" : "none";
+  if (q > 0) { const v = (1 - q) * 118; iris.style.background = q >= 1 ? "#000" : `radial-gradient(ellipse ${Math.max(0.5, v * 0.62)}% ${Math.max(0.5, v * 0.6)}% at 50% 46%, transparent 62%, #000 100%)`; }
 }
-const ORDER = { grid: 0, floor: 0, ribbon: 1, ghost: 1, disc: 2, ring: 3, branch: 3 };
+const ORDER = { grid: 0, floor: 0, ribbon: 1, ghost: 1, halo: 1, dial: 1, disc: 2, panel: 2, ring: 3, branch: 3, wire: 3 };
 window.__flat = true; window.__duration = END; window.__sfx = []; window.__seek = (t) => seek(Math.min(t, END)); window.__logoStatus = "loading";
-Promise.race([Promise.all([500, 600, 700].map((w) => document.fonts.load(`${w} 90px "Inter Display"`))).then(() => document.fonts.ready), new Promise((r) => setTimeout(r, 3000))]).then(async () => {
+Promise.race([Promise.all([400, 500, 600, 700, 800].map((w) => document.fonts.load(`${w} 90px "Inter Display"`)).concat((D.items || []).some((o) => o.type === "tower") ? [document.fonts.load('300px "NH Tall"')] : [])).then(() => document.fonts.ready), new Promise((r) => setTimeout(r, 3000))]).then(async () => {
   (D.items || []).map((o, i) => [ORDER[o.type] ?? 4, i, o]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, , o]) => MAKE[o.type] && MAKE[o.type](o));
   if (D.room) await new Promise((ok) => { const i = new Image(); i.onload = () => {
     // the room is blurred once, at 1/8 size, on a canvas (2026-12-22): a live CSS blur was drawn again for every frame
