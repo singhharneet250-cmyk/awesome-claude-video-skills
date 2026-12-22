@@ -237,6 +237,93 @@ def cached(out, what):
     return False
 
 
+def draw_graphic(out, args, what):
+    """Render a graphic once, whole or not at all: it is drawn under a "part-" name and renamed when finished, so a render
+    stopped half-way never leaves a broken file that the next one picks up as cached (2026-12-22)."""
+    out = Path(out)
+    if cached(out, what):
+        return out
+    part = out.with_name("part-" + out.name)
+    run([*CJS(), args[0], "--out", part, *args[1:]], what)
+    side = part.with_suffix(".sfx.json")
+    if side.is_file():
+        side.replace(out.with_suffix(".sfx.json"))
+    part.replace(out)
+    return out
+
+
+def windowed(cur, nxt, t0, t1, make, what, mattes=(), pad=0.2):
+    """Run a step on its own seconds only and copy the rest untouched (owner, 2026-12-22: "Improve skills to increase
+    rendering speed and accuracy"): before, a 1 s effect decoded and encoded the whole film again, which is slow and
+    costs a generation of quality everywhere. cur is split at the keyframes around t0-t1 (encode.WORK puts one on every
+    second), make(clip, out, shift, mattes) returns the step's command for the clip, and the three parts are joined without encoding.
+    The joined file must have exactly the frames cur has, else the step runs on the whole film as before.
+    Returns the shift in seconds to add to the times the step wrote (its sounds, its word boxes)."""
+    cur, nxt = Path(cur), Path(nxt)
+    d = nxt.with_name("win-" + nxt.stem)
+    sh = lambda c: subprocess.run([str(x) for x in c], capture_output=True, text=True)
+    count = lambda f: int(sh(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets",
+                              "-of", "csv=p=0", f]).stdout.strip().strip(",") or 0)
+    def whole():
+        shutil.rmtree(d, ignore_errors=True)
+        run(make(cur, nxt, 0.0, list(mattes)), what + " (whole film)")
+        return 0.0
+    st = sh(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,has_b_frames,r_frame_rate", "-of", "json", cur])
+    try:
+        v = json.loads(st.stdout)["streams"][0]
+    except (ValueError, KeyError, IndexError):
+        return whole()
+    flags = sh(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=flags", "-of", "csv=p=0", cur]).stdout.split()
+    N, keys = len(flags), [i for i, f in enumerate(flags) if f.startswith("K")]
+    if v["codec_name"] != "h264" or v["has_b_frames"] or v["r_frame_rate"] != "30/1" or not keys:
+        return whole()
+    n0 = max([k for k in keys if k <= max(0, (t0 - pad) * 30)], default=0)
+    n1 = min([k for k in keys if k >= (t1 + pad) * 30], default=N)
+    if n1 - n0 > 0.7 * N:                                  # hardly shorter: the plain pass is simpler
+        return whole()
+    shutil.rmtree(d, ignore_errors=True); d.mkdir()
+    a, n = n0 / 30, n1 - n0
+    # a bare h264 stream has rounded times (0.033333 s); a frame would be skipped or doubled later without exact ones
+    exact = ["-bsf:v", "setts=pts=N:dts=N:duration=1:time_base=1/30", "-video_track_timescale", "15360"]
+    cuts = [str(k) for k in (n0, n1) if 0 < k < N]
+    ok = sh(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-map", "0:v:0", "-c", "copy", "-bsf:v", "h264_mp4toannexb", "-f", "segment",
+             "-segment_frames", ",".join(cuts), "-segment_format", "h264", d / "p%d.h264"]).returncode == 0
+    parts = sorted(d.glob("p*.h264"))
+    if not ok or len(parts) != len(cuts) + 1:
+        return whole()
+    mid = 1 if n0 else 0
+    clip = d / "clip.mp4"
+    ok = sh(["ffmpeg", "-y", "-v", "error", "-nostdin", "-framerate", "30", "-i", parts[mid], "-c", "copy", *exact, clip]).returncode == 0
+    if not ok or count(clip) != n:
+        return whole()
+    ms = []
+    for i, m in enumerate(mattes):                          # half a frame early: the seek then lands on frame n0 exactly
+        c = d / f"matte{i}.mp4"
+        run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-ss", f"{max(0.0, a - 0.5 / 30):.4f}", "-i", m, "-frames:v", str(n), "-an",
+             "-c:v", "libx264", "-qp", "0", "-preset", "ultrafast", c], "the matte for those seconds")
+        ms.append(c)
+    out = d / nxt.name
+    run(make(clip, out, a, ms), f"{what} (only {a:.0f}-{n1 / 30:.0f} s redrawn)")
+    if sh(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", out, "-map", "0:v:0", "-c", "copy", "-bsf:v", "h264_mp4toannexb", "-f", "h264", parts[mid]]).returncode:
+        return whole()
+    join = d / "join.h264"
+    with open(join, "wb") as fh:
+        for q in parts:
+            with open(q, "rb") as part:
+                shutil.copyfileobj(part, fh, 1 << 20)
+    ok = sh(["ffmpeg", "-y", "-v", "error", "-nostdin", "-framerate", "30", "-i", join, "-i", cur, "-map", "0:v", "-map", "1:a?", "-c", "copy",
+             *exact, "-movflags", "+faststart", nxt]).returncode == 0
+    ts = sh(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts", "-of", "csv=p=0", nxt]).stdout.replace(",", " ").split()
+    if not ok or ts != [str(i * 512) for i in range(N)]:      # every frame there, each on its exact 1/30 s
+        print("   the joined file lost a frame: redoing the step on the whole film")
+        return whole()
+    for ext in (".sfx.json", ".boxes.json"):
+        if out.with_suffix(ext).is_file():
+            shutil.copy(out.with_suffix(ext), nxt.with_suffix(ext))
+    shutil.rmtree(d, ignore_errors=True)
+    return a
+
+
 def run(cmd, what):
     print(f"→ {what}")
     r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
@@ -1071,11 +1158,42 @@ def beat_file(e, b, work, ext, blur=()):
 
 def render_beat(e, b, i, work, blur):
     key, css = beat_room(e, b, work)
-    beat = media(work, "beat", b["template"] + key, ".mp4", blur)
-    run([*CJS(), SK / "templates" / beat_tpl(b, css), "--out", beat, *blur, *(["--css", css] if css else [])],
-        f"render beat {bname(b)}" + (" (Glass UI room)" if css else ""))
+    beat = draw_graphic(media(work, "beat", b["template"] + key, ".mp4", blur), [SK / "templates" / beat_tpl(b, css), *blur, *(["--css", css] if css else [])],
+                f"render beat {bname(b)}" + (" (Glass UI room)" if css else ""))
     b["_file"] = str(beat)
     return beat
+
+
+def overlay_media(e, o, work, blur):
+    """The files an overlay needs, as draw_graphic() jobs: its picture and glass shapes, or the flat panels, and a front layer."""
+    tpl, T = SK / "templates" / o["template"], o["template"]
+    if o.get("glass", "real") == "real":
+        look = e.get("look", "liquid"); css = look_css(look, e.get("style"), T)
+        mov = media(work, "overlay", T + ((f" @look={look}" if look != "liquid" else " @style=glass-ui") if css else ""), ".glass.mov", blur)
+        jobs = [(mov, [tpl, "--transparent", "--real-glass", *blur, *(["--css", css] if css else [])],
+                 f"render overlay {T}" + (f" ({LOOKS.get(look) if look != 'liquid' else 'Glass UI skin'})" if css else "")),
+                (media(work, "overlay", T, ".mask.mov", blur), [tpl, "--transparent", "--glass-mask", *blur], "render its glass shapes")]
+    else:
+        jobs = [(media(work, "overlay", T, ".mov", blur), [tpl, "--transparent", *blur], f"render overlay {T}")]
+    if o.get("front"):
+        f = T.replace("layer=back", "layer=front")
+        jobs.append((media(work, "overlay", f, ".mov", blur), [SK / "templates" / f, "--transparent", *blur], f"render the front layer of {T[:40]}"))
+    return jobs
+
+
+def draw_all(e, work, blur):
+    """Every graphic of the edit, two at a time, before the film passes need them (2026-12-22)."""
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = {}
+    for o in e.get("overlays", []):
+        for j in overlay_media(e, o, work, blur):
+            jobs[j[0]] = lambda j=j: draw_graphic(*j)
+    for i, b in enumerate(e.get("broll", [])):
+        if b.get("template"):
+            jobs[media(work, "beat", b["template"] + beat_room(e, b, work)[0], ".mp4", blur)] = lambda i=i, b=b: render_beat(e, b, i, work, blur)
+    with ThreadPoolExecutor(2) as pool:
+        for f in [pool.submit(j) for j in jobs.values()]:
+            f.result()
 
 
 def export(e, render_media=True):
@@ -1899,6 +2017,8 @@ def render(e, preview=False, plate_only=False):
         return new
     blur = ["--blur", str(int(e["motion_blur"]))] if int(e.get("motion_blur", 1)) > 1 and not preview else []
     cues = []                                   # (file, offset) for sfx.py
+    if not plate_only:
+        draw_all(e, work, blur)
     if e.get("broll"):
         for i, b in enumerate(e["broll"]):
             if b.get("template"):               # a motion-kit beat: render it, keep its colours ungraded, keep its sounds
@@ -1921,8 +2041,7 @@ def render(e, preview=False, plate_only=False):
         nxt = work / f"03_fx{i}_{f['effect']}.mp4"
         if f["effect"] in PRO:                                   # R31 pro pack (fx_pro.py)
             eff = f["effect"][4:]
-            at = f"{f.get('at', f['start'])}" if eff in PRO_AT else f"{f['start']}-{f['end']}"
-            cmd = [PY, HERE / "fx_pro.py", eff, cur, nxt, "--at", at]
+            cmd = []
             for k in PRO_KEYS:
                 v = f.get(k, e.get("_accent") if k == "accent" else None)
                 if v is None:
@@ -1936,7 +2055,7 @@ def render(e, preview=False, plate_only=False):
             if e.get("scheme", "r33") == "house" and "theme" not in f:
                 cmd += ["--theme", "reference"]            # the R31 look these pieces had before the R33 scheme
             if eff in ("stack", "bgsplit", "bgcard", "inset", "colorstack", "statcard", "pointer", "doodle"):
-                m = f.get("matte")
+                m = f.get("matte")                               # (cut to the effect's seconds below)
                 if m in (None, "auto"):                          # reuse the edit's own matte before making one (2026-12-20)
                     m = e.get("matte") or next((g["matte"] for g in e["effects"]
                                                 if g.get("matte") not in (None, "auto")), None)
@@ -1948,12 +2067,24 @@ def render(e, preview=False, plate_only=False):
                             "the person's matte for the R31 pieces (about 20 minutes, once)")
                 else:
                     m = (base / m).resolve()
-                if eff not in ("inset", "doodle") or f.get("behind"):
-                    cmd += ["--matte", str(m)]
-            run(cmd, f"{f['effect']} {f['start']}-{f['end']} s")
-            cues.append((nxt.with_suffix(".sfx.json"), 0))
+                if eff in ("inset", "doodle") and not f.get("behind"):
+                    m = None
+            else:
+                m = None
+            opts = list(cmd)
+            def make(src, dst, off, ms, f=f, eff=eff, opts=opts):
+                sec = lambda k: f"{max(0.0, float(f[k]) - off):.4f}"
+                at = sec("at" if "at" in f else "start") if eff in PRO_AT else f"{sec('start')}-{sec('end')}"
+                return [PY, HERE / "fx_pro.py", eff, src, dst, "--at", at, *opts, *(["--matte", ms[0]] if ms else [])]
+            what, ms = f"{f['effect']} {f['start']}-{f['end']} s", [m] if m else []
+            if f.get("colors") == "auto" or eff in PRO_AT:         # auto colours read the whole take; the cut effects are short passes round a cut
+                run(make(cur, nxt, 0.0, ms), what); off = 0.0
+            else:
+                off = windowed(cur, nxt, float(f["start"]), float(f["end"]), make, what, ms)
+            cues.append((nxt.with_suffix(".sfx.json"), off))
             if nxt.with_suffix(".boxes.json").is_file():          # the Colour Stack's line boxes, for the captions
-                e.setdefault("_boxes", []).extend(json.loads(nxt.with_suffix(".boxes.json").read_text()))
+                e.setdefault("_boxes", []).extend(dict(b, t0=round(b["t0"] + off, 3), t1=round(b["t1"] + off, 3))
+                                                  for b in json.loads(nxt.with_suffix(".boxes.json").read_text()))
             cur = advance(cur, nxt)
             continue
         if f["effect"] in BLEND:                                 # Blend Behind (blend.py behind, 2026-12-19): every
@@ -2031,30 +2162,28 @@ def render(e, preview=False, plate_only=False):
             nxt = work / "04_blur.mp4"
             run([PY, HERE / "bottom_blur.py", cur, nxt, "--plan", work / "caption_plan.json"], "bottom blur band (only when needed)")
             cur = advance(cur, nxt)
-    if ass and e.get("_boxes"):
-        ass_yield(ass, e["_boxes"])
+    # a Canvas Story laid over the talk fills the frame: a caption still up when it opens ends there (2026-12-22: a held
+    # "gayi," stayed on the dark scene for 0.18 s)
+    full = [{"t0": float(o["start"]), "t1": float(o["start"]) + float(o["_dur"]), "box": [0, 0, 1080, 1920]}
+            for o in e.get("overlays", []) if o["template"].startswith("canvas-kit")]
+    if ass and (e.get("_boxes") or full):
+        ass_yield(ass, e.get("_boxes", []) + full)
     for i, o in sorted(enumerate(e.get("overlays", [])), key=lambda x: x[1]["start"]):
         tpl, nxt = SK / "templates" / o["template"], work / f"05_overlay{i}.mp4"
         if o.get("glass", "real") == "real":    # real glass: the footage is bent, frosted and lit under each panel (glass.py)
-            look = e.get("look", "liquid"); css = look_css(look, e.get("style"), o["template"])
-            mov = media(work, "overlay", o["template"] + ((f" @look={look}" if look != "liquid" else " @style=glass-ui") if css else ""), ".glass.mov", blur)
-            mask = media(work, "overlay", o["template"], ".mask.mov", blur)
-            what = f"render overlay {o['template']}" + (f" ({LOOKS.get(look) if look != 'liquid' else 'Glass UI skin'})" if css else "")
-            if not cached(mov, what):
-                run([*CJS(), tpl, "--transparent", "--real-glass", "--out", mov, *blur, *(["--css", css] if css else [])], what)
-            if not cached(mask, "render its glass shapes"):
-                run([*CJS(), tpl, "--transparent", "--glass-mask", "--out", mask, *blur], "render its glass shapes")
-            run([PY, HERE / "glass.py", cur, nxt, "--content", mov, "--mask", mask, "--at", str(o["start"]), *glass_args(o, look, e.get("style"))],
-                "real glass over the footage")
+            look = e.get("look", "liquid")
+            mov, mask = (draw_graphic(*x) for x in overlay_media(e, o, work, blur)[:2])
+            windowed(cur, nxt, float(o["start"]), float(o["start"]) + float(o["_dur"]),
+                     lambda src, dst, off, ms: [PY, HERE / "glass.py", src, dst, "--content", mov, "--mask", mask, "--at", f"{o['start'] - off:.4f}",
+                                                *glass_args(o, look, e.get("style"))], "real glass over the footage")
             if not preview:
                 note_cards(work, o["template"], glass=mov, mask=mask)
         else:                                   # "glass": "flat": the near-opaque panels, as rendered
-            mov = media(work, "overlay", o["template"], ".mov", blur)
-            if not cached(mov, f"render overlay {o['template']}"):
-                run([*CJS(), tpl, "--transparent", "--out", mov, *blur], f"render overlay {o['template']}")
-            run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-itsoffset", str(o["start"]), "-i", mov, "-filter_complex",
-                 "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
-                 "-c:a", "copy", nxt], "composite overlay")
+            mov = draw_graphic(*overlay_media(e, o, work, blur)[0])
+            windowed(cur, nxt, float(o["start"]), float(o["start"]) + float(o["_dur"]),
+                     lambda src, dst, off, ms: ["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", src, "-itsoffset", f"{o['start'] - off:.4f}", "-i", mov,
+                                                "-filter_complex", "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?",
+                                                *encode.WORK, "-c:a", "copy", dst], "composite overlay")
             if not preview:
                 note_cards(work, o["template"], mov=mov)
         if mov.with_suffix(".sfx.json").is_file():
@@ -2068,11 +2197,7 @@ def render(e, preview=False, plate_only=False):
                  "-c:a", "copy", fin], "the speaker in front of the overlay")
             nxt = fin
         if o.get("front"):                      # 3D Camera Captions: the same page's front layer, over the speaker
-            ftpl = o["template"].replace("layer=back", "layer=front")
-            fmov = media(work, "overlay", ftpl, ".mov", blur)
-            if not cached(fmov, f"render the front layer of {o['template'][:40]}"):
-                run([*CJS(), SK / "templates" / ftpl, "--transparent", "--out", fmov, *blur],
-                    f"render the front layer of {o['template'][:40]}")
+            fmov = draw_graphic(*overlay_media(e, o, work, blur)[-1])
             fin = work / f"05_overlay{i}_front.mp4"
             run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", nxt, "-itsoffset", str(o["start"]), "-i", fmov, "-filter_complex",
                  "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK,
@@ -2643,8 +2768,13 @@ def _patch_one(e, at, recaption=False):
         die("patch doesn't move lockup captions yet: render the whole reel.")
     bb_ = raw.get("bottom_blur")
     if isinstance(bb_, dict) and bb_.get("when"):
-        sub["bottom_blur"] = dict(bb_, when=",".join(f"{float(x) - a:.3f}-{float(y) - a:.3f}" for x, y in
-                                                     (w.split("-") for w in bb_["when"].split(","))))
+        # only the parts inside the window, from 0 (2026-12-22: a part before it became "-15.2--6.1" and stopped the patch)
+        ws = [(max(0.0, float(x) - a), min(b - a, float(y) - a)) for x, y in (w.split("-") for w in bb_["when"].split(","))]
+        ws = [f"{x:.3f}-{y:.3f}" for x, y in ws if y - x > 0.03]
+        if ws:
+            sub["bottom_blur"] = dict(bb_, when=",".join(ws))
+        else:
+            sub.pop("bottom_blur", None)
     sub["broll"] = []
     for bb in raw.get("broll", []):
         if inside(bb["start"], bb["end"]):

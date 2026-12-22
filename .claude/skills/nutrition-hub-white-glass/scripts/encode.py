@@ -38,7 +38,11 @@ import re
 import subprocess
 import sys
 
-WORK = ["-c:v", "libx264", "-crf", "4", "-preset", "fast", "-pix_fmt", "yuv420p"]
+# A keyframe every second, closed GOPs, no B-frames: a step file can be cut and joined on any whole second without
+# encoding it again, so an effect redraws only its own seconds (timeline.py windowed(); owner, 2026-12-22: "Improve
+# skills to increase rendering speed and accuracy")
+CUTTABLE = ["-g", "30", "-keyint_min", "30", "-sc_threshold", "0", "-bf", "0", "-flags", "+cgop"]
+WORK = ["-c:v", "libx264", "-crf", "4", "-preset", "fast", "-pix_fmt", "yuv420p", *CUTTABLE]
 WORK_CRF = 4
 FINAL_CRF = 14
 FINAL = ["-c:v", "libx264", "-crf", str(FINAL_CRF), "-preset", "slow", "-profile:v", "high", "-level:v", "5.1",
@@ -53,7 +57,7 @@ UPSCALE_SHARPEN = "unsharp=5:5:0.45:5:5:0"
 # PREVIEW (owner, 2026-12-03: "FIRST SHOW ME LOW QUALITY FINAL VIDEO"): timeline.py render --preview sets NH_PREVIEW=1,
 # so every step encodes fast (CRF 16, veryfast) and the reel comes out small (720x1280, CRF 28) for checking the edit.
 # Never a delivery file: the final render is the CRF 14 delivery file.
-PREVIEW_WORK = ["-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
+PREVIEW_WORK = ["-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-pix_fmt", "yuv420p", *CUTTABLE]
 PREVIEW_OUT = ["-vf", "scale=720:1280:flags=lanczos", "-c:v", "libx264", "-crf", "28", "-preset", "medium", "-pix_fmt", "yuv420p",
                "-movflags", "+faststart", "-c:a", "aac", "-b:a", "128k", "-ar", "48000"]
 if os.environ.get("NH_PREVIEW") == "1":
