@@ -22,8 +22,8 @@ unasked, units and sources, no cure claims, nothing paid without the OK, the ori
 1. **The slate.** A running list of the next reels, 3 at a time, each with a working title, the one takeaway, the
    hook line and the series it belongs to. Built from the shop's questions and topics, never repeating a reel already
    made (the `*-Publishing` folders in the reels repo list them). Offered whenever a reel is delivered or the owner
-   asks what's next. With the vidIQ plugin on *(2026-12-21)*, each topic is checked against what is trending and
-   the outlier Shorts in health and supplements, and the review after posting reads the channel's own numbers there.
+   asks what's next. With vidIQ connected *(2026-12-21)* and the owner's OK on the credits, each topic is checked against what is trending and
+   the outlier Shorts in health and supplements, and the review after posting reads the channel's own numbers there once the owner has linked the channel.
 2. **The Director's brief** (one page, before the shoot), for the reel the owner picks:
    - **Idea:** the one takeaway in a sentence, who it is for, and the series.
    - **Three hooks**, one recommended: the first line (Roman Punjabi, 8 words or fewer), the picture in the first
