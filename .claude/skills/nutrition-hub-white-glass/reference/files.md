@@ -95,6 +95,11 @@ scripts/transcribe.py          word timings for captions: IndicWhisper Punjabi (
 scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cover (2026-12-17, decision 32): the
                                smile finder, the cover with its three colour samples, and the cover QA
 templates/cover-editorial.html the editorial cover: white studio, Red Hat Display headline, highlight block, Depth Scatter
+templates/canvas-kit.html      Canvas Story (R34, 2026-12-22): ideas on one light canvas with a travelling camera: words, img, box,
+                               ring, branch, grid, floor, note, ribbon, disc, ghost, cta; looks paper, light, poster, ink
+scripts/rvm_matte.py           the sharper cut-out (RobustVideoMatting, about 0.2 s a frame), a matte video for the steps below
+scripts/bg_camera.py           the speaker in a light photo room with a 3D camera push: several --bg with their own --crop and
+                               --gain, --rooms per shot, --cuts, --down, --strength, --blur; writes the body and its matte
 scripts/fx_pro.py              R31 pro editor pack on footage (2026-12-17): stack (Tall Stack), bgsplit, bgcard, inset (Viewfinder
                                Inset, --behind), circle, neon, headline (Decode Headline), sweep (Pixel Sweep), xray (X-ray Flash);
                                --theme, --accent, --font; writes <out>.sfx.json for sfx.py --cues

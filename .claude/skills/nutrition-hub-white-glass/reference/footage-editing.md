@@ -68,6 +68,8 @@ python3 $SK/scripts/timeline.py render edit.json           # the finished reel, 
     effects in the bottom portion"). Leave full-screen white beats out of the windows. `true` = the whole video.
     Cards can sit inside the band: add `&slot=blur` to an overlay's template (owner, 2026-12-03: "U CAN USE THE BLUR
     PORTIONS FOR CARDS"; the card goes between 63 % and 85 % of the height) and start its window about 0.3 s before the card.
+    It also takes `"start"`, `"full"` (shares of the height), `"sigma"` and `"fade"` (seconds). A window cut from an edit must
+    drop the key when no `"when"` falls inside it: an empty `"when"` blurs the whole cut (2026-12-22).
   - `"moves"` (owner's OK, 2026-12-03): `{"move": "whip", "at": 6.2, "dir": "left"}` is a Whip Slide on a join between
     takes (6 frames, motion blur, a swish), and `{"move": "aside", "start": 25.2, "end": 28.75, "words": [{"text":
     "Weight|training", "at": 25.4}, {"text": "Calorie|deficit", "at": 27.3}]}` a Slide Aside and Back (out and back

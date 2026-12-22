@@ -560,6 +560,10 @@ def main():
                          "above it, as in R30: sans = Inter SemiBold (default look), serif = Instrument Serif (R30's own)")
     ap.add_argument("--size", type=float, default=1.0,
                     help="caption size, times the house size (owner, 2026-12-17: \"Increase captions size\"; 1.4 = 40 %% bigger)")
+    ap.add_argument("--chest-y", type=int, metavar="PX", help="chest captions: the line's centre in pixels, to clear prints on clothes")
+    ap.add_argument("--outline", action=argparse.BooleanOptionalAction, default=False,
+                    help="with --depth: a thin dark outline round the letters (off since 2026-12-22, owner: \"donot use thin outline for captions\")")
+    ap.add_argument("--track", type=float, default=None, metavar="EM", help="letter spacing in em, e.g. -0.06 (default: the font's own)")
     ap.add_argument("--depth", type=float, default=0.0,
                     help="3D depth: a solid extruded edge this many px deep under each word, in a deep shade of the key "
                          "colour (owner, 2026-12-17: \"add 3d effects for better visibility\"; 7 reads at 1080x1920)")
@@ -575,6 +579,7 @@ def main():
     import fonts
     import layout_plan
     FONT = fonts.get(args.font)
+    layout_plan.CHEST_Y = args.chest_y
     if FONT["key"] != "inter":
         MEAS.update(fonts.metrics(FONT["key"]))
     if args.size != 1.0:                        # bigger (or smaller) captions: every size below follows the scale
@@ -698,7 +703,7 @@ def main():
         if args.depth and alphas:               # the extruded edge stays solid as the word types in
             alphas = (alphas[0], "10")
         first_event = len(events)
-        fsp = GLASS_FSP if style == "glass" else 0.0
+        fsp = args.track * 62 if args.track is not None else FONT.get("cap_track", 0) * 62 or (GLASS_FSP if style == "glass" else 0.0)
         times = [(w["start"] - start) * 1000 for w in cap] if type_on else None
         if slot:
             text = "{\\an5\\pos(" + f"{slot['x']},{slot['y']}" + ")}" + render_ass_text(tokens, span, slot["lines"], slot["fs"], times, alphas, fsp)
@@ -738,7 +743,7 @@ def main():
             dk = args.accent or "#3A0A0A"
             r_, g_, b_ = (int(dk[i:i + 2], 16) for i in (1, 3, 5))
             deep = "&H{:02X}{:02X}{:02X}&".format(round(b_ * .22), round(g_ * .22), round(r_ * .22))
-            dtags = f"\\xshad{args.depth * .45:.1f}\\yshad{args.depth:.1f}\\4c{deep}\\4a&H10&\\bord2.5"
+            dtags = f"\\xshad{args.depth * .45:.1f}\\yshad{args.depth:.1f}\\4c{deep}\\4a&H10&\\bord{2.5 if args.outline else 0}"
             # a crisp edge reads as depth; the soft legibility blur would turn it into a dark plate
             events[first_event:] = [d3_line(x.replace("\\blur6", "\\blur1.2"), dtags) for x in events[first_event:]]
         if args.d3:                             # 3D captions: the same turn on the lead line and every gradient strip

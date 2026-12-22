@@ -148,8 +148,8 @@ async function main() {
   if (o.css) await page.addStyleTag({ content: fs.readFileSync(path.resolve(o.css), "utf8") });
 
   // Brand gradients on everything (owner, 2026-11-26): type, fills and SVG icons (assets/gradients.js), re-checked
-  // after every seek. --flat keeps solid colours (--flat-type is the old name).
-  if (o.flat === undefined && o["flat-type"] === undefined && o["glass-mask"] === undefined)
+  // after every seek. --flat keeps solid colours (--flat-type is the old name); a page can ask for it: window.__flat.
+  if (!(await page.evaluate(() => window.__flat === true)) && o.flat === undefined && o["flat-type"] === undefined && o["glass-mask"] === undefined)
     await page.addScriptTag({ content: fs.readFileSync(path.join(__dirname, "..", "assets", "gradients.js"), "utf8") });
 
   // Real-glass passes (SKILL.md §4 A): the content pass leaves glass panels clear; the mask pass draws only them

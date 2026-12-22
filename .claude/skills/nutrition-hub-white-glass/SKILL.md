@@ -555,6 +555,19 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       the coloure used in the video auto adust the coloure scheme")*: picked for the pre-workout reel, offered for others.
       `"finish": "glass2d"`, `"colors": "auto"`, `"opacity": 0.8`, `"white_opacity": 1` on `pro-colorstack`
       (`reference/effect-names.md`, Auto Colours / Glass Colours).
+    - **Light rooms, font C and Canvas Story** *(2026-12-22, the pre-workout v3 reel; options, offered for others)*:
+      - the light realistic room with the 3D camera: `rvm_matte.py` (sharper cut-out), then `bg_camera.py` (rooms per shot,
+        parallax push, whole-video grade): "Use light background", "3d camera effects", "Improve background removal".
+      - font C, `"font": "inter-tight"`: a small SemiBold lead, a big bold key word, very tight; card red `#FC472D`, blue
+        `#0060CC`, ink `#1E2530` leads. Captions 1.9x with no outline (`"outline"`, `"track"`, `"chest_y"`): "donot use thin
+        outline for captions", "Double check the typography and captions size for better visibility".
+      - **Canvas Story** (R34, `templates/canvas-kit.html`), from the owner's three links: "Deep research and learn skills from
+        the links", "mold them accordingly our taste". Details: `reference/style-references.md`, R34.
+      - **Blurred room behind b-roll** ("Also use blur background", "For b rolls"): Canvas Story takes `"room"` (a photo, blurred
+        and veiled); any other beat takes `"room": "rooms/K1.jpg"`. Use the empty room, never the speaker's smeared face.
+      - **Colour check** ("Also check the colours combinations"), contrast measured on the real backgrounds: card red `#FC472D`
+        on the hoodie and on black; deeper red `#DC2211` on a light wall (4.2, was about 3.3); blue and ink on light; words on
+        the hoodie are white, never ink. A slide aside smears a replaced room's edge: use words behind the head instead.
 
 ## Current defaults (one row per default)
 

@@ -53,7 +53,7 @@
     "exit": {"at": 2.2, "dir": "left"}
   }
   ?layer=back|front|both (default both, for previews)   ?step=15   ?hold=0.4
-  ?font=anton (default) | inter-display | inter (also "font" in data)   ?case=upper (default) | asis
+  ?font=anton (default) | inter-display | inter-tight | outfit | inter (also "font" in data)   ?case=upper (default) | asis
   x, y are the group's centre as a share of the frame at depth 0; z > 0 is nearer the lens, z < 0 further away.
 -->
 <div id="stage"><div id="world"></div></div>
@@ -75,6 +75,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const FACES = {
   anton: { loud: { fam: "Anton", w: 400, lh: 1, ls: ".012em" }, quiet: { fam: "Montserrat", w: 600, lh: 1.1, ls: ".14em" } },
   "inter-display": { loud: { fam: "Inter Display", w: 700, lh: 1.05, ls: "-.01em" }, quiet: { fam: "Inter Display", w: 600, lh: 1.1, ls: ".08em" } },
+  "inter-tight": { loud: { fam: "Inter Display", w: 700, lh: 1.05, ls: "-.06em" }, quiet: { fam: "Inter Display", w: 500, lh: 1.1, ls: "-.05em" } },   // 2026-12-22
+  outfit: { loud: { fam: "Outfit", w: 800, lh: 1.05, ls: "-.01em" }, quiet: { fam: "Outfit", w: 600, lh: 1.1, ls: ".04em" } },
   inter: { loud: { fam: "Inter", w: 700, lh: 1.05, ls: "-.02em" }, quiet: { fam: "Inter", w: 600, lh: 1.1, ls: ".08em" } } };
 const FK = FACES[P.get("font") || D.font] ? (P.get("font") || D.font) : "anton", CASE = P.get("case") || D.case || "upper";
 const face = (k) => ({ font: (s) => `${FACES[FK][k].w} ${s}px/${FACES[FK][k].lh} "${FACES[FK][k].fam}"`, ls: FACES[FK][k].ls });

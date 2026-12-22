@@ -1053,7 +1053,13 @@ FAMILIES = {    # weight -> file or (variable file, wght); 900 key, 800 mid, 700
     "red-hat": {w: (FONTS / "RedHatDisplay-Variable.ttf", w) for w in (300, 600, 700, 800, 900)},
     "geist": {w: (FONTS / "Geist-Variable.ttf", w) for w in (300, 600, 700, 800, 900)},
     "plus-jakarta": {w: (FONTS / "PlusJakartaSans-Variable.ttf", min(w, 800)) for w in (300, 600, 700, 800, 900)},
+    # Moodboard pair (owner, 2026-12-22, picked "C"): a small light lead over a big Bold key word, letters nearly touching
+    "inter-tight": {900: INTER / "InterDisplay-Bold.otf", 800: INTER / "InterDisplay-Bold.otf",
+                    700: INTER / "InterDisplay-SemiBold.otf", 600: INTER / "InterDisplay-Medium.otf",
+                    300: INTER / "InterDisplay-Light.otf"},
 }
+FAMILY_TRACK = {"inter-tight": {"key": -0.075, "mid": -0.075, "lead": -0.07, "thin": -0.06}}   # em, over SIZES' own
+FAMILY_SIZE = {"inter-tight": {"lead": 0.58}}           # the small line a little bigger than SIZES' 0.5: read on a phone
 for _fam, _ws in FAMILIES.items():
     for _w, _v in _ws.items():
         FONT_FILES[f"{_fam}@{_w}"] = _v
@@ -1266,6 +1272,7 @@ class ColourStack:
         ref = 200
         def nat(o, px):
             sc, wg, tr = SIZES[o["size"]]
+            tr = FAMILY_TRACK.get(fam, {}).get(o["size"], tr)
             return text_mask(o["text"], f"{fam}@{wg}", px, tr)
         keys = [o for o in L if o["size"] == "key"] or L[:1]
         widest = max(nat(o, ref).shape[1] * SIZES[o["size"]][0] for o in keys)
@@ -1281,7 +1288,7 @@ class ColourStack:
             items = []
             for o, t0 in zip(L, times):
                 o = dict(o)
-                px = kpx * SIZES[o["size"]][0]
+                px = kpx * FAMILY_SIZE.get(fam, {}).get(o["size"], SIZES[o["size"]][0])
                 m = nat(o, px)
                 if m.shape[1] > a.width * W * 1.04:           # a long mid or lead line is fitted to the width
                     m = nat(o, px * a.width * W * 1.04 / m.shape[1])
