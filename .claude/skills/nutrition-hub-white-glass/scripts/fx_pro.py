@@ -1080,6 +1080,58 @@ def role_colours(T, a, col):
     return tuple(hex_rgb(h) for h in R33_ROLES[col])
 
 
+def gloss_fill(m, cols):
+    """Shiny coloured glass for a word (owner, 2026-12-22: "give colours glass like shinny coloures"): the letters as
+    rounded glass lit from the top left. m: the word's coverage; cols: (light, base, deep). Returns (rgb, shine): the
+    colour field and a 0-1 map of the highlights, which stay solid while the fill lets the picture through."""
+    h, w = m.shape
+    d = cv2.distanceTransform((m > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    R = max(3.0, 0.75 * float(d.max()))                      # the bevel: three quarters of the stroke's half width
+    q = np.clip(d / R, 0, 1)
+    z = cv2.GaussianBlur(np.sqrt(1 - (1 - q) ** 2) * R, (0, 0), max(1.0, 0.09 * R))
+    gx, gy = cv2.Sobel(z, cv2.CV_32F, 1, 0, scale=1 / 8), cv2.Sobel(z, cv2.CV_32F, 0, 1, scale=1 / 8)
+    n = np.dstack([-gx, -gy, np.ones_like(z)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    def lit(v, pw):
+        v = np.array(v, np.float32); v /= np.linalg.norm(v)
+        return np.clip(n @ v, 0, 1) ** pw
+    light, base, deep = cols
+    ys = np.nonzero(m.max(1) > 0.5)[0]
+    y0, y1 = (ys[0], ys[-1] + 1) if len(ys) else (0, h)
+    v = np.clip((np.arange(h, dtype=np.float32) - y0) / max(1, y1 - y0), 0, 1)[:, None]
+    mid = np.clip((v - 0.30) / 0.12, 0, 1)                   # a glossy face: light over the horizon, full colour under
+    col = (base * 0.62 + light * 0.38) * (1 - mid[..., None]) + base * mid[..., None]
+    glow = np.clip((v - 0.5) / 0.5, 0, 1) ** 1.5 * 0.45      # light pooling at the foot, as in thick coloured glass
+    col = col * (1 - glow[..., None]) + light * glow[..., None]
+    edge = np.clip(1 - q / 0.42, 0, 1) * (1 - lit((-0.45, -0.75, 0.5), 1)) * 0.55        # the thin deep far edge
+    col = col * (1 - edge[..., None]) + deep * 0.8 * edge[..., None]
+    band = (1 - mid) * np.clip((q - 0.42) / 0.12, 0, 1) * (0.42 - 0.22 * v)              # the crisp window reflection
+    spec = np.clip(lit((-0.42, -0.72, 0.62), 60) * 1.15, 0, 1)                           # the bright top-left edge
+    back = lit((0.5, 0.8, 0.42), 22) * 0.55                  # light leaving through the far edge
+    sh = np.clip(spec + band + back, 0, 1)
+    col = col * (1 - sh[..., None]) + sh[..., None]
+    return np.clip(col, 0, 1).astype(np.float32), np.clip(spec + 0.6 * back + 0.5 * band, 0, 1).astype(np.float32)
+
+
+def flat_glass_fill(m, cols):
+    """2D glass for a word (owner, 2026-12-22: "give glass tyography 2d appearence in glass"): no bevel and no depth. A
+    clean top-to-bottom tint and one straight reflection with a crisp slanted edge running through the whole word. Clear:
+    the picture shows sharp through it, no outline (owner, same day: "remove thin outline and use clear glass"). Returns
+    (rgb, shine)."""
+    h, w = m.shape
+    light, base, _ = cols
+    ys = np.nonzero(m.max(1) > 0.5)[0]
+    y0, y1 = (ys[0], ys[-1] + 1) if len(ys) else (0, h)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    v = np.clip((yy - y0) / max(1, y1 - y0), 0, 1)
+    k = (0.45 * (1 - v))[..., None]
+    col = base * (1 - k) + light * k
+    edge = 0.60 - 0.22 * xx / max(1, w)                      # the reflection's foot: a straight line, high on the right
+    sheen = np.clip((edge - v) * (y1 - y0) / 1.5 + 0.5, 0, 1) * 0.20
+    col = col * (1 - sheen[..., None]) + sheen[..., None]
+    return np.clip(col, 0, 1).astype(np.float32), (sheen * 0.5).astype(np.float32)
+
+
 def cloud(h, w, seed=7, scale=None):
     """A soft cloud field in -1..1 (three octaves of smoothed noise): the R33 fill texture."""
     rng = np.random.default_rng(seed)
@@ -1236,6 +1288,8 @@ class ColourStack:
                 cols = role_colours(T, a, o["col"])
                 o.update(m=m, t0=a.s + t0, cols=cols, amt=TEXTURE.get(o["col"], 0.35) * a.texture,
                          neutral=float(np.ptp(np.asarray(cols[1], np.float32))) < 0.08)   # white or grey: never blended
+                if a.finish != "flat" and not o["neutral"]:
+                    o["gloss"] = gloss_fill(m, cols) if a.finish == "glass" else flat_glass_fill(m, cols)
                 items.append(o)
             return items
         def stack(group):                                  # each line tucks --overlap of the smaller one into the one above
@@ -1420,7 +1474,17 @@ class ColourStack:
                 light, base, deep = o["cols"]
                 n = fld[..., None] * o["amt"]
                 col = np.clip(base + np.where(n > 0, (light - base) * n, (base - deep) * n), 0, 1)
-                aa = m * alpha * a.opacity
+                aa = m * alpha * (a.white_opacity if o["neutral"] and a.white_opacity is not None else a.opacity)
+                if o.get("gloss"):                           # shiny coloured glass, one glint across after it lands
+                    gc, gs = o["gloss"]
+                    if gs.shape != (h, w):
+                        gc, gs = (cv2.resize(v, (w, h), interpolation=cv2.INTER_LINEAR) for v in (gc, gs))
+                    p_ = (t - o["t0"] - 0.22) / 0.55
+                    if 0 < p_ < 1:
+                        gy_, gx_ = np.mgrid[0:h, 0:w].astype(np.float32)
+                        gl = np.exp(-(((gx_ + 0.5 * gy_) / (w + 0.5 * h) - (1.3 * p_ - 0.15)) / 0.045) ** 2) * 0.6
+                        gc, gs = gc * (1 - gl[..., None]) + gl[..., None], np.maximum(gs, gl)
+                    col, aa = gc, m * alpha * (a.opacity + (1 - a.opacity) * gs)
                 pm = col * aa[..., None]
                 pm, aa, p = mblur(pm, aa, bl, axis)
                 put(rgb, al, pm, aa, x - (p if axis == 1 else 0), y - (p if axis == 0 else 0))
@@ -1824,6 +1888,57 @@ def auto_palette(video, avoid=(), n=10):
             "table": [{"score": r[0], "name": r[1], "hex": r[2], "clash": r[3], "contrast": r[4], "recent": r[5]} for r in rows]}
 
 
+def auto_roles(video, roles=("red", "blue", "orange"), n=12):
+    """Auto colours (owner, 2026-12-22: "according to the coloure used in the video auto adust the coloure scheme"): the
+    R33 roles keep their names and meaning, but each one's shade moves a little (hue, lightness) to stand clear of the
+    video's own colours (walls, clothes, turban, skin). Read once per video, so a role has one colour all through.
+    Returns {"colors": {role: hex}, "scene": [(hex, share)], "table": {role: (gap before, gap after)}}."""
+    r = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-skip_frame", "nokey", "-i", str(video), "-an", "-fps_mode", "passthrough",
+                        "-vf", "scale=54:96:flags=area", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], capture_output=True)
+    fr = np.frombuffer(r.stdout, np.uint8)                         # the keyframes only: a second or two, not a full decode
+    fr = fr[:len(fr) // 15552 * 15552].reshape(-1, 5184, 3)
+    if not len(fr):
+        raise SystemExit(f"auto colours: could not read {video}")
+    px = [fr[int((i + 0.5) * len(fr) / min(n, len(fr)))] for i in range(min(n, len(fr)))]
+    lab = cv2.cvtColor(np.float32(np.concatenate(px))[None] / 255, cv2.COLOR_BGR2Lab)[0]
+    cv2.setRNGSeed(7)                                              # the same video always gives the same colours
+    _, l, C = cv2.kmeans(lab, 8, None, (3, 40, 0.1), 3, cv2.KMEANS_PP_CENTERS)
+    share = np.bincount(l.ravel(), minlength=len(C)) / len(l)
+    keep = share >= 0.01
+    C, share = C[keep], share[keep]
+    W_ = np.sqrt(share)                                            # a small loud area (a turban) still counts
+    to_lab = lambda c: cv2.cvtColor(np.float32([[c]]), cv2.COLOR_RGB2Lab)[0, 0]
+    def gap(q):                                                    # soft minimum of the distance to the scene's colours
+        d = np.linalg.norm(C - q, axis=1) / (0.35 + W_ / W_.max())
+        return float(d.min())
+    LIMITS = {"red": (-9, 4), "blue": (-22, 16), "orange": (-8, 14), "yellow": (-6, 8)}    # hue degrees: red stays red
+    chroma = np.hypot(C[:, 1], C[:, 2]) * W_
+    loud = C[int(np.argmax(chroma))]                               # the scene's loudest colour (here: the turban)
+    opp = np.degrees(np.arctan2(loud[2], loud[1])) + 180           # its opposite: the blue leans toward it
+    turn = lambda d: (d + 180) % 360 - 180
+    out, table = {}, {}
+    for role in roles:
+        b = to_lab(hex_rgb(R33_ROLES[role][1])); h0, c0 = np.degrees(np.arctan2(b[2], b[1])), np.hypot(b[1], b[2])
+        lo, hi = LIMITS[role]; L0 = b[0]
+        Q = np.float32([[L, k * c0 * np.cos(np.radians(h0 + dh)), k * c0 * np.sin(np.radians(h0 + dh))]
+                        for dh in range(lo, hi + 1) for L in np.arange(max(50, b[0] - 12), min(80, b[0] + 12) + 1, 2)
+                        for k in (1.0, 0.94, 0.88, 0.82, 0.76)])
+        rgb = np.clip(cv2.cvtColor(Q[None], cv2.COLOR_Lab2RGB)[0], 0, 1)
+        got = cv2.cvtColor(rgb[None], cv2.COLOR_RGB2Lab)[0]        # out of gamut: judge the colour really shown
+        h = np.degrees(np.arctan2(got[:, 2], got[:, 1])); dev = turn(h - h0)
+        g = np.array([gap(q) for q in got])
+        sc = g - 0.45 * np.abs(dev) - 1.2 * np.abs(got[:, 0] - L0) + 0.12 * np.hypot(got[:, 1], got[:, 2])
+        if role == "blue" and chroma.max() > 5:
+            sc -= 0.9 * np.abs(turn(h - opp))
+        sc[(dev < lo - 1) | (dev > hi + 1)] = -1e9                 # the role keeps its name: a red stays a red
+        i = int(np.argmax(sc))
+        c = rgb[i] + (1 - rgb[i]) * (0.14 if role in ("red", "blue") else 0)     # a little lighter (owner, 2026-12-22)
+        out[role] = "#" + "".join(f"{int(round(v * 255)):02X}" for v in c)
+        table[role] = (round(gap(b)), round(gap(to_lab(c))))
+    hx = lambda q: "#" + "".join(f"{int(round(v * 255)):02X}" for v in np.clip(cv2.cvtColor(np.float32([[q]]), cv2.COLOR_Lab2RGB)[0, 0], 0, 1))
+    return {"colors": out, "scene": [(hx(C[i]), round(float(share[i]), 2)) for i in np.argsort(-share)], "table": table}
+
+
 def palette_cli(argv):
     ap = argparse.ArgumentParser(prog="fx_pro.py palette", description="pick the key colour from a take (auto colour)")
     ap.add_argument("video"); ap.add_argument("--avoid", default="", help="hex colours used lately, comma separated")
@@ -1832,6 +1947,7 @@ def palette_cli(argv):
     a = ap.parse_args(argv)
     recent = [x["accent"] for x in palette_history(a.history)[-2:]]
     res = auto_palette(a.video, [x for x in a.avoid.split(",") if x] + recent)
+    res["roles"] = auto_roles(a.video)
     print(json.dumps(res, indent=1))
     if a.swatch:
         rows = res["table"]; im = Image.new("RGB", (900, 70 * len(rows) + 20), "white"); d = ImageDraw.Draw(im)
@@ -1866,6 +1982,8 @@ def main():
     ap.add_argument("--bottom", type=float, default=None, help="stack: the block's bottom (default: just under the chin)")
     ap.add_argument("--follow", action="store_true", help="stack: centre the block on the face, not the frame")
     ap.add_argument("--opacity", type=float, default=None, help="stack: the type's opacity (default: the theme's)")
+    ap.add_argument("--finish", choices=["flat", "glass", "glass2d"], default="flat", help="colorstack: the coloured words flat; glass: shiny coloured glass with a bevel; glass2d: flat 2D clear glass, one straight reflection, no outline (owner, 2026-12-22)")
+    ap.add_argument("--white-opacity", type=float, default=None, help="colorstack: the white lines' own opacity (default: --opacity); 1 keeps them solid while the coloured words let the picture through (2026-12-22)")
     ap.add_argument("--dim", type=float, default=None, help="stack: darken the room behind the type 0-0.6 (auto)")
     ap.add_argument("--enter", choices=["hot", "rise"], help="stack: hot = lands whole, ice-cyan cooling to white (R31; the "
                     "reference theme's default); rise = each line rises out of its box (house themes' default)")
@@ -1915,7 +2033,7 @@ def main():
     ap.add_argument("--exit", default="cut", choices=["cut", "fade"], help="colorstack: leave on the cut (R33) or a 0.12 s fade")
     ap.add_argument("--drain", type=float, default=None, help="colorstack: Colour Drain this many seconds after the start: the frame "
                     "goes black and white in 0.4 s while the words keep their colour (R33 \"billion$\")")
-    ap.add_argument("--colors", help="colorstack, statcard, doodle, pointer, streak: recolour the roles, \"red=#D30204,blue=#2E8BFF\"")
+    ap.add_argument("--colors", help="colorstack, statcard, doodle, pointer, streak: recolour the roles, \"red=#D30204,blue=#2E8BFF\", or auto: shades that stand clear of the video's own colours (owner, 2026-12-22)")
     ap.add_argument("--value", type=float, help="statcard: the number it counts up to")
     ap.add_argument("--from", dest="from_", type=float, default=None, help="statcard: where the count starts (default 45 %% of it)")
     ap.add_argument("--unit", default="", help="statcard: after the number, e.g. \"K\", \" g\", \"%%\"")
@@ -1962,6 +2080,9 @@ def main():
         sys.exit(f"--at {a.at}: must sit inside the video (0-{info['dur']:.2f} s)")
     if a.effect in NEEDS_MATTE and not a.matte:
         sys.exit(f"{a.effect} needs --matte FILE (a matte or cut-out video of the take)")
+    if a.colors == "auto":
+        a.colors = ",".join(f"{k}={v}" for k, v in auto_roles(a.video)["colors"].items())
+        print("auto colours:", a.colors)
     if a.effect in ("stack", "colorstack") and not a.lines:
         sys.exit(f"{a.effect} needs --lines")
     if a.effect == "statcard" and a.value is None:

@@ -42,7 +42,7 @@
              light red, a formula line whose result counts up; text= makes it the ingredient list (mark=, flag=, tag=)
     connect  Connect Card: dark smoky glass, two icon tiles joined by pulsing dots, a label (?label2=&label2_at= crossfades it to a second line)
     cta      Comment Pill: one or two small lead lines, then the comment word in a glass pill with a chat tile;
-             ?note= a bare small line under it (the varied-diet line, 2026-12-19)
+             ?note= a bare small line under it (the varied-diet line, 2026-12-19); ?smoke=0.8 dark glass over a busy print
     word     Sand Word: one huge warm word with small words above and below (no glass)
     float    Icon Float: dark tiles with red icons floating around the head, for a hook with a word behind the head
   B-ROLL BEATS (full screen; in the Glass UI style they sit in the speaker's blurred room, 2026-12-14):
@@ -547,7 +547,9 @@ const SCENES = {
       leads.push(e); });
     const fs = 54 * S * SC, TS = 66 * S * SC, PH = 105 * S * SC, R = 30 * S * SC;
     const PW = 28 * S * SC + TS + 22 * S * SC + textW(word, 600, fs, -0.03) + 40 * S * SC;
-    const p = glassPiece(stage, CX - PW / 2, y - PH / 2, PW, PH, R);
+    // ?smoke= 0-1: dark smoky glass (as the Connect Card's .70) when the pill sits on a busy print (2026-12-22)
+    const smoke = num("smoke", 0);
+    const p = glassPiece(stage, CX - PW / 2, y - PH / 2, PW, PH, R, smoke > 0 ? { fill: `rgba(14,14,17,${smoke})` } : {});
     tile(p.inner, str("icon", "message-circle-more"), str("color", "sky"), TS, { left: px(28 * S * SC), top: px((PH - TS) / 2) });
     el(p.inner, "gu", { left: px(28 * S * SC + TS + 22 * S * SC), top: px((PH - fs) / 2 - fs * 0.04), ...font(600, fs, "-.03em") }, esc(word));
     // ?note= a bare small line under the pill, no glass (decision 17): the varied-diet line on a supplement reel
@@ -714,7 +716,10 @@ const SCENES = {
     const fly = [[-0.34, -0.2], [0.3, -0.28], [0.38, 0.22], [-0.3, 0.3], [0.05, -0.38]].map(([u, v], i) => ({ u, v,
       e: el(stage, "gu", { left: px(-DW / 2), top: px(-DH / 2), width: px(DW), height: px(DH), opacity: 0 }, dropSvg), d: i * 0.05 }));
     // the title pill (Island Pop) and the bare tags and source (decision 17)
-    const title = str("title", "Paani → muscles de andar"), fsT = 64 * S * SC, TS = 104 * S * SC, PH = 150 * S * SC;
+    const title = str("title", "Paani → muscles de andar"), TS = 104 * S * SC, PH = 150 * S * SC;
+    // a long title is set smaller until it fits its pill, never cut (2026-12-22)
+    const roomT = W - 144 * S - TS - (46 + 50 + 50) * S * SC; let fsT = 64 * S * SC;
+    while (textW(title, 600, fsT, -0.035) > roomT && fsT > 30 * S) fsT -= S;
     const PW = Math.min(W - 144 * S, textW(title, 600, fsT, -0.035) + TS + (46 + 50 + 50) * S * SC);
     const tp = glassPiece(stage, CX - PW / 2, num("title_y", 330) * S, PW, PH, 38 * S * SC);
     tile(tp.inner, str("icon", "droplets"), str("icon_color", "sky"), TS, { left: px(46 * S * SC), top: px((PH - TS) / 2) });

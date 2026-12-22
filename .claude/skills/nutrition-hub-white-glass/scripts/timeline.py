@@ -184,7 +184,7 @@ PRO_KEYS = ("lines", "kicker", "key", "outline", "width", "top", "bottom", "opac
             "frames", "glow", "dir", "dur", "block", "after", "clip", "clip_in", "split", "labels", "tag", "place", "w",
             "card_y", "card_aspect", "tags", "d", "left", "right", "slant", "font", "theme", "accent", "icons", "label_at", "label_y", "front", "front_top", "front_h", "blend",
             # R33 (2026-12-20)
-            "times", "anchor", "tuck", "overlap", "keyh", "texture", "shadow", "drift", "exit", "drain", "colors", "value",
+            "times", "anchor", "tuck", "overlap", "keyh", "texture", "shadow", "drift", "exit", "drain", "colors", "white_opacity", "finish", "value",
             "from", "unit", "label", "row", "source", "decimals", "card_colour", "color", "shape", "stroke", "scale", "side",
             "span", "from_pt", "to", "x")
 PRO_FLAGS = ("light", "follow", "behind", "small")
@@ -310,6 +310,12 @@ def load(path):
             die(f"b-roll at {b.get('start')} s needs a \"file\" or a \"template\" (a motion-kit beat).")
     if e.get("words"):
         e["_words"] = (base / e["words"]).resolve()
+    autos = [f for f in e.get("effects", []) if str(f.get("effect", "")).startswith("pro-") and f.get("colors", e.get("colors")) == "auto"]
+    if autos:                           # "colors": "auto" (owner, 2026-12-22): on the edit or on one effect; read from
+        import fx_pro                   # the take once, so every word in the reel gets the same red and blue
+        e["_roles"] = fx_pro.auto_roles(e["_src"])
+        for f in autos:
+            f["colors"] = ",".join(f"{k}={v}" for k, v in e["_roles"]["colors"].items())
     if e.get("accent") == "auto":       # owner, 2026-12-17: "Auto adjust the colour scheme too", "To give fresh looks"
         import fx_pro
         hist, reel = fx_pro.palette_history(), Path(e.get("out", "final.mp4")).stem

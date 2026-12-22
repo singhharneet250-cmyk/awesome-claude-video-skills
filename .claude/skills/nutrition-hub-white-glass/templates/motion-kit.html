@@ -1207,6 +1207,10 @@ const SCENES = {
           <div><div class="nh-kicker" style="font-size:${30 * S}px;letter-spacing:.12em">${esc(w)}</div><div style="margin-top:${12 * S}px;font:800 ${lineSize(l || "")}px/1.02 var(--nh-font);letter-spacing:-.03em;color:${INK}">${esc(l || "")}</div></div></div>`; }   // short values read big, and always fit the card
       c._txt = imgs[i] ? null : c.firstElementChild.lastElementChild;
       return c; });
+    // a word wider than its card is shrunk to fit, never cut ("MULTIVITAMIN", "monohydrate"; 2026-12-22)
+    cards.forEach((c) => { if (!c._txt) return; for (const d of [...c._txt.children]) {
+      let fs = parseFloat(getComputedStyle(d).fontSize);
+      while (d.scrollWidth > d.clientWidth + 1 && fs > 20 * S) { fs -= S; d.style.fontSize = px(fs); } } });
     // a label that wraps to three lines must not squeeze the dot off its card (work-stress reel, 2026-12-06): the row's cards
     // grow together toward the floor (y 1500 on 1920); when that is not room enough, the dot moves to each card's top-right corner
     if (ROW && cards.some((c) => c._txt)) {
