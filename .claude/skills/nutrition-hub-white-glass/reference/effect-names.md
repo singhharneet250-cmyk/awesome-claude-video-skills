@@ -347,7 +347,7 @@ vanish (2026-12-21): the scale body turns slate with an ice plate, the tag pin s
 
 | Name | Scene | What it is | Main parameters |
 |---|---|---|---|
-| Tub Flip | `tub` | A paper tub drops in, front label "25 g PROTEIN"; it turns round to the back label (serving rows) and a red "?" stamp lands | `big`, `word`, `rows=Name\|value;…`, `flip` (s), `tag_front`, `tag_back` |
+| Tub Flip | `tub` | A paper tub drops in, front label "25 g PROTEIN"; it turns round to the back label (serving rows) and a red "?" stamp lands | `big`, `word`, `rows=Name\|value;…`, `flip` (s), `tag_front`, `tag_back`, `kind` (the small line on the front, "WHEY PROTEIN"; set it for any other product) |
 | Scoop & Scale | `scale` | A red scoop pours into a bowl on a kitchen scale, the display counts to the grams, a red tag pins on | `grams`, `fill_at`, `fill_dur`, `tag`, `tag_at`, `note` |
 | Chain Cut | `chain` | A bead chain (amino acids) is snipped by paper scissors into short pieces that spring apart, a red tag ("Pre-digested") | `title`, `beads`, `tag`, `snip_at` |
 

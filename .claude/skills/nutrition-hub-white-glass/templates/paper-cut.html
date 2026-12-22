@@ -26,7 +26,7 @@
   SCENES
     tub    Tub Flip: a paper protein tub drops in showing its front claim ("25 g PROTEIN"), then turns round to its back
            label, where the per-serving line carries a red "?" stamp
-           ?big=25 g&word=PROTEIN&flip=1.9&rows=Serving size|30 g;Protein per serving|? g&dur=
+           ?kind=WHEY PROTEIN&big=25 g&word=PROTEIN&flip=1.9&rows=Serving size|30 g;Protein per serving|? g&dur=
     scale  Scoop and Scale: a red paper scoop pours into a bowl on a paper kitchen scale, the display counts up to the
            scoop's weight, then a tag with the protein in it pins on
            ?grams=30&fill_at=0.15&fill_dur=0.75&tag=24 g protein&tag_at=1.75&note=1 scoop&dur=
@@ -112,10 +112,13 @@ function words(parent, text, x, y, size, opts = {}) {
   e.textContent = text; return e;
 }
 // a paper tag: a rounded strip of paper with words on it
+// text shrinks to a width instead of running past it (estimated glyph width, so it holds before the font loads)
+const fit = (text, size, max, k = 0.56) => Math.min(size, max / Math.max(1, text.length * k));
 function tag(parent, text, x, y, size, paper = PAPER.ink, ink = PAPER.white, anchor = "middle") {
   const t = g(parent);
+  size = Math.min(size, 960 / (text.length * 0.56 + 1.3));       // a long tag stays inside the 60 px side margins
   const w = text.length * size * 0.56 + size * 1.3, h = size * 1.75;
-  const x0 = anchor === "start" ? x : x - w / 2;
+  const x0 = Math.max(60, Math.min(1020 - w, anchor === "start" ? x : x - w / 2));
   cut(t, "rect", { x: x0, y: y - h / 2, width: w, height: h, rx: h * 0.22 }, paper);
   words(t, text, x0 + w / 2, y + size * 0.04, size, { fill: ink, w: 700 });
   return t;
@@ -144,23 +147,25 @@ const SCENES = {
     cut(body, "path", { d: `M ${cx - W / 2} ${top} H ${cx + W / 2} V ${top + H - 110} Q ${cx + W / 2} ${top + H} ${cx + W / 2 - 110} ${top + H} H ${cx - W / 2 + 110} Q ${cx - W / 2} ${top + H} ${cx - W / 2} ${top + H - 110} Z` }, PAPER.white);
     const front = g(body), back = g(body);
     cut(front, "rect", { x: cx - 250, y: top + 150, width: 500, height: 470, rx: 30 }, PAPER.ink);
-    words(front, "WHEY PROTEIN", cx, top + 215, 34, { fill: PAPER.white, ls: "0.22em", w: 600 });
-    words(front, big, cx, top + 360, 176, { fill: PAPER.white, w: 800, ls: "-0.04em" });
+    const kind = str("kind", "WHEY PROTEIN");
+    words(front, kind, cx, top + 215, fit(kind, 34, 440, 0.92), { fill: PAPER.white, ls: "0.22em", w: 600 });
+    words(front, big, cx, top + 360, fit(big, 176, 400), { fill: PAPER.white, w: 800, ls: "-0.04em" });
     cut(front, "rect", { x: cx - 170, y: top + 470, width: 340, height: 92, rx: 20 }, PAPER.red);
-    words(front, word, cx, top + 518, 56, { fill: PAPER.white, w: 800, ls: "0.04em" });
-    words(front, "*", cx + 230, top + 300, 70, { fill: PAPER.red, w: 800 });
+    words(front, word, cx, top + 518, fit(word, 56, 310, 0.75), { fill: PAPER.white, w: 800, ls: "0.04em" });
+    words(front, "*", cx + 206, top + 296, 70, { fill: PAPER.rose, w: 800 });   // inside the label, readable on ink
     cut(back, "rect", { x: cx - 250, y: top + 120, width: 500, height: 560, rx: 22 }, PAPER.cream);
     words(back, "Nutrition Information", cx, top + 180, 38, { w: 800 });
     svg("rect", { x: cx - 220, y: top + 214, width: 440, height: 6, fill: PAPER.ink }, back);
+    const pitch = rows.length > 2 ? Math.min(90, 180 / (rows.length - 1)) : 104, stampY = top + (rows.length > 2 ? 600 : 560);
     rows.forEach((r, i) => {
-      const y = top + 290 + i * 104;
-      words(back, r[0], cx - 220, y, 32, { anchor: "start", w: i === rows.length - 1 ? 800 : 600 });
+      const y = top + 290 + i * pitch;
+      words(back, r[0], cx - 220, y, fit(r[0], 32, 440 - (r[1] || "").length * 21 - 12, 0.5), { anchor: "start", w: i === rows.length - 1 ? 800 : 600 });
       words(back, r[1] || "", cx + 220, y, 40, { anchor: "end", w: 800, fill: i === rows.length - 1 ? PAPER.red : PAPER.ink });
-      if (i < rows.length - 1) svg("rect", { x: cx - 220, y: y + 50, width: 440, height: 2.5, fill: PAPER.ink, opacity: 0.5 }, back);
+      if (i < rows.length - 1) svg("rect", { x: cx - 220, y: y + pitch * 0.48, width: 440, height: 2.5, fill: PAPER.ink, opacity: 0.5 }, back);
     });
     const stamp = g(back);
-    cut(stamp, "circle", { cx: cx + 150, cy: top + 560, r: 74 }, PAPER.red);
-    words(stamp, "?", cx + 150, top + 566, 110, { fill: PAPER.white, w: 800 });
+    cut(stamp, "circle", { cx: cx + 150, cy: stampY, r: 74 }, PAPER.red);
+    words(stamp, "?", cx + 150, stampY + 6, 110, { fill: PAPER.white, w: 800 });
     const tF = tag(world, str("tag_front", "Front label"), 150, 330, 46, PAPER.ink, PAPER.white, "start");
     const tB = tag(world, str("tag_back", "Back label"), 150, 330, 46, PAPER.red, PAPER.white, "start");
     const kick = str("kicker", "") ? tag(world, str("kicker", ""), 930, 330, 34, PAPER.white, PAPER.ink) : null;
@@ -174,7 +179,7 @@ const SCENES = {
       place(tub, t, 1, 0, (1 - drop) * -300 + (f > 0 && f < 1 ? -18 : 0), (1 - drop) * -4, 1, cx, top + H / 2);
       tub.setAttribute("transform", tub.getAttribute("transform") + ` translate(${cx} 0) scale(${sx} 1) translate(${-cx} 0)`);
       const s = prog(t, flip + 0.42, 0.25);
-      vis(stamp, s > 0); place(stamp, t, 3, 0, 0, -12, s > 0 ? 1.25 - 0.25 * easeOut(s) : 1, cx + 150, top + 560);
+      vis(stamp, s > 0); place(stamp, t, 3, 0, 0, -12, s > 0 ? 1.25 - 0.25 * easeOut(s) : 1, cx + 150, stampY);
       vis(tF, t >= 0.3 && t < flip + 0.17); place(tF, t, 4, 0, 0, -3, 1, 300, 330);
       vis(tB, t >= flip + 0.17); place(tB, t, 5, 0, 0, 2, 1, 300, 330);
       if (kick) { vis(kick, t >= 0.2); place(kick, t, 6, 0, 0, 3, 1, 930, 330); }
@@ -198,7 +203,7 @@ const SCENES = {
     cut(scoop, "rect", { x: 610, y: 470, width: 300, height: 34, rx: 17 }, PAPER.deep);
     cut(scoop, "path", { d: "M 560 420 H 700 V 540 Q 700 600 630 600 Q 560 600 560 540 Z" }, PAPER.red);
     const flakes = Array.from({ length: 14 }, (_, i) => cut(world, "circle", { cx: 0, cy: 0, r: 9 + (i % 3) * 4 }, i % 4 ? PAPER.cream : PAPER.white));
-    const note = tag(world, str("note", "1 scoop"), 790, 360, 40, PAPER.white, PAPER.ink);
+    const note = tag(world, str("note", "1 scoop"), 790, 250, 40, PAPER.white, PAPER.ink);
     const tg = g();
     tag(tg, str("tag", "24 g protein"), 120, 760, 62, PAPER.red, PAPER.white, "start");
     cut(tg, "circle", { cx: 128, cy: 712, r: 18 }, BODY);
@@ -217,7 +222,7 @@ const SCENES = {
         const on = t >= fAt && t <= fAt + fDur;
         fl.style.opacity = on ? 1 : 0;
         fl.setAttribute("transform", `translate(${560 + (rnd(i, 3) - 0.5) * 70 + ph * -20} ${590 + ph * 380})`); });
-      vis(note, t >= 0.1); place(note, t, 5, 0, 0, 4, 1, 790, 360);
+      vis(note, t >= 0.1); place(note, t, 5, 0, 0, 4, 1, 790, 250);
       const tp = prog(t, tAt, 0.25); vis(tg, tp > 0); place(tg, t, 6, (1 - easeOut(tp)) * -460, 0, -3, 1, 300, 760);
       if (kick) { vis(kick, t >= 0.2); place(kick, t, 7, 0, 0, -3, 1, 160, 250); }
     }, cues: [{ t: 0.1, sfx: "drop", what: "scale" }, { t: fAt, sfx: "fizz", what: "pour" }, { t: fAt + fDur, sfx: "count", what: `${grams} g` },

@@ -108,7 +108,8 @@ function build() {
   for (const raw0 of lines) {
     // a line's own colour after "@" (the R33 roles on a cover, 2026-12-21): "*kaju ya*@#01A8FF" is that block's
     // colour, "moongphali?@#F91C00" that word's ink; lines without one keep the key and ink
-    const [raw, own] = raw0.split("@"), oc = rgb(own), lk = oc || key;
+    const m = /^(.*)@(#?[0-9a-f]{6})$/i.exec(raw0.trim()), raw = m ? m[1] : raw0;   // only a colour: an "@handle" stays words
+    const oc = m && rgb(m[2]), lk = oc || key;
     const hi = /^\*.*\*$/.test(raw.trim()), t = raw.trim().replace(/^\*|\*$/g, "");
     if (hi) {
       const block = document.createElement("div"); block.className = "hl"; block.style.background = hex(lk);
