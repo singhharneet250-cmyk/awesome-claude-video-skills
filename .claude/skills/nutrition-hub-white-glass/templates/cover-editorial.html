@@ -71,8 +71,10 @@ const ramp = (c) => `linear-gradient(180deg, ${hex(c.map((v) => v + (255 - v) * 
 function word(parent, text, px, italic, klass, left, top) {
   const el = document.createElement("div"); el.className = "ln " + klass;
   el.style.font = `${italic ? "italic " : ""}900 ${px}px "Red Hat Display"`; el.style.letterSpacing = "-0.035em";
-  el.style.left = `${left}px`; el.style.top = `${top}px`; el.textContent = text; parent.appendChild(el); return el;
+  el.style.left = `${left}px`; el.style.top = `${top}px`; el.textContent = text; parent.appendChild(el);
+  el.style.paddingRight = "0.08em"; return el;         // room for the last letter: the tight spacing cut a flat edge into "?" (2026-12-22)
 }
+const wide = (el) => el.offsetWidth - parseFloat(getComputedStyle(el).paddingRight);
 // fit one word's ink inside a box: font size from the glyphs' real bounds, then the line box placed so the ink lands there
 function fitBox(el, box, italic) {
   const [x0, y0, x1, y1] = box.split(",").map(Number), cv = document.createElement("canvas").getContext("2d");
@@ -111,28 +113,30 @@ function build() {
     const m = /^(.*)@(#?[0-9a-f]{6})$/i.exec(raw0.trim()), raw = m ? m[1] : raw0;   // only a colour: an "@handle" stays words
     const oc = m && rgb(m[2]), lk = oc || key;
     const hi = /^\*.*\*$/.test(raw.trim()), t = raw.trim().replace(/^\*|\*$/g, "");
+    // white words on a dark block: the tails of g, j, p, q, y stay on the block, not white on white (2026-12-22)
+    const tail = hi && lum(lk) < 0.3 && /[gjpqy]/.test(t) ? 0.15 : 0;
     if (hi) {
       const block = document.createElement("div"); block.className = "hl"; block.style.background = hex(lk);
       fore.appendChild(block);
       const el = word(fore, t, px, true, lum(lk) < 0.3 ? "paper" : "ink", x + px * 0.06, y);
       Object.assign(block.style, { left: `${x - px * 0.07}px`, top: `${y + px * 0.06}px`,
-        width: `${el.offsetWidth + px * 0.2}px`, height: `${px * 1.06}px` });
+        width: `${wide(el) + px * 0.2}px`, height: `${px * (1.06 + tail)}px` });
     } else { const el = word(fore, t, px, false, "ink", x, y); if (oc) el.style.backgroundImage = ramp(oc); }
-    y += px * lh * (hi ? 1.04 : 1);
+    y += px * lh * (hi ? 1.04 : 1) + px * tail;
   }
   window.__headBottom = y / H;
   // Depth Scatter
   const tone = (t, d) => ({ accent: "acc", ink: "ink", paper: "paper", ghost: "ink" })[t || d];
   if (P.get("back")) {
     const bp = num("back_px", "560") * S, el = word(back, P.get("back"), bp, false, tone(P.get("back_tone"), "accent"), 0, H * num("back_top", "0.31"));
-    el.style.left = `${W * num("back_cx", "0.80") - el.offsetWidth / 2}px`;
+    el.style.left = `${W * num("back_cx", "0.80") - wide(el) / 2}px`;
     if (P.get("back_box")) fitBox(el, P.get("back_box"), false);
     if (P.get("back_tone") === "ghost") el.style.opacity = "0.10";
     if (rgb(P.get("back_hl"))) el.style.backgroundImage = ramp(rgb(P.get("back_hl")));
   }
   if (P.get("front")) {
     const fp = num("front_px", "120") * S, el = word(fore, P.get("front"), fp, true, tone(P.get("front_tone"), "paper"), 0, H * num("front_top", "0.66"));
-    el.style.left = `${W * num("front_cx", "0.76") - el.offsetWidth / 2}px`;
+    el.style.left = `${W * num("front_cx", "0.76") - wide(el) / 2}px`;
     if (P.get("front_box")) fitBox(el, P.get("front_box"), true);
     if (rgb(P.get("front_hl"))) el.style.backgroundImage = ramp(rgb(P.get("front_hl")));
   }
