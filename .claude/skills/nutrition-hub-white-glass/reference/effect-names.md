@@ -204,7 +204,7 @@ glass; full-screen beats are cut in like b-roll.
 
 The owner's reference reel R30 ("Client ghosted your payment?") rebuilt in code, on the owner's ask: "That style
 exactly i want", "also the colours of the icons used in it", "I like top portion glass setting". One template,
-`templates/glass-ui.html?scene=NAME`. Glass pills and cards in **clear glass** (glass.py strength 0.9, no tint, no
+`templates/glass-ui.html?scene=NAME`. Glass pills and cards in **smoked clear glass** (glass.py strength 0.9, medium smoke 0.55 since 2026-12-22, no tint, no
 gradient, lens 0.12; the owner picked it on 2026-12-11 over the 70 % glass, strength 0.7 with a 30 % tint, which stays
 an option: `"glass_tint": 0.3, "glass_strength": 0.7`; over light footage add `"glass_white_words": true`, a dark
 dimming layer behind the words), **white words**, and
@@ -421,12 +421,65 @@ Drop the words it says from the caption words file.
 | Pinned Note | A glass note swings from a red pin, its rows ticking in | `note` |
 | Ribbon Road | A thick S-curve the camera follows down | `ribbon` |
 | Ghost Word | A huge soft word slides behind | `ghost` |
-| Glow Scene | The same words glowing on black, for the warning | `"bg": [[0, "ink"]]` |
+| Glow Scene | The same words glowing on black, for the warning; `"glow": false` on the words gives flat words (house rule 3) | `"bg": [[0, "ink"]]` |
 | Press Button | A stacked button, a cursor comes in and presses it | `cta` |
 
 Canvas Story extras (2026-12-22): a note row can carry a value (`["Caffeine", 1.0, "200 mg"]`) with `"sub"` ("Per scoop (18 g)"),
 `"row"` (its size) and `"source"` (bare, under the note); lines wider than 920 px shrink to fit. Comment Pill: `&key_color=red`
 puts the lead's key word in the card red instead of sand.
+
+### R35 and R36 Canvas Story pieces (2026-12-22; offered per video, item formats at the top of the template)
+
+| Say | You get | Item |
+|---|---|---|
+| Clock Hand | A big dial whose hand ticks to the next word as it is spoken (R35) | `dial` |
+| People Row | A row of people, some of them lit (R35) | `people` |
+| Focus Frame | Camera brackets close on a word and it sharpens (R35) | `frame` |
+| Timer Ring | A ring fills while its number counts up; needs a unit and a source (R35) | `timer` |
+| Hexagon Callouts | Icon hexagons with a line to their label (R35) | `hex` |
+| Sliding Pills | Pills come in from both sides in turn (R35) | `pills` |
+| Drawn Loop | A hand-drawn loop round the answer (R35) | `loop` |
+| Halo | A soft light behind an item (R35) | `halo` |
+| Stacked Words | Thin, heavy and italic lines tucked together, each letter dropping up out of a blur, a line in a red box (R36) | `lockup` |
+| Silver Number | #1, #2 in silver with a thin curve across the screen, for a list (R36) | `chapter` |
+| Dashed Pointer | A dashed arc from a word to the thing it names (R36) | `pointer` |
+| Label Spotlight | A white back label: one row sharp in a dashed box, the rest soft; its text shrinks to fit (R36) | `sheet` |
+| Photo Breakout | A cut-out in one colour, head and shoulders out of the top of a white frame (R36) | `breakout` |
+| Red Panel | A red panel opens upward from a line (R36) | `panel` |
+| Oval Close | An oval of black closes on the frame at the end (R36) | `"iris": [t, 0.5]` |
+
+### R37 to R39 pieces and the UI-motion check (2026-12-22; offered per video, item formats at the top of the template)
+
+| Say | You get | Item |
+|---|---|---|
+| Number Steps | Number tiles slide in from the left, their lines type on (R37) | `steps` |
+| Idea Chain | Icon and word, a dotted arrow, the next icon and word (R37) | `flow` |
+| Light Box | A box with a light running round its edge; `"shape": "hex"` draws a hexagon (R37, R38) | `trace` |
+| Tall Word Object | A tall narrow word standing behind an object (R37) | `tower` |
+| Speaker Card | The speaker shrinks to a card, a big word stands behind it, pictures fan out (R38) | effect `pro-cardstage`: `"text"`, `"fan"`, `"wall"`, `"color"` |
+| Gauge Needle | A half dial, its needle swings and settles (R38) | `gauge` |
+| Punched Ticket | A ticket with a big word, a small line and an icon (R38) | `ticket` |
+| Tile Fill | A grid of tiles fills, some turn red (R38) | `tiles` |
+| Strike Out | A big word is struck through and greys (R38) | `strike` |
+| Merging Circles | Two circles slide together into one (R38) | `merge` |
+| Hourglass | Sand runs while the line is spoken (R38) | `glass` |
+| Same Wall and Eye | A wall of the same card, an eye scans it, one stands out (R38) | `wall` |
+| Icon Hub | Chips pop up round a centre, a line runs from each, then on to the result (R39) | `hub` |
+| Dotted Wire | A dotted curve draws from one card to the next (R39) | `wire` |
+| 3D Scroll Screen | A thick 3D page turns in, scrolls and zooms to a spot (R39) | `screen` |
+| Cross and Tick List | Crosses for the wrong ways, ticks for the right ones (R39) | `checks` |
+| Bar Card | A small UI card on a stack, its bar fills (R39) | `meter` |
+| Crack | An object lands and cracks into pieces (R39) | `shatter` |
+| Tap Flood | A pointer taps and a colour circle floods the screen | `tap` |
+| Self-Building Page | A label draws its own lines, fills in, one row lights up | `build` |
+| Three Into One | Dashed boxes funnel into one answer | `join` |
+| Rolling Seal | A round seal rolls across and leaves a banner | `seal` |
+| Icon Flip | Tiles flip to a tick as the pointer taps them | `coins` |
+| Stair Words, Track Words, Zoom Words, Floor Words | Words climb into the line; wide letters close up; land from huge; stand up from the ground | `words` with `"enter": "stair"`, `"track"`, `"zoom"`, `"floor"` |
+| Light Sweep | One glint across words or a picture | `"shine": t` on `words` or `img` |
+| Floating Copies, 3D Turn-in | Soft copies float round an object; it turns in like a real thing | `img` with `"copies": 2`, `"turn3d": 70` |
+| Hollow Word | Big outline letters behind the scene | `ghost` with `"outline": true` |
+| Director's picks | A world and a piece per line for this reel, different from the last one | `director.py picks edit.json` |
 
 ## R33 colour type kit (2026-12-20; the default type style for new reels, decision 37)
 

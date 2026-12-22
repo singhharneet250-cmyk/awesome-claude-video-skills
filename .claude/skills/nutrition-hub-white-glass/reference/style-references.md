@@ -1350,3 +1350,47 @@ logos, film characters and brand products in them are never reused; only the cra
 - It is b-roll: 2-4 s at a time, on the spoken words, back to the speaker's face between scenes. Keep it to about a
   quarter of a reel, and give it no captions (the canvas already says the words).
 - `render.cjs` leaves a page's colours solid when it sets `window.__flat` (the automatic gradients tinted the canvas).
+
+## R35 and R36: two more Pinterest reels for the canvas (added 2026-12-22)
+
+**R35**, "Attention is expensive" (26.4 s, 60 fps): a new idea about every 1-2 s, camera travel about 0.8 s, the clock hand
+ticking on per spoken word. Left out: serif italic accents, a scrambled web address, dollar signs, reviews.
+
+**R36**, a "Social Heaven" profile-audit reel (77.6 s, 30 fps): black and white scenes with one red; stacked words of mixed
+weight, each line tucked under the last; letters land one by one out of a blur; a scene lasts about 2-5 s; dashed lines join
+a word to its object; numbered chapters. Left out: Instagram screens and logos, statues, banknotes and leaves as decoration,
+glow on words (house rule 3), solid black outlines, emoji.
+
+**Made ours** (`templates/canvas-kit.html`, names in `effect-names.md`): the blurred room, Inter Tight, card red for the
+problem and blue for the answer, a unit and a source on every number.
+
+## R37, R38, R39 and the UI-motion check of all eight links (added 2026-12-22)
+
+**R37**, "Attract customers" (19.7 s): black scenes on a faint grid, number tiles, an idea chain, a light running round a box.
+**R38**, "Being 10% better" (44.6 s): a talking head that keeps shrinking to a card on a clean wall; one metaphor per claim (dial,
+ticket, tiles, circles, hourglass, a wall of the same thumbnail); hard slides between footage and wall.
+**R39**, a free-tool explainer (79.6 s): one light wall, chips and lines, 3D screens that scroll and zoom, words climbing in.
+
+**Every frame of the eight links was measured** (335 s; mean change between frames at full frame rate; bursts over the
+clip's own noise; every quarter second looked at):
+
+| Link | Length | Cuts | Motion bursts | One every | Typical burst |
+|---|---|---|---|---|---|
+| R34 A (poster) | 15.1 s | 4 | 11 | 1.4 s | 0.37 s |
+| R34 B (cream and black) | 17.8 s | 7 | 11 | 1.6 s | 0.48 s |
+| R34 C (grey, priming) | 54.0 s | 4 | 18 | 3.0 s | 1.27 s |
+| R35 (attention) | 26.4 s | 0 | 18 | 1.5 s | 0.38 s |
+| R36 (profile audit) | 77.6 s | 25 | 46 | 1.7 s | 0.52 s |
+| R37 (attract customers) | 19.7 s | 2 | 17 | 1.2 s | 0.33 s |
+| R38 (10% better) | 44.6 s | 2 | 30 | 1.5 s | 0.53 s |
+| R39 (free tool) | 79.5 s | 7 | 42 | 1.9 s | 0.42 s |
+
+**What they share, now our targets for a graphics scene:** something new every 1.2-1.9 s; a move takes 0.35-0.55 s and eases
+out; the screen is still or drifting for more than half the time (moving 33-47 %), so each idea can be read; words arrive on
+their spoken time, never all at once; most scene changes are camera travel or a slide, not a cut. The cut detector misses soft
+slides, so the cut counts are a floor.
+
+**Left out:** app and brand logos, Instagram screens, banknotes, statues, robot hands, glow on words, signatures, view and
+subscriber counts we can't source.
+
+**Made ours:** the pieces in `effect-names.md` (R37 to R39), in Inter Tight or Inter Display, card red and blue, our own icons and sounds.

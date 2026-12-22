@@ -490,6 +490,9 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     first option approves them all, the owner can change any item); and, with the owner's numbers, a review after
     posting. Two gates stay the owner's: the brief before the shoot and the plan before the render; the fixed rules
     don't move. **Read `reference/direction.md` §0 before a brief or a slate.**
+    **Every reel its own mix** *(owner, 2026-12-22: "Add everything in your direction skills", "So you can make every video
+    unique in their own way")*: the Director's picks (`scripts/director.py`, inside `timeline.py plan`) choose a world and a
+    piece per spoken line from every kit, new ones first; 35 % or less shared with the last reel (`reference/direction.md` §0.5).
 35. **Claude is the editor of the reels too** *(2026-12-19: "Full fiill the gaps", after "what about best editor for my
     reels")*. Three gaps closed:
     - **The take picker** (`scripts/takes.py pick`): every take transcribed and matched to the brief's script. Each
@@ -568,6 +571,13 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       - **Colour check** ("Also check the colours combinations"), contrast measured on the real backgrounds: card red `#FC472D`
         on the hoodie and on black; deeper red `#DC2211` on a light wall (4.2, was about 3.3); blue and ink on light; words on
         the hoodie are white, never ink. A slide aside smears a replaced room's edge: use words behind the head instead.
+    - **Smoked Glass UI** *(owner, 2026-12-22: "Also make glass ui smoke", "Medium smoke")*: every Glass UI card and pill has a
+      dark charcoal body, 0.55, over the same lens, bright rim and sheen, so white words read on a light room. It replaces the
+      fully clear Glass UI glass. `"glass_smoke"` in edit.json or on one card: 0 clear, 0.35 light; `"glass_wisps": 1` adds
+      drifting smoke. A reel rendered before stays clear on a patch. House Liquid Glass, big type and captions are unchanged.
+    - **New Canvas Story pieces** (R35 to R39 and the check of every UI animation in all eight links; owner, 2026-12-22:
+      "Check ui motion and animations", "Check every ui animations in every link"), plus the Speaker Card on footage, offered
+      per video: `reference/effect-names.md`, R35 to R39.
     - **Faster, more accurate renders** *(owner, 2026-12-22: "Improve skills to increase rendering speed and accuracy")*:
       an R31/R33 effect or a card redraws only its own seconds and the rest is copied bit for bit (`timeline.py windowed()`);
       graphics are drawn two at a time and reused when nothing in them changed; a blurred room is blurred once, not on every
@@ -582,7 +592,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 |---|---|---|---|
 | End card and logo | left out; offered as a question | 2026-11-27 | 1 |
 | Background | the real one; removed only on the owner's ask (the ink studio, `--bg ink`, only when the owner says so; 2026-12-12) | 2026-11-25 | 2 |
-| Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow; Glass UI: clear 0.9, no tint, white words; every moving part glass (glass fills, `.nh-lens`); in Glass UI every b-roll beat, transition and cut-out on the blurred room | 2026-12-13 | 3, 25, 27, 28, §4 A |
+| Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow; Glass UI: clear 0.9, no tint, medium smoke 0.55 (`"glass_smoke"`), white words; every moving part glass (glass fills, `.nh-lens`); in Glass UI every b-roll beat, transition and cut-out on the blurred room | 2026-12-13 | 3, 25, 27, 28, §4 A |
 | Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | R33 colours by role on type and graphics over footage: red `#F91C00` problem, blue `#01D0FE` answer or place, orange `#FE6301` topic or question, yellow `#FDCD01` money, white connectors; Logo Red `#D30204` stays on the logo's own parts; `"scheme": "house"` = Logo Red key | 2026-12-20 | 37, 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |

@@ -10,7 +10,7 @@ other skill, plugin or default. In short:
    owner says to use it, never offered unasked (owner, 2026-12-12).
 3. Glass: clear, liquid, glossy, a lens; no drop shadows, no glow beside words. Two styles over talking heads,
    asked before every video (owner, 2026-12-11: "make it flexible. ask me the style then render video"; the skill's
-   decision 25): **Glass UI** (recommended: clear glass 0.9 with no tint, white words, app-style icon tiles in the
+   decision 25): **Glass UI** (recommended: clear glass 0.9 with medium smoke 0.55 and no tint (owner, 2026-12-22), white words, app-style icon tiles in the
    reference's colours, up to 2 Glitch Cuts and 1 Light Wipe on joins) or **House Liquid Glass** (warm-to-cool tint,
    ink text). In Glass UI every glass goes Glass UI: house cards, the 3D UI, the motion kit, and the b-roll beats
    (these in the speaker's blurred room); owner, 2026-12-11.
@@ -87,6 +87,8 @@ other skill, plugin or default. In short:
     script in beats, the shot list, delivery notes), the Director's cut at the plan (every creative call made and shown,
     the card's first option approves them all, any item can be changed), and a review after posting with the owner's
     numbers. The owner's two gates stay: the brief before the shoot and the plan before the render.
+    Every reel gets its own mix (owner, 2026-12-22: "So you can make every video unique in their own way"): the Director's
+    picks (`scripts/director.py`, in every plan) offer a world and a piece per line, 35 % or less shared with the last reel.
 17. Claude is the editor of the reels too (owner, 2026-12-19: "Full fiill the gaps"; the skill's decision 35):
     - the take picker (`takes.py pick`) scores every read of every beat against the script and picks the best (the
       last clean read when a line is restarted);
