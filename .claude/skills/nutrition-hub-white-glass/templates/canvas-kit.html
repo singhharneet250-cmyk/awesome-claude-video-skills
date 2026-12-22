@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Canvas Story</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; }
+  #bg, #room, #veil, #vig, #cam, #world { position: absolute; inset: 0; }
+  #world { transform-origin: 0 0; }
+  .e { position: absolute; left: 0; top: 0; white-space: nowrap; }
+  .w { display: inline-block; will-change: transform; }
+  .line { display: block; text-align: center; }
+  *, *::before, *::after { font-feature-settings: normal !important; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<!--
+  Canvas Story (R34, 2026-12-22, from the owner's three Pinterest links: "Deep research and learn skills from the links").
+  Full-screen b-roll: the ideas sit on one big canvas and a camera travels between them; nothing cuts, the last idea
+  slides out as the next slides in. Measured on the references, rebuilt here with our font, Logo Red and own objects:
+  - words: small Inter Display Medium line, key word Bold about 1.6x under it, letters nearly touching; every word
+    rises 0.3 em out of a blur and a fade in 0.28 s, on its spoken time;
+  - camera: 0.9-1.1 s ease-in-out travel between ideas, then a slow drift so the frame never stands still;
+  - looks: "paper" (cream #FBF6EC), "light" (grey #F2F2F2), "ink" (black, the words glow), "poster" (grey with a dark edge);
+    a look can change on a beat ("bg").
+  ?data={
+    "dur": 8, "bg": [[0, "paper"], [4.2, "ink"]],
+    "camera": [[t, x, y, zoom, turn deg, travel s], ...]   the canvas point at the frame's centre; 1080 px = one frame width
+    "room": "room.jpg", "room_blur": 46, "veil": 0.66,   the speaker's room, blurred, behind the canvas (owner, 2026-12-22: "Also use
+                 blur background"); it drifts slowly against the camera (parallax), under a veil of the look's colour
+    "items": [
+      {"type": "words", "x": 540, "y": 500, "size": 150, "text": "tuhada pre-workout|*kaju ya", "times": [0, 0.3, 0.8, 1.1]}
+                 "|" = new line; *line = red key (problem), ^line = blue key (answer), +line = bold in the text colour, else the small line;
+                 "finish": "glass2d" (default, our glassy 2D letters on the key words) or "flat" (the references' solid colour); "on": "ink" fixes its colours
+      {"type": "img", "src": "../assets/emoji/x.png", "x": 540, "y": 900, "w": 460, "at": 0.6, "rot": -8, "grey": 0, "float": 1}
+      {"type": "box", "text": "back label", "x": , "y": , "size": 110, "at": }                 a dashed selection box
+      {"type": "ring", "x": , "y": , "r": 330, "at": , "tags": [["Caffeine", -50, 1.2], ...]}   words on an orbit: [text, angle, time]
+      {"type": "branch", "from": [x, y], "to": [[x, y], ...], "at": }                          dashed lines that draw on
+      {"type": "grid", "x": , "y": , "r": 420}   {"type": "floor", "x": , "y": , "w": 1500}      a fading grid; a floor in perspective
+      {"type": "note", "x": , "y": , "at": , "title": "Check karo", "rows": [["Dose", 1.0], ...], "skin": "glass"}  a pinned note in our clear
+                 glass, rows on their words; a row can carry a value, ["Caffeine", 1.4, "200 mg"], with "sub": "Per scoop (18 g)" over the
+                 values and "source": "Source: ..." under the note, bare ("skin": "paper" = the reference's grey card)
+      {"type": "ribbon", "x": , "y": , "at": }   {"type": "disc", "x": , "y": , "r": 300, "at": }  an S-curve; a red circle
+      {"type": "ghost", "text": "LABEL", "x": , "y": , "size": 560, "speed": 60}               a huge soft word sliding behind
+      {"type": "cta", "text": "Comment karo", "x": , "y": , "at": , "click": 1.0}               a stacked button and a cursor press
+    ]}
+  Any item takes "end" (it fades out). Every number on screen still needs its unit and source (rule 9).
+-->
+<div id="bg"></div><div id="room"></div><div id="veil"></div><div id="cam"><div id="world"></div></div><div id="vig"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const DEMO = { dur: 5, bg: [[0, "paper"]], camera: [[0, 540, 960, 1, 0, 0], [2.4, 1700, 960, 1, 0, 1]],
+  items: [{ type: "words", x: 540, y: 620, size: 170, text: "back label|*check karo" }, { type: "ring", x: 1700, y: 960, r: 330, at: 2.6, tags: [["Dose", -60, 3], ["Serving", 40, 3.3]] }] };
+const D = JSON.parse(P.get("data") || JSON.stringify(DEMO));
+const S = Math.min(innerWidth, innerHeight) / 1080, W = 1080, H = innerHeight / S;
+const bgEl = document.getElementById("bg"), vig = document.getElementById("vig"), cam = document.getElementById("cam"), world = document.getElementById("world");
+const clamp = (x) => Math.max(0, Math.min(1, x)), prog = (t, a, d) => clamp((t - a) / d), lerp = (a, b, p) => a + (b - a) * p;
+const out4 = (x) => 1 - Math.pow(1 - clamp(x), 4), io = (x) => (x = clamp(x), x * x * x * (x * (6 * x - 15) + 10));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const LOOK = {
+  paper: { bg: "#FBF6EC", ink: "#1E2530", red: "#DC2211", blue: "#0060CC", line: "rgba(14,17,22,.62)", grid: "rgba(14,17,22,.16)", rib: "#DCD6CA", note: "#6B6F76", vig: 0 },
+  light: { bg: "#F2F2F2", ink: "#1E2530", red: "#DC2211", blue: "#0060CC", line: "rgba(14,17,22,.62)", grid: "rgba(14,17,22,.15)", rib: "#DADADA", note: "#6B6F76", vig: 0 },
+  poster: { bg: "#D9D3D1", ink: "#0E1116", red: "#D30204", blue: "#0052B0", line: "rgba(14,17,22,.7)", grid: "rgba(14,17,22,.2)", rib: "#C6BFBC", note: "#55585E", vig: 1 },
+  ink: { bg: "#050607", ink: "#FFFFFF", red: "#FC472D", blue: "#2FA8FF", line: "rgba(255,255,255,.6)", grid: "rgba(255,255,255,.13)", rib: "#1B1E23", note: "#33373E", vig: 0, glow: 1 } };
+const BG = D.bg || [[0, "paper"]], lookAt = (t) => LOOK[(BG.filter((b) => b[0] <= t + 1e-6).pop() || BG[0])[1]] || LOOK.paper;
+const mix = (h, k) => "#" + [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, "0"); }).join("");
+// our glassy 2D letters (owner, 2026-12-20: "give glass tyography 2d appearence in glass", no outline): one straight reflection
+const glass2d = (c) => `background:linear-gradient(172deg, ${mix(c, 0.26)} 0%, ${mix(c, 0.12)} 47%, ${c} 47.6%, ${mix(c, -0.1)} 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding:.06em .05em .2em;margin:-.06em -.05em -.2em;`;
+const room = document.getElementById("room"), veil = document.getElementById("veil");
+if (D.room) Object.assign(room.style, { inset: "-22%", backgroundImage: `url("${D.room}")`, backgroundSize: "cover", backgroundPosition: D.room_at || "50% 50%", filter: `blur(${(D.room_blur ?? 46) * S}px) saturate(1.05)` });
+const FONT = "'Inter Display', Inter, sans-serif";              // single quotes: it goes inside style attributes
+const UP = [], SFX = [];
+const add = (o, html, css = {}) => { const e = document.createElement("div"); e.className = "e"; e.innerHTML = html; Object.assign(e.style, css); world.appendChild(e); return e; };
+const fade = (o, t) => (o.end != null ? 1 - prog(t, o.end, 0.25) : 1);
+const rise = (w, t, at, px) => { const p = out4(prog(t, at, 0.28)); w.style.opacity = t < at ? 0 : p; w.style.transform = `translateY(${(1 - p) * 0.3 * px}px)`; w.style.filter = p < 0.995 ? `blur(${((1 - p) * px * 0.045).toFixed(2)}px)` : "none"; };
+const lookOf = (o, at) => LOOK[o.on] || lookAt(at);
+
+const MAKE = {
+  words(o) {
+    const at = o.at || 0, L = lookOf(o, (o.times || [at])[0]), size = o.size || 150; let n = 0; const ws = [];
+    const html = String(o.text).split("|").map((ln) => {
+      const k = ln[0] === "*" ? "key" : ln[0] === "^" ? "blue" : ln[0] === "+" ? "bold" : "lead", px = k === "lead" ? size * 0.62 : size, col = k === "key" ? L.red : k === "blue" ? L.blue : L.ink, fin = (k === "key" || k === "blue") && (o.finish || D.finish) !== "flat" ? glass2d(col) : "";
+      const words = ln.replace(/^[*+^]/, "").split(" ").map((w) => { ws.push(px); return `<span class="w" data-i="${n++}" style="${fin}">${esc(w)}</span>`; }).join(`<span style="display:inline-block;width:${k === "lead" ? 0.2 : 0.17}em"></span>`);
+      return `<span class="line" style="font:${k === "lead" ? 500 : 700} ${px}px ${FONT};letter-spacing:${k === "lead" ? -0.05 : -0.06}em;line-height:${k === "lead" ? 1.02 : 0.98};color:${col};${L.glow ? `text-shadow:0 0 ${px * 0.32}px ${k === "key" ? "rgba(252,71,45,.55)" : k === "blue" ? "rgba(47,168,255,.5)" : "rgba(255,255,255,.4)"}` : ""}">${words}</span>`;
+    }).join("");
+    const e = add(o, html, { transform: `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) rotate(${o.rot || 0}deg)` }), els = [...e.querySelectorAll(".w")];
+    const fit = Math.min(1, (o.max || 920) / e.offsetWidth); if (fit < 1) e.style.transform += ` scale(${fit})`;       // no line runs past the side margins
+    const times = els.map((_, i) => (o.times && o.times[i] != null ? o.times[i] : (o.times ? o.times[o.times.length - 1] + 0.16 * (i - o.times.length + 1) : at + i * 0.16)));
+    UP.push((t) => { e.style.opacity = fade(o, t); els.forEach((w, i) => rise(w, t, times[i], ws[i])); });
+  },
+  img(o) {
+    const at = o.at || 0, w = o.w || 460, dark = lookOf(o, at).glow;
+    const e = add(o, `<img src="${esc(o.src)}" style="display:block;width:${w}px;filter:${o.grey ? "grayscale(1) contrast(1.08) " : ""}drop-shadow(${w * 0.05}px ${w * 0.075}px ${w * 0.055}px rgba(20,14,8,${dark ? 0 : 0.3}))">`);
+    UP.push((t) => { const p = out4(prog(t, at, 0.5)), f = o.float === 0 ? 0 : 1, k = lerp(0.62, 1, p) * (1 + 0.012 * f * Math.max(0, t - at));
+      e.style.opacity = (t < at ? 0 : prog(t, at, 0.16)) * fade(o, t);
+      e.style.transform = `translate(${o.x}px, ${o.y + (1 - p) * 60 + Math.sin((t - at) * 1.5) * 7 * f}px) translate(-50%, -50%) rotate(${(o.rot || 0) + (1 - p) * -10 + Math.sin((t - at) * 1.1) * 1.1 * f}deg) scale(${k})`; });
+    if (o.sfx !== false) SFX.push({ t: at + 0.05, sfx: "pop", gain: -5, what: "an object lands" });
+  },
+  box(o) {
+    const at = o.at || 0, L = lookOf(o, at), px = o.size || 110, wd = String(o.text).length;
+    const e = add(o, `<svg style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="${px * 0.16}" fill="none" stroke="${L.line}" stroke-width="3.2" stroke-dasharray="13 9"/></svg><span style="position:relative">${[...String(o.text)].map((c) => `<span class="w">${c === " " ? "&nbsp;" : esc(c)}</span>`).join("")}</span>`,
+      { font: `700 ${px}px ${FONT}`, letterSpacing: "-.055em", color: o.red ? L.red : o.blue ? L.blue : L.ink, padding: `${px * 0.13}px ${px * 0.32}px ${px * 0.19}px`, lineHeight: 1 }), els = [...e.querySelectorAll(".w")], r = e.querySelector("rect");
+    UP.push((t) => { const p = io(prog(t, at, 0.45)); e.style.opacity = fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%)`;
+      r.style.opacity = p; r.style.clipPath = `inset(-6px ${(1 - p) * 100}% -6px -6px)`; r.setAttribute("stroke-dashoffset", -t * 16);
+      els.forEach((c, i) => { const q = out4(prog(t, at + 0.05 + (i * 0.4) / wd, 0.3)); c.style.opacity = q; c.style.filter = q < 0.99 ? `blur(${(1 - q) * 7}px)` : "none"; }); });
+    if (o.sfx !== false) SFX.push({ t: at, sfx: "tick", gain: -6, what: "a box draws" });
+  },
+  ring(o) {
+    const at = o.at || 0, L = lookOf(o, at), r = o.r || 330, len = 2 * Math.PI * r;
+    const e = add(o, `<svg width="${2 * r + 8}" height="${2 * r + 8}" style="display:block;overflow:visible"><circle cx="${r + 4}" cy="${r + 4}" r="${r}" fill="none" stroke="${L.line}" stroke-width="3" stroke-dasharray="${len}"/></svg>`), c = e.querySelector("circle");
+    UP.push((t) => { const p = io(prog(t, at, 0.8)); c.setAttribute("stroke-dashoffset", len * (1 - p)); e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) rotate(-90deg) scale(${lerp(0.8, 1, out4(prog(t, at, 0.8)))})`; });
+    (o.tags || []).forEach(([txt, ang, tt]) => {                       // the tag's own patch of background breaks the line under it
+      const L2 = lookOf(o, tt), k = add(o, `<span class="w">${esc(txt)}</span>`, { font: `600 ${o.size || 66}px ${FONT}`, letterSpacing: "-.05em", color: L2.ink, ...(D.room ? { background: L2.glow ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.62)", backdropFilter: "blur(10px)", boxShadow: "inset 0 0 0 2px rgba(255,255,255,.85), inset 5px 7px 12px rgba(255,255,255,.5)" } : { background: L2.bg }), padding: D.room ? "13px 28px 19px" : "4px 16px 10px", borderRadius: D.room ? "60px" : "18px", lineHeight: 1 }), w = k.firstChild;
+      UP.push((t) => { const a = ((ang + (t - tt) * 1.6) * Math.PI) / 180; k.style.opacity = (t < tt ? 0 : prog(t, tt, 0.12)) * fade(o, t); k.style.transform = `translate(${o.x + Math.cos(a) * r}px, ${o.y + Math.sin(a) * r}px) translate(-50%, -50%)`; rise(w, t, tt, o.size || 66); });
+      if (o.sfx !== false) SFX.push({ t: tt, sfx: "tick", gain: -7, what: "orbit word: " + txt });
+    });
+  },
+  branch(o) {
+    const at = o.at || 0, L = lookOf(o, at), [x, y] = o.from;
+    const d = o.to.map(([a, b]) => `M${x} ${y} C ${(x + a) / 2} ${y}, ${(x + a) / 2} ${b}, ${a} ${b}`);
+    const e = add(o, `<svg width="10" height="10" style="overflow:visible;position:absolute;left:0;top:0">${d.map((q, i) => `<mask id="m${UP.length}_${i}" maskUnits="userSpaceOnUse" x="-9000" y="-9000" width="18000" height="18000"><path d="${q}" fill="none" stroke="#fff" stroke-width="12" pathLength="100" stroke-dasharray="100 200"/></mask><path d="${q}" fill="none" stroke="${L.line}" stroke-width="3.6" stroke-dasharray="13 10" mask="url(#m${UP.length}_${i})"/>`).join("")}</svg>`), ms = [...e.querySelectorAll("mask path")];
+    UP.push((t) => { e.style.opacity = (t < at ? 0 : 1) * fade(o, t); ms.forEach((m, i) => m.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, at + i * 0.12, 0.6))))); });
+  },
+  grid(o) {
+    const L = lookOf(o, o.at || 0), r = o.r || 420, g = o.cell || 54, m = "radial-gradient(closest-side, #000 25%, transparent 100%)";
+    const e = add(o, "", { width: `${2 * r}px`, height: `${2 * r}px`, backgroundImage: `linear-gradient(${L.grid} 2px, transparent 2px), linear-gradient(90deg, ${L.grid} 2px, transparent 2px)`, backgroundSize: `${g}px ${g}px`, maskImage: m, webkitMaskImage: m });
+    UP.push((t) => { e.style.opacity = prog(t, o.at || 0, 0.6) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%)`; });
+  },
+  floor(o) {
+    const L = lookOf(o, o.at || 0), w = o.w || 1500, m = "linear-gradient(transparent, #000 30%, #000 60%, transparent)";
+    const e = add(o, `<div style="width:${w}px;height:${w}px;transform-origin:50% 0;transform:rotateX(68deg);background-image:linear-gradient(${L.grid} 4px, transparent 4px), linear-gradient(90deg, ${L.grid} 4px, transparent 4px);background-size:${w / 12}px ${w / 12}px;mask-image:${m};-webkit-mask-image:${m}"></div>`, { perspective: "900px", perspectiveOrigin: "50% 0" });
+    UP.push((t) => { e.style.opacity = prog(t, o.at || 0, 0.6) * fade(o, t); e.style.transform = `translate(${o.x - w / 2}px, ${o.y}px)`; });
+  },
+  note(o) {
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 640, rows = o.rows || [], sub = o.sub ? 62 : 0, h = 250 + sub + rows.length * 108, id = "pin" + UP.length, gl = o.skin !== "paper", tc = gl ? L.ink : "#fff";
+    const skin = gl ? `border-radius:54px;background:linear-gradient(150deg, rgba(255,255,255,${L.glow ? 0.2 : 0.62}), rgba(255,255,255,${L.glow ? 0.07 : 0.2}) 46%, rgba(255,255,255,${L.glow ? 0.14 : 0.42}));-webkit-backdrop-filter:blur(9px) saturate(1.3);backdrop-filter:blur(9px) saturate(1.3);box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.95), inset 0 0 0 4px rgba(30,37,48,.1), inset 9px 12px 22px rgba(255,255,255,.75), inset -9px -12px 24px rgba(30,37,48,.1)` : `background:linear-gradient(170deg, ${L.note}, ${L.note} 60%, rgba(0,0,0,.14)), ${L.note};box-shadow:0 34px 60px rgba(30,20,10,.3), 0 6px 12px rgba(30,20,10,.18)`;
+    const e = add(o, `<div style="width:${w}px;height:${h}px;${skin};color:${tc};padding:84px 54px 0;font-family:${FONT}">
+      <div style="font:700 92px ${FONT};letter-spacing:-.055em;line-height:1;text-align:center;padding-bottom:20px;border-bottom:7px solid ${gl ? L.red : "#14171C"};margin-bottom:22px">${esc(o.title || "Check karo")}</div>${o.sub ? `<div style="height:${sub}px;text-align:right;font:600 40px ${FONT};letter-spacing:-.02em">${esc(o.sub)}</div>` : ""}
+      ${rows.map(([r, , val]) => `<div class="r" style="height:108px;display:flex;align-items:center;gap:24px;font:600 ${o.row || 62}px ${FONT};letter-spacing:-.045em;${val ? "justify-content:space-between" : ""}">${val ? `<span>${esc(r)}</span><b style="font-weight:700;color:${gl ? L.blue : "#fff"}">${esc(val)}</b>` : `<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="27" fill="${gl ? L.blue : "#14171C"}"/><path d="M15 28l8 8 16-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(r)}`}</div>`).join("")}</div>${o.source ? `<div style="position:absolute;top:${h + 26}px;width:100%;text-align:center;font:500 32px ${FONT};letter-spacing:-.02em;color:${L.ink}">${esc(o.source)}</div>` : ""}
+      <svg width="120" height="130" style="position:absolute;left:50%;top:-62px;margin-left:-50px;filter:drop-shadow(10px 16px 8px rgba(30,10,5,.35))"><defs><radialGradient id="${id}" cx=".35" cy=".28"><stop offset="0" stop-color="#FF8B7E"/><stop offset=".42" stop-color="#D30204"/><stop offset="1" stop-color="#6E0001"/></radialGradient></defs><path d="M54 78L44 122" stroke="#8b8f95" stroke-width="6" stroke-linecap="round"/><ellipse cx="57" cy="76" rx="38" ry="18" fill="#8E0102"/><path d="M36 44h44l6 30H28z" fill="#B60203"/><circle cx="60" cy="38" r="34" fill="url(#${id})"/></svg>`), rs = [...e.querySelectorAll(".r")];
+    UP.push((t) => { const p = out4(prog(t, at, 0.45)), sw = Math.exp(-3.2 * Math.max(0, t - at)) * Math.sin((t - at) * 9) * 5;       // pinned: it swings from the pin and settles
+      e.style.opacity = (t < at ? 0 : prog(t, at, 0.14)) * fade(o, t); e.style.transformOrigin = "50% 0"; e.style.transform = `translate(${o.x - w / 2}px, ${o.y - h / 2}px) rotate(${(o.rot ?? -1.5) + sw}deg) scale(${lerp(0.7, 1, p)})`; rs.forEach((r, i) => rise(r, t, rows[i][1] ?? at + 0.4 + i * 0.3, 62)); });
+    if (o.sfx !== false) { SFX.push({ t: at + 0.08, sfx: "thud", gain: -8, what: "the note is pinned" }); rows.forEach((r, i) => SFX.push({ t: r[1] ?? at + 0.4 + i * 0.3, sfx: "tick", gain: -6, what: "note row" })); }
+  },
+  ribbon(o) {
+    const at = o.at || 0, L = lookOf(o, at), k = o.scale || 1;
+    const e = add(o, `<svg width="10" height="10" style="overflow:visible"><path d="M-420 -1100 C 120 -620, -260 -60, 40 300 S 420 900, 700 1120" transform="scale(${k})" fill="none" stroke="${D.room ? "rgba(255,255,255,.5)" : L.rib}" stroke-width="124" pathLength="100" stroke-dasharray="100 200"/></svg>`), q = e.querySelector("path");
+    UP.push((t) => { q.setAttribute("stroke-dashoffset", 100 * (1 - io(prog(t, at, 0.7)))); e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px)`; });
+  },
+  disc(o) {
+    const at = o.at || 0, r = o.r || 300, e = add(o, "", { width: `${2 * r}px`, height: `${2 * r}px`, borderRadius: "50%", background: o.color || "#D30204" });
+    UP.push((t) => { e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) scale(${out4(prog(t, at, 0.6))})`; });
+  },
+  ghost(o) {
+    const at = o.at || 0, L = lookOf(o, at), px = o.size || 560, e = add(o, esc(o.text), { font: `700 ${px}px ${FONT}`, letterSpacing: "-.06em", lineHeight: 0.9, color: L.ink, filter: `blur(${o.blur ?? 5}px)` });
+    UP.push((t) => { e.style.opacity = (o.opacity ?? (L.glow ? 0.22 : 0.09)) * prog(t, at, 0.4) * fade(o, t); e.style.transform = `translate(${o.x - (t - at) * (o.speed ?? 60)}px, ${o.y}px) translate(-50%, -50%)`; });
+  },
+  cta(o) {
+    const at = o.at || 0, ck = o.click ?? at + 0.7, px = o.size || 78, face = `border:4.5px solid #14171C;border-radius:${px * 0.62}px;background:#fff;position:absolute;inset:0`;
+    const e = add(o, `<div style="position:relative;padding:${px * 0.36}px ${px * 0.7}px ${px * 0.44}px;font:700 ${px}px ${FONT};letter-spacing:-.05em;line-height:1;color:#fff"><div style="${face};transform:translateY(26px) scaleX(1.03);box-shadow:0 26px 40px rgba(30,20,10,.26)"></div><div style="${face};transform:translateY(13px) scaleX(1.015)"></div><div class="f" style="position:absolute;inset:0;border-radius:${px * 0.62}px;background:linear-gradient(180deg,#FC2B16,#D30204 45%,#A80103);border:4.5px solid #14171C"></div><span class="s" style="position:relative;display:inline-block">${esc(o.text)}</span></div>
+      <svg class="c" width="92" height="104" viewBox="0 0 46 52" style="position:absolute;right:${px * 0.3}px;bottom:${-px * 0.72}px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))"><path d="M4 3l34 25-15 2 9 17-8 4-9-17-10 11z" fill="#14171C" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`), f = e.querySelector(".f"), s = e.querySelector(".s"), c = e.querySelector(".c");
+    UP.push((t) => { const p = out4(prog(t, at, 0.4)), d = Math.sin(Math.PI * prog(t, ck, 0.26)) * 11, m = 1 - io(prog(t, at + 0.15, ck - at - 0.15));
+      e.style.opacity = (t < at ? 0 : p) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y + (1 - p) * 40}px) translate(-50%, -50%)`; f.style.transform = s.style.transform = `translateY(${d}px)`; c.style.transform = `translate(${m * 150}px, ${m * 190 + d}px) scale(${1 - d * 0.008})`; });
+    if (o.sfx !== false) SFX.push({ t: ck + 0.05, sfx: "tick", what: "the button is pressed" });
+  },
+};
+const CAM = D.camera || [[0, W / 2, H / 2, 1, 0, 0]], END = D.dur || 5;
+function camera(t) {                               // each key: arrive at x, y over its travel time, then drift slowly closer
+  let c = { x: CAM[0][1], y: CAM[0][2], z: CAM[0][3] ?? 1, r: CAM[0][4] ?? 0 }, last = CAM[0][0];
+  for (const [at, x, y, z = 1, r = 0, d = 1] of CAM.slice(1)) { if (t < at) break; const p = d ? io(prog(t, at, d)) : 1; c = { x: lerp(c.x, x, p), y: lerp(c.y, y, p), z: lerp(c.z, z, p), r: lerp(c.r, r, p) }; last = at; }
+  const u = 0.5 * Math.sin(t * 0.7); c.z *= 1 + 0.014 * Math.min(1, t / 2) + 0.01 * u; c.x += 8 * Math.sin(t * 0.55); return c;
+}
+function seek(t) {
+  const L = lookAt(t); bgEl.style.background = L.bg; vig.style.background = L.vig ? "radial-gradient(ellipse 75% 62% at 50% 46%, transparent 35%, rgba(24,14,14,.62) 120%)" : "none";
+  const c = camera(t);
+  if (D.room) { const a = CAM[0]; room.style.transform = `translate(${Math.max(-200, Math.min(200, (a[1] - c.x) * 0.1)) * S}px, ${Math.max(-300, Math.min(300, (a[2] - c.y) * 0.1)) * S}px) scale(${1 + (c.z - 1) * 0.4})`; veil.style.background = L.bg; veil.style.opacity = D.veil ?? (L.glow ? 0.8 : 0.66); }
+  world.style.transform = `scale(${S}) translate(${W / 2}px, ${H / 2}px) scale(${c.z}) rotate(${c.r}deg) translate(${-c.x}px, ${-c.y}px)`;
+  UP.forEach((u) => u(t));
+}
+const ORDER = { grid: 0, floor: 0, ribbon: 1, ghost: 1, disc: 2, ring: 3, branch: 3 };
+window.__flat = true; window.__duration = END; window.__sfx = []; window.__seek = (t) => seek(Math.min(t, END)); window.__logoStatus = "loading";
+Promise.race([Promise.all([500, 600, 700].map((w) => document.fonts.load(`${w} 90px "Inter Display"`))).then(() => document.fonts.ready), new Promise((r) => setTimeout(r, 3000))]).then(async () => {
+  (D.items || []).map((o, i) => [ORDER[o.type] ?? 4, i, o]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, , o]) => MAKE[o.type] && MAKE[o.type](o));
+  if (D.room) await new Promise((ok) => { const i = new Image(); i.onload = ok; i.onerror = () => { window.__logoStatus = "missing image " + D.room; ok(); }; i.src = D.room; });
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => { window.__logoStatus = "missing image " + i.src; })));
+  CAM.slice(1).forEach(([at, , , , , d = 1]) => { if (d) SFX.push({ t: at + d * 0.25, sfx: "whoosh", gain: -8, what: "the camera travels" }); });
+  window.__sfx = SFX.sort((a, b) => a.t - b.t); window.__seek(P.has("t") ? parseFloat(P.get("t")) : 0); window.__logoStatus = "none";
+});
+</script>
+</body>
+</html>

@@ -404,6 +404,30 @@ rules, not the reference's (owner, 2026-12-18: "We can fix the size accordingly 
 | Doc Scroll + Word Chips | A page (a study, a label scan, a guide) scrolls up on an ink dot grid while each spoken word appears on a chip in the middle | `blend-kit.html?scene=doc&img=&words=&times=` |
 | Comment CTA | A white dotted page: the words before it land big and red one at a time, "Comment" types in letter by letter, the keyword writes on in a marker face | `blend-kit.html?scene=comment&pre=if,you&key=PROTEIN&at=` |
 
+## R34 Canvas Story kit (2026-12-22; an option per video)
+
+One page, `templates/canvas-kit.html?data={...}` (the format is at the top of the file), used as a full-screen `"broll"`
+entry, or as an `"overlays"` entry with `"stack": true, "glass": "none"` when a card on screen must stay under it.
+Drop the words it says from the caption words file.
+
+| Say | You get | Item |
+|---|---|---|
+| Canvas Story | Ideas on one big light canvas, a camera travelling from one to the next on the voice | the page |
+| Word Rise | Each word rises out of a blur on its spoken time; small line, big key word (red problem, blue answer) | `words` |
+| Object Drop | One real 3D object grows in with a soft shadow and floats | `img` |
+| Select Box | A dashed box draws round a term, the letters filling in | `box` |
+| Orbit Words | A ring draws, words sit on it one by one | `ring` |
+| Branch Lines | Dashed lines draw from one idea to the next ones | `branch` |
+| Pinned Note | A glass note swings from a red pin, its rows ticking in | `note` |
+| Ribbon Road | A thick S-curve the camera follows down | `ribbon` |
+| Ghost Word | A huge soft word slides behind | `ghost` |
+| Glow Scene | The same words glowing on black, for the warning | `"bg": [[0, "ink"]]` |
+| Press Button | A stacked button, a cursor comes in and presses it | `cta` |
+
+Canvas Story extras (2026-12-22): a note row can carry a value (`["Caffeine", 1.0, "200 mg"]`) with `"sub"` ("Per scoop (18 g)"),
+`"row"` (its size) and `"source"` (bare, under the note); lines wider than 920 px shrink to fit. Comment Pill: `&key_color=red`
+puts the lead's key word in the card red instead of sand.
+
 ## R33 colour type kit (2026-12-20; the default type style for new reels, decision 37)
 
 Measured on the owner's two real-estate reels (`reference/style-references.md`, R33). The `r33` theme is fx_pro.py's

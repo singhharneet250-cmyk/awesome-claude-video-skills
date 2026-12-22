@@ -943,6 +943,12 @@ def caption_cmd(e, cur, ass, work, look=None):
         cmd += ["--size", str(cap.get("size") or 1.6)]   # one-word captions stand about 1.6x ours (108-120 px at 1080)
     if cap.get("depth"):                       # 3D depth on the words (owner, 2026-12-17: "add 3d effects for better visibility")
         cmd += ["--depth", str(cap["depth"])]
+        if cap.get("outline"):                 # the thin outline is off since 2026-12-22 (owner)
+            cmd += ["--outline"]
+    if cap.get("chest_y"):
+        cmd += ["--chest-y", str(cap["chest_y"])]
+    if cap.get("track") is not None:
+        cmd += [f"--track={cap['track']}"]
     if cap_font(e):
         cmd += ["--font", cap_font(e)]
     if cap.get("serif_words"):                 # serif accent words: NOT for the owner's videos (standing decision 6)
@@ -1026,18 +1032,21 @@ def beat_room(e, b, work):
     drawn in the Glass UI room (owner, 2026-12-11: "Also for motion kits as well as in b rolls"): clear glass and white
     words over the speaker's own room, the take's frame at the beat blurred and dimmed, so the real background stays
     (decision 2). "beat_room": "ink" in edit.json (or "room" on one beat) uses the dark ink studio instead; "room":
-    "stage" keeps that beat on the white stage. Returns (cache key, CSS file), or ("", None) for the house stage."""
+    "stage" keeps that beat on the white stage, and a .jpg path uses that room photo, blurred (2026-12-22). Returns (cache key, CSS file), or ("", None) for the house stage."""
     room = b.get("room", e.get("beat_room", "take"))
+    if str(b.get("template", "")).startswith("canvas-kit"):    # Canvas Story brings its own canvas (and its own "room" picture)
+        return "", None
+    photo = str(room).lower().endswith((".jpg", ".jpeg", ".png"))   # a room photo without the speaker, blurred the same way
     if e.get("style") != "glass-ui" or look_css(e.get("look", "liquid")) or room == "stage":
         return "", None
     t = round((float(b["start"]) + float(b["end"])) / 2, 2)
     key = f" @glass-ui-room={room}" + (f"@{t}" if room == "take" else "")
     css = media(work, "room", key, ".css")
     bg = INK_ROOM
-    if room == "take":
+    if room == "take" or photo:
         jpg = css.with_suffix(".jpg")
         if not jpg.is_file():
-            run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-ss", f"{t:.2f}", "-i", e["_src"], "-frames:v", "1", "-vf", ROOM_VF, jpg],
+            run(["ffmpeg", "-y", "-v", "error", "-nostdin", *(["-i", (e["_base"] / room).resolve()] if photo else ["-ss", f"{t:.2f}", "-i", e["_src"]]), "-frames:v", "1", "-vf", ROOM_VF, jpg],
                 f"Glass UI room for {bname(b)}")
         bg = f'#0B1118 url("{jpg.resolve().as_uri()}") center / cover no-repeat'
     looks = SK / "assets" / "looks"
@@ -1205,7 +1214,7 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "colorpop": "Colour Pop", "spotlight": "Spotlight Beam", "ribbon": "Ribbon Behind", "silhouette": "Silhouette Flash",
          "dust": "Dust Out", "bignum": "Big Number Behind", "iconpop": "Icon Pop",                            # R28/R29
          "across": "Words Across", "panel": "Side Panel",
-         "bracket": "Bracket Open", "camera-captions": "3D Camera Captions",
+         "bracket": "Bracket Open", "camera-captions": "3D Camera Captions", "canvas-kit": "Canvas Story",
          "tracker": "List Tracker", "countdown": "Countdown Chip", "number": "Number Slam", "follow": "Follow Button",   # R25, R26
          "inaction": "In Action", "tracks": "Timeline Card", "logos": "Logo Montage", "event": "Event Title", "name": "Name Title"}
 
@@ -2008,7 +2017,8 @@ def render(e, preview=False, plate_only=False):
         bb = e["bottom_blur"] if isinstance(e["bottom_blur"], dict) else {}
         nxt = work / "03b_bottom_blur.mp4"
         run([PY, HERE / "bottom_blur.py", cur, nxt, *(["--when", bb["when"]] if bb.get("when") else []),
-             *(["--tone", bb["tone"]] if bb.get("tone") else [])], "bottom blur band")
+             *(["--tone", bb["tone"]] if bb.get("tone") else []),
+             *[x for k in ("start", "full", "sigma", "fade") if bb.get(k) is not None for x in (f"--{k}", str(bb[k]))]], "bottom blur band")
         cur = advance(cur, nxt)
     cap = e.get("captions")
     ass = None
@@ -2021,6 +2031,8 @@ def render(e, preview=False, plate_only=False):
             nxt = work / "04_blur.mp4"
             run([PY, HERE / "bottom_blur.py", cur, nxt, "--plan", work / "caption_plan.json"], "bottom blur band (only when needed)")
             cur = advance(cur, nxt)
+    if ass and e.get("_boxes"):
+        ass_yield(ass, e["_boxes"])
     for i, o in sorted(enumerate(e.get("overlays", [])), key=lambda x: x[1]["start"]):
         tpl, nxt = SK / "templates" / o["template"], work / f"05_overlay{i}.mp4"
         if o.get("glass", "real") == "real":    # real glass: the footage is bent, frosted and lit under each panel (glass.py)
@@ -2377,6 +2389,12 @@ def verify(e, out=None):
             marks.append((ts[0], "caption on a card"))
     else:
         say(True, "no caption on a card")
+    big = [b for q in work.glob("03_fx*_pro-colorstack.boxes.json") for b in json.loads(q.read_text())
+           if any(f["effect"] == "pro-colorstack" and f["start"] - 0.05 <= b["t0"] <= f["end"] and b["text"] in f.get("lines", "")
+                  for f in e.get("effects", []))]
+    over = [k / FPS for k, (x0, y0, x1, y1, _) in capbox.items() for b in big if b["t0"] + 0.04 < k / FPS < b["t1"]
+            and min(x1, b["box"][2]) - max(x0, b["box"][0]) > 12 and min(y1, b["box"][3]) - max(y0, b["box"][1]) > 12]
+    say(not over, "no caption on a big word" + (f"; on one at {spans(over)}" if over else ""))
     say(not low, "captions above Instagram's bottom bar (y 1590)" + (f"; below it at {spans(low)}" if low else ""))
     say(not rail, "captions clear of the right-hand buttons" + (f"; in them at {spans(rail)}" if rail else ""))
     deep = [(name, bx) for a, z, bx, name, _ in boxes if bx[3] > 1500 + 8 and name not in band]
@@ -2464,6 +2482,34 @@ def verify(e, out=None):
             res.append(f"INFO  flagged frames: {sheet}")
     print("Reel check (timeline.py verify)\n" + "\n".join(res))
     return res
+
+
+def ass_yield(path, boxes):
+    """Captions hand over to the big words (2026-12-22: a held "te" sat on ZAROOR): a caption still up when a Colour Stack
+    line lands on its place ends there; one that would show for under 0.08 s is dropped. boxes: the lines' t0, t1, box."""
+    def ts(x):
+        h, m, sec = x.split(":"); return int(h) * 3600 + int(m) * 60 + float(sec)
+    out, n = [], 0
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.startswith("Dialogue:") and boxes:
+            head, rest = line.split(":", 1)
+            f = rest.split(",", 9)
+            pos = re.search(r"\\pos\(([\d.]+),([\d.]+)\)", f[9])
+            if pos:
+                s0, s1, y = ts(f[1].strip()), ts(f[2].strip()), float(pos[2])
+                y0, y1 = (y - 110, y) if "\\an2" in f[9] else (y - 55, y + 55)
+                cut = [b["t0"] for b in boxes if s0 < b["t0"] < s1 and b["box"][1] < y1 and b["box"][3] > y0]
+                if cut:
+                    n += 1
+                    if min(cut) - s0 < 0.08:
+                        continue
+                    t = min(cut)
+                    f[2] = f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}"
+                    line = head + ":" + ",".join(f)
+        out.append(line)
+    if n:
+        Path(path).write_text("\n".join(out) + "\n", encoding="utf-8")
+    return n
 
 
 def ass_shift(src, dst, a, b):
@@ -2555,7 +2601,12 @@ def _patch_one(e, at, recaption=False):
         sub["accent"] = e["_accent"]
     if raw.get("words"):
         sub["words"] = str((base / raw["words"]).resolve())
-    inside = lambda x0, x1: x0 >= a - 1e-3 and x1 <= b + 1e-3
+    # an item that fades out past the talk's last frame still belongs to a window that reaches the end (2026-12-22: the
+    # closing card was left out of a patch this way)
+    inside = lambda x0, x1: x0 >= a - 1e-3 and (x1 <= b + 1e-3 or b >= D - 1e-3)
+    lost = [i for i in hit(s0, s1, items) if not inside(*i)]
+    if lost:
+        die("the patch would leave out what shows at " + ", ".join(f"{x:.2f}-{y:.2f} s" for x, y in lost) + ": widen --window.")
     def shift(item):
         item = dict(item)
         for k in ("start", "end", "at", "word_at"):

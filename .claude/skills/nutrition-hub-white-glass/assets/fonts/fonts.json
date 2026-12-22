@@ -38,6 +38,20 @@
    "glass_fsp": -0.5,
    "note": "Inter's own display cut: tighter and crisper at caption and card sizes, the closest to R30's SF Pro Display"
   },
+  "inter-tight": {
+   "name": "Inter Display Tight",
+   "kind": "sans",
+   "caption": "Inter Display",
+   "bold": true,
+   "lead": "Inter Display Medium",
+   "measure": "system:Inter Display:bold",
+   "css": "Inter Display",
+   "cards": true,
+   "track": 0.0,
+   "glass_fsp": -3.0,
+   "cap_track": -0.06,
+   "note": "the moodboard pair (owner, 2026-12-22, option C): a small Medium lead over a big Bold key word, letters nearly touching"
+  },
   "poppins": {
    "name": "Poppins",
    "kind": "sans",

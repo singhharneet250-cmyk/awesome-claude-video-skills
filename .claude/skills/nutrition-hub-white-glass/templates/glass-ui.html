@@ -536,13 +536,14 @@ const SCENES = {
     const at = num("at", 0.9), word = str("word", "PROTEIN");
     const lines = str("lead", "If you want the list|then just comment the word").split("|").filter(Boolean);
     const keys = list("key", "list,comment").map((k) => k.toLowerCase());
+    const KC = str("key_color", "") === "red" ? ["#FF6A52", "#FC472D"] : SAND;   // the lead's key word: sand, or the card red
     const lf = 42 * S * SC, leads = [];
     // ?y= is the pill's centre; ?top= (like the other cards) is where the first lead line starts (2026-12-19: a
     // ?top= on this scene was ignored before and the lead stayed on the collar at the default y 1220)
     const y = P.has("top") && !P.has("y") ? num("top", 1068) * S + 105 * S * SC + lines.length * lf * 1.12 + (lines.length ? 0 : -105 * S * SC + 52 * S * SC) : num("y", 1220) * S;
     lines.forEach((ln, i) => {
       const html = ln.split(" ").map((w) => keys.includes(w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")) ?
-        `<span style="background:linear-gradient(180deg, ${SAND[0]}, ${SAND[1]});-webkit-background-clip:text;background-clip:text;color:transparent">${esc(w)}</span>` : esc(w)).join(" ");
+        `<span style="background:linear-gradient(180deg, ${KC[0]}, ${KC[1]});-webkit-background-clip:text;background-clip:text;color:transparent">${esc(w)}</span>` : esc(w)).join(" ");
       const e = el(stage, "gu", { left: 0, width: px(W), textAlign: "center", top: px(y - 105 * S * SC - (lines.length - i) * lf * 1.12), ...font(i === lines.length - 1 ? 700 : 600, lf * (i === lines.length - 1 ? 1.12 : 1), "-.02em"), opacity: 0 }, html);
       leads.push(e); });
     const fs = 54 * S * SC, TS = 66 * S * SC, PH = 105 * S * SC, R = 30 * S * SC;

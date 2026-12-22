@@ -109,6 +109,9 @@ other skill, plugin or default. In short:
       with a still the first time (item 14);
     - flexible: `"scheme": "house"` in edit.json brings back the earlier look (Inter Display, Logo Red key, 3-word
       captions), and each effect takes its own `"theme"`, `"colors"`, `"font"`, `"anchor"` and `"blend"`;
+    - options from the pre-workout v3 reel (owner, 2026-12-22): light rooms with a 3D camera, font C (`inter-tight`), Canvas
+      Story b-roll on a blurred room ("Also use blur background", "For b rolls"), captions without an outline; red `#FC472D`
+      on dark, `#DC2211` on a light wall;
     - unchanged: the logo and its Logo Red, the glass cards' skins and the Glass UI or House question for them, and
       every Fixed rule.
 

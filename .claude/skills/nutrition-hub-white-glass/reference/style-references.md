@@ -1322,3 +1322,31 @@ R3's lead-in + punch is the same pattern as R24, and the Lockup on the skills sh
 - The lead-in is in Inter Medium.
 - The big word is in Inter ExtraBold, in the ink gradient, with the key word in the Logo Red gradient.
 - Serif stays a ≥60 px headline accent only (§3).
+
+## R34: three Pinterest reels, one canvas and a travelling camera, measured and made ours (added 2026-12-22)
+
+The owner's links, 2026-12-22 ("Deep research and learn skills from the links", "First check these skills deep down and
+mold them accordingly our taste"): A (15.1 s, 30 fps), B (17.8 s, 25 fps), C (54.0 s, 30 fps), all 720x1280. The names,
+logos, film characters and brand products in them are never reused; only the craft is.
+
+**Measured**
+- **One canvas, no cuts:** C has 3 hard cuts in 54 s. Each idea has its own place on a big light canvas and the camera
+  travels to the next one; the last idea slides out while the next is already building. The move is a smooth
+  ease-in-out of about 1.2-1.5 s with its peak speed 2.0x its average (our quintic ease: 1.9x), then a slow drift.
+- **Words:** Inter-like, letters nearly touching. A small Medium line, the key word Bold about 1.6x under it, tucked
+  close. Each word rises about a third of its height out of a blur and a fade in about 0.28 s, on its spoken time.
+- **Objects:** one real object per idea, large, with one soft shadow down and right, growing in from about 60 %.
+- **Colour:** A grey, black and one red; B cream (252,246,237), black, red #E4000B, no blue, swapping with black scenes
+  where the words glow; C all grey, no accent at all.
+- **Connectors:** a dashed selection box, a ring with words on it, dashed branches, a fading grid, a floor in
+  perspective (C); a pinned note with rows and a thick S-curve ribbon (B); a red disc behind the object, huge soft words
+  sliding behind it and a grey poster with dark edges (A); a stacked button pressed by a cursor for the CTA (C).
+
+**Made ours** (`templates/canvas-kit.html`, **Canvas Story**; names in `effect-names.md`):
+- Inter Display (our default), tight like the references; key words in our glassy 2D letters without an outline, red for
+  the problem and blue for the answer (`"finish": "flat"` gives the references' solid colour).
+- The pinned note is clear glass with ink words, a red rule and blue ticks (`"skin": "paper"` = the grey card).
+- Our own 3D icons as the objects; the looks `paper`, `light`, `poster` and `ink`, changing on a beat.
+- It is b-roll: 2-4 s at a time, on the spoken words, back to the speaker's face between scenes. Keep it to about a
+  quarter of a reel, and give it no captions (the canvas already says the words).
+- `render.cjs` leaves a page's colours solid when it sets `window.__flat` (the automatic gradients tinted the canvas).

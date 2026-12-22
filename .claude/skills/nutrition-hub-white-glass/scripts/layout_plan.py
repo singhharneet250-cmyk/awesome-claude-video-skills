@@ -38,6 +38,7 @@ AW, AH = 360, 640                        # analysis size
 SAFE_L, SAFE_T, SAFE_R, SAFE_B = 72, 250, 1008, 1500
 CHAR_W, LINE_H = 0.56, 1.22              # Inter Bold: average advance per em, line height per em
 FS_MAX, FS_MIN = 62, 46                  # caption sizes tried; captions.py --font sets all three for another face
+CHEST_Y = None          # captions.py --chest-y: the chest line's centre in pixels, e.g. 1515 = under a hoodie's prints (2026-12-22)
 PREF = {"left": 0.0, "right": 0.0, "top": 0.3, "chest": 0.8, "bottom": 1.0}
 BLUR_COST, CALM, KEEP, LINE_COST = 1.5, 4.0, 1.0, 0.35
 
@@ -93,12 +94,13 @@ def slots(face):
     fx0, fx1 = cx - fw / 2, cx + fw / 2
     side_y0, side_y1 = max(SAFE_T, top - 0.2 * fh), min(SAFE_B, chin + 0.3 * fh)
     chest_c = chin + 1.0 * fh
+    c0, c1 = (chest_c - 0.45 * fh - 40, chest_c + 0.45 * fh + 40) if CHEST_Y is None else (CHEST_Y - 130, CHEST_Y + 130)
     bottom_y0 = max(chin + 1.5 * fh, 0.62 * FH)          # just under the chest (R6 close-up: about 66%)
     return {
         "left": (SAFE_L, side_y0, fx0 - 40, side_y1),
         "right": (fx1 + 40, side_y0, SAFE_R, side_y1),
         "top": (SAFE_L, SAFE_T, SAFE_R, top - 0.25 * fh),
-        "chest": (max(SAFE_L, cx - 468), chest_c - 0.45 * fh - 40, min(SAFE_R, cx + 468), chest_c + 0.45 * fh + 40),
+        "chest": (max(SAFE_L, cx - 468), c0, min(SAFE_R, cx + 468), c1),
         "bottom": (SAFE_L, bottom_y0, SAFE_R, SAFE_B),
     }
 
