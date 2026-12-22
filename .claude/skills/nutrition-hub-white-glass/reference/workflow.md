@@ -155,3 +155,25 @@ every track (b-roll, effects, overlays, captions, SFX, end card).
    - motion has no overshoot, timings are within range, and beats don't overlap
    - every number has a unit and a source
    - the export specs match §7
+
+### Render speed and accuracy (2026-12-22)
+
+- **Only the seconds that change.** `timeline.py windowed()` splits a step file at its one-second keyframes
+  (`encode.CUTTABLE`: closed GOPs, no B-frames), runs the step on the middle part and joins the parts without encoding. Used
+  by the `pro-*` effects with a start and an end, and by every glass or flat overlay. Measured on a 20 s take with a 1 s
+  Colour Stack: 15.6 s instead of 58.2 s; the untouched seconds bit-exact (they lost about 59 dB PSNR per pass before).
+- **Checked every time:** the joined file must hold every frame on its exact 1/30 s, else the step runs on the whole film.
+  A bare h264 stream has rounded times, so the join sets them (`setts`); without that a later step skips frames.
+- **Still whole-film passes:** the grade, `broll.py`, `slide.py`, `bottom_blur.py`, `fx.py` and `blend.py` effects, effects
+  with `"colors": "auto"` (they read the whole take), the captions and the export.
+- **Graphics:** `draw_all()` draws the beats and overlays two at a time and `draw_graphic()` reuses them on the next render. A graphic is
+  written under a `part-` name and renamed when complete, so a stopped render never leaves a broken one to reuse.
+- **Templates:** never put a big CSS `blur()` on something that moves or stays up: at `--ss 2 --blur 4` it is drawn 120 times a
+  second. Blur a still picture once on a small canvas (`canvas-kit.html`, the room): about 4x faster, 38 dB from the old look
+  and the same to the eye.
+- **To check looks quickly,** render short windows of the edit with `--preview` instead of `plan --stills` on the whole film,
+  up to three side by side. Don't run anything heavy beside a final render: four cores are shared.
+- **Measured on the pre-workout v3 reel** (47 s, 30 fps): 40 minutes from start to checked file, 07:14 to 07:54; a 6.3 s patch 5 minutes.
+- **Found on that reel and fixed:** a caption still up when a Canvas Story opens over the talk now ends there; a patch no
+  longer stops when the bottom blur has a part before its window. A `ghost` word must fit the frame: about size 310 for 5
+  capitals (520 cut "BLEND" to "BLEN").

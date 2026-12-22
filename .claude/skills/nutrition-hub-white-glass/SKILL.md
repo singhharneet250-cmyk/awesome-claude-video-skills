@@ -568,6 +568,10 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       - **Colour check** ("Also check the colours combinations"), contrast measured on the real backgrounds: card red `#FC472D`
         on the hoodie and on black; deeper red `#DC2211` on a light wall (4.2, was about 3.3); blue and ink on light; words on
         the hoodie are white, never ink. A slide aside smears a replaced room's edge: use words behind the head instead.
+    - **Faster, more accurate renders** *(owner, 2026-12-22: "Improve skills to increase rendering speed and accuracy")*:
+      an R31/R33 effect or a card redraws only its own seconds and the rest is copied bit for bit (`timeline.py windowed()`);
+      graphics are drawn two at a time and reused when nothing in them changed; a blurred room is blurred once, not on every
+      frame. Details and measured numbers: `reference/workflow.md`, "Render speed".
 
 ## Current defaults (one row per default)
 
