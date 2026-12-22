@@ -104,6 +104,22 @@ function build() {
     e.innerHTML = ws.map((w) => `<span class="w fill${g.accent === "red" ? " red" : ""} shadow"${hexFill(g.accent)}>${esc(w)}</span>`).join(" ");
     const maxW = (g.maxw || 0.86) * W;                     // keep inside the Reels side margins at depth 0
     if (e.offsetWidth > maxW) { size *= maxW / e.offsetWidth; e.style.font = f.font(size); }
+    // stay inside the side margins (2026-12-22): a group near the lens (z > 0) or placed off centre is moved in, then
+    // shrunk only if it is still wider than the frame allows; "bleed": true lets it run off the edge on purpose
+    if (!g.bleed) {
+      const PERSP = parseFloat(getComputedStyle(stage).perspective) || 1200 * S, M = 0.06 * W;
+      let need = 0;
+      const span = (t0) => { const [cx, , cz, pan] = cam(t0), a = pan * Math.PI / 180, hw = e.offsetWidth / 2, X = ((g.x ?? 0.5) - 0.5) * W, Z = (g.z || 0) * S;
+        return [X - hw, X + hw].map((x) => { const x3 = x * Math.cos(a) + Z * Math.sin(a) - cx * S, z3 = -x * Math.sin(a) + Z * Math.cos(a) + cz * S; return W / 2 + x3 * PERSP / Math.max(1, PERSP - z3); }); };
+      const t0 = g.at || 0, t1 = g.end ?? DUR, ts = [0, .25, .5, .75, 1].map((k) => t0 + (t1 - t0) * k);
+      for (let it = 0; it < 12; it++) {
+        const xs = ts.map(span), lo = Math.min(...xs.map((r) => r[0])), hi = Math.max(...xs.map((r) => r[1]));
+        if (hi - lo > W - 2 * M) { size *= Math.max(.7, (W - 2 * M) / (hi - lo)) * .995; e.style.font = f.font(size); continue; }
+        need = lo < M ? M - lo : hi > W - M ? W - M - hi : 0;
+        if (Math.abs(need) < 1) break;
+        g.x = (g.x ?? 0.5) + need * 0.9 / W;
+      }
+    }
     const times = g.times || ws.map((_, i) => (g.at || 0) + i * 0.07);
     return { g, e, words: [...e.querySelectorAll(".w")], times, w: e.offsetWidth, h: e.offsetHeight, layer: g.layer || "front" };
   });

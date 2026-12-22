@@ -551,6 +551,10 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       Logo Red as the key colour (decision 4), the white scheme at 70 % for big words, the per-reel auto colour (decision
       31, now `"accent": "auto"` only on request) and Inter Display as the face (decision 26's default). Details:
       `reference/style-references.md`, R33.
+    - **Clear 2D glass words and auto colours** *(2026-12-22: "remove thin outline and use clear glass", "Use A"; "according to
+      the coloure used in the video auto adust the coloure scheme")*: picked for the pre-workout reel, offered for others.
+      `"finish": "glass2d"`, `"colors": "auto"`, `"opacity": 0.8`, `"white_opacity": 1` on `pro-colorstack`
+      (`reference/effect-names.md`, Auto Colours / Glass Colours).
 
 ## Current defaults (one row per default)
 
