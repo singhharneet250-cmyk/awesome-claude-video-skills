@@ -2745,6 +2745,7 @@ def _patch_one(e, at, recaption=False):
     raw = json.loads(e["_path"].read_text())
     sub = {k: v for k, v in raw.items() if k not in ("endcard", "music", "sfx", "broll", "effects", "overlays", "moves")}
     sub.update(source=cut(e["_src"], pd / "take.mov"), out="patch.mp4", continues=True)
+    sub["glass_smoke"] = e["glass_smoke"]        # the film's own glass: the patch folder has no finished render to tell it (2026-12-22)
     if e.get("_accent"):
         sub["accent"] = e["_accent"]
     if raw.get("words"):

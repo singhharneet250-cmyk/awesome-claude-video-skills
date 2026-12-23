@@ -25,7 +25,7 @@
   - words: small Inter Display Medium line, key word Bold about 1.6x under it, letters nearly touching; every word
     rises 0.3 em out of a blur and a fade in 0.28 s, on its spoken time;
   - camera: 0.9-1.1 s ease-in-out travel between ideas, then a slow drift so the frame never stands still;
-  - looks: "paper" (cream #FBF6EC), "light" (grey #F2F2F2), "ink" (black, the words glow), "poster" (grey with a dark edge);
+  - looks: "paper" (cream #FBF6EC), "light" (grey #F2F2F2), "ink" (black, flat words; "glow": true makes them glow, only when the owner asks: 2026-12-22, "Turn off the glow"), "poster" (grey with a dark edge);
     a look can change on a beat ("bg").
   ?data={
     "dur": 8, "bg": [[0, "paper"], [4.2, "ink"]],
@@ -157,7 +157,7 @@ const MAKE = {
     const html = String(o.text).split("|").map((ln) => {
       const k = ln[0] === "*" ? "key" : ln[0] === "^" ? "blue" : ln[0] === "+" ? "bold" : "lead", px = k === "lead" ? size * 0.62 : size, col = k === "key" ? L.red : k === "blue" ? L.blue : L.ink, fin = (k === "key" || k === "blue") && (o.finish || D.finish) !== "flat" ? glass2d(col) : "";
       const words = ln.replace(/^[*+^]/, "").split(" ").map((w) => { ws.push(px); return `<span class="w" data-i="${n++}" style="${fin}">${esc(w)}</span>`; }).join(`<span style="display:inline-block;width:${k === "lead" ? 0.2 : 0.17}em"></span>`);
-      return `<span class="line" style="font:${k === "lead" ? 500 : 700} ${px}px ${FONT};letter-spacing:${k === "lead" ? -0.05 : -0.06}em;line-height:${k === "lead" ? 1.02 : 0.98};color:${col};${L.glow && o.glow !== false ? `text-shadow:0 0 ${px * 0.32}px ${k === "key" ? "rgba(252,71,45,.55)" : k === "blue" ? "rgba(47,168,255,.5)" : "rgba(255,255,255,.4)"}` : ""}">${words}</span>`;
+      return `<span class="line" style="font:${k === "lead" ? 500 : 700} ${px}px ${FONT};letter-spacing:${k === "lead" ? -0.05 : -0.06}em;line-height:${k === "lead" ? 1.02 : 0.98};color:${col};${L.glow && (o.glow ?? D.glow) === true ? `text-shadow:0 0 ${px * 0.32}px ${k === "key" ? "rgba(252,71,45,.55)" : k === "blue" ? "rgba(47,168,255,.5)" : "rgba(255,255,255,.4)"}` : ""}">${words}</span>`;
     }).join("");
     const e = add(o, html, { transform: `translate(${o.x}px, ${o.y}px) translate(-50%, -50%) rotate(${o.rot || 0}deg)` }), els = [...e.querySelectorAll(".w")];
     const fit = Math.min(1, (o.max || 920) / e.offsetWidth); if (fit < 1) e.style.transform += ` scale(${fit})`;       // no line runs past the side margins
