@@ -421,7 +421,7 @@ Drop the words it says from the caption words file.
 | Pinned Note | A glass note swings from a red pin, its rows ticking in | `note` |
 | Ribbon Road | A thick S-curve the camera follows down | `ribbon` |
 | Ghost Word | A huge soft word slides behind | `ghost` |
-| Glow Scene | The same words glowing on black, for the warning; `"glow": false` on the words gives flat words (house rule 3) | `"bg": [[0, "ink"]]` |
+| Glow Scene | The same words on black, for the warning: flat, no glow (owner, 2026-12-22: "Turn off the glow"; house rule 3). `"glow": true` brings the glow back, only when the owner asks | `"bg": [[0, "ink"]]` |
 | Press Button | A stacked button, a cursor comes in and presses it | `cta` |
 
 Canvas Story extras (2026-12-22): a note row can carry a value (`["Caffeine", 1.0, "200 mg"]`) with `"sub"` ("Per scoop (18 g)"),
