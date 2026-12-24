@@ -38,3 +38,5 @@ The OFL allows bundling and redistribution with the licence, but not selling the
 
 - **HTML templates:** load these fonts through `assets/brand.css`. This needs `scripts/render.cjs`, which allows file access.
 - **ffmpeg/libass:** pass `fontsdir=<skill>/assets/fonts`.
+
+- **Lilita One** Regular (`LilitaOne-Regular.woff2`) and **Fredoka** SemiBold (`Fredoka-SemiBold.woff2`): SIL OFL 1.1, from the npm packages @fontsource/lilita-one and @fontsource/fredoka 5.3.1 (2026-12-24), for the `tilt` and `rings` product posts only. Licences: `OFL-LilitaOne.txt`, `OFL-Fredoka.txt`.

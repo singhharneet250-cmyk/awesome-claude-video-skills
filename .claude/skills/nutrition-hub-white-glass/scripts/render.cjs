@@ -130,6 +130,8 @@ async function main() {
   await page.evaluate(() => Promise.race([Promise.all([document.fonts.ready, window.__nhFontReady]), new Promise((r) => setTimeout(r, 4000))]));
   await page.waitForFunction(() => window.__logoStatus !== "loading", null, { timeout: 10000 }).catch(() => {});
   const logoStatus = await page.evaluate(() => window.__logoStatus ?? "none");
+  // a page may check its own layout (product-post.html, 2026-12-24): what it found is printed, one line each
+  for (const i of await page.evaluate(() => window.__issues || [])) console.log("[issue] " + i);
   if (logoStatus === "missing" || logoStatus === "loading") {
     await browser.close();
     throw new Error("Original Nutrition Hub logo did not load. Put it at assets/logo/nutrition-hub-logo.png or pass --logo <file>. Never substitute a redraw.");
