@@ -108,6 +108,8 @@ other skill, plugin or default. In short:
     - one font everywhere (owner, 2026-12-24: "Typography fonts remains same as previous ones", "Transform all the effects and
      ui motions graphics with same font"): Inter Display with close letters (`inter-tight`) replaced Outfit and every other face
      in effects, cards, motion graphics and captions; from a new link take the motion, not the font; covers keep their type;
+   - blurred room by default (owner, 2026-12-24: "Use blur background for ui cards and b rolls"): the room goes soft behind a
+     sharp speaker while a UI card is up, and every b-roll graphic sits on that room, blurred, without the speaker;
    - colours follow the wall (owner, 2026-12-24): on a pale wall white turns ink and the bright role colours take deeper tones;
    - words behind the head are the Colour Stack in Blend Behind, just above the head with the last line tucked behind
       it, the blend mode picked so each colour keeps its hue (`"blend": "normal"` = solid);

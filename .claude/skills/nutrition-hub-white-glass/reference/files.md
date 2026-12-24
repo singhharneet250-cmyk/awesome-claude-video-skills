@@ -97,6 +97,7 @@ scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cove
 templates/cover-editorial.html the editorial cover: white studio, Red Hat Display headline, highlight block, Depth Scatter
 templates/canvas-kit.html      Canvas Story (R34, 2026-12-22): ideas on one light canvas with a travelling camera: words, img, box,
                                ring, branch, grid, floor, note, ribbon, disc, ghost, cta, and the R35 to R39 pieces; looks paper, light, poster, ink
+scripts/room_blur.py           Blurred Room (2026-12-24): video (soft room behind a sharp speaker) and still (the empty blurred room for a page)
 templates/flow-kit.html        Flow Kit (R40 to R42, 2026-12-24): giant, fan, read, panels, field; `rise` in fx_pro.py goes with it
 assets/fonts/NHDisplay-*.otf   the house face for the video effects (2026-12-24): Inter Display Bold and Medium, SIL OFL 1.1, each
                                letter's width cut by 0.05 em and renamed, so Python draws the reel's close letters

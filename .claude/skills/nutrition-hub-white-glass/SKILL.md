@@ -588,6 +588,15 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       and the Anton, Bebas, Montserrat, Archivo, Geist, Saira and serif parts. From a new link take the motion, never the
       font, unless the owner asks. Another face only when a video names one (`"font"`, `--font`, `?pair=anton`). Covers and
       posters keep their own type. Tall Stack now sits above the head, because wide letters can't show round the face.
+    - **Blurred room behind UI cards and b-roll** *(owner, 2026-12-24: "Use blur background for ui cards and b rolls")*, the
+      default in both styles (`"room_blur"`, `scripts/room_blur.py`):
+      - **UI cards:** while a card is up, the real room behind the speaker goes soft (0.35 s in and out) and the speaker stays
+        sharp. Cards less than 1 s apart share one blur. It needs the speaker's matte; the render makes it once if missing.
+      - **B-roll graphics:** every page, Canvas Story and the Flow Kit too, sits on the speaker's own room, blurred, with the
+        speaker filled out of it. Its brightness follows the take: dark under white words, light under ink ones. In House it
+        replaces the white stage.
+      - **Off:** `"room_blur": false` (the reel or one card), `"room": "stage"` (one beat); a number sets the blur size (20).
+        A reel rendered before keeps its look on a patch. Uploaded b-roll clips are not blurred.
     - **Flow Kit** (R40 to R42, 2026-12-24) and **colours that follow the wall** *(owner: "Also double check the colour
       combinations too")*: on a pale wall white turns ink and red, blue, orange and yellow take deeper tones (about 4:1); a
       colour given by hand is kept. `reference/effect-names.md`, R40 to R42.
@@ -601,6 +610,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 |---|---|---|---|
 | End card and logo | left out; offered as a question | 2026-11-27 | 1 |
 | Background | the real one; removed only on the owner's ask (the ink studio, `--bg ink`, only when the owner says so; 2026-12-12) | 2026-11-25 | 2 |
+| Blurred room | soft behind the speaker while a UI card is up, and behind every b-roll graphic (`"room_blur"`) | 2026-12-24 | 37 |
 | Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow; Glass UI: clear 0.9, no tint, medium smoke 0.55 (`"glass_smoke"`), white words; every moving part glass (glass fills, `.nh-lens`); in Glass UI every b-roll beat, transition and cut-out on the blurred room | 2026-12-13 | 3, 25, 27, 28, §4 A |
 | Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | R33 colours by role on type and graphics over footage: red `#F91C00` problem, blue `#01D0FE` answer or place, orange `#FE6301` topic or question, yellow `#FDCD01` money, white connectors; Logo Red `#D30204` stays on the logo's own parts; `"scheme": "house"` = Logo Red key | 2026-12-20 | 37, 4, §2 |

@@ -97,6 +97,9 @@ edit.json (paths are relative to the file; every track is optional):
   "world": "night-collage"                 the reel's own look (director.py, 2026-12-22): light-room, night-collage, real-room,
                                            glass-lab, paper-story, pro-editor, night-grid, white-studio, ui-flow or clean-cards; the Director's report picks one
                                            the last reels didn't use, and a fresh piece for each spoken line
+  "room_blur": true                        the blurred room (2026-12-24): soft behind the speaker while a UI card is up (the
+                                           speaker stays sharp; needs the matte, made once), and behind every b-roll page.
+                                           false = off, a number = blur size (20); "room_blur": false on one card, "room": "stage" on one beat
   "glass_smoke": 0.55                      Glass UI's smoked glass (2026-12-22): 0 clear, 0.35 light, 0.55 medium (default);
                                            one card can take its own "glass_smoke", and "glass_wisps" for drifting smoke
   "beat_room": "ink"                       Glass UI room for the b-roll beats, transitions and cut-out stills: "take"
@@ -388,6 +391,9 @@ def load(path):
         rec, done = base / "timeline_work" / "smoke.txt", base / "timeline_work" / "09_music.mov"     # stays clear on a patch
         e["glass_smoke"] = float(rec.read_text()) if rec.is_file() else 0.0 if done.is_file() else 0.55
     GLASS_UI["smoke"] = float(e["glass_smoke"])
+    if "room_blur" not in e:                    # on by default from 2026-12-24; a reel rendered before keeps its sharp room on a patch
+        rec, done = base / "timeline_work" / "room_blur.txt", base / "timeline_work" / "09_music.mov"
+        e["room_blur"] = json.loads(rec.read_text()) if rec.is_file() else not done.is_file()
     # "need": a shot this video asks for that isn't here yet, such as an event, a place or an activity (decision 23,
     # owner 2026-12-10: "ask me to upload the relevant videos"). It stays out of the cut until the owner uploads it.
     e["_needs"] = [b for b in e.get("broll", []) if b.get("need") and not b.get("file") and not b.get("template")]
@@ -1127,6 +1133,58 @@ ROOM_VF = "scale=iw/4:ih/4,gblur=sigma=14,scale=iw*4:ih*4:flags=bicubic,eq=brigh
 INK_ROOM = "radial-gradient(120% 80% at 50% 30%, #1B232D 0%, #0E1319 70%)"
 
 
+def person_matte(e, work, make=False):
+    """The speaker's matte for the whole take: the edit's own, one an effect names, or the cached one; make=True cuts it out
+    once (rvm_matte.py, about 0.2 s a frame) when there is none."""
+    named = [e.get("matte"), e.get("bg_matte"), *(f.get("matte") for f in e.get("effects", []))]
+    for m in named:
+        if m and m not in ("auto", "wall", "head", "stage", "blur") and (e["_base"] / m).is_file():
+            return (e["_base"] / m).resolve()
+    m = work / f"person_matte_{Path(e['source']).stem}.mp4"
+    if not m.is_file() and make:
+        part = m.with_name("part-" + m.name)
+        src = work / "01_graded.mp4" if (work / "01_graded.mp4").is_file() else e["_src"]
+        run([PY, HERE / "rvm_matte.py", src, part], "the speaker's matte for the blurred room (about 0.2 s a frame, once)")
+        part.replace(m)
+    return m if m.is_file() else None
+
+
+def blur_size(e):
+    v = e.get("room_blur", True)
+    return 0.0 if v is False else 20.0 if v is True else float(v)
+
+
+def card_spans(e):
+    """When a UI card is up: the seconds the room behind the speaker is soft, close ones joined so it never pumps."""
+    out = []
+    for o in sorted(e.get("overlays", []), key=lambda o: o["start"]):
+        if o.get("room_blur") is False or o.get("glass") == "none" or o["template"].startswith("canvas-kit"):
+            continue
+        a, b = float(o["start"]), float(o["start"]) + float(o["_dur"])
+        if out and a - out[-1][1] < 1.0:
+            out[-1][1] = max(b, out[-1][1])
+        else:
+            out.append([a, b])
+    return out
+
+
+def kit_room(e, b, work, tone="light"):
+    """The blurred room (the speaker taken out) for a page: (key, jpg) or ("", None). tone "dark" sits under white words, "light"
+    under ink ones; its brightness follows the take, so the words read in any room."""
+    room = b.get("room", e.get("beat_room", "take"))
+    if not blur_size(e) or room in ("stage", "ink"):
+        return "", None
+    t = round((float(b["start"]) + float(b["end"])) / 2, 2)
+    key = f" @blur-room={room}@{t}@{tone}2"
+    jpg = media(work, "room", key, ".jpg")
+    if not jpg.is_file():
+        photo = room != "take"
+        m = None if photo else person_matte(e, work)
+        run([PY, HERE / "room_blur.py", "still", (e["_base"] / room).resolve() if photo else e["_src"], jpg, "--at", 0 if photo else t, "--tone", tone,
+             *(["--matte", m] if m else [])], f"blurred room for {bname(b)}")
+    return key, jpg
+
+
 def beat_room(e, b, work):
     """Under the Glass UI style a full-screen beat (a template in the b-roll track: motion kit, 3D UI and the rest) is
     drawn in the Glass UI room (owner, 2026-12-11: "Also for motion kits as well as in b rolls"): clear glass and white
@@ -1135,17 +1193,37 @@ def beat_room(e, b, work):
     "stage" keeps that beat on the white stage, and a .jpg path uses that room photo, blurred (2026-12-22). Returns (cache key, CSS file), or ("", None) for the house stage."""
     room = b.get("room", e.get("beat_room", "take"))
     if str(b.get("template", "")).startswith(("canvas-kit", "flow-kit")):    # Canvas Story and the Flow Kit bring their own canvas (and its own "room" picture)
-        return "", None
+        # white words: the Flow Kit's Panel Stack, a Canvas Story with an ink or poster look
+        T = str(b["template"])
+        dark = "scene=panels" in T or T.startswith("canvas-kit") and bool(re.search(r'(%22|")(ink|poster)(%22|")', T))
+        key, jpg = kit_room(e, b, work, "dark" if dark else "light")
+        if not jpg:
+            return "", None
+        css, u = media(work, "room", key, ".css"), jpg.resolve().as_uri()
+        css.write_text(f'''.room, .page {{ background: url("{u}") center / cover !important; }}
+.dark {{ background: linear-gradient(160deg, rgba(110,10,8,.62), rgba(18,3,4,.72) 60%), url("{u}") center / cover !important; }}\n''')
+        return key, css
     photo = str(room).lower().endswith((".jpg", ".jpeg", ".png"))   # a room photo without the speaker, blurred the same way
-    if e.get("style") != "glass-ui" or look_css(e.get("look", "liquid")) or room == "stage":
+    if room == "stage":
         return "", None
+    if e.get("style") != "glass-ui" or look_css(e.get("look", "liquid")):     # House: the same room under a light veil, ink words
+        key, jpg = kit_room(e, b, work)
+        if not jpg:
+            return "", None
+        key += "@house"; css = media(work, "room", key, ".css")
+        css.write_text(f'''.nh-stage, html {{ background: url("{jpg.resolve().as_uri()}") center / cover no-repeat !important; }}
+.nh-orb {{ display: none !important; }}\n''')
+        return key, css
     t = round((float(b["start"]) + float(b["end"])) / 2, 2)
-    key = f" @glass-ui-room={room}" + (f"@{t}" if room == "take" else "")
+    m = person_matte(e, work) if room == "take" and blur_size(e) else None    # the empty room, never the speaker's smeared face
+    key = f" @glass-ui-room={room}" + (f"@{t}" if room == "take" else "") + ("@dark2" if m else "")
     css = media(work, "room", key, ".css")
     bg = INK_ROOM
     if room == "take" or photo:
         jpg = css.with_suffix(".jpg")
-        if not jpg.is_file():
+        if not jpg.is_file() and m:
+            shutil.copy(kit_room(e, b, work, "dark")[1], jpg)
+        elif not jpg.is_file():
             run(["ffmpeg", "-y", "-v", "error", "-nostdin", *(["-i", (e["_base"] / room).resolve()] if photo else ["-ss", f"{t:.2f}", "-i", e["_src"]]), "-frames:v", "1", "-vf", ROOM_VF, jpg],
                 f"Glass UI room for {bname(b)}")
         bg = f'#0B1118 url("{jpg.resolve().as_uri()}") center / cover no-repeat'
@@ -1160,6 +1238,20 @@ def beat_tpl(b, css):
     under the paper pieces (owner, 2026-12-13: "Glass ui blurred- room background for every animation style used in the
     b rolls"); templates with a stage take the room from the CSS alone."""
     t = b["template"]
+    if css and t.startswith("canvas-kit") and "data=" in t:      # Canvas Story blurs and moves its own room picture
+        from urllib.parse import quote, unquote
+        head, _, tail = t.partition("data=")
+        raw, amp, rest = tail.partition("&") if tail.startswith("%7B") else (tail, "", "")
+        try:
+            d = json.loads(unquote(raw) if raw.startswith("%") else raw)
+        except ValueError:
+            return t
+        if not d.get("room"):
+            d["room"] = css.with_suffix(".jpg").resolve().as_uri()
+            if not re.search(r'"(ink|poster)"', json.dumps(d)):
+                d.setdefault("veil", 0.25)          # the picture is already light enough for ink words
+            t = head + "data=" + quote(json.dumps(d, ensure_ascii=False)) + amp + rest
+        return t
     if css and t.partition("?")[0] == "paper-cut.html" and not re.search(r"[?&]bg=", t):
         t += ("&" if "?" in t else "?") + "bg=room"
     return t
@@ -2036,6 +2128,15 @@ def render(e, preview=False, plate_only=False):
         return new
     blur = ["--blur", str(int(e["motion_blur"]))] if int(e.get("motion_blur", 1)) > 1 and not preview else []
     cues = []                                   # (file, offset) for sfx.py
+    spans = card_spans(e) if blur_size(e) and not plate_only else []
+    if blur_size(e) and (spans or any(b.get("template") for b in e.get("broll", []))):
+        m = person_matte(e, work, make=True)
+        for k, (a, b) in enumerate(spans):                    # before everything else, so words behind the head stay sharp
+            nxt = work / f"02_room{k}.mp4"
+            windowed(cur, nxt, a - 0.35, b, lambda src, dst, off, ms: [PY, HERE / "room_blur.py", "video", src, dst, "--matte", ms[0],
+                     "--when", f"{max(0.0, a - off):.3f}-{b - off:.3f}", "--sigma", blur_size(e)], f"soft room behind the card {a:.1f}-{b:.1f} s", [m])
+            cur = advance(cur, nxt)
+    (work / "room_blur.txt").write_text(json.dumps(e.get("room_blur", True)))
     if not plate_only:
         draw_all(e, work, blur)
     if e.get("broll"):
@@ -2772,6 +2873,13 @@ def _patch_one(e, at, recaption=False):
         if src not in mattes:
             mattes[src] = cut(src, pd / f"matte{len(mattes)}.mov")
         return mattes[src]
+    sub["room_blur"] = e["room_blur"]            # and the film's own blurred or sharp room, with the whole take's matte cut to the window
+    pm = person_matte(e, work)
+    sub.pop("bg_matte", None) if pm else None
+    if pm:
+        sub["matte"] = matte(pm)
+        if raw.get("bg_grade"):
+            sub["bg_matte"] = sub["matte"]
     sub["effects"] = []
     for f in raw.get("effects", []):
         if not inside(f["start"], f["end"]):

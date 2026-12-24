@@ -481,6 +481,12 @@ puts the lead's key word in the card red instead of sand.
 | Hollow Word | Big outline letters behind the scene | `ghost` with `"outline": true` |
 | Director's picks | A world and a piece per line for this reel, different from the last one | `director.py picks edit.json` |
 
+## Blurred Room (2026-12-24; on by default)
+
+| Say | You get | Item |
+|---|---|---|
+| Blurred Room | The room behind the speaker goes soft while a UI card is up; b-roll graphics sit on the same room, blurred, without the speaker | automatic; `"room_blur": false` turns it off, a number sets the blur (20) |
+
 ## R40 to R42 Flow Kit (2026-12-24; an option per video)
 
 One page, `templates/flow-kit.html?scene=...` (options at the top of the file: `*red`, `^blue`, `|` new line, `;` between items,
