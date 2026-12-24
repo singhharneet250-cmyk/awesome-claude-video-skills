@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Flow Kit</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<script src="../assets/vendor/lucide/icons.js"></script>
+<!--
+  Flow Kit (R40 to R42, 2026-12-24): the best moves of the owner's three links, for full-screen b-roll. The motion is
+  the references'; the fonts stay ours (owner: "Typography fonts remains same as previous ones"): Inter Display Bold for
+  key words, Medium for small ones, letters nearly touching (font C). Render: render.cjs --ss 2 --blur 4.
+  Text marks: *word = red, ^word = blue; | = new line; ; between items; ~ for a space inside one marked phrase.
+  Icons: Lucide names (assets/vendor/lucide). Pictures: a path from templates/ or an absolute file path.
+  ?scene=
+    giant   a huge word slides past, snaps small, and the line types on with a fading tail
+            &big=Label&text=Label padhna *sikhobig=Label&text=Label padhna *sikho   (a line of 2 to 4 words; a longer one gets small)
+    fan     the title climbs, cards slide in as a fan, 3D icon tiles flip up, then each pair hops in turn
+            &title=Label padhna *sikho|kharidan ton ^pehla&cards=list:Ingredients:ki ki pya hai andar;cup-soda:Serving size:ik vaar vich kinna
+    read    a white page pushes in, a bottle rises, the camera moves down to its small print
+            &l1=Sirf naam|na dekho&l2=chhoti likhat|*vi~padho&img=bottle.png (a cut-out PNG) &focus=0.72 (where to look, 0 top to 1 bottom)
+    panels  dark glass panels in a stack, each drops away for the next
+            &title=Label te *ki~dekhna?&items=list:Ingredients|check karo;calendar-check:Expiry date|dekho &times=0,0.7,1.5 (when each arrives)
+    field   one phrase at many depths, then the product rises and icon tiles burst out round it
+            &word=label padho&title=Samajh ke|*kharido&img=bottle.png&icons=list,cup-soda,calendar-check,shield-check,package,leaf
+  &dur= seconds (the last picture holds). A number in the words needs its unit and a source (rule 9).
+-->
+<style>
+*{box-sizing:border-box;font-feature-settings:normal!important}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:"Inter Display",Inter,sans-serif;color:#101216;letter-spacing:-.05em}
+#s{position:absolute;inset:0;overflow:hidden}
+.a{position:absolute;white-space:nowrap;line-height:1.1}.i{display:inline-block;white-space:pre}.b{font-weight:700}.m{font-weight:500}
+.room{background:radial-gradient(700px 800px at 50% 45%,#F6E3E3,transparent 75%),radial-gradient(700px 700px at 0% 60%,#D9ECFB,transparent 72%),radial-gradient(700px 700px at 100% 90%,#C9E3FA,transparent 72%),#FBFCFE}
+.dark{background:radial-gradient(900px 900px at 80% 20%,#6E0A08,transparent 70%),radial-gradient(900px 900px at 10% 85%,#3E0405,transparent 70%),#120304}
+.page{background:#FAFAFA}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.card{position:absolute;width:326px;height:620px;border-radius:44px;background:#fff;border:1.5px solid #E4EAF2;overflow:hidden}
+.card .h{height:250px;color:#fff;padding:28px;display:flex;flex-direction:column;justify-content:space-between}
+.card .h b{font-size:47px;line-height:1}.card svg{width:80px;height:80px}.card p{margin:28px 28px 0;font-size:42px;line-height:1.14;font-weight:500}
+.card .ok{position:absolute;left:32px;bottom:34px;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;color:#fff}.card .ok svg{width:42px;height:42px;stroke-width:3}
+.tile{position:absolute;width:220px;height:220px;border-radius:54px;background:linear-gradient(#fff,#F1F5FA);place-items:center;display:grid;box-shadow:0 1.6px 0 #C9D6E6,0 3.2px 0 #C9D6E6,0 4.8px 0 #C9D6E6,0 6.4px 0 #C9D6E6,0 8px 0 #C9D6E6,0 9.6px 0 #C9D6E6,0 11.2px 0 #C9D6E6,0 12.8px 0 #C9D6E6}
+.tile svg{width:122px;height:122px}
+.pan{position:absolute;left:90px;width:900px;height:520px;border-radius:52px;padding:52px 56px;color:#fff;background:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.05));border:2px solid rgba(255,255,255,.26);border-top-color:rgba(255,255,255,.6);backdrop-filter:blur(16px);transform-origin:50% 100%}
+.pan b{display:block;font-size:104px;line-height:.98;margin-top:26px;white-space:nowrap;transform-origin:0 0}.pan svg{width:96px;height:96px;color:#FF5A41}
+</style>
+</head>
+<body>
+<div id="s"></div>
+<script>
+const P=new URLSearchParams(location.search),SC=P.get("scene")||"fan",S=document.getElementById("s"),q=(k,d)=>P.get(k)??d;
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),pr=(t,a,d)=>cl((t-a)/d),o3=x=>1-(1-x)**3,o5=x=>1-(1-x)**5,i3=x=>x**3,io=x=>x<.5?4*x**3:1-(-2*x+2)**3/2,bk=x=>1+2.2*(x-1)**3+1.2*(x-1)**2,L=(a,b,x)=>a+(b-a)*x;
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"),RED="#E3210F",LRED="#FF5A41",BLUE="#0A8FD0";
+const COL=[["#C41608",RED],["#0A7CC0",BLUE],["#0F8A45","#0F8A45"],["#D9560B","#D9560B"],["#4B5563","#4B5563"]],col=i=>COL[i%COL.length];
+if(window.__nhFont)document.body.style.fontFamily=`"${window.__nhFont}","Inter Display",Inter,sans-serif`;   // a reel's own picked font
+const miss=[],el=h=>{S.insertAdjacentHTML("beforeend",h);return S.lastElementChild};
+const icon=n=>{const N=(window.LUCIDE||{})[n];if(!N)miss.push("icon "+n);return `<svg viewBox="0 0 24 24">${(N||[]).map(([g,a])=>`<${g} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(" ")}/>`).join("")}</svg>`};
+// words of one line, each its own span; *red ^blue
+const words=(s,red=RED)=>s.trim().split(/\s+/).map(w=>{const c=w[0]==="*"?red:w[0]==="^"?BLUE:"";return `<span class="i${c?" b":""}"${c?` style="color:${c}"`:""}>${esc((c?w.slice(1):w).replace(/~/g," "))}</span>`}).join(" ");
+const letters=s=>s.trim().split(/\s+/).map((w,n,A)=>{const c=w[0]==="*"?RED:w[0]==="^"?BLUE:"";return [...(c?w.slice(1):w).replace(/~/g," ")+(n<A.length-1?" ":"")].map(ch=>`<span class=i style="color:${c||"inherit"}">${esc(ch)}</span>`).join("")}).join("");
+const fit=(e,max)=>{let f=parseFloat(getComputedStyle(e).fontSize);const w=e.offsetWidth;if(w>max)e.style.fontSize=f*max/w+"px";return e};
+const rise=(e,t,a,d=.38,y=70,bl=14)=>{const p=o3(pr(t,a,d));e.style.opacity=p;e.style.transform=`translateY(${(1-p)*y}px)`;e.style.filter=p<1?`blur(${(1-p)*bl}px)`:"none"};
+const list=(k,d)=>q(k,d).split(";").filter(Boolean).map(x=>x.split(":"));
+const cut=(s,n)=>{const r=s.split("|");while(r.length<n)r.push("");return r};
+const tile=(i,c)=>el(`<div class=tile style="color:${c}">${icon(i)}</div>`);
+let SEEK=()=>{},D=3;const SFX=[],cue=(t,sfx,gain,what)=>SFX.push({t:+t.toFixed(3),sfx,gain,what});
+const IMG=q("img","../assets/emoji/herb.png");
+
+const MAKE={
+giant(){S.className="room";D=2.6;const text=q("text","Label padhna *sikho"),big=q("big",text.split(/\s+/)[0].replace(/^[*^]/,""));
+ const B=el(`<div class="a b" style="font-size:1500px;letter-spacing:-.04em;line-height:1;top:170px;left:0">${esc(big)}</div>`),ln=fit(el(`<div class="a b" style="font-size:112px;top:0;left:540px;transform-origin:0 50%">${letters(text)}</div>`),940),ls=[...ln.querySelectorAll(".i")];
+ const first=text.replace(/[*^]/g,"").toLowerCase().startsWith(big.toLowerCase())?big.length:0,step=Math.min(.052,.9/Math.max(1,ls.length-first));   // the big word stays; the rest types on
+ cue(.02,"boom",0,"the giant word");cue(1.18,"thud",0,"it lands small");
+ SEEK=t=>{const w=B.offsetWidth,p=pr(t,0,1.15),c=pr(t,.3,.35);B.style.display=t<1.18?"block":"none";B.style.transform=`translateX(${L(60,Math.min(60,-w+560),.5*p+.5*io(p))}px)`;B.style.color=`rgb(${[[227,16],[33,18],[15,22]].map(([a,b])=>Math.round(L(a,b,c)))})`;
+  ln.style.display=t>=1.18?"block":"none";let v=0;ls.forEach((e,i)=>{const p=i<first?1:pr(t,(first?1.36:1.18)+(i-first)*step,.2);e.style.opacity=p;v+=e.offsetWidth*o3(p)});const sc=L(first?2.1:1.2,1,o3(pr(t,1.18,.35)));ln.style.transform=`translate(${540-540-v/2*sc}px,860px) scale(${sc})`}},
+
+fan(){S.className="room";const C=list("cards","list:Ingredients:ki ki pya hai andar;cup-soda:Serving size:ik vaar vich kinna;calendar-check:Expiry date:kadon tak chalu;shield-check:FSSAI number:license likhya hai?;package:Net weight:dabbe vich kinna maal;leaf:Veg mark:hara ya bhura nishan"),[a,b]=cut(q("title","Label padhna *sikho|kharidan ton ^pehla"),2),n=C.length;D=4.2;
+ const l1=fit(el(`<div class="a b" style="font-size:112px;left:540px;top:0">${words(a)}</div>`),960),l2=fit(el(`<div class="a m" style="font-size:92px;left:540px;top:470px;transform:translateX(-50%)">${words(b)}</div>`),960);
+ const K=C.map(([i,t,d],k)=>el(`<div class=card><div class=h style="background:${col(k)[0]}">${icon(i)}<b>${esc(t||"")}</b></div><p>${esc(d||"")}</p><div class=ok style="background:${col(k)[0]}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>`));
+ const m=Math.min(4,n),X=m===4?[[170,850,-11],[417,775,-4],[664,775,4],[910,850,11]]:m===3?[[202,820,-8],[540,770,0],[878,820,8]]:m===2?[[371,790,-5],[709,790,5]]:[[540,770,0]];
+ const T=X.map(([x,y,r],k)=>Object.assign(tile(C[k][0],col(k)[1]),{x,y,r}));
+ const end=n===2?-.5:n===1?0:-1,far=-(n+.4);
+ cue(.05,"whoosh",0,"the title climbs");cue(.5,"whoosh",-4,"the cards slide in");T.forEach((_,i)=>{cue(1.6+i*.2,"tick",0,"an icon flips up");if(i<3)cue(2.7+i*.26,"tick",-4,"a card hops")});
+ SEEK=u=>{l1.style.transform=`translate(-50%,${L(860,330,io(pr(u,0,.42)))}px)`;[...l2.querySelectorAll(".i")].forEach((e,i)=>rise(e,u,.28+i*.12,.42,150,8));
+  const pos=L(far,end,o5(pr(u,.35,1.9)))-.25*(1-pr(u,.35,2.4))*(n>2)-Math.min(.14,Math.max(0,u-2.4)*.05)*(n>3),hop=i=>i<3?Math.sin(Math.PI*pr(u,2.5+i*.26,.42)):0;
+  K.forEach((e,i)=>{const k=i+pos,h=hop(i);e.style.left=540+k*338-163+"px";e.style.top=1060+k*k*24+io(pr(u,1.95,.45))*20-h*46+"px";e.style.transform=`rotate(${k*5}deg) scale(${1+h*.05})`;e.style.zIndex=20-Math.round(Math.abs(k)*2)});
+  T.forEach((e,i)=>{const p=pr(u,1.55+i*.2,.6),b=bk(p);e.style.display=p>0?"grid":"none";e.style.left=e.x-110+"px";e.style.top=L(1200,e.y-110,b)+Math.sin(u*1.6+i)*8-hop(i)*26+"px";e.style.transform=`perspective(900px) rotateZ(${e.r*b}deg) rotateY(${(1-o3(p))*-260}deg) rotateX(${14*b}deg) scale(${L(.5,1,o3(p))})`})}},
+
+read(){S.className="page";D=2.7;const [a,b]=cut(q("l1","Sirf naam|na dekho"),2),[c,d]=cut(q("l2","chhoti likhat|*vi~padho"),2),F=cl(+q("focus",.72)),hold=Math.max(0,(+q("dur",0)||D)-D)*.5;
+ const A=fit(el(`<div class="a b" style="left:110px;top:260px;font-size:150px;z-index:5">${words(a)}</div>`),860),B=fit(el(`<div class="a m" style="left:112px;top:420px;font-size:150px;line-height:1;color:#555B66;z-index:5">${letters(b)}</div>`),860),C1=fit(el(`<div class="a b" style="right:100px;top:262px;font-size:138px;z-index:5">${words(c)}</div>`),880),C2=fit(el(`<div class="a b" style="right:100px;top:398px;font-size:138px;z-index:5">${words(d)}</div>`),880);
+ const pb=el(`<img src="${esc(IMG)}" style="position:absolute;width:640px;max-height:1130px;object-fit:contain;left:220px;top:730px">`),pv=el(`<div style="position:absolute;inset:0 0 auto 0;height:900px;background:linear-gradient(#FAFAFA 66%,rgba(250,250,250,0))"></div>`);
+ cue(.1,"whoosh",0,"the page pushes in");cue(1.45+hold,"whoosh",-2,"the camera moves to the small print");
+ SEEK=u=>{const z0=1.35+hold,z=io(pr(u,z0,.6)),o=i3(pr(u,z0-.05,.25)),b=o3(pr(u,.3,.6)),h=pb.offsetHeight||900,k=1+z*.72+pr(u,z0+.55,.9)*.05,m=Math.sin(z*Math.PI)*9;
+  S.style.transform=`translateX(${(1-io(pr(u,0,.42)))*1080}px)`;[...A.querySelectorAll(".i")].forEach((e,i)=>rise(e,u,.22+i*.12));[...B.querySelectorAll(".i")].forEach((e,i)=>rise(e,u,.5+i*.045,.3,60,9));
+  [A,B].forEach(e=>{e.style.opacity=1-o;e.style.filter=o?`blur(${o*18}px)`:"none";e.style.transform=`translateY(${-o*160}px)`});[...C1.querySelectorAll(".i"),...C2.querySelectorAll(".i")].forEach((e,i)=>rise(e,u,z0+.43+i*.1));
+  // the point to read travels to y 1180, clear of the headline
+  pb.style.transformOrigin=`50% ${F*100}%`;pb.style.transform=`translateY(${(1-b)*1200+z*(1180-730-F*h)}px) scale(${k}) rotate(${z*-3}deg)`;pb.style.filter=m>.1?`blur(${m}px)`:"none";pv.style.opacity=z}},
+
+panels(){S.className="dark";const I=list("items","list:Ingredients|check karo;cup-soda:Serving size|dekho;calendar-check:Expiry date|dekho;shield-check:FSSAI number|labho"),n=I.length,T=q("times")?q("times").split(",").map(Number):I.map((_,i)=>i*.62);while(T.length<n)T.push(T[T.length-1]+.62);D=T[n-1]+.95;
+ const h=fit(el(`<div class="a b" style="left:540px;top:290px;transform:translateX(-50%);font-size:104px;color:#fff;z-index:99">${words(q("title","Label te *ki~dekhna?"),LRED)}</div>`),960),N=I.map(([i,t])=>el(`<div class=pan>${icon(i)}<b>${(t||"").split("|").map(esc).join("<br>")}</b></div>`));N.forEach(e=>{const b=e.querySelector("b"),r=document.createRange();r.selectNodeContents(b);const w=r.getBoundingClientRect().width;if(w>780)b.style.fontSize=104*780/w+"px"});
+ cue(.05,"whoosh",0,"the panels rise");T.slice(1).forEach(t=>cue(t+.06,"glass",0,"the next panel"));
+ SEEK=u=>{let p=L(-.55,0,o3(pr(u,0,.5)));T.forEach((t,i)=>{if(i)p+=io(pr(u,t,.38))});h.style.opacity=.25+.75*pr(u,0,.2);
+  N.forEach((e,i)=>{const d=i-p,s=d>=0?1/(1+d*.3):1-d*.16;e.style.zIndex=50-i;e.style.top=(d>=0?860-d*150/(1+d*.1):860-d*1250)+"px";e.style.transform=`perspective(1800px) rotateX(${cl(d*-5,-14,10)}deg) scale(${s})`;e.style.display=d>4.2||d<-1.4?"none":"block";e.style.opacity=cl(1.15-Math.max(0,d-1.6)*.45);[...e.children].forEach(c=>c.style.opacity=cl(1-Math.max(0,d-.12)*4));e.style.filter=d<-.35?`blur(${(-d-.35)*22}px)`:"none"})}},
+
+field(){S.className="room";D=2.6;const w=esc(q("word","label padho")),[a,b]=cut(q("title","Samajh ke|*kharido"),2),h0=Math.max(0,(+q("dur",0)||D)-D)*.4,I=q("icons","list,cup-soda,calendar-check,shield-check,package,leaf").split(",").slice(0,6);
+ const W=[[540,960,1.55,.45],[250,420,.75,.1],[850,560,.9,.2],[180,740,1.9,1.05],[830,1210,.8,.12],[260,1300,.95,.25],[900,1500,2.1,1.15],[330,1640,.75,.08],[760,300,.55,0]].map(([x,y,s,z],i)=>Object.assign(el(`<div class="a b" style="font-size:110px;color:${i?BLUE:RED}">${w}</div>`),{x,y,s,z}));const k=Math.min(1,560/W[0].offsetWidth);
+ const G=I.map((c,n)=>Object.assign(tile(c,col(n)[1]),{x:n%2?935:145,y:820+(n>>1)*300,n})),pb=el(`<img src="${esc(IMG)}" style="position:absolute;width:520px;max-height:1000px;object-fit:contain;left:280px;top:700px">`),f=[a,b].map((s,i)=>fit(el(`<div class="a b" style="left:540px;top:${262+i*166}px;transform:translateX(-50%);font-size:170px;line-height:1">${words(s)}</div>`),940));
+ cue(.05,"whoosh",0,"the words float in");cue(1.15+h0,"thud",0,"the product lands");cue(1.4+h0,"tick",0,"the icons burst out");
+ SEEK=t=>{const u=t<.95?t:Math.max(.95,t-h0),e2=io(pr(u,.95,.4));W.forEach((e,i)=>{const p=.35*(i===0)+(1-.35*(i===0))*pr(t,i*.035,.25);e.style.left=e.x+"px";e.style.top=e.y-(Math.min(t,.95+h0)*90*(1/(1+h0))+e2*1500)*(.3+e.z)*1.1+"px";e.style.opacity=p*(1-pr(u,.95,.22));e.style.transform=`translate(-50%,-50%) scale(${e.s*k*(1+t*.1*e.z)})`;e.style.filter=`blur(${Math.abs(e.z-.45)*13}px)`});
+  G.forEach(e=>{const g=bk(pr(u,1.3+e.n*.05,.5));e.style.left=L(540,e.x,g)-110+"px";e.style.top=L(1100,e.y,g)-110+Math.sin(u*2+e.n)*7+"px";e.style.opacity=pr(u,1.3+e.n*.05,.1);e.style.transform=`scale(${.3+.6*g}) rotate(${(e.n%2?1:-1)*(8+(1-g)*60)}deg)`});
+  pb.style.transform=`translateY(${(1-o3(pr(u,1.05,.5)))*1300}px) scale(${1+pr(u,1.05,1.6)*.03})`;f.flatMap(x=>[...x.querySelectorAll(".i")]).forEach((e,i)=>rise(e,u,1.2+i*.12,.4))}},
+};
+window.__flat=true;window.__sfx=[];window.__logoStatus="loading";window.__duration=0;
+Promise.race([Promise.all([window.__nhFontReady,...[500,700].map(w=>document.fonts.load(`${w} 90px "Inter Display"`))]),new Promise(r=>setTimeout(r,3000))]).then(async()=>{
+ if(!MAKE[SC]){window.__logoStatus="missing scene "+SC;window.__duration=1;window.__seek=()=>{};return}
+ MAKE[SC]();await Promise.all([...document.images].map(i=>i.decode().catch(()=>miss.push("image "+i.getAttribute("src")))));
+ D=+q("dur",0)||D;window.__sfx=SFX.sort((a,b)=>a.t-b.t);window.__seek=t=>SEEK(cl(t,0,D));window.__seek(+q("t",0));window.__duration=D;window.__logoStatus=miss.length?"missing "+miss.join(", "):"none"});
+</script>
+</body>
+</html>

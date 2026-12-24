@@ -179,10 +179,10 @@ NEEDS_MATTE = ("escape", "bgswap", "behind", "frames", "outline", "textbody", "c
 # default ("theme"), the key colour from "accent" (a hex, or "auto" in edit.json: picked from the take, fresh per video)
 PRO = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-inset", "pro-circle", "pro-neon", "pro-headline", "pro-sweep", "pro-xray",
        # R33 (2026-12-20): Colour Stack, Stat Card, Line Doodle, Pointer Arrow, Zoom Blur Cut, Streak Whip
-       "pro-colorstack", "pro-statcard", "pro-doodle", "pro-pointer", "pro-zoomcut", "pro-streak", "pro-cardstage")
-PRO_MATTE = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-colorstack")
+       "pro-colorstack", "pro-statcard", "pro-doodle", "pro-pointer", "pro-zoomcut", "pro-streak", "pro-cardstage", "pro-rise")
+PRO_MATTE = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-colorstack", "pro-rise")
 PRO_ON_BROLL = ("pro-headline", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak")   # on a cutaway, or on the join into one
-PRO_SHORT = ("pro-neon", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak")         # a few frames: not held to FX_MIN
+PRO_SHORT = ("pro-neon", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak", "pro-rise")         # a few frames: not held to FX_MIN
 PRO_AT = ("sweep", "xray", "zoomcut", "streak")                # these take "at": the cut's time
 PRO_TYPE = ("pro-colorstack", "pro-statcard", "pro-pointer")     # type and callouts on a phrase: short, and used often
 PRO_KEYS = ("lines", "kicker", "key", "outline", "width", "top", "bottom", "opacity", "dim", "enter", "pull", "text", "y",
@@ -432,7 +432,7 @@ def load(path):
     global CARD_FONT
     if "font" not in e:     # the house face, fonts.json "default": Inter Display since 2026-12-14 (it replaced Inter);
         import fonts        # the R33 scheme (default since 2026-12-20, owner: "Typography style with same style"): Outfit
-        e["font"] = "outfit" if e.get("scheme", "r33") == "r33" else fonts.registry().get("default", "inter")
+        e["font"] = fonts.registry().get("default", "inter")   # one font everywhere since 2026-12-24 (Inter Display, close)
     keys = [k for k in (e.get("font"), (e.get("captions") or {}).get("font")) if k]
     if keys:
         import fonts
@@ -1134,7 +1134,7 @@ def beat_room(e, b, work):
     (decision 2). "beat_room": "ink" in edit.json (or "room" on one beat) uses the dark ink studio instead; "room":
     "stage" keeps that beat on the white stage, and a .jpg path uses that room photo, blurred (2026-12-22). Returns (cache key, CSS file), or ("", None) for the house stage."""
     room = b.get("room", e.get("beat_room", "take"))
-    if str(b.get("template", "")).startswith("canvas-kit"):    # Canvas Story brings its own canvas (and its own "room" picture)
+    if str(b.get("template", "")).startswith(("canvas-kit", "flow-kit")):    # Canvas Story and the Flow Kit bring their own canvas (and its own "room" picture)
         return "", None
     photo = str(room).lower().endswith((".jpg", ".jpeg", ".png"))   # a room photo without the speaker, blurred the same way
     if e.get("style") != "glass-ui" or look_css(e.get("look", "liquid")) or room == "stage":
@@ -1345,7 +1345,7 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "colorpop": "Colour Pop", "spotlight": "Spotlight Beam", "ribbon": "Ribbon Behind", "silhouette": "Silhouette Flash",
          "dust": "Dust Out", "bignum": "Big Number Behind", "iconpop": "Icon Pop",                            # R28/R29
          "across": "Words Across", "panel": "Side Panel",
-         "bracket": "Bracket Open", "camera-captions": "3D Camera Captions", "canvas-kit": "Canvas Story",
+         "bracket": "Bracket Open", "camera-captions": "3D Camera Captions", "canvas-kit": "Canvas Story", "flow-kit": "Flow Kit",
          "tracker": "List Tracker", "countdown": "Countdown Chip", "number": "Number Slam", "follow": "Follow Button",   # R25, R26
          "inaction": "In Action", "tracks": "Timeline Card", "logos": "Logo Montage", "event": "Event Title", "name": "Name Title"}
 
@@ -1374,7 +1374,7 @@ PRO_NAMES = {"pro-stack": "Tall Stack", "pro-bgsplit": "Split Background", "pro-
              "pro-inset": "Viewfinder Inset", "pro-circle": "Shrink to Circle", "pro-cardstage": "Speaker Card", "pro-neon": "Neon Echo Pass",
              "pro-headline": "Decode Headline", "pro-sweep": "Pixel Sweep", "pro-xray": "X-ray Flash",
              "pro-colorstack": "Colour Stack", "pro-statcard": "Stat Card", "pro-doodle": "Line Doodle",
-             "pro-pointer": "Pointer Arrow", "pro-zoomcut": "Zoom Blur Cut", "pro-streak": "Streak Whip",
+             "pro-pointer": "Pointer Arrow", "pro-zoomcut": "Zoom Blur Cut", "pro-streak": "Streak Whip", "pro-rise": "Rise from the White Page",
              "blend-behind": "Blend Behind"}
 
 
@@ -1427,6 +1427,10 @@ def describe(template):
     P = dict(parse_qsl(q, keep_blank_values=True))
     base = page.replace(".html", "")
     name = NAMES.get(P.get("scene", ""), NAMES.get(base, base))
+    if base == "flow-kit":                                          # R40 to R42 (2026-12-24)
+        name = {"giant": "Giant Word Pass", "fan": "Tile Fan", "read": "Small Print Zoom", "panels": "Panel Stack",
+                "field": "Word Depth Field"}.get(P.get("scene", "fan"), "Flow Kit")
+        P["text"] = re.sub(r"[*^]", "", P.get("text") or " / ".join(P[k] for k in ("title", "l1", "l2") if P.get(k))).replace("|", " ").replace("~", " ")
     if base == "pro-kit":                                           # the R31 pro editor pack (2026-12-17)
         name = PRO_SCENES.get(P.get("scene", "counter"), "Pro Kit")
         if P.get("items"):                                          # "emoji:Words" -> the words
@@ -2071,7 +2075,7 @@ def render(e, preview=False, plate_only=False):
                 cmd += ["--no-lead-in"]
             if e.get("scheme", "r33") == "house" and "theme" not in f:
                 cmd += ["--theme", "reference"]            # the R31 look these pieces had before the R33 scheme
-            if eff in ("stack", "bgsplit", "bgcard", "inset", "colorstack", "statcard", "pointer", "doodle"):
+            if eff in ("stack", "bgsplit", "bgcard", "inset", "colorstack", "statcard", "pointer", "doodle", "rise"):
                 m = f.get("matte")                               # (cut to the effect's seconds below)
                 if m in (None, "auto"):                          # reuse the edit's own matte before making one (2026-12-20)
                     m = e.get("matte") or next((g["matte"] for g in e["effects"]
@@ -3146,7 +3150,7 @@ def font_question(e, font_png=None):
     reg = fonts.registry()
     now, rec = fonts.get(e.get("font")), fonts.get(reg["recommended"])
     if e.get("scheme") == "r33":        # R33's face is Outfit in every role (owner, 2026-12-20; decision 37)
-        rec = fonts.get("outfit")
+        rec = fonts.get(reg["recommended"])
     up = (f", Upgrade (recommended) {rec['name']}: {rec['note'].split(':')[0]}" if now["key"] != rec["key"] else
           " (the recommended face)")
     return (f"**Font** for the cards and captions (decision 26): Current {now['name']}{up}; or any other in `timeline.py "

@@ -21,6 +21,9 @@
    poster = the sports-poster title (anton-skew | barlow-italic). Override per run: --accent "#hex", --font KEY.
    R31 matched fonts (2026-12-17, measured against the reels' own letters): kicker geist-bold, caps = Neon Echo Pass
    beat 1 and R31 captions (saira-xcond), serif pt-serif-bold-italic, chip = the Emoji Chips' CSS family (Geist).
+   One font everywhere (2026-12-24, owner: "Transform all the effects and ui motions graphics with same font"): every
+   theme now sets house = NH Display Tight (Inter Display Bold, letters close) and house-medium; the faces above are only
+   used when a video names one (--font). Posters keep their own title face.
    Optional keys (the reference theme sets them): neon = Neon Echo Pass outline colour (with a glow), hot / hotHalo =
    the stack's hot entry colour and halo, stackEnter = "hot" | "rise" (fx_pro.py --enter overrides). */
 window.NH_THEMES = {
@@ -33,8 +36,7 @@ window.NH_THEMES = {
     "canvas": [[0, "#FFFFFF"], [1, "#F2F3F5"]],
     "card": "glass", "cardText": "#111111", "cardKey": "#F95A5F", "chip": "#FFFFFF", "chipFill": "#2E9AF7",
     "opacity": 0.96,
-    "fonts": {"stack": "anton", "light": "league-gothic", "kicker": "geist-bold", "caps": "saira-xcond",
-              "serif": "pt-serif-bold-italic", "ui": "Inter Display", "chip": "Geist", "poster": "anton-skew"}
+    "fonts": {"stack": "house", "light": "house-medium", "kicker": "house", "caps": "house", "serif": "house", "ui": "Inter Display", "chip": "Inter Display", "poster": "anton-skew", "kinetic": "inter-tight"}
   },
   "white": {
     "name": "White scheme",
@@ -43,8 +45,7 @@ window.NH_THEMES = {
     "kicker": "#FFFFFF", "glow": "#FC472D", "sweep": ["#FC472D", "#FFFFFF"], "xray": "#FC472D",
     "bracket": "#FFFFFF", "canvas": [[0, "#FFFFFF"], [1, "#EAF0F6"]], "card": "glass", "cardText": "#202B38",
     "cardKey": "#D30204", "chip": "#FFFFFF", "opacity": 0.7,
-    "fonts": {"stack": "anton", "light": "league-gothic", "kicker": "montserrat", "serif": "serif-italic",
-              "ui": "Inter Display", "poster": "anton-skew"}
+    "fonts": {"stack": "house", "light": "house-medium", "kicker": "house", "caps": "house", "serif": "house", "ui": "Inter Display", "chip": "Inter Display", "poster": "anton-skew", "kinetic": "inter-tight"}
   },
   "house": {
     "name": "House Liquid Glass",
@@ -53,8 +54,7 @@ window.NH_THEMES = {
     "kicker": "#FFFFFF", "glow": "#FC2B16", "sweep": ["#D30204", "#EAF0F6"], "xray": "#D30204",
     "bracket": "#FFFFFF", "canvas": [[0, "#FFFFFF"], [1, "#EAF0F6"]], "card": "liquid", "cardText": "#202B38",
     "cardKey": "#D30204", "chip": "#202B38", "opacity": 1.0,
-    "fonts": {"stack": "anton", "light": "league-gothic", "kicker": "montserrat", "serif": "serif-italic",
-              "ui": "Inter Display", "poster": "anton-skew"}
+    "fonts": {"stack": "house", "light": "house-medium", "kicker": "house", "caps": "house", "serif": "house", "ui": "Inter Display", "chip": "Inter Display", "poster": "anton-skew", "kinetic": "inter-tight"}
   },
   "glass-ui": {
     "name": "Glass UI",
@@ -63,8 +63,7 @@ window.NH_THEMES = {
     "kicker": "#FFFFFF", "glow": "#FC472D", "sweep": ["#FC472D", "#FFFFFF"], "xray": "#FC472D",
     "bracket": "#FFFFFF", "canvas": "room", "card": "clear", "cardText": "#FFFFFF",
     "cardKey": "#FC472D", "chip": "#FFFFFF", "opacity": 0.85,
-    "fonts": {"stack": "bigshoulders", "light": "league-gothic", "kicker": "montserrat", "serif": "serif-italic",
-              "ui": "Inter Display", "poster": "barlow-italic"}
+    "fonts": {"stack": "house", "light": "house-medium", "kicker": "house", "caps": "house", "serif": "house", "ui": "Inter Display", "chip": "Inter Display", "poster": "barlow-italic", "kinetic": "inter-tight"}
   },
   "red": {
     "name": "Red room",
@@ -73,8 +72,7 @@ window.NH_THEMES = {
     "kicker": "#FFFFFF", "glow": "#FDB4A2", "sweep": ["#FFFFFF", "#FC8A70"], "xray": "#FDB4A2",
     "bracket": "#FFFFFF", "canvas": [[0, "#D30204"], [1, "#940102"]], "card": "red", "cardText": "#FFFFFF",
     "cardKey": "#FFE0D8", "chip": "#FFFFFF", "opacity": 0.8,
-    "fonts": {"stack": "anton", "light": "league-gothic", "kicker": "montserrat", "serif": "serif-italic",
-              "ui": "Inter Display", "poster": "barlow-italic"}
+    "fonts": {"stack": "house", "light": "house-medium", "kicker": "house", "caps": "house", "serif": "house", "ui": "Inter Display", "chip": "Inter Display", "poster": "barlow-italic", "kinetic": "inter-tight"}
   },
   "ink": {
     "name": "Ink studio",
@@ -83,8 +81,7 @@ window.NH_THEMES = {
     "kicker": "#C9D3DF", "glow": "#FC472D", "sweep": ["#FC472D", "#46668C"], "xray": "#FC472D",
     "bracket": "#FFFFFF", "canvas": [[0, "#202B38"], [1, "#121922"]], "card": "ink", "cardText": "#FFFFFF",
     "cardKey": "#FC472D", "chip": "#FFFFFF", "opacity": 0.85,
-    "fonts": {"stack": "bigshoulders", "light": "league-gothic", "kicker": "montserrat", "serif": "serif-italic",
-              "ui": "Inter Display", "poster": "barlow-italic"}
+    "fonts": {"stack": "house", "light": "house-medium", "kicker": "house", "caps": "house", "serif": "house", "ui": "Inter Display", "chip": "Inter Display", "poster": "barlow-italic", "kinetic": "inter-tight"}
   },
   "r33": {
     "name": "R33 colour type (default since 2026-12-20)",
@@ -97,8 +94,7 @@ window.NH_THEMES = {
     "kicker": "#FFFFFF", "glow": "#01D0FE", "sweep": ["#F91C00", "#01D0FE"], "xray": "#01D0FE",
     "bracket": "#FFFFFF", "canvas": [[0, "#1A1D23"], [1, "#0C0E12"]], "card": "ink", "cardText": "#FFFFFF",
     "cardKey": "#F91C00", "chip": "#FFFFFF", "chipFill": "#01D0FE", "opacity": 1.0,
-    "fonts": {"stack": "outfit@900", "light": "outfit@300", "kicker": "outfit@700", "caps": "outfit@800",
-              "serif": "pt-serif-bold-italic", "ui": "Outfit", "chip": "Outfit", "poster": "anton-skew", "kinetic": "outfit"}
+    "fonts": {"stack": "house", "light": "house-medium", "kicker": "house", "caps": "house", "serif": "house", "ui": "Inter Display", "chip": "Inter Display", "poster": "anton-skew", "kinetic": "inter-tight"}
   },
   "sky": {
     "name": "Sky (R26/R31 look)",
@@ -107,7 +103,6 @@ window.NH_THEMES = {
     "kicker": "#FFFFFF", "glow": "#6FD8FF", "sweep": ["#F0657A", "#9FD8FF"], "xray": "#4FB0FF",
     "bracket": "#FFFFFF", "canvas": [[0, "#F4F6FB"], [1, "#E4E8F6"]], "card": "glass", "cardText": "#1B2230",
     "cardKey": "#2E8BFF", "chip": "#FFFFFF", "opacity": 0.9,
-    "fonts": {"stack": "bigshoulders", "light": "league-gothic", "kicker": "montserrat", "serif": "serif-italic",
-              "ui": "Inter Display", "poster": "barlow-italic"}
+    "fonts": {"stack": "house", "light": "house-medium", "kicker": "house", "caps": "house", "serif": "house", "ui": "Inter Display", "chip": "Inter Display", "poster": "barlow-italic", "kinetic": "inter-tight"}
   }
 };

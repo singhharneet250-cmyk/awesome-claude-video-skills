@@ -582,6 +582,15 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       an R31/R33 effect or a card redraws only its own seconds and the rest is copied bit for bit (`timeline.py windowed()`);
       graphics are drawn two at a time and reused when nothing in them changed; a blurred room is blurred once, not on every
       frame. Details and measured numbers: `reference/workflow.md`, "Render speed".
+    - **One font everywhere** *(owner, 2026-12-24: "Typography fonts remains same as previous ones", "Transform all the
+      effects and ui motions graphics with same font")*: Inter Display with its letters close (`"font": "inter-tight"`, Bold key
+      words, Medium small words) is the default in every effect, card, motion graphic, 3D scene and caption. It replaced Outfit
+      and the Anton, Bebas, Montserrat, Archivo, Geist, Saira and serif parts. From a new link take the motion, never the
+      font, unless the owner asks. Another face only when a video names one (`"font"`, `--font`, `?pair=anton`). Covers and
+      posters keep their own type. Tall Stack now sits above the head, because wide letters can't show round the face.
+    - **Flow Kit** (R40 to R42, 2026-12-24) and **colours that follow the wall** *(owner: "Also double check the colour
+      combinations too")*: on a pale wall white turns ink and red, blue, orange and yellow take deeper tones (about 4:1); a
+      colour given by hand is kept. `reference/effect-names.md`, R40 to R42.
 
 ## Current defaults (one row per default)
 
@@ -596,10 +605,10 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | R33 colours by role on type and graphics over footage: red `#F91C00` problem, blue `#01D0FE` answer or place, orange `#FE6301` topic or question, yellow `#FDCD01` money, white connectors; Logo Red `#D30204` stays on the logo's own parts; `"scheme": "house"` = Logo Red key | 2026-12-20 | 37, 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
-| Type | Outfit in every role (key Black, mid ExtraBold, lead Bold, thin Light; Inter Display before 2026-12-20, `"scheme": "house"`); another free face per video (`"font"`, asked in the plan) | 2026-12-20 | 37, §3, 26 |
+| Type | Inter Display, letters close, in every effect, card and caption (`inter-tight`: key Bold, small words Medium; Outfit before 2026-12-24); another free face per video (`"font"`, asked in the plan) | 2026-12-20 | 37, §3, 26 |
 | Big type, ribbons, beams | the Colour Stack (`pro-colorstack`): just above the head, foot tucked behind it, in Blend Behind (auto mode that keeps each colour's hue; `"blend": "normal"` = solid); under `"scheme": "house"` the white scheme at 70 % with red from the logo's H | 2026-12-20 | 37, 15 |
 | Cover | the editorial cover with a smile (`cover_frame.py smiles`, then `editorial`): white studio, Red Hat Display headline with one highlighted italic line, Depth Scatter beside and on the chest; it replaced the Anton slam cover | 2026-12-17 | 32 |
-| Captions | R33: Outfit Bold, white, one word at a time on hard cuts, at the chest, 1.6x, bare, Roman script, never repeating a big word on screen; under `"scheme": "house"`: Inter Display Bold 63, about 3 words beside the head (Glass UI: typed in, light red key word) | 2026-12-20 | 37, 6, 25, §6 |
+| Captions | R33: Inter Display Bold (Outfit before 2026-12-24), white, one word at a time on hard cuts, at the chest, 1.6x, bare, Roman script, never repeating a big word on screen; under `"scheme": "house"`: Inter Display Bold 63, about 3 words beside the head (Glass UI: typed in, light red key word) | 2026-12-20 | 37, 6, 25, §6 |
 | Look | asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13 |
 | Cards | below the chest, above y 1500, glass on the calm side (`freespace.py`) | 2026-12-03 | 18, 19 |
 | Big numbers and words | room made on a tight shot: Frame Down (`--frame down`) or Frame Escape | 2026-12-10 | 24 |

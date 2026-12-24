@@ -82,7 +82,7 @@ async function main() {
   } catch (e) { await page.addInitScript(() => { window.NH_PRIVATE = {}; }); }
   // --font KEY (owner, 2026-12-11: "Make it flexible for different fonts use"): the cards' words in another free font
   // from assets/fonts/fonts.json. It is set before the page builds (window.__nhFontReady), so the templates measure
-  // their text in it; --nh-font is overridden with !important, so it also wins over ?pair=sans.
+  // their text in it; --nh-font is overridden with !important, so it also wins over ?pair=anton.
   if (o.font && o.font !== "inter") {
     const reg = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "assets", "fonts", "fonts.json"), "utf8"));
     const F = reg.fonts[o.font];

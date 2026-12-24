@@ -35,7 +35,7 @@
   OVERLAYS (render with --transparent and lay over the speaker; they also work full screen):
     toggle  prompt  progress  panels  tracking  banner  cta  lens  meter  steps  dose  dial  week  icons  fan  halo  bracket  tracker  countdown
     number  follow  inaction  event  name
-  ?pair=sans: every scene in the sans + sans pair (Anton loud, Montserrat quiet; owner, 2026-12-03)
+  ?pair=anton: every scene in the sans + sans pair (Anton loud, Montserrat quiet; owner, 2026-12-03)
   Glass UI style (decision 25, 2026-12-11): assets/looks/glass-ui.css turns the overlays' glass clear and words white
   (class mk-onglass marks words over a card but outside it); glass-ui-room.css puts the full-screen beats in the
   speaker's blurred room (class mk-band, mk-ink). timeline.py adds both under "style": "glass-ui".
@@ -55,10 +55,11 @@ const TRANSPARENT = P.has("transparent");
 const NAME = (P.get("scene") || "wheel").toLowerCase();
 const stage = document.getElementById("stage");
 const SLOT_Y = LAND ? H * 0.72 : (P.get("slot") === "top" ? H * 0.25 : H * 0.64);
-// ?pair=sans (owner, 2026-12-03: "USE SANS + SANS FOR FONTS"): every scene takes the sans + sans pair without a switch of
+// One font everywhere since 2026-12-24 (owner: "Transform all the effects and ui motions graphics with same font"): Inter
+// Display, letters close. The old sans + sans pair stays as ?pair=anton. (owner, 2026-12-03: "USE SANS + SANS FOR FONTS"): every scene takes the sans + sans pair without a switch of
 // its own. Big heavy type (weight 700+ at 56 px or more on the 1080 canvas) is set in Anton, the loud face; everything else
 // in Montserrat (at most 700, a touch smaller, as it runs wide), the quiet face. Inter stays the default.
-const SANS = P.get("pair") === "sans";
+const SANS = P.get("pair") === "anton";
 if (SANS) { document.documentElement.style.setProperty("--nh-font", '"Montserrat", "Inter", sans-serif');
   // Inter's stylistic sets (brand.css) would switch on Montserrat's alternate letters (a barred Z, a hooked N): plain letters
   const st = document.createElement("style"); st.textContent = "*, *::before, *::after { font-feature-settings: normal !important; }"; document.head.appendChild(st); }
@@ -186,7 +187,7 @@ const SCENES = {
     // ?roll=1.0 for a fast chapter marker (lands sooner), ?hold= how long it rests after the roll (default 1.35)
     const F = 2 * N + pick, F0 = F - (N + 3), T0 = 0.15, ROLL = parseFloat(str("roll", "1.7")), LANDT = T0 + ROLL * 0.82;
     // ?num=1: a big Logo Red Bebas chapter number on the right that slams in as the wheel lands (04 Slam, no overshoot)
-    const NUM = str("num", "") ? el(stage, "mk", { font: `400 ${380 * S}px/1 "Bebas Neue"`, color: ORANGE, letterSpacing: ".01em" }, esc(str("num", ""))) : null;
+    const NUM = str("num", "") ? el(stage, "mk", { font: `700 ${340 * S}px/1 var(--nh-font)`, color: ORANGE, letterSpacing: "-.06em" }, esc(str("num", ""))) : null;
     return { dur: T0 + ROLL + parseFloat(str("rest", "1.35")), sfx: [{ t: T0, sfx: "whoosh", gain: -4, what: "wheel rolls" }, { t: LANDT, sfx: "tick", what: "lands on " + W8[pick] }]
         .concat(NUM ? [{ t: LANDT + 0.06, sfx: "thud", gain: -3, what: "chapter number" }] : []),
       seek(t) {
@@ -236,7 +237,7 @@ const SCENES = {
         const dy = springTo(t, T.map((x, i) => [x, Y0 + i * GAP]), 15);
         const dp = spring(t, T[0] - 0.05, 18); dot.style.opacity = dp; setXY(dot, X - 46 * S, dy, 0.5, 0.5, `scale(${dp})`);
         const cin = easeOut(prog(t, T[0] - 0.15, 0.6)); card.style.opacity = cin; card.style.transform = `scale(${0.96 + 0.04 * cin})`;
-        faces.forEach((f, k) => { const p = easeOut(prog(t, T[k] + 0.04, 0.45)), q = k < n - 1 ? easeIn(prog(t, T[k + 1] - 0.05, 0.22)) : 0;
+        faces.forEach((f, k) => { const p = easeOut(prog(t, T[k] + 0.04, 0.45)), q = k < n - 1 ? easeOut(prog(t, T[k + 1] - 0.14, 0.17)) : 0;   // the old line is gone before the new one comes in (2026-12-23)
           f.style.opacity = p * (1 - q); f.style.transform = `translateY(${((1 - p) * 34 - q * 22) * S}px)`; });
       } }; } },
 
@@ -647,7 +648,7 @@ const SCENES = {
     const card = el(stage, "mk nh-glass", { left: px(cxq - CW / 2), top: px(top), width: px(CW), height: px(CH), borderRadius: px(40 * S) });
     const num = el(card, "", { position: "absolute", left: px(44 * S), top: px(40 * S), font: `800 ${118 * S}px/1 var(--nh-font)`,
       letterSpacing: "-.04em", color: INK }, "0");
-    const pc = el(card, "", { position: "absolute", top: px(66 * S), font: `400 ${66 * S}px/1 var(--nh-serif)`, fontStyle: "italic",
+    const pc = el(card, "", { position: "absolute", top: px(66 * S), font: `700 ${58 * S}px/1 var(--nh-font)`,
       color: ORANGE }, "%");
     const cols = n === 20 ? 10 : 5, rows = n / cols, IW = 46 * S, IG = 12 * S, gx = CW - 44 * S - cols * IW - (cols - 1) * IG;
     const person = (c) => `<svg viewBox="0 0 24 34" width="100%" height="100%"><circle cx="12" cy="6" r="5.2" fill="${c}"/>` +
@@ -691,8 +692,8 @@ const SCENES = {
       clipPath: `polygon(0 0,100% 0,${zig})`, overflow: "hidden" });
     const k = el(paper, "nh-kicker", { position: "absolute", left: px(stamp ? 32 * S : 0), right: 0, top: px(22 * S), textAlign: stamp ? "left" : "center",
       fontSize: px(30 * S), color: SLATE }, "NUTRITION HUB");   // with a stamp the kicker moves left, so the stamp clears it
-    const ti = el(paper, "", { position: "absolute", left: 0, right: 0, top: px(62 * S), textAlign: "center", font: `400 ${50 * S}px/1 var(--nh-serif)`,
-      fontStyle: "italic", color: INK }, esc(str("title", "Protein today")));
+    const ti = el(paper, "", { position: "absolute", left: 0, right: 0, top: px(62 * S), textAlign: "center", font: `700 ${44 * S}px/1.1 var(--nh-font)`,
+      letterSpacing: "-.04em", color: INK }, esc(str("title", "Protein today")));
     const rule = (y) => el(paper, "", { position: "absolute", left: px(32 * S), right: px(32 * S), top: px(y), borderTop: `${2 * S}px dashed ${MIST}` });
     const r1 = rule(124 * S);
     const rowsE = items.map(([a, b], i) => { const y = 140 * S + i * 50 * S;
@@ -741,7 +742,7 @@ const SCENES = {
     const c1 = el(disc, "nh-kicker", { position: "absolute", left: 0, right: 0, top: "22%", textAlign: "center", fontSize: px(Math.max(30 * S, D * 0.075)), color: ORANGE }, "COMMENT");
     const fsW = Math.min(D * 0.26, (D * 0.62) / Math.max(2.2, word.length * 0.62));
     const c2 = el(disc, "", { position: "absolute", left: 0, right: 0, top: "37%", textAlign: "center", font: `800 ${fsW}px/1 var(--nh-font)`, letterSpacing: "-.03em", color: INK }, esc(word));
-    const c3 = el(disc, "", { position: "absolute", left: 0, right: 0, top: "64%", textAlign: "center", font: `400 ${Math.max(32 * S, D * 0.1)}px/1 var(--nh-serif)`, fontStyle: "italic", color: INK }, esc(line));
+    const c3 = el(disc, "", { position: "absolute", left: 0, right: 0, top: "64%", textAlign: "center", font: `500 ${Math.max(30 * S, D * 0.085)}px/1.1 var(--nh-font)`, letterSpacing: "-.04em", color: INK }, esc(line));
     let bub = null;
     if (hasBub) {
       bub = el(stage, "mk nh-glass", { left: px(side ? cxq - D / 2 - 24 * S - BW : cxq - BW / 2), top: px(side ? cyq - 52 * S : cyq + D / 2 + 40 * S),
@@ -783,7 +784,7 @@ const SCENES = {
       `${esc(vol)} — <b style="color:${fg}">${String(at).padStart(2, "0")}</b> / ${String(n).padStart(2, "0")}`);
     const sp = name.lastIndexOf(" "), first = sp > 0 ? name.slice(0, sp) : "", last = sp > 0 ? name.slice(sp + 1) : name;
     const nm = el(box, "", { position: "absolute", left: 0, top: px(78 * S), font: `800 ${76 * S}px/1.05 var(--nh-font)`, letterSpacing: "-.03em", color: fg },
-      `${esc(first)}${first ? " " : ""}<span style="font:400 ${84 * S}px/1 var(--nh-serif);font-style:italic;letter-spacing:0">${esc(last)}</span>`);
+      `${esc(first)}${first ? " " : ""}<span style="font:500 ${76 * S}px/1 var(--nh-font);letter-spacing:-.04em">${esc(last)}</span>`);
     const k3 = el(box, "nh-kicker", { position: "absolute", left: 0, top: px(178 * S), fontSize: px(30 * S), color: onDark ? "#FF6A52" : ORANGE },
       `${String(at).padStart(2, "0")} · ${esc(cat)}`);
     return { dur: Math.max(3, FILL + 0.4), sfx: [{ t: 0.08, sfx: "pop", gain: -6, what: "series header" }],
@@ -886,10 +887,10 @@ const SCENES = {
     const kEl = kick ? el(stage, "mk", { left: 0, right: 0, top: px(top), textAlign: "center", font: `700 ${34 * S}px/1 var(--nh-font)`,
       letterSpacing: ".24em", textTransform: "uppercase", ...BARE() }, esc(kick)) : null;
     const row = el(stage, "mk", { left: 0, right: 0, top: px(top + 46 * S), display: "flex", justifyContent: "center", alignItems: "baseline", gap: px(14 * S) });
-    const num = el(row, "", { font: `400 ${300 * S}px/0.92 "Anton"`, background: FILL, webkitBackgroundClip: "text", backgroundClip: "text",
+    const num = el(row, "", { font: `700 ${300 * S}px/0.92 var(--nh-font)`, letterSpacing: "-.06em", background: FILL, webkitBackgroundClip: "text", backgroundClip: "text",
       color: "transparent", webkitTextFillColor: "transparent", filter: TRANSPARENT ? LIFT : "none", transformOrigin: "50% 60%" }, esc(n));
     num.dataset.sky = "1";                                       // Sky Type grades a stat (R26's "15", "600+")
-    const ofEl = of ? el(row, "", { font: `400 ${112 * S}px/1 "Anton"`, ...(TRANSPARENT ? BARE() : { color: SLATE }), opacity: 0 }, "/ " + esc(of)) : null;
+    const ofEl = of ? el(row, "", { font: `700 ${104 * S}px/1 var(--nh-font)`, letterSpacing: "-.05em", ...(TRANSPARENT ? BARE() : { color: SLATE }), opacity: 0 }, "/ " + esc(of)) : null;
     let pill = null, pw = 0;
     if (title) {
       const PF = `800 ${50 * S}px/1 var(--nh-font)`; [pw] = measure(esc(title), PF, { whiteSpace: "nowrap", letterSpacing: "-.01em" });
@@ -954,15 +955,15 @@ const SCENES = {
     const pillTxt = str("pill", ""), left = str("align", "left") === "left", top = Math.max(250 / 1920 * H, clamp(parseFloat(str("y", "0.12")) || 0.12, 0, 0.7) * H);
     const LIFT = "drop-shadow(0 3px 10px rgba(11, 17, 24, .5)) drop-shadow(0 1px 2px rgba(11, 17, 24, .45))";
     const X0 = 96 * S, els = []; let y = top;
-    const TRK = { whiteSpace: "nowrap", letterSpacing: ".005em", textTransform: "uppercase" }, maxW = W - 2 * X0;
+    const TRK = { whiteSpace: "nowrap", letterSpacing: "-.05em", textTransform: "uppercase" }, maxW = W - 2 * X0;
     lines.forEach((ln, i) => {
       // a long line shrinks to fit between the side margins instead of running off the frame
       // ("COMPOSITION CHECK" ran past the right edge at 150 px; catalogue check, 2026-12-10)
       let fs = (i === 0 && lines.length > 2 ? 76 : 150) * S;
-      const [lw] = measure(esc(ln), `400 ${fs}px/0.98 "Anton"`, TRK);
+      const [lw] = measure(esc(ln), `700 ${fs}px/0.98 var(--nh-font)`, TRK);
       if (lw > maxW) fs *= maxW / lw;
       const e = el(stage, "mk", { left: left ? px(X0) : 0, right: left ? "auto" : 0, top: px(y), textAlign: left ? "left" : "center", whiteSpace: "nowrap",
-        font: `400 ${fs}px/0.98 "Anton"`, letterSpacing: ".005em", textTransform: "uppercase",
+        font: `700 ${fs}px/0.98 var(--nh-font)`, letterSpacing: "-.05em", textTransform: "uppercase",
         ...(TRANSPARENT ? { ...BARE(), filter: LIFT } : { background: i === lines.length - 1 ? "var(--nh-orange-grad)" : "var(--nh-ink-grad, linear-gradient(180deg,#2E3B4A,#202B38))",
           webkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", webkitTextFillColor: "transparent" }) }, esc(ln));
       els.push(e); y += fs * 0.98 + 6 * S;
@@ -992,17 +993,17 @@ const SCENES = {
     const NAME = str("name", "Nutrition Hub Khanna"), roles = str("roles", "Supplements,Sports nutrition,Khanna").split(",").map((x) => x.trim()).filter(Boolean);
     const EV = Math.max(0.5, parseFloat(str("every", "0.9")) || 0.9), top = Math.max(250 / 1920 * H, clamp(parseFloat(str("y", "0.12")) || 0.12, 0, 0.7) * H);
     const LIFT = "drop-shadow(0 3px 10px rgba(11, 17, 24, .5)) drop-shadow(0 1px 2px rgba(11, 17, 24, .45))";
-    let fs = 130 * S; const NF = (z) => `400 ${z}px/1 "Anton"`; let [nw] = measure(esc(NAME), NF(fs), { textTransform: "uppercase" });
+    let fs = 130 * S; const NF = (z) => `700 ${z}px/1 var(--nh-font)`; let [nw] = measure(esc(NAME), NF(fs), { letterSpacing: "-.05em", textTransform: "uppercase" });
     if (nw > W - 160 * S) { fs = Math.floor(fs * (W - 160 * S) / nw); }
-    const nEl = el(stage, "mk", { left: 0, right: 0, top: px(top), textAlign: "center", whiteSpace: "nowrap", font: NF(fs), textTransform: "uppercase",
+    const nEl = el(stage, "mk", { left: 0, right: 0, top: px(top), textAlign: "center", whiteSpace: "nowrap", font: NF(fs), letterSpacing: "-.05em", textTransform: "uppercase",
       fontStyle: P.get("type") === "sky" ? "italic" : "normal",   // R26's names lean (Sky Type)
       ...(TRANSPARENT ? { ...BARE(), filter: LIFT } : { background: "var(--nh-orange-grad)", webkitBackgroundClip: "text", backgroundClip: "text",
         color: "transparent", webkitTextFillColor: "transparent" }) }, esc(NAME));
     nEl.dataset.sky = "1";                                       // Sky Type grades the name too (R26's names are sky)
-    const RF = `600 ${40 * S}px/1 "Montserrat", var(--nh-font)`, rh = 52 * S;
+    const RF = `600 ${40 * S}px/1 var(--nh-font)`, rh = 52 * S;
     const win = el(stage, "mk", { left: 0, right: 0, top: px(top + fs + 18 * S), height: px(rh), overflow: "hidden" });
     const rEls = roles.map((r) => el(win, "", { position: "absolute", left: 0, right: 0, top: 0, height: px(rh), lineHeight: px(rh), textAlign: "center",
-      font: RF, letterSpacing: ".2em", textTransform: "uppercase", whiteSpace: "nowrap", ...(TRANSPARENT ? { ...BARE(), filter: LIFT } : { color: SLATE }) }, esc(r)));
+      font: RF, letterSpacing: ".08em", textTransform: "uppercase", whiteSpace: "nowrap", ...(TRANSPARENT ? { ...BARE(), filter: LIFT } : { color: SLATE }) }, esc(r)));
     const T0 = 0.55, D = T0 + roles.length * EV + 0.9;
     return { dur: D, sfx: [{ t: 0.12, sfx: "pop", what: "name: " + NAME }, ...roles.slice(1).map((r, i) => ({ t: T0 + (i + 1) * EV, sfx: "tick", what: "role: " + r }))],
       seek(t) {

@@ -70,15 +70,15 @@ const clamp = (x) => Math.max(0, Math.min(1, x)), prog = (t, a, d) => clamp((t -
 const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 4), easeIn = (x) => Math.pow(clamp(x), 3), easeInOut = (x) => (x = clamp(x), x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const spring = (t, at, w = 14) => { const x = t - at; return x <= 0 ? 0 : 1 - (1 + w * x) * Math.exp(-w * x); };   // critically damped
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-// the faces (2026-12-18, owner: "Inter display bold for captions too", "Front angle with 3 d effect"): ?font=anton (default,
-// Anton + Montserrat) | inter-display (Inter Display Bold loud, SemiBold quiet) | inter; ?case=upper (default) | asis
+// the faces (2026-12-18, owner: "Inter display bold for captions too", "Front angle with 3 d effect"): ?font=inter-tight (default since
+// 2026-12-24, one font everywhere) | anton (Anton + Montserrat) | inter-display (Inter Display Bold loud, SemiBold quiet) | inter; ?case=upper (default) | asis
 const FACES = {
   anton: { loud: { fam: "Anton", w: 400, lh: 1, ls: ".012em" }, quiet: { fam: "Montserrat", w: 600, lh: 1.1, ls: ".14em" } },
   "inter-display": { loud: { fam: "Inter Display", w: 700, lh: 1.05, ls: "-.01em" }, quiet: { fam: "Inter Display", w: 600, lh: 1.1, ls: ".08em" } },
   "inter-tight": { loud: { fam: "Inter Display", w: 700, lh: 1.05, ls: "-.06em" }, quiet: { fam: "Inter Display", w: 500, lh: 1.1, ls: "-.05em" } },   // 2026-12-22
   outfit: { loud: { fam: "Outfit", w: 800, lh: 1.05, ls: "-.01em" }, quiet: { fam: "Outfit", w: 600, lh: 1.1, ls: ".04em" } },
   inter: { loud: { fam: "Inter", w: 700, lh: 1.05, ls: "-.02em" }, quiet: { fam: "Inter", w: 600, lh: 1.1, ls: ".08em" } } };
-const FK = FACES[P.get("font") || D.font] ? (P.get("font") || D.font) : "anton", CASE = P.get("case") || D.case || "upper";
+const FK = FACES[P.get("font") || D.font] ? (P.get("font") || D.font) : "inter-tight", CASE = P.get("case") || D.case || "upper";
 const face = (k) => ({ font: (s) => `${FACES[FK][k].w} ${s}px/${FACES[FK][k].lh} "${FACES[FK][k].fam}"`, ls: FACES[FK][k].ls });
 const FACE = { loud: face("loud"), quiet: face("quiet") };
 const show = (layer) => LAYER === "both" || LAYER === layer;
@@ -150,7 +150,7 @@ function build() {
   if (D.note && show("front")) {
     // small text has no glass (owner, 2026-12-03): bare caption words, white to ice with the caption shadow
     const n = D.note, e = document.createElement("div"); e.className = "note"; stage.appendChild(e);
-    e.style.font = `600 ${32 * S}px/1.2 "Montserrat"`; e.style.letterSpacing = ".02em";   // 32 px: small text read on a phone (owner size check, 2026-12-03)
+    e.style.font = `600 ${32 * S}px/1.2 "Inter Display"`; e.style.letterSpacing = "-.02em";   // 32 px: small text read on a phone (owner size check, 2026-12-03)
     e.innerHTML = `<span class="fill shadow">${esc(n.text)}</span>`;
     e.style.left = `${(W - e.offsetWidth) / 2}px`; e.style.top = `${(n.y || 0.8) * H}px`;
     note = { n, e };

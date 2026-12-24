@@ -26,7 +26,7 @@
   ExtraBold punch), white-to-ice with the caption shadow over footage (?tone=ink on light walls); the punch can take
   the Logo Red gradient (?accent=red) where the wall is not red.
 
-  ?pair=sans (owner, 2026-12-03: "USE SANS + SANS FOR FONTS"): the punch in Anton (the loud face) and the lead-in in
+  ?pair=anton (owner, 2026-12-03: "USE SANS + SANS FOR FONTS"): the punch in Anton (the loud face) and the lead-in in
   Montserrat SemiBold capitals, tracked (the quiet face), the cover pairing; "lockups": {"pair": "sans", ...} in edit.json.
 
   ?data={"cues":[{"lead":"Par ki","punch":"tuhanu pata?","start":3.4,"end":4.95,"fill":4.22}], "y":0.185, "size":1}
@@ -40,7 +40,7 @@
 const P = new URLSearchParams(location.search);
 const D = JSON.parse(P.get("data") || '{"cues":[{"lead":"Lead-in words","punch":"Punch","start":0.2,"end":2.2,"fill":1.0}]}');
 const W = innerWidth, H = innerHeight, S = Math.min(W, H) / 1080 * (D.size || 1);
-const tone = P.get("tone") || "light", accent = P.get("accent") || "", SANS = P.get("pair") === "sans";
+const tone = P.get("tone") || "light", accent = P.get("accent") || "", SANS = P.get("pair") === "anton";
 // Inter (house default) or the sans + sans pair: Anton punch (cap height 0.86 em, so a smaller size reads as big), Montserrat lead-in
 const LEAD = SANS ? { font: (s) => `600 ${s}px/1.1 "Montserrat"`, size: 38, ls: ".14em", up: true } : { font: (s) => `500 ${s}px/1.1 var(--nh-font)`, size: 46, ls: "-.005em", up: false };
 const PUNCH = SANS ? { font: (f) => `400 ${f}px/1.02 "Anton"`, size: 124, ls: ".01em" } : { font: (f) => `800 ${f}px/1 var(--nh-font)`, size: 118, ls: "-.03em" };

@@ -572,9 +572,9 @@ const MAKE = {
     if (o.lines) MAKE.lockup({ ...o, type: "lockup", at: at + 0.25, max: w * 0.86, size: o.size || 120 });
   },
   tower(o) {
-    const at = o.at || 0, L = lookOf(o, at), w = o.w || 620, W = o.wide || 760, H = o.tall || 620, c = o.tone === "red" ? L.red : o.tone === "blue" ? L.blue : L.ink;
-    const e = add(o, `<div class="t" style="position:absolute;left:0;top:0;white-space:nowrap;font:400 300px 'NH Tall', ${FONT};line-height:1;letter-spacing:.01em;transform-origin:50% 100%">${[...String(o.word || "")].map((ch) => `<span class="l" style="display:inline-block;color:${c}">${esc(ch)}</span>`).join("")}</div>`), tx = e.querySelector(".t"), ls = [...e.querySelectorAll(".l")];
-    const fx = W / tx.offsetWidth, fy = H / (300 * 0.86), bx = tx.offsetWidth, by = tx.offsetHeight;
+    const at = o.at || 0, L = lookOf(o, at), w = o.w || 620, W = o.wide || 900, H = o.tall || 620, c = o.tone === "red" ? L.red : o.tone === "blue" ? L.blue : L.ink;
+    const e = add(o, `<div class="t" style="position:absolute;left:0;top:0;white-space:nowrap;font:700 300px ${FONT};line-height:1;letter-spacing:-.05em;transform-origin:50% 100%">${[...String(o.word || "")].map((ch) => `<span class="l" style="display:inline-block;color:${c}">${esc(ch)}</span>`).join("")}</div>`), tx = e.querySelector(".t"), ls = [...e.querySelectorAll(".l")];
+    const fx = W / tx.offsetWidth, fy = Math.min(H / (300 * 0.73), fx * 1.15), bx = tx.offsetWidth, by = tx.offsetHeight;
     UP.push((t) => { e.style.opacity = (t < at ? 0 : 1) * fade(o, t); e.style.transform = `translate(${o.x}px, ${o.y}px)`; tx.style.transform = `translate(${-bx / 2}px, ${-by}px) scale(${fx}, ${fy})`;
       ls.forEach((l, i) => { const p = out4(prog(t, at + 0.18 + i * 0.05, 0.5)); l.style.transform = `translateY(${(1 - p) * 60}%)`; l.style.opacity = p; l.style.filter = p < 0.99 ? `blur(${((1 - p) * 9).toFixed(1)}px)` : "none"; }); });
     if (o.sfx !== false) SFX.push({ t: at + 0.25, sfx: "thud", gain: -6, what: "the tall word stands up: " + o.word });
@@ -606,7 +606,7 @@ function seek(t) {
 }
 const ORDER = { grid: 0, floor: 0, ribbon: 1, ghost: 1, halo: 1, dial: 1, disc: 2, panel: 2, ring: 3, branch: 3, wire: 3 };
 window.__flat = true; window.__duration = END; window.__sfx = []; window.__seek = (t) => seek(Math.min(t, END)); window.__logoStatus = "loading";
-Promise.race([Promise.all([400, 500, 600, 700, 800].map((w) => document.fonts.load(`${w} 90px "Inter Display"`)).concat((D.items || []).some((o) => o.type === "tower") ? [document.fonts.load('300px "NH Tall"')] : [])).then(() => document.fonts.ready), new Promise((r) => setTimeout(r, 3000))]).then(async () => {
+Promise.race([Promise.all([400, 500, 600, 700, 800].map((w) => document.fonts.load(`${w} 90px "Inter Display"`)).concat((D.items || []).some((o) => o.type === "tower") ? [] : [])).then(() => document.fonts.ready), new Promise((r) => setTimeout(r, 3000))]).then(async () => {
   (D.items || []).map((o, i) => [ORDER[o.type] ?? 4, i, o]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, , o]) => MAKE[o.type] && MAKE[o.type](o));
   if (D.room) await new Promise((ok) => { const i = new Image(); i.onload = () => {
     // the room is blurred once, at 1/8 size, on a canvas (2026-12-22): a live CSS blur was drawn again for every frame

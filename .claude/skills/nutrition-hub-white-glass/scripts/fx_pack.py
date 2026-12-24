@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 SK = HERE.parent
 import fx  # noqa: E402  (shared io, easing, colours, sprites)
 
-BEBAS = SK / "assets" / "fonts" / "BebasNeue-Regular.ttf"
+BEBAS = SK / "assets" / "fonts" / "NHDisplay-Bold.otf"      # the house face (owner, 2026-12-24: one font everywhere)
 
 
 # ---------------------------------------------------------------- sprites
@@ -332,13 +332,16 @@ class Scatter:
         rng = np.random.default_rng(7)
         self.a, self.W, self.H = a, W, H
         self.layers = []
-        for li, (word, px, color) in enumerate(((words[0], 1.45 * fh_px, fx.WHITE), (words[1], 1.2 * fh_px, fx.ORANGE))):
+        # Logo Red sinks into dark clothes (3:1 on a black hoodie): the front word takes the light red there (2026-12-24)
+        chest = fx.room_lum(a.video, a.s, a.e, (0.6, 0.8, 0.3, 0.7))
+        front_red = np.array([0xFC, 0x47, 0x2D], np.float32) / 255 if chest is not None and chest < 0.3 else fx.ORANGE
+        for li, (word, px, color) in enumerate(((words[0], 1.45 * fh_px, fx.INK if getattr(a, "pale", False) else fx.WHITE), (words[1], 1.2 * fh_px, front_red))):
             from PIL import ImageFont
             font = ImageFont.truetype(str(BEBAS), int(px))
-            while px > 40 and sum(font.getlength(ch) * 1.04 for ch in word.upper()) > 0.9 * W:   # a close shot: never wider than the frame
+            while px > 40 and sum(font.getlength(ch) * 1.0 for ch in word.upper()) > 0.9 * W:   # a close shot: never wider than the frame
                 px *= 0.94; font = ImageFont.truetype(str(BEBAS), int(px))
             letters = [text_sprite(ch, px, color, BEBAS, shadow=0.3) for ch in word.upper()]
-            widths = [font.getlength(ch) * 1.04 for ch in word.upper()]      # the font's own advance, slightly open
+            widths = [font.getlength(ch) * 1.0 for ch in word.upper()]      # the font's own advance, slightly open
             self.layers.append({"letters": letters, "widths": widths, "px": px,
                                 "scatter": [(rng.uniform(-0.5, 0.5) * W, rng.uniform(-0.25, 0.25) * H, rng.uniform(0.4, 1.9), rng.uniform(-35, 35))
                                             for _ in letters], "behind": li == 0})
@@ -607,7 +610,7 @@ class TextBody:
         self.rows = []
         for i in range(int(H / rh) + 2):
             serif = i % 2 == 1
-            fnt = ImageFont.truetype(str(fonts / ("InstrumentSerif-Italic.ttf" if serif else "Anton-Regular.ttf")), int(rh * (1.02 if serif else 0.9)))
+            fnt = ImageFont.truetype(str(fonts / ("NHDisplay-Medium.otf" if serif else "NHDisplay-Bold.otf")), int(rh * (0.86 if serif else 0.86)))
             seq = (words[i % len(words):] + words[:i % len(words)]) * 12
             img = Image.new("RGBA", (3 * W, rh), (0, 0, 0, 0)); d = ImageDraw.Draw(img); x = 0
             for w in seq:
@@ -675,12 +678,7 @@ def _vgrad(H, W, stops, y0=0, y1=None):
 
 def _mont(px, weight=900):
     from PIL import ImageFont
-    f = ImageFont.truetype(str(FONTS / "Montserrat-Variable.ttf"), int(px))
-    try:
-        f.set_variation_by_axes([weight])
-    except Exception:                                          # an older FreeType: the default weight
-        pass
-    return f
+    return ImageFont.truetype(str(FONTS / "NHDisplay-Bold.otf"), int(px))      # the house face (2026-12-24)
 
 
 def _word_sprite(text, px, font, stops, shadow=0.0):
@@ -869,7 +867,7 @@ class Dust:
             sys.exit('dust needs --word "WORD" (one or two short words).')
         self.a, self.W, self.H = a, W, H
         px = 0.098 * H                                          # cap about 0.085H: R29 "WE SOLVE!" 0.105H, "DON'T" 0.096H
-        font = ImageFont.truetype(str(FONTS / "Anton-Regular.ttf"), int(px))
+        font = ImageFont.truetype(str(FONTS / "NHDisplay-Bold.otf"), int(px))
         spr = _word_sprite(a.word.upper(), px, font, fx.type_grad(a, "word"), shadow=0.38)
         if spr.shape[1] > 0.88 * W:
             sc = 0.88 * W / spr.shape[1]
@@ -1009,7 +1007,7 @@ class BigNum:
             full_w = self.ufont.getlength(self.unit) + self.upx * 0.6
             cover = 0.35 if nw >= 1.6 * 2 * half else 0.2           # the head may hide its lower 35 % when the number is
             nh_fit = (head_top - 0.07 * H) / (1 - cover)              # wider than the head on both sides (R29 "3": about 40 %)
-            if nh_fit >= 0.6 * nh:                                    # room above (a wide shot, or Frame Down)
+            if nh_fit >= 0.42 * nh:                                   # room above (a wide shot, or Frame Down)
                 sc = min(1.0, nh_fit / nh, 0.92 * W / nw)
                 if sc < 1:
                     self.num = cv2.resize(self.num, (int(nw * sc), int(nh * sc)), interpolation=cv2.INTER_AREA)
@@ -1149,8 +1147,9 @@ class IconPop:
         icons = (icons + [self.GUESS.get(w.lower(), "check") for w in words[len(icons):]])[:len(words)]
         self.a, self.W, self.H = a, W, H
         self.D = int({2: 210, 3: 184, 4: 156}[len(words)] * W / 1080)   # R28's discs are 216 px (0.20W) for two; was
+        pale = getattr(a, "pale", False)                                   # on a near-white wall white words vanish: ink
         self.icons = [_icon(n, self.D) for n in icons]                    # 104-150 px, too small (type check, 2026-12-10)
-        self.labels = [text_sprite(w, 34 * W / 1080, (1.0, 1.0, 1.0), font_path=fx.find_font(), shadow=0.45) for w in words]
+        self.labels = [text_sprite(w, 34 * W / 1080, tuple(fx.INK) if pale else (1.0, 1.0, 1.0), font_path=fx.find_font(), shadow=0.0 if pale else 0.45) for w in words]
         self.geo = None
         self.st = min(0.75, max(0.4, (a.e - a.s - 1.0) / len(words)))   # R28: 0.75 s apart; never under 0.4 s
 
@@ -1273,7 +1272,7 @@ class Across:
             sys.exit('across needs --words with 2 to 4 words, e.g. "THAT\'S,A,PROBLEM".')
         self.a, self.W, self.H = a, W, H
         px = 0.072 * H                                          # cap about 0.062H (theirs 0.055H)
-        font = ImageFont.truetype(str(FONTS / "Anton-Regular.ttf"), int(px))
+        font = ImageFont.truetype(str(FONTS / "NHDisplay-Bold.otf"), int(px))
         sprs = []
         for i, w in enumerate(words):
             key = i == len(words) - 1 and a.color != "white"          # --color white: a white key word on a red wall
@@ -1339,7 +1338,7 @@ class SidePanel:
         self.pairs = [(sm.strip(), bg.strip()) for sm, bg in pairs]
         bold = fx.find_font().replace("SemiBold", "Bold")
         self.small_path = bold if Path(bold).is_file() else fx.find_font()
-        self.serif = str(fx.word_face(getattr(a, "font", None) or "serif")[0])   # upright Instrument Serif (their BRANDING)
+        self.serif = str(fx.word_face(getattr(a, "font", None))[0])   # upright Instrument Serif (their BRANDING)
         # the slide across exists only with a second pair (2026-12-14: one pair with --word-at crashed on the missing pair)
         self.t2 = (a.word_at if a.word_at is not None else a.s + (a.e - a.s) / 2) if len(pairs) == 2 else None
         self.side, self.items = None, []

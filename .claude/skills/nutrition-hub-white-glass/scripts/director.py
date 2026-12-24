@@ -94,6 +94,10 @@ P = {
  "canvas:tap": ("Tap Flood", "cut answer", "uimotion"), "canvas:build": ("Self-Building Page", "label", "uimotion"),
  "canvas:join": ("Three Into One", "list answer", "uimotion"), "canvas:seal": ("Rolling Seal", "answer cta", "uimotion"),
  "canvas:coins": ("Icon Flip", "list compare", "uimotion"),
+ # Flow Kit (R40 to R42, 2026-12-24)
+ "flow-kit:giant": ("Giant Word Pass", "hook question", "uimotion"), "flow-kit:fan": ("Tile Fan", "list label", "uimotion"),
+ "flow-kit:read": ("Small Print Zoom", "label product warning", "metaphor"), "flow-kit:panels": ("Panel Stack", "list label", "glass"),
+ "flow-kit:field": ("Word Depth Field", "product cta answer", "uimotion"), "fx:pro-rise": ("Rise from the White Page", "hook answer", "speaker"),
  "canvas:iris": ("Oval Close", "ending", "collage"),
  # cuts
  "fx:pro-sweep": ("Pixel Sweep", "cut", "pro"), "fx:pro-xray": ("X-ray Flash", "cut", "pro"),
@@ -105,7 +109,7 @@ P = {
 WORLDS = {
  "light-room": ("Light Room", "a light photo room with the 3D camera, Canvas Story on the blurred room, 2D glass words", "inter-tight", "energy", ("canvas", "glass"), ("mv:flash", "fx:pro-streak")),
  "night-collage": ("Night Collage", "ink canvas scenes, stacked words, a one-colour photo breakout, oval close", "inter-tight", "drama", ("collage", "canvas"), ("mv:whip", "fx:pro-zoomcut")),
- "real-room": ("Real Room Colour", "the real room, Colour Stack in Blend Behind, stat cards and line doodles", "outfit", "energy", ("r33", "speaker"), ("fx:pro-streak", "fx:pro-zoomcut")),
+ "real-room": ("Real Room Colour", "the real room, Colour Stack in Blend Behind, stat cards and line doodles", "inter-tight", "energy", ("r33", "speaker"), ("fx:pro-streak", "fx:pro-zoomcut")),
  "glass-lab": ("Glass Lab", "smoked Glass UI, 3D glass UI, molecules and the scoop", "inter-display", "calm", ("glass", "3d"), ("mv:glitch", "mv:flash")),
  "paper-story": ("Paper Story", "paper-cut scenes at 12 fps between glass cards", "plus-jakarta", "calm", ("paper", "motion"), ("mv:whip",)),
  "pro-editor": ("Pro Editor", "tall stacks, chat bubbles, tags, viewfinder insets", "geist", "energy", ("pro", "blend"), ("fx:pro-streak", "mv:glitch")),
