@@ -78,6 +78,10 @@ cards". `scripts/product_post.py` + `templates/product-post.html`, 4:5 at 2160x2
   the rings show through the letters; a pale echo in the pack's hue sits behind it and the two darken where they cross; the
   word's foot goes behind the lid (not on Side: read sideways, the lid would hide its first letter; there the echo alone does it). The product stays in front and is never tinted. Thin type (Pill) gets no echo: it reads as
   a blur. The small text never blends. `"blend": "normal"` in product.json = solid words.
+- **A description with every post** (owner, 2026-12-24: "Also send post discription for Instagram also with the image
+  generated"): send the Instagram text together with the image, in English: a hook line, the label's facts as a short list, one
+  easy question, how to reach the shop (handle and phone from `brand-private.json`, never in this repo), the source and
+  varied-diet line, about five hashtags. A maker's claim reads "as stated on the label"; no benefit or stock claims.
 - **The round window** (`focus`, `zoom`) shows a whole word or picture and never the maker's benefit claims.
 - Capitals keep units and names as written: 75 g, HCl, CreaSyn.
 - **English only** on Instagram posts (the reels' captions stay Roman Punjabi).
