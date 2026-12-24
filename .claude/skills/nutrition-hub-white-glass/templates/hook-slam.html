@@ -134,9 +134,9 @@ probe.src = params.get("logo") || SCENE.logo;
 window.__duration = SCENE.duration;
 window.__seek = (t) => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t * 1000; });
 // fonts must be real before the first frame: a fallback face would ship silently
-document.fonts.load('italic 100px "Instrument Serif"').then(() => document.fonts.load('100px "Bebas Neue"')).then(() => {
-  const ok = document.fonts.check('italic 100px "Instrument Serif"') && document.fonts.check('100px "Bebas Neue"');
-  if (!ok) { window.__error = "accent fonts did not load (assets/fonts)"; console.error(window.__error); }
+document.fonts.load('700 100px "Inter Display"').then(() => {
+  const ok = document.fonts.check('700 100px "Inter Display"');
+  if (!ok) { window.__error = "Inter Display did not load"; console.error(window.__error); }
   if (params.has("t")) window.__seek(parseFloat(params.get("t")));
 });
 </script>

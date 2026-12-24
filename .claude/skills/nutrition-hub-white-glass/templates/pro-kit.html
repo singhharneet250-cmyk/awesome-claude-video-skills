@@ -91,7 +91,7 @@ const REF = {
   cardGlow: "rgba(244, 90, 110, .10)",
   tagFill: ["rgba(47, 110, 147, .92)", "rgba(37, 94, 127, .92)"], tagGlass: false, tagRim: "rgba(214, 244, 246, .95)",
   handle: "#01FF8D", chipFill: "linear-gradient(180deg, rgba(56, 56, 60, .80), rgba(40, 40, 44, .80))", chipGlass: false,
-  chipText: "#FFFFFF", chipFam: '"Geist", "Inter Display", sans-serif', chipSize: 52, qText: "#6C6C6C", qPill: "#F1F1F1", qHint: "#D2D2D2", qRim: "rgba(215, 166, 109, .72)",
+  chipText: "#FFFFFF", chipFam: '"Inter Display", sans-serif', chipSize: 52, qText: "#6C6C6C", qPill: "#F1F1F1", qHint: "#D2D2D2", qRim: "rgba(215, 166, 109, .72)",
   bubbleA: { cls: "", bg: "#EDEDED", text: "#0B0B0B" }, bubbleB: ["#48AFFF", "#2E9AF7"], avatarA: "#AFEAF7", avatarB: "#F6A7A1",
   tile: ["#3792F3", "#2A82FD"], badge: ["#FF9B45", "#F7791B"], badgeText: "#FFFFFF",
   price: ["#36AEF1", "#2BA3E8"], priceFrame: "rgba(214, 212, 213, .92)",
@@ -319,7 +319,7 @@ const SCENES = {
   tags() {
     const items = list("items", "Whey protein,Creatine");
     const ats = list("at", "", ",").map(Number); const g = group(540, 1100);
-    const top = num("top", 1002), hgt = 106, gap = 36, fam = '"Archivo", sans-serif';
+    const top = num("top", 1002), hgt = 106, gap = 36, fam = '"Inter Display", sans-serif';
     const pieces = items.map((s, i) => {
       const label = s.toUpperCase(), tw = textW(label, 800, 70, fam, -0.005, "normal");
       const w = Math.max(380, tw + 94), x = (1080 - w) / 2, y = top + i * (hgt + gap);
@@ -627,7 +627,7 @@ const SCENES = {
   price() {
     const g = group(540, 960);
     const pre = str("prefix", "₹"), from = num("from", 0), to = num("to", 1499), cd = num("count", 1.3), lin = str("ease", "out") === "linear";
-    const digits = String(Math.round(Math.abs(to))).length, size = num("size", 236), fam = '"Archivo", sans-serif', st = "semi-condensed";   // 87.5 %: the reference's width (88 % measured)
+    const digits = String(Math.round(Math.abs(to))).length, size = num("size", 236), fam = '"Inter Display", sans-serif', st = "normal";   // 87.5 %: the reference's width (88 % measured)
     const dW = textW("0", 900, size, fam, 0, st), comma = textW(",", 900, size, fam, 0, st);
     const preW = pre ? textW(pre, 900, size * (pre === "₹" ? 0.86 : 1), pre === "₹" ? '"Inter Display"' : fam, 0, pre === "₹" ? "" : st) + 8 : 0;
     const commaAfter = new Set(); {            // Indian grouping (1,499 / 12,345 / 1,23,456)

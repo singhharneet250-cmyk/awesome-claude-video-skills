@@ -48,7 +48,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fx  # noqa: E402  (video io, the caption gradient)
 
-FONT = next((p for p in ("/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf",
+FONT = next((p for p in (str(Path(__file__).resolve().parent.parent / "assets" / "fonts" / "NHDisplay-Bold.otf"),
+                         "/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf",
                          "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf") if Path(p).is_file()), None)
 
 
@@ -207,7 +208,7 @@ def word_sprite(text, maxw, maxsize, color=None):
     """One word block: capitals, each line in the white-to-ice gradient, with the soft caption shadow. color="sky" (Sky
     Type, 2026-12-14): Bebas Neue in the sky grade, like the words behind the head."""
     lines = [ln.strip().upper() for ln in str(text).split("|") if ln.strip()]
-    face = str(fx.word_face("bebas")[0]) if color == "sky" else FONT
+    face = str(fx.word_face("house")[0]) if color == "sky" else FONT
     grad = fx.SKY_GRAD if color == "sky" else fx.WHITE_GRAD
     probe = ImageFont.truetype(face, 100)
     widest = max(probe.getlength(ln) for ln in lines)

@@ -51,8 +51,8 @@ if (HP.has("size")) document.head.insertAdjacentHTML("beforeend", `<style>.card 
 // are clear Liquid Glass (nh-glass, no drop shadow) and swing up through depth like the 3D UI cards, from lying back and
 // turned to facing the viewer, turned a little toward the middle, with a slow float; on the way out they tilt back away.
 // Source lines 28 px (decision 17), the outlet over the date. ?ui=flat keeps the old porcelain pop-in (it has drop shadows).
-// ?pair=sans sets the cards in Montserrat (the quiet face: headlines are under 56 px).
-const UI3D = HP.get("ui") !== "flat", SANSP = HP.get("pair") === "sans";
+// ?pair=anton sets the cards in Montserrat (the quiet face: headlines are under 56 px).
+const UI3D = HP.get("ui") !== "flat", SANSP = HP.get("pair") === "anton";
 if (UI3D) document.head.insertAdjacentHTML("beforeend", `<style>
   .nh-stage { perspective: 1600px; }
   .card.nh-glass { background: var(--nh-glass-fill); border: 1.5px solid rgba(255, 255, 255, .2); padding: 24px 28px 22px;

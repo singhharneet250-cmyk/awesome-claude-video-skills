@@ -203,10 +203,10 @@ S.comment = () => {
   const row = el(stage, "", { width: W + "px", top: (H * 0.455) + "px", textAlign: "center", font: `700 72px "Inter Display", Inter`,
     letterSpacing: "-0.035em" });
   const letters = [...word].map((c) => { const s = document.createElement("span"); s.textContent = c; row.appendChild(s); return s; });
-  const krow = el(stage, "", { width: W + "px", top: (H * 0.495) + "px", textAlign: "center", font: `200px "Permanent Marker"`,
-    letterSpacing: "-0.02em", transform: "rotate(-3deg)" });
+  const krow = el(stage, "", { width: W + "px", top: (H * 0.495) + "px", textAlign: "center", font: `700 180px "Inter Display"`,
+    letterSpacing: "-0.06em", transform: "rotate(-3deg)" });
   // the keyword shrinks to fit the page (inner width minus 70 px a side)
-  const fit = () => { const kfs = Math.min(200, 200 * (W - 224 - 140) / measure(key, '200px "Permanent Marker"'));
+  const fit = () => { const kfs = Math.min(200, 200 * (W - 224 - 140) / measure(key, '700 200px "Inter Display"'));
     krow.style.fontSize = kfs + "px"; krow.style.top = (H * 0.495 + (200 - kfs) * 0.25) + "px"; };
   const kl = [...key].map((c) => { const s = document.createElement("span"); s.textContent = c; s.style.display = "inline-block"; krow.appendChild(s); return s; });
   const mix = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));

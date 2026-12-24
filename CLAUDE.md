@@ -105,7 +105,13 @@ other skill, plugin or default. In short:
       orange #FE6301 (topic, question), yellow #FDCD01 (money, optional), white (connectors);
     - Outfit (free, OFL) in every role, key words Black, leads Bold at half size; captions one word at a time, white
       Outfit Bold at the chest, 1.6x;
-    - words behind the head are the Colour Stack in Blend Behind, just above the head with the last line tucked behind
+    - one font everywhere (owner, 2026-12-24: "Typography fonts remains same as previous ones", "Transform all the effects and
+     ui motions graphics with same font"): Inter Display with close letters (`inter-tight`) replaced Outfit and every other face
+     in effects, cards, motion graphics and captions; from a new link take the motion, not the font; covers keep their type;
+   - blurred room by default (owner, 2026-12-24: "Use blur background for ui cards and b rolls"): the room goes soft behind a
+     sharp speaker while a UI card is up, and every b-roll graphic sits on that room, blurred, without the speaker;
+   - colours follow the wall (owner, 2026-12-24): on a pale wall white turns ink and the bright role colours take deeper tones;
+   - words behind the head are the Colour Stack in Blend Behind, just above the head with the last line tucked behind
       it, the blend mode picked so each colour keeps its hue (`"blend": "normal"` = solid);
     - new pieces: Stat Card, Line Doodle, Pointer Arrow, Streak Whip, Zoom Blur Cut and the Colour Drain, each offered
       with a still the first time (item 14);

@@ -1394,3 +1394,16 @@ slides, so the cut counts are a floor.
 subscriber counts we can't source.
 
 **Made ours:** the pieces in `effect-names.md` (R37 to R39), in Inter Tight or Inter Display, card red and blue, our own icons and sounds.
+
+## R40 to R42: three Pinterest videos (owner's links, 2026-12-24)
+
+| Link | Something new every | Still | Moves |
+|---|---|---|---|
+| R40 (an explainer) | 0.73 s | never fully | ease in 0.35 s, out 0.38 s |
+| R41 (an app promo) | 0.77 s | 18 % of the time | soft, many layers in depth |
+| R42 (three talking-head reels) | 1.0 s | 29 % | snap in 0.03 s, settle 0.07 s |
+
+**Kept:** the giant word that shrinks (R40), the card fan and the 3D tile (R40), the word in depth and the stack of glass panels
+(R41), the white page the speaker rises over while the room paints in, and words behind the head that land before the speaker
+does (R42). **Left out:** their fonts (owner: "Typography fonts remains same as previous ones"), logos, app screens and claims.
+**Made ours:** the Flow Kit in `effect-names.md`, in Inter Display with the letters close, our red and blue, our own icons and sounds.

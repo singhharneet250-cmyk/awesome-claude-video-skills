@@ -44,7 +44,7 @@
     node ../scripts/render.cjs "ui-3d.html?scene=flip&front=Bigger tub, better deal.&back=Compare the price per serving." --transparent --out flip.mov
     node ../scripts/render.cjs "ui-3d.html?scene=bars&items=Brand A|24;Brand B|21&unit=g&source=Pack labels, 2026" --out bars.mp4
     16:9: add --size 1920x1080. Fast turns (flip, carousel, prism): add --blur 3 for real motion blur.
-  ?pair=sans: the sans + sans pair (Anton loud, Montserrat quiet; owner, 2026-12-03).
+  ?pair=anton: the sans + sans pair (Anton loud, Montserrat quiet; owner, 2026-12-03).
   Copy is EXAMPLE copy (label-reading tips). Numbers need a real source (?source=). Parameters: the skill's
   references/scenes.md.
 -->
@@ -55,10 +55,10 @@ const W = innerWidth, H = innerHeight, S = Math.min(W, H) / 1080, CX = W / 2, CY
 const TRANSPARENT = P.has("transparent");
 const NAME = (P.get("scene") || "tilt").toLowerCase();
 const stage = document.getElementById("stage");
-const SANS = P.get("pair") === "sans";
+const SANS = P.get("pair") === "anton";
 if (SANS) { document.documentElement.style.setProperty("--nh-font", '"Montserrat", "Inter", sans-serif');
   const st = document.createElement("style"); st.textContent = "*, *::before, *::after { font-feature-settings: normal !important; }"; document.head.appendChild(st); }
-// a font for weight w at size s (canvas px): Inter by default; with ?pair=sans, big heavy type in Anton, the rest Montserrat
+// a font for weight w at size s (canvas px): Inter by default; with ?pair=anton, big heavy type in Anton, the rest Montserrat
 const F = (w, s, lh = 1.1) => (!SANS ? `${w} ${s}px/${lh} var(--nh-font)`
   : w >= 700 && s >= 56 * S ? `400 ${s}px/${lh} "Anton"` : `${Math.min(w, 700)} ${(s * 0.94).toFixed(1)}px/${lh} "Montserrat"`);
 const TR = (w, s, v) => (!SANS ? v : w >= 700 && s >= 56 * S ? ".01em" : "0em");

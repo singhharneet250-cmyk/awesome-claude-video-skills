@@ -280,7 +280,7 @@ def sphere(d, accent=False):
 
 
 def find_font():
-    for p in ("/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "/usr/share/fonts/truetype/inter/Inter-SemiBold.ttf"):
+    for p in ("/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf", "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "/usr/share/fonts/truetype/inter/Inter-SemiBold.ttf"):
         if Path(p).is_file():
             return p
     out = subprocess.run(["fc-match", "-f", "%{file}", "Inter:semibold"], capture_output=True, text=True).stdout.strip()
@@ -492,26 +492,37 @@ SCHEMES = {             # role -> ramp. word: big words; num: big numbers; accen
 RED_AUTO = ("bignum", "across", "ribbon")      # the effects with a red part
 
 
+def room_lum(video, s, e, box=(0.0, 0.45, 0.0, 1.0)):
+    """The room's median luminance (0-1) in the upper part of the frame, where the big type sits,
+    or in box (top, bottom, left, right; shares of the frame); None if unreadable."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{(s + e) / 2:.2f}", "-i", str(video), "-frames:v", "1",
+                          "-vf", "scale=108:192", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    if len(raw) < 108 * 192 * 3:
+        return None
+    f = np.frombuffer(raw[:108 * 192 * 3], np.uint8).reshape(192, 108, 3)[int(box[0] * 192):int(box[1] * 192), int(box[2] * 108):int(box[3] * 108)].astype(np.float32) / 255
+    return float(np.median(f @ np.array([0.2126, 0.7152, 0.0722], np.float32)))
+
+
 def room_red(video, s, e):
     """The recommended red for the room (owner, 2026-12-10: "Use the recommended setting", after the shades sheet):
     light on a red or dark room, where deeper reds sink in; deep on a light room, where a light red turns faint. Read
     from the upper part of the frame (where the big type sits) in the middle of the effect."""
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{(s + e) / 2:.2f}", "-i", str(video), "-frames:v", "1",
-                          "-vf", "scale=108:192", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
-    if len(raw) < 108 * 192 * 3:
+    lum = room_lum(video, s, e)
+    if lum is None:
         return TYPE_RED
-    f = np.frombuffer(raw[:108 * 192 * 3], np.uint8).reshape(192, 108, 3)[:int(0.45 * 192)].astype(np.float32) / 255
-    lum = float(np.median(f @ np.array([0.2126, 0.7152, 0.0722], np.float32)))
     return "deep" if lum > ROOM_LIGHT else TYPE_RED
 
 
 ROOM_LIGHT = 0.55       # median luminance above which a room counts as light
+ROOM_PALE = 0.72        # above this (a white or cream wall) white words vanish, so they turn ink (2026-12-24)
 
 
 def type_grad(a, role):
     """The ramp for an effect's big type, ribbon or beam: --scheme (white, the default, or house) and --red (blush,
     light, bright, deep, wine; default TYPE_RED) for its red parts. The white Frame Escape stage keeps the whole H's
     red (a light red or a white word on white doesn't read)."""
+    if role == "word" and getattr(a, "pale", False):
+        return INK_GRAD
     m = SCHEMES[getattr(a, "scheme", None) or TYPE_SCHEME][role]
     return RED_SHADES[getattr(a, "red", None) or TYPE_RED] if m == "red" else m
 
@@ -527,7 +538,7 @@ def behind_frame(frame_f, matte, face, t, a, W, H, cache):
     if word is None:
         return frame_f
     if ("sprite", word) not in cache:
-        layer, alpha = escape_word(word, face, W, H, 0.62 * H, {"red": ORANGE_GRAD, "sky": SKY_GRAD, "white": WHITE_GRAD}.get(a.color) or type_grad(a, "word"), 0.92,
+        layer, alpha = escape_word(word, face, W, H, 0.62 * H, {"red": ORANGE_GRAD, "sky": SKY_GRAD, "white": WHITE_GRAD, "ink": INK_GRAD}.get(a.color) or type_grad(a, "word"), 0.92,
                                    getattr(a, "font", None))
         ys, xs = np.nonzero(alpha > 0.002)
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -627,13 +638,14 @@ def seq_now(a, t, default_at):
     return cur[-1][0], cur[-1][1], seq[i - 1][0] if i > 0 else None
 
 
-FONT_FILES = {"bebas": "BebasNeue-Regular.ttf", "anton": "Anton-Regular.ttf",           # the big word's face (--font)
+FONT_FILES = {"house": "NHDisplay-Bold.otf", "bebas": "BebasNeue-Regular.ttf", "anton": "Anton-Regular.ttf",           # the big word's face (--font)
               "serif": "InstrumentSerif-Regular.ttf", "serif-italic": "InstrumentSerif-Italic.ttf"}
 
 
 def word_face(font):
-    """(font file, keep the case as written) for --font: the serifs keep "Viral"-style case, the sans are capitals."""
-    return HERE.parent / "assets" / "fonts" / FONT_FILES.get(font or "bebas", FONT_FILES["bebas"]), font in ("serif", "serif-italic")
+    """(font file, keep the case as written) for --font: the serifs keep "Viral"-style case, the sans are capitals.
+    The default is the house face, Inter Display with its letters close (owner, 2026-12-24: one font in every effect)."""
+    return HERE.parent / "assets" / "fonts" / FONT_FILES.get(font or "house", FONT_FILES["house"]), font in ("serif", "serif-italic")
 
 
 def escape_word(word, face, W, H, top_t, stops=None, width=0.84, font=None, over=False):
@@ -924,6 +936,12 @@ def main():
             and (a.scheme or TYPE_SCHEME) == "white"):
         a.red = room_red(a.video, a.s, a.e)               # the recommended shade for this room (owner, 2026-12-10)
         print(f"red: {a.red} (the recommended shade for this room; --red to choose another)")
+    a.pale = False
+    if a.effect in ("behind", "across", "dust", "scatter", "iconpop") and a.color is None and not a.glass:
+        lum = room_lum(a.video, a.s, a.e)
+        a.pale = lum is not None and lum > ROOM_PALE
+        if a.pale:
+            print("words: ink (white vanishes on this pale wall; --color white keeps white)")
     pack = None
     if a.effect in fx_pack.EFFECTS:
         fh_px = (steady["fh"] if steady else float(np.median(faces.v["fh"]))) * H

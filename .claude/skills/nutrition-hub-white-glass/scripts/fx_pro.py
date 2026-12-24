@@ -15,6 +15,7 @@ AROUND THE SPEAKER (need --matte FILE, a matte or cut-out video of the take)
               --outline 2 (line 2 as an outline echo), --dim 0.3 (darken the room behind the type; default auto)
   bgsplit   Split Background: the room behind the speaker becomes two plates split by a slanted white line, a big
             label on each (R31 YES | NO)        --labels "YES|NO" --left room|FILE --right room|FILE --slant 10
+  rise      Rise from the White Page (R42): a white page, the speaker rises into it, the room paints in behind  --dur 0.8
   bgcard    Card Behind: the room blurs and dims, a b-roll plays in a rounded card behind the head    --clip FILE
 OVER THE SPEAKER
   inset     Viewfinder Inset: corner brackets open and a b-roll inset focuses in while the speaker keeps talking;
@@ -84,6 +85,8 @@ from blend import blend_px, lab, AUTO_MODES  # noqa: E402  (Blend Behind's modes
 FONTS = SKILL / "assets" / "fonts"
 INTER = Path("/usr/share/fonts/opentype/inter")
 FONT_FILES = {
+    # one font everywhere (owner, 2026-12-24): Inter Display with its letters close, the default in every theme
+    "house": FONTS / "NHDisplay-Bold.otf", "house-medium": FONTS / "NHDisplay-Medium.otf",
     "anton": FONTS / "Anton-Regular.ttf", "bigshoulders": FONTS / "BigShouldersDisplay-Black.ttf",
     "league-gothic": FONTS / "LeagueGothic-Regular.ttf", "bebas": FONTS / "BebasNeue-Regular.ttf",
     "montserrat": (FONTS / "Montserrat-Variable.ttf", 800), "montserrat-semibold": (FONTS / "Montserrat-Variable.ttf", 600),
@@ -328,6 +331,12 @@ class Stack:
         top = int(a.top * H)
         bottom = int(a.bottom * H) if a.bottom else int(min(0.6 * H, (face["chin"] + 0.55 * face["fh"]) * H))
         gap = int(0.011 * H)
+        wide = fkey.startswith(("house", "inter"))
+        if wide and not a.bottom:                               # a wide face can't show round the face as the tall one did:
+            head_top = (face["chin"] - 1.55 * face["fh"]) * H     # the block sits above the head, its foot tucked behind it
+            if not getattr(a, "top_given", False):
+                top = int(0.09 * H)
+            bottom = int(max(top + 0.13 * H + gap * (len(lines) - 1), head_top + (0.02 + 0.006 * (len(lines) - 1)) * H))
         ws = [0.72 if (a.light and i == 0 and len(lines) > 1) else 1.0 for i in range(len(lines))]
         # --front N (2026-12-19, owner: "Behind the head just above the head", "check tall stack positions too"): line N
         # comes in front of the speaker under the chin (--front-top, default just under the beard) and the other lines
@@ -340,13 +349,25 @@ class Stack:
             sys.exit("--top/--bottom: leave at least 12 % of the frame for the lines (7 % with --front).")
         cx = int(np.clip(face["cx"] * W, bw / 2 + 0.04 * W, W - bw / 2 - 0.04 * W)) if a.follow else W // 2
         self.x0 = cx - bw // 2
-        self.items, y = [], top
+        self.items, y, naturals = [], top, None
         wb = sum(w for j, w in enumerate(ws) if j + 1 != fi) or 1.0
         hb = int(avail * ws[0 if fi != 1 else min(1, len(ws) - 1)] / wb)
         self.front_y = None
         for i, txt in enumerate(lines):
             k = (T["fonts"]["light"] if (a.light and i == 0 and len(lines) > 1) else fkey)
             raw = text_mask(txt.upper(), k, 320, -0.01)
+            if wide and i + 1 != fi:                        # its own shape, never pulled tall or wide: all the lines keep
+                naturals = naturals if i and naturals else [text_mask(x.upper(), (T["fonts"]["light"] if (a.light and j == 0 and len(lines) > 1) else fkey), 320, -0.01).shape
+                                                            for j, x in enumerate(lines) if j + 1 != fi]     # one width, shrunk together to fit
+                fit = min(1.0, avail / sum(bw * n[0] / n[1] for n in naturals))
+                h, yy = max(8, int(bw * fit * raw.shape[0] / raw.shape[1])), y
+                y += h + gap
+                w_ = max(8, int(bw * fit)); m = np.zeros((h, bw), np.float32); x_ = (bw - w_) // 2
+                m[:, x_:x_ + w_] = cv2.resize(raw, (w_, h), interpolation=cv2.INTER_AREA)
+                if a.outline == i + 1:
+                    m = outline(m, max(3, int(0.012 * h)))
+                self.items.append((m, ramp(h, bw, T["key"] if a.key == i + 1 else T["word"]), yy, h, False))
+                continue
             if i + 1 == fi:
                 fy = int((a.front_top if a.front_top is not None else face["chin"] + 0.035) * H)
                 nat = int(bw * raw.shape[0] / raw.shape[1] * 1.15)          # a touch taller than natural, as the stack
@@ -360,6 +381,10 @@ class Stack:
                 m = outline(m, max(3, int(0.012 * h)))
             col = ramp(h, bw, T["key"] if a.key == i + 1 else T["word"])
             self.items.append((m, col, yy, h, i + 1 == fi))
+        slack = bottom - (y - gap)                              # shorter lines: the stack still ends at the head (--bottom)
+        if slack > 0 and nb:
+            self.items = [(m, c, yy if fr else yy + slack, h, fr) for m, c, yy, h, fr in self.items]
+            top += slack
         self.kicker = None
         if a.kicker:
             km = text_mask(a.kicker.upper(), T["fonts"]["kicker"], 0.036 * H, -0.02)
@@ -495,7 +520,7 @@ class Neon:
         self.a, self.T, self.W, self.H = a, T, W, H
         n = max(2, int(a.frames))
         self.n1, self.n2 = max(1, n // 2), n - max(1, n // 2)
-        cap = text_mask(a.text.upper(), T["fonts"].get("caps") or T["fonts"].get("light", "league-gothic"), 0.08 * H)
+        cap = text_mask(a.text.upper(), T["fonts"].get("caps") or T["fonts"].get("light", "house"), 0.08 * H)
         s = min(0.047 * H / cap.shape[0], 0.86 * W / cap.shape[1])        # caps about 90 px tall on 1920
         self.cap = cv2.resize(cap, (max(1, int(cap.shape[1] * s)), max(1, int(cap.shape[0] * s))), interpolation=cv2.INTER_AREA)
         neo = text_mask(a.text, T["fonts"]["serif"], 0.12 * H)
@@ -907,12 +932,17 @@ class BgSplit:
         self.labs = []
         for i, txt in enumerate(labs):
             mk = text_mask(txt.upper(), fk, 0.15 * H)
-            s = min(0.36 * W / mk.shape[1], 1.0)
-            mk = cv2.resize(mk, (int(mk.shape[1] * s), int(mk.shape[0] * s)), interpolation=cv2.INTER_AREA)
             self.labs.append(mk)
+        s = min([0.36 * W / mk.shape[1] for mk in self.labs] + [1.0])      # both labels at one size (2026-12-24)
+        self.labs = [cv2.resize(mk, (int(mk.shape[1] * s), int(mk.shape[0] * s)), interpolation=cv2.INTER_AREA) for mk in self.labs]
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
         self.xl = self.cx + (yy - H / 2) * self.tan
         self.d = xx - self.xl
+        ly_ = int(self.ly * H)                                    # and kept off the frame's edge and the split line
+        xm = self.cx + (ly_ + self.labs[0].shape[0] / 2 - H / 2) * self.tan
+        room = min([xm - 0.09 * W] + [W - xm - 0.09 * W] * (len(self.labs) > 1))
+        s = min(1.0, max(0.12 * W, room) / max(mk.shape[1] for mk in self.labs))
+        self.labs = [cv2.resize(mk, (int(mk.shape[1] * s), int(mk.shape[0] * s)), interpolation=cv2.INTER_AREA) for mk in self.labs]
         # --icons "samosa|cup-straw": a 3D icon under each label (owner, 2026-12-17), an emoji name or a picture file
         self.icons = []
         self.face = face
@@ -1016,6 +1046,36 @@ class BgCard:
         return bg * (1 - mm) + f * mm
 
 
+class Rise:
+    """Rise from the White Page (R42, 2026-12-24): a clean white page, the speaker rises up into it in 0.5 s, and the room
+    paints in behind them from the floor up in thin uneven strips. After --dur (0.8 s) the picture is the take again, so
+    big words behind the head (Colour Stack) can land from start + 0.8 s. Starting on the reel's first frame, the speaker is
+    already part of the way up, so the first frame is never blank."""
+    def __init__(self, a, W, H):
+        self.a, self.W, self.H = a, W, H
+        self.dur = a.dur if a.dur_given else 0.8
+        self.lift = 0.2 if a.s < 0.1 else 0.0
+        n = int(np.ceil(W / max(4, round(W / 90))))
+        self.jit = np.repeat(np.random.default_rng(7).random(n), int(np.ceil(W / n)))[:W]
+        self.yy = np.arange(H, dtype=np.float32)[:, None]
+
+    def __call__(self, f, t, k, m):
+        u = clip01((t - self.a.s) / self.dur)
+        if u >= 1:
+            return f
+        H = self.H
+        r = fx.ease_out(clip01(self.lift + (1 - self.lift) * u / 0.62))
+        w = clip01((u - 0.34) / 0.66)
+        w = w * w * (3 - 2 * w)
+        top = H * (1 - w * 1.25) + self.jit * 0.22 * H * (1 - w) if w > 0 else np.full(self.W, H + 2.0)
+        room = np.clip(self.yy - top[None, :], 0, 1).astype(np.float32)[..., None]
+        bg = np.full_like(f, 0.98) * (1 - room) + f * room
+        M = np.float32([[1, 0, 0], [0, 1, (1 - r) * 0.86 * H]])
+        sub = cv2.warpAffine(f, M, (self.W, H), borderMode=cv2.BORDER_REPLICATE)
+        mm = cv2.warpAffine(m, M, (self.W, H))[..., None]
+        return bg * (1 - mm) + sub * mm
+
+
 SCRAMBLE = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&"
 
 
@@ -1027,7 +1087,7 @@ class Headline:
         small = a.small
         text = a.text if small else a.text.upper()
         self.fk = "inter-display-bold" if small else (a.font or T["fonts"]["stack"])
-        size = 0.034 * H if small else 0.085 * H
+        size = 0.034 * H if small else (0.058 if self.fk.startswith(("house", "inter")) else 0.085) * H
         f = font(self.fk, size)
         words, lines, cur = text.split(), [], ""
         for w_ in words:
@@ -1143,6 +1203,9 @@ for _fam, _ws in FAMILIES.items():
 SIZES = {"key": (1.0, 900, -0.02), "mid": (0.62, 800, -0.01), "lead": (0.5, 700, 0.0), "thin": (0.5, 300, 0.0)}   # R33:
 # "then you" / "could" / "best" / "in" stand 0.5-0.6 of the key word under them, "answer?" 0.85, "a lot of" 0.5
 ENTRIES = ("smear", "rise", "drop", "flicker", "pop", "fade", "none")
+
+
+PALE_ROLES = {"white": "#1E2530", "red": "#DC2211", "blue": "#0072B0", "orange": "#C94A00", "yellow": "#9A6B00"}   # on a pale wall
 
 
 def role_colours(T, a, col):
@@ -1268,6 +1331,8 @@ def parse_kline(part):
     while len(bits) > 1:
         b = bits[-1].strip().lower()
         if b in R33_ROLES or b in ("key", "word") or (b.startswith("#") and len(b) in (4, 7)):
+            if o["col"] == "key" and b != "key" and not o["size"]:      # "paise:yellow:key": key is the size here
+                o["col"], o["size"] = b, "key"
             o["col"] = o["col"] or b
         elif b in SIZES:
             o["size"] = o["size"] or b
@@ -1281,6 +1346,9 @@ def parse_kline(part):
             break
         bits.pop()
     o["text"] = ":".join(bits).strip()
+    if o["text"][:1] in "*^" and len(o["text"]) > 1:              # the Flow Kit's marks work here too: *red, ^blue
+        o["col"] = o["col"] or ("red" if o["text"][0] == "*" else "blue")
+        o["text"] = o["text"][1:].strip()
     o["col"] = o["col"] or "white"
     o["size"] = o["size"] or ("lead" if o["col"] in ("white", "word") else "key")
     o["entry"] = o["entry"] or {"key": "smear", "mid": "flicker", "lead": "rise", "thin": "rise"}[o["size"]]
@@ -1339,7 +1407,7 @@ class ColourStack:
         if not 1 <= len(parts) <= 6:
             sys.exit("--lines: 1 to 6 lines split with |, e.g. \"hiring the|wrong:red|Real Estate:blue:mid|Agent\"")
         L = [parse_kline(p) for p in parts]
-        fam = (a.font or T.get("fonts", {}).get("kinetic") or "outfit").lower()
+        fam = (a.font or T.get("fonts", {}).get("kinetic") or "inter-tight").lower()
         if fam not in FAMILIES:
             sys.exit(f"--font {fam!r} for colorstack: one of {', '.join(FAMILIES)}")
         times = [float(x) for x in (a.times or "").split(",") if x.strip()]
@@ -1439,6 +1507,24 @@ class ColourStack:
                 ab = next((p for p in reversed(items[:i]) if p["size"] in ("key", "mid") and p["front"] == o["front"]), None)
                 if ab is not None:
                     o["x"] = ab["x"] + ab["m"].shape[1] - o["m"].shape[1]
+        # white lines on a pale wall turn ink, or they vanish (2026-12-24; the owner's v3 reel used this ink); a white given
+        # by hand (--colors "white=#FFFFFF" or a ":#hex" line) is kept
+        # 2026-12-24 (owner: "Also double check the colour combinations too"): the bright role colours do the same. On that
+        # wall blue measured 1.5:1, orange 2.5 and yellow 1.3; their deeper tones (PALE_ROLES) stand at about 4:1
+        if f0 is not None:
+            given = {kv.split("=")[0] for kv in (a.colors or "").replace(" ", "").split(",") if "=" in kv}
+            for o in items:
+                if o["col"] not in PALE_ROLES or o["col"] in given or o["front"]:
+                    continue
+                y0, y1 = int(max(0, o["y"])), int(min(H, o["y"] + o["m"].shape[0]))
+                x0, x1 = int(max(0, o["x"])), int(min(W, o["x"] + o["m"].shape[1]))
+                px = f0[y0:y1:4, x0:x1:4].reshape(-1, 3)
+                if m0 is not None and len(px):
+                    room = px[m0[y0:y1:4, x0:x1:4].reshape(-1) < 0.5]
+                    px = room if len(room) > 50 else px
+                if len(px) and float(np.median(px @ np.array([0.2126, 0.7152, 0.0722], np.float32))) > fx.ROOM_PALE:
+                    o["cols"] = role_colours(T, a, PALE_ROLES[o["col"]])
+                    print(f"colorstack: {o['text']!r} {o['col']} -> {PALE_ROLES[o['col']]}, it is too faint on this pale wall")
         self.field = cloud(H + 64, W + 64, seed=11)
         self.order = [o for o in items if o["size"] in ("key", "mid")] + [o for o in items if o["size"] in ("lead", "thin")]
         self.warnings = clash(items, f0, T, a) if f0 is not None else []
@@ -1612,7 +1698,7 @@ class StatCard:
     18); top = at the top safe line."""
     def __init__(self, a, T, W, H, face, fps, m0=None):
         self.a, self.W, self.H, self.fps = a, W, H, fps
-        fam = (a.font or T.get("fonts", {}).get("kinetic") or "outfit").lower()
+        fam = (a.font or T.get("fonts", {}).get("kinetic") or "inter-tight").lower()
         fam = fam if fam in FAMILIES else "outfit"
         self.fam = fam
         self.value = float(a.value)
@@ -1905,7 +1991,7 @@ SOUNDS = {   # effect -> [(offset from start, sfx, gain dB)]; the new R31 sounds
     "stack": [(0.04, "sub", 0), (0.06, "air", -4)], "neon": [(0.0, "air", -2)],
     "sweep": [(-0.26, "pixel", -2), (0.0, "sub", -3)], "xray": [(-0.17, "xray", 0), (0.0, "sub", -2)],
     "inset": [(0.0, "dclick", -2), (0.18, "air", -6)], "circle": [(0.0, "air", -3), (0.45, "uiblip", -6)],
-    "cardstage": [(0.0, "air", -3), (0.24, "sub", -5)],
+    "cardstage": [(0.0, "air", -3), (0.24, "sub", -5)], "rise": [(0.02, "whoosh", -2), (0.34, "air", -5)],
     "bgsplit": [(0.0, "crack", -2)], "bgcard": [(0.0, "air", -4)], "headline": [(0.04, "decode", -3)],
     # R33 (2026-12-20): colorstack also gets one cue per line from its entry (LINE_SOUNDS)
     "colorstack": [(0.0, "sub", -3)], "statcard": [(0.0, "glitch", -6), (0.79, "count", -3)],
@@ -1914,7 +2000,7 @@ SOUNDS = {   # effect -> [(offset from start, sfx, gain dB)]; the new R31 sounds
 }
 LINE_SOUNDS = {"smear": ("swish", -4), "rise": ("air", -8), "drop": ("thud", -5), "flicker": ("tick", -8),
                "pop": ("pop", -6)}
-NEEDS_MATTE = ("stack", "bgsplit", "bgcard", "colorstack")
+NEEDS_MATTE = ("stack", "bgsplit", "bgcard", "colorstack", "rise")
 
 
 # ---------------------------------------------------------------- auto colour (owner, 2026-12-17: "Auto adjust the
@@ -2082,7 +2168,7 @@ def main():
     ap.add_argument("--frames", type=int, default=4, help="neon: frames on screen, half caps and half neon (R31: 4)")
     ap.add_argument("--glow", type=int, default=-1, help="neon: 1 = glow, 0 = none; default: on in the reference theme, off in house themes (rule 3)")
     ap.add_argument("--dir", default="lr", choices=["lr", "rl", "tb"], help="neon, sweep: direction")
-    ap.add_argument("--dur", type=float, default=0.55, help="sweep: seconds (R31 0.5-0.6)")
+    ap.add_argument("--dur", type=float, default=0.55, help="sweep: seconds (R31 0.5-0.6); rise: seconds until the room is whole (0.8)")
     ap.add_argument("--block", type=float, default=0.045, help="sweep: block size, a share of the width")
     ap.add_argument("--after", type=int, default=0, help="xray: frames the next shot opens from white")
     ap.add_argument("--clip", help="inset, bgcard: the b-roll (video or still)")
@@ -2143,7 +2229,7 @@ def main():
     ap.add_argument("--x", type=float, default=None, help="statcard: centre x, a share of the width (default: the face)")
     a = ap.parse_args()
     given = {x.split("=")[0] for x in sys.argv[1:] if x.startswith("--")}
-    a.top_given, a.y_given, a.d_given = "--top" in given, "--y" in given, "--d" in given
+    a.top_given, a.y_given, a.d_given, a.dur_given = "--top" in given, "--y" in given, "--d" in given, "--dur" in given
     if a.effect == "doodle" and "--dur" not in given:
         a.dur = 0.47                                   # R33: the heart draws on in 14 frames
     info = fx.probe(a.video)
@@ -2208,7 +2294,7 @@ def main():
            "sweep": lambda: Sweep(a, T, W, H, info), "xray": lambda: XRay(a, T, W, H, info),
            "inset": lambda: Inset(a, T, W, H, face, f0, m0, fps), "circle": lambda: Circle(a, T, W, H, face),
            "cardstage": lambda: CardStage(a, T, W, H),
-           "bgsplit": lambda: BgSplit(a, T, W, H, face, fps), "bgcard": lambda: BgCard(a, T, W, H, fps),
+           "bgsplit": lambda: BgSplit(a, T, W, H, face, fps), "bgcard": lambda: BgCard(a, T, W, H, fps), "rise": lambda: Rise(a, W, H),
            "headline": lambda: Headline(a, T, W, H, fps),
            "colorstack": lambda: ColourStack(a, T, W, H, face, fps, m0, f0), "statcard": lambda: StatCard(a, T, W, H, face, fps, m0),
            "doodle": lambda: Doodle(a, T, W, H, face, fps), "pointer": lambda: Pointer(a, T, W, H, face, fps, m0),
