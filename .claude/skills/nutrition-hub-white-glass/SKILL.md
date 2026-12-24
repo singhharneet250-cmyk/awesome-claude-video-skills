@@ -630,6 +630,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Export | 1080x1920 30 fps, one file at CRF 14, preset slow (the one sent, as a download link; no CRF 2), AAC 320k, -14 LUFS | 2026-12-12 | 8, §7 |
 | Publishing pack | cover 2160x3840 + the text; carousel (2160x2700) and thumbnail (3840x2160 JPG under 2 MB) only when asked | 2026-12-13 | 16 |
 | Product image | the frame-escape post, 2160x2700 | 2026-12-04 | 21 |
+| Instagram product posts | eight styles that adapt to the product (`product_post.py`), glass cards, English only, nothing under 28 px at 1080 wide | 2026-12-24 | 21 |
 | B-roll the talk needs | asked for: `"need"` entries, first question in the plan card | 2026-12-10 | 23 |
 | Owner's asks and upgrades | an ask overrides a default for that job; every plan carries an **Upgrade (recommended)** beside **Current** | 2026-12-10 | 22 |
 | UI pieces | vector HTML, `render.cjs --ss 2 --blur 4`, real glass; fx_pro.py pieces in the `r33` theme (R31's reference look with `"theme": "reference"` or `"scheme": "house"`) | 2026-12-20 | 30, 37 |

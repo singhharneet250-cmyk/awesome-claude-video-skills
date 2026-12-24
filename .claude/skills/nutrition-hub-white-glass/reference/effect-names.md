@@ -313,6 +313,7 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 | Cover 4K | The reel cover rebuilt from the camera original at 2160x3840 with the reel's look, then its 4:5 slide 1 (`cover_frame.py frame / render / crop`) |
 | Publishing Pack | The post-text draft after every reel (`pack.py draft`, then `pack.py build`); the carousel (2160x2700, `--carousel`) and YouTube thumbnail (3840x2160, `--thumbnail`) only when the owner asks (2026-12-13) |
 | Product Frame Escape | The house product image (2026-12-04): the real product breaking out of a white-rimmed ink card, the name huge and red behind the lid, a centre blur behind the ingredients line, the logo and contact plate (`product_frame.py make`, decision 21) |
+| Product Posts | Eight Instagram posts that adapt to any product (2026-12-24): Pill, Colour room, Side panel, Big question, Sideways number, Spotlight, Leaning pack, Rings; glass cards, English only | `python3 scripts/product_post.py new photo.jpg --work work`, then `make work/product.json` (`reference/product-images.md`) |
 | Reference Study | A reference reel studied frame by frame (captions, transitions, movement, sound), saved as an R-number in the reference library (`reference/style-references.md`, R1–R31) |
 | Deep Research | Reference reels checked against the web and published research: what is proven, what is folklore (the `deep-research` skill) |
 

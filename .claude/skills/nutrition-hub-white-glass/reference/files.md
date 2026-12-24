@@ -150,6 +150,7 @@ scripts/premiere.py            Adobe Premiere Pro export (2026-12-14): Final Cut
 scripts/cover_frame.py         the reel cover at 4K: find the camera-original frame, rebuild it with the reel's look, render, crop the 4:5 slide 1
 scripts/pack.py                the publishing pack: draft pack.json from the edit, then the text (carousel and thumbnail only when asked: --carousel, --thumbnail)
 scripts/product_frame.py       the product image (decision 21): cut the product out, the frame-escape card with the centre blur, the logo plate, the 4:5 post
+scripts/product_post.py        eight Instagram product posts that adapt to the product (2026-12-24): cut-out, label colours, glass cards, self-check; uses templates/product-post.html
 templates/timeline-editor.html the drag-and-trim timeline page timeline.py edit fills in (style locked; live rule checks; copy edit.json)
 scripts/person_track.py        finds where the person is (face track) for auto caption placement and the blur band
 scripts/layout_plan.py         picks the vacant slot around the person for each caption and when the blur band is needed

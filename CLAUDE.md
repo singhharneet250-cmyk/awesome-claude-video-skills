@@ -70,6 +70,9 @@ other skill, plugin or default. In short:
     image"): the real product breaking out of a white-rimmed ink card with faint vertical stripes, its name huge and red
     behind the lid, a centre blur behind the ingredients line, and the logo and contact plate (`product_frame.py make`;
     details: the skill's decision 21).
+    Instagram product posts come in eight styles that adapt to the product (`product_post.py`; owner, 2026-12-24: "make
+    them flexible accordingly the product", "Use only English for the instagram post", "Also use glass cards"): the
+    label's own words and colours, English only, white backgrounds with the pack's hue (`"bg": "colour"` = the strong room), glass cards, nothing under 28 px at 1080 wide.
 13. When a video needs b-roll the footage doesn't have (an event, a place, an activity, a product in use), ask the
     owner to upload the relevant videos (owner, 2026-12-10). It goes in edit.json as a `"need"` entry and is the first
     question in the plan card, with a stand-in offered; the final render waits for it (the skill's decision 23).

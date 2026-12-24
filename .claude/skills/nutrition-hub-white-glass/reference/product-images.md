@@ -33,3 +33,60 @@
       - a white lid's top edge: use `--lid-arc 0.09` on a tub
     - **Photos:** a product on near-white, or a transparent PNG. Ask for a bigger photo when the script says it
       upscales.
+
+## Instagram product posts: eight styles that adapt to the product *(2026-12-24)*
+
+From the owner's five reference posts ("Reference images for Instagram posts"), then "make them flexible accordingly the
+product", "Use only English for the instagram post", "Double check typography size for better visibility", "Also use glass
+cards". `scripts/product_post.py` + `templates/product-post.html`, 4:5 at 2160x2700:
+
+    python3 scripts/product_post.py new photo.jpg --work work     # cuts the product out, reads its colours
+    # fill work/product.json with the label's own words, then
+    python3 scripts/product_post.py make work/product.json        # every style the facts allow + a labelled sheet
+
+| Style | The look |
+|---|---|
+| `pill` | the product breaking out of a wide pill, a thin two-line title, three glass fact cards |
+| `room` | a room in the label's colour, the big word behind the lid, glass cards beside the product, a reflection |
+| `side` | a tall panel with the word sideways, the list and the callout in glass cards |
+| `question` | a stacked question, three glass circles, one or two products, a dark glass contact plate |
+| `number` | the number sideways, its unit, a ring of light, two glass cards |
+
+| `spot` | one product in a pool of light, a bold line and a light one, one fact in glass on each side, slanted contact bars |
+| `tilt` | the pack leaning on dotted paper with its long shadow, "What’s INSIDE the tub", tags pinned to its edge |
+| `rings` | paper above, rings below, three stepping words ("Scoop Shake Repeat"), the pack leaning, its label close up in a round window |
+
+- **The nine references, measured** (eight different posts; the earbuds pill came twice) (owner, 2026-12-24: "Careful examination every reference image i sent"). What they
+  share, and what our styles now do:
+  - **Light moves the hue, never adds grey.** Blues run from cyan (hue 196-203) in the light to deep blue (206-210) in the
+    shade, saturation .7-1 outside the white pools; mixing with white had turned ours violet-grey. `tone()` in the template does this.
+  - **The pack is the hero**: mostly 38-57 % of the height, and leaning in five of the eight (4-17 degrees in ours), over a real
+    contact shadow or a long one. Two stand straight (mixer, shaker).
+  - **The headline touches the pack**: behind its top edge, or right above it.
+  - **One quiet line at the foot**, not four: the contact line, then "Not a substitute for a varied diet. Source: product
+    label" (one line, 30 px; it replaced the two-line print the same day).
+  - **Two colours and one accent**, all from the pack. One idea a post, much empty space.
+  - **Tags ride over the pack's edge** by about 20 px and never cover a word of the label.
+  - `closing` on `tilt` is the line under the pack in two colours ("One tub. 100 servings."), from the first fact by default.
+  - Not copied: benefit lines ("boosts energy"), other brands' logos, stock athletes. Our tags carry label facts.
+- **White backgrounds with a hue** (owner, 2026-12-24: "Use white colour hues in background"): the default for all eight
+  styles. White, with a soft wash of the pack's own colour at the edges or the foot; the big word and the numbers take the
+  pack's colour, the small text ink; the glass shows by a coloured edge. It replaced the strong one-colour rooms, which
+  stay one switch away (`"bg": "colour"` in product.json).
+- **Blend Behind typography** (owner, 2026-12-24: "Use bind effects for image generation too", "For typography"): the default
+  for the big words of all eight styles. The word is multiplied into the picture behind it, so the light, the blurred copies and
+  the rings show through the letters; a pale echo in the pack's hue sits behind it and the two darken where they cross; the
+  word's foot goes behind the lid (not on Side: read sideways, the lid would hide its first letter; there the echo alone does it). The product stays in front and is never tinted. Thin type (Pill) gets no echo: it reads as
+  a blur. The small text never blends. `"blend": "normal"` in product.json = solid words.
+- **The round window** (`focus`, `zoom`) shows a whole word or picture and never the maker's benefit claims.
+- Capitals keep units and names as written: 75 g, HCl, CreaSyn.
+- **English only** on Instagram posts (the reels' captions stay Roman Punjabi).
+- **Words from the label only**; the maker's comparison claims carry "(label)"; benefit claims stay on the tub. A price
+  only when the owner gives it. The varied-diet line and the source are always on.
+- **Sizes** (1080 px wide): contact 37 to 40, facts 34 and up, the two small lines 30, nothing under 28; the tool says so.
+- **It adapts by itself:** size and place from the cut-out's shape, colours from the label (a pack with no colour gets
+  Logo Red), ink or white words by contrast, each line shrunk to its place.
+- **It checks itself:** words off the margins, over the product, on the logo, too small or too long are printed as
+  CHECK (exit 1): shorten the words, never the size. Still look at each post at full size.
+- The type is each reference's own (Inter Display, Montserrat, League Gothic, Red Hat Display, Outfit, Lilita One, Fredoka; all free, OFL); covers and posts
+  keep their type.
