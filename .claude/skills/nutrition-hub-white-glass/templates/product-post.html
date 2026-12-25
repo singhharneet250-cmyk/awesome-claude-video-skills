@@ -53,11 +53,21 @@ const INK = "#17191C", KEY = T.key || "#D30204", PANEL = T.panel || darkTo(KEY, 
 const ROOM = WH ? wh(.8) : LIGHT ? KEY : darkTo(tone(KEY, .12), "#FFFFFF", 5.2), FG = LIGHT ? INK : "#FFFFFF";      // the one-colour room and the words on it
 const ON_PANEL = con(KEY, PANEL) >= 3 ? KEY : "#FFFFFF";                                    // icons and words on the dark panel
 const BIG = WH ? (KL ? PANEL : darkTo(KEY, "#FFFFFF", 5)) : FG, TB = WH ? PANEL : LIGHT ? INK : "#fff", TF = WH ? ON_PANEL : LIGHT ? KEY : ROOM;      // the big word; icon tiles
-const HOT = con("#B00204", mix(KEY, "#FFFFFF", .7)) >= 4 && !(rgb(KEY)[0] > 150 && rgb(KEY)[1] < 90) ? "#B00204" : PANEL;
+const HOT0 = con("#B00204", mix(KEY, "#FFFFFF", .7)) >= 4 && !(rgb(KEY)[0] > 150 && rgb(KEY)[1] < 90) ? "#B00204" : PANEL;
 
-/* colour combination (owner, 2026-12-25: "Also use colour combinations", "For more attention grabbing"), Tablet style:
+/* colour combination (owner, 2026-12-25: "Also use colour combinations", "For more attention grabbing", "according to the product"), every style on white:
    "combo": {"second": "#0A6CFF", "third": "#..", "word": "split" | "fade", "text": the shop's name, when the second colour is too pale to read}; the pack and the tablet keep their real colours */
-const CO = T.combo && STYLE === "tablet" ? { third: T.combo.second, word: "split", ...T.combo } : null, onW = (c, k = 4.5) => darkTo(c, "#FFFFFF", k);
+const CO = T.combo && WH && T.products.length === 1 ? { third: T.combo.second, word: "split", ...T.combo } : null, onW = (c, k = 4.5) => darkTo(c, "#FFFFFF", k),
+  DARK2 = CO && lum(CO.second) < .06, words = (c) => lum(c) > .36 && rgb(c)[0] > rgb(c)[2] ? (DARK2 ? CO.second : PANEL) : onW(c);      // yellow is never a word on white
+const TILE = new Map(), tileOf = (i) => { if (!TILE.has(i)) TILE.set(i, TILE.size); const c = [KEY, CO.second, CO.third, CO.second][TILE.get(i) % 4]; return [c, con(c, "#FFFFFF") >= 3 ? "#FFFFFF" : INK]; };
+const HOT = CO ? words(DARK2 ? KEY : CO.second) : HOT0, RED = CO ? HOT : "#B00204";      // the accent word comes from this product's pair too
+// the room's two glows; black has no glow, so then the key colour lights both sides
+const glows = (y = 60) => { const k = KL ? KEY : tone(KEY, .3), g1 = DARK2 ? k : CO.second, g2 = CO.third === CO.second ? k : CO.third; box(`inset:0;background:radial-gradient(560px 470px at 50% ${y}%,#FFFFFF 0%,rgba(255,255,255,0) 100%),radial-gradient(820px 760px at 108% 30%,${rgba(g1, .62)} 0%,${rgba(g1, .26)} 48%,${rgba(g1, 0)} 100%),radial-gradient(760px 700px at -8% 70%,${rgba(g2, .6)} 0%,${rgba(g2, .24)} 48%,${rgba(g2, 0)} 100%),#FFFFFF`); };
+/* two colours in the big word: split at its hyphen or space, or a fade; one word alone keeps one colour over an echo in the other */
+function duo(w) { if (!CO || !w || !BLEND) return w; const i = w.textContent.search(/[- ]/), yel = lum(KEY) > .36 && rgb(KEY)[0] > rgb(KEY)[2], a = DARK2 && (i < 0 || yel) ? CO.second : yel ? PANEL : onW(KEY, 3.6), b = onW(CO.second, CO.word === "fade" ? 2 : 3.6), g = w.previousElementSibling;
+  let x = w.offsetWidth; if (i > 0) { const q = document.createRange(); q.setStart(w.firstChild, 0); q.setEnd(w.firstChild, i); x = q.getBoundingClientRect().width / S + (w._px || 0) * .052; }      // tight letters: the ink ends past its box
+  const fill = (n, p, s) => { n.style.backgroundImage = CO.word === "fade" ? `linear-gradient(90deg,${p} 10%,${s} 95%)` : i > 0 ? `linear-gradient(90deg,${p} ${x}px,${s} ${x}px)` : `linear-gradient(${p},${p})`; }, pale = (c) => rgba(mix(c, "#FFFFFF", .55), .5);
+  fill(w, a, b); if (g && g.dataset.echo) { if ((i > 0 && a !== b && !yel) || CO.word === "fade") fill(g, pale(a), pale(b)); else { const e = DARK2 ? rgba(KEY, .5) : rgba(CO.second, .26); g.style.backgroundImage = `linear-gradient(${e},${e})`; } } return w; }
 
 /* ---- plain line icons, drawn for these posts ---- */
 const IC = { scoop: '<path d="M3 9h11v5a5.500 5.500 0 0 1-11 0z"/><path d="M14 10.500h7"/>', weight: '<path d="M6 8h12l2.500 12h-17z"/><circle cx="12" cy="5" r="2.600"/>',
@@ -116,7 +126,7 @@ function glass(l, t, w, h, rad, tint = "rgba(255,255,255,.16)", blur = 5, sheen 
 // "veg" = India's green vegetarian mark, as printed on the pack: only when the pack has it
 const tile = (i, bg, fg, s = 62) => i === "veg" ? `<span class="in tile" style="width:${s}px;height:${s}px;background:#fff"><svg width="${s * .72}" height="${s * .72}" viewBox="0 0 24 24"><rect x="1.500" y="1.500" width="21" height="21" fill="#fff" stroke="#1E8A2E" stroke-width="2.600"/><circle cx="12" cy="12" r="5.600" fill="#1E8A2E"/></svg></span>` : `<span class="in tile" style="width:${s}px;height:${s}px;background:${bg}">${icon(i, fg, s * .58)}</span>`;
 /* a label fact, value over name, with its icon; scaled down to w if it has to be */
-function fact([a, b, i, over], cls, o) {      // over = a small line above the value (narrow cards only); a line break in b makes two lines
+function fact([a, b, i, over], cls, o) { if (CO && o.bg !== "transparent") { const [bg, fg] = tileOf(i); o = { ...o, bg, fg }; }      // over = a small line above the value (narrow cards only); a line break in b makes two lines
   if (o.stack) {      // narrow places: icon and value, the name under them
     const e = add(`<div style="color:${o.c};font-weight:${o.wt}">${over ? `<span class="in ${cls}" data-t="1" style="display:block;padding-bottom:10px;font-size:${o.px2 - 3}px;font-weight:${o.wt2}">${esc(over)}</span>` : ""}<span class="in row" style="gap:12px">${tile(i, o.bg, o.fg, o.s)}<span class="in ${cls}" data-t="1" style="font-size:${o.px}px;letter-spacing:-.03em">${esc(a)}</span></span>${b ? `<span class="in ${cls}" data-t="1" style="display:block;padding-top:11px;font-size:${o.px2}px;letter-spacing:-.01em;font-weight:${o.wt2};white-space:pre;line-height:${/\n/.test(b) ? 1.12 : 1}">${esc(b)}</span>` : ""}</div>`);
     for (const t of e.querySelectorAll("[data-t]")) { let z = parseFloat(t.style.fontSize); while (e.offsetWidth > o.w && z > 24 && (t.offsetWidth + (t.style.display ? 0 : o.s + 12) >= e.offsetWidth - 1)) t.style.fontSize = (z -= .5) + "px"; }
@@ -154,7 +164,7 @@ function closing() {
   if (T.slogan) { const n = text("mo", T.slogan.join(" "), { x: 540, y: Y[0], w: 960, a: "c", px: Y[1], free: 1 }, `font-weight:700;letter-spacing:-.02em;color:${FG}`);
     n.replaceChildren(Object.assign(document.createElement("span"), { textContent: T.slogan[0] + " ", style: "position:static;font-weight:500" }), Object.assign(document.createElement("b"), { textContent: T.slogan[1] || "", style: "position:static;font-weight:700" })); n.classList.add("slog");
     n.style.left = 540 - n.offsetWidth / 2 + "px"; }
-  if (CO) for (const [n, c] of [[root.querySelector(".cta b"), CO.text || CO.second], [root.querySelector(".slog b"), KEY]]) if (n) n.style.color = onW(c);
+  if (CO) for (const [n, c] of [[root.querySelector(".cta b"), CO.text || CO.second], [root.querySelector(".slog b"), KEY]]) if (n) n.style.color = words(c);
   foot("mo", FG, mix(FG, ROOM, .08), Y[3]);
 }
 /* a film-coated tablet, drawn: body, light from the upper left, a dark belly, a thin rim, one soft window of light */
@@ -187,7 +197,7 @@ const STYLES = {
   },
   /* 2  a room in the label's colour, the big word behind the lid, glass tags, floating copies, reflection */
   room() {
-    if (WH) box(`inset:0;background:radial-gradient(760px 620px at 100% 0%,${rgba(wh(.3), .75)} 0%,${rgba(wh(.6), .5)} 45%,${rgba(wh(.8), 0)} 100%),radial-gradient(700px 560px at 0% 78%,${rgba(wh(.4), .6)} 0%,${rgba(wh(.7), 0)} 100%),linear-gradient(180deg,#FFFFFF 0%,${wh(.88)} 100%)`); else {
+    if (CO) glows(); else if (WH) box(`inset:0;background:radial-gradient(760px 620px at 100% 0%,${rgba(wh(.3), .75)} 0%,${rgba(wh(.6), .5)} 45%,${rgba(wh(.8), 0)} 100%),radial-gradient(700px 560px at 0% 78%,${rgba(wh(.4), .6)} 0%,${rgba(wh(.7), 0)} 100%),linear-gradient(180deg,#FFFFFF 0%,${wh(.88)} 100%)`); else {
     const up1 = LIGHT ? mix(ROOM, "#FFFFFF", .8) : tone(KEY, .8), up2 = LIGHT ? mix(ROOM, "#FFFFFF", .45) : tone(KEY, .42);
     box(`inset:0;background:linear-gradient(142deg,${up1} 0%,${rgba(up2, .9)} 13%,${rgba(up2, .55)} 21%,${rgba(up2, 0)} 36%),linear-gradient(160deg,${LIGHT ? mix(ROOM, "#FFFFFF", .2) : tone(ROOM, .2)} 0%,${ROOM} 45%,${LIGHT ? (rgb(ROOM)[0] > rgb(ROOM)[2] ? mix(ROOM, "#B07A00", .22) : tone(ROOM, -.14)) : tone(ROOM, -.3)} 100%)`);
     }
@@ -195,7 +205,7 @@ const STYLES = {
     text("mo", T.price || T.corner, { x: 1020, y: 116, w: 220, a: "r", px: T.price ? 46 : 38 }, `font-weight:700;color:${FG}`);
     const B = 1087, z = fit(P, 500, 706), top = B - z.h;
     ghost(P, 1046, 520, 190, 24, .6); ghost(P, 26, 905, 165, -22, .55);
-    blend(text("mo", T.word, { x: 540, y: top + Math.min(34, z.h * .05), w: 950, a: "c", px: 310, free: 1 }, `font-weight:700;letter-spacing:-.045em;color:${BIG}`));
+    duo(blend(text("mo", T.word, { x: 540, y: top + Math.min(34, z.h * .05), w: 950, a: "c", px: 310, free: 1 }, `font-weight:700;letter-spacing:-.045em;color:${BIG}`)));
     const lean = 6, stage = add(`<div style="left:${540 - z.w / 2}px;top:${top}px;width:${z.w}px;height:${z.h}px;transform-origin:50% 100%"></div>`);
     add(`<div style="left:${540 - z.w / 2 - 20}px;top:${B + 14}px;width:${z.w + 40}px;height:${T.slogan ? 58 : T.cta === "" ? 120 : 96}px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.3),transparent 92%)"><div style="left:20px;top:0;width:${z.w}px;height:${z.h}px;transform:rotate(${-lean}deg);transform-origin:50% 0"><img src="file://${P.cut}" data-logo2 style="left:0;top:0;width:${z.w}px;transform:scaleY(-1)"></div></div>`);
     shadow(540, B + 10, z.w * 1.16, 62, .62); root.appendChild(stage);
@@ -207,29 +217,24 @@ const STYLES = {
       let m = fact([str, "", facts[k][2]], "mo", g), w = m._w + 36; m.remove();
       if (w <= room) { const l = right ? edge - over : edge + over - w, y = p.t + p.h * f - h / 2; glass(l, y, w, h, 28, LIGHT ? "rgba(255,255,255,.5)" : rgba(ROOM, .5), 7); put(fact([str, "", facts[k][2]], "mo", g), l + 18, y + h / 2 - m._h / 2); return; }
       const o = { ...g, px: 46, px2: 35, wt: 700, wt2: 600, s: 52, stack: 1, w: room - 36 }; m = fact(facts[k], "mo", o); w = m._w + 36; const mh = m._h; m.remove();
-      const l = right ? edge - over : edge + over - w, y = p.t + p.h * f - 72; glass(l, y, w, 144, 32, LIGHT ? "rgba(255,255,255,.5)" : rgba(ROOM, .5), 7); put(fact(facts[k], "mo", o), l + 18, y + 72 - mh / 2); });
+      const l = right ? edge - over : edge + over - w, ch = facts[k][1] ? 144 : 92, y = p.t + p.h * f - ch / 2; glass(l, y, w, ch, 32, LIGHT ? "rgba(255,255,255,.5)" : rgba(ROOM, .5), 7); put(fact(facts[k], "mo", o), l + 18, y + ch / 2 - mh / 2); });
     closing();
   },
   /* 9  tablets and capsules: the pack in front of one big glossy tablet, small ones out of focus, glass facts */
   tablet() {
     const c = T.tablet; box(`inset:0;background:radial-gradient(620px 520px at 50% 60%,#FFFFFF 0%,rgba(255,255,255,0) 100%),radial-gradient(760px 620px at 100% 0%,${rgba(wh(.3), .75)} 0%,${rgba(wh(.6), .5)} 45%,${rgba(wh(.8), 0)} 100%),radial-gradient(700px 560px at 0% 80%,${rgba(wh(.4), .6)} 0%,${rgba(wh(.7), 0)} 100%),linear-gradient(180deg,#FFFFFF 0%,${wh(.88)} 100%)`);
-    if (CO) { const g1 = lum(CO.second) < .03 ? tone(KEY, .3) : CO.second, g2 = CO.third === CO.second ? tone(KEY, .3) : CO.third;      // black has no glow: the key colour lights both sides
-      box(`inset:0;background:radial-gradient(560px 470px at 50% 60%,#FFFFFF 0%,rgba(255,255,255,0) 100%),radial-gradient(820px 760px at 108% 30%,${rgba(g1, .62)} 0%,${rgba(g1, .26)} 48%,${rgba(g1, 0)} 100%),radial-gradient(760px 700px at -8% 70%,${rgba(g2, .6)} 0%,${rgba(g2, .24)} 48%,${rgba(g2, 0)} 100%),#FFFFFF`); }
+    if (CO) glows();
     logo(56, 40, 196); if (T.maker) maker(540, 104, 270, 92); else text("mo", T.line || T.brand, { x: 540, y: 116, w: 520, a: "c", px: 38 }, `font-weight:500;color:${INK}`);
     const B = 1092, z = fit(P, 500, 690), top = B - z.h, base = top + 52;
     tablet(985, 128, 150, 32, { blur: 5 }); tablet(40, 600, 170, -38, { blur: 9, a: .75 });
     const w = blend(text("mo", T.word, { x: 540, y: base, w: 960, a: "c", px: 300, free: 1 }, `font-weight:800;letter-spacing:-.05em;color:${BIG}`));
-    if (CO) {      // two colours in the big word: split at its hyphen or space, or a fade
-      const s = T.word, i = s.search(/[- ]/), c1 = onW(KEY, 3.6), c2 = onW(CO.second, CO.word === "fade" ? 2 : 3.6), rg = document.createRange(); let x = w.offsetWidth * .5;
-      if (i > 0) { rg.setStart(w.firstChild, 0); rg.setEnd(w.firstChild, i); x = rg.getBoundingClientRect().width / S + w._px * .052; }      // tight letters: the ink ends past its box
-      for (const n of [w, w.previousElementSibling]) if (n && (n === w || n.dataset.echo)) { const e = n !== w, a = e ? rgba(mix(c1, "#FFFFFF", .55), .5) : c1, b = e ? rgba(mix(c2, "#FFFFFF", .55), .5) : c2;
-        n.style.backgroundImage = CO.word === "fade" ? `linear-gradient(90deg,${a} 10%,${b} 95%)` : `linear-gradient(90deg,${a} ${x}px,${b} ${x}px)`; } }
+    duo(w);
     if (T.lead) text("mo", T.lead, { x: 540, y: base - w._px * .98, w: 700, a: "c", px: 62, free: 1 }, `font-weight:500;letter-spacing:-.02em;color:${INK}`);
     box(`left:90px;top:890px;width:900px;height:210px;background:radial-gradient(closest-side,${rgba(mix(c, "#000000", .55), .42)},${rgba(c, 0)})`);
     tablet(540, 815, 1000, -15);
     shadow(540, B - 2, z.w * 1.5, 58, .7); const p = product(P, 540, B, 500, 690, `filter:drop-shadow(0 6px 26px ${rgba(mix(c, "#000000", .6), .4)})`);
     [[1, .24], [0, .84], [1, .8], [0, facts[3]?.[3] ? .3 : .24]].forEach(([right, f], k) => { if (!facts[k]) return; const over = 14, edge = right ? p.r : p.l, room = (right ? 1040 - edge : edge - 40) + over;
-      const tc = CO ? [KEY, CO.second, CO.third, CO.second][k] : PANEL, o = { c: INK, bg: tc, fg: con(tc, "#FFFFFF") >= 3 ? "#FFFFFF" : INK, px: facts[k][1] ? 48 : 34, px2: 35, wt: 700, wt2: 600, s: 54, stack: 1, w: room - 40 }, m = fact(facts[k], "mo", o), gw = m._w + 40, mh = m._h; m.remove();
+      const o = { c: INK, bg: PANEL, fg: "#FFFFFF", px: facts[k][1] ? 48 : 34, px2: 35, wt: 700, wt2: 600, s: 54, stack: 1, w: room - 40 }, m = fact(facts[k], "mo", o), gw = m._w + 40, mh = m._h; m.remove();
       const l = right ? edge - over : edge + over - gw, gh = Math.max(92, mh + 44), y = p.t + p.h * f - gh / 2; glass(l, y, gw, gh, 34, "rgba(255,255,255,.5)", 7); put(fact(facts[k], "mo", o), l + 20, y + gh / 2 - mh / 2); });
     tablet(985, 1120, 150, 20, { blur: 5 });
     closing();
@@ -268,10 +273,10 @@ const STYLES = {
     const q = T.question || [];
     text("rh", q[0], { x: 540, y: 224, w: 900, a: "c", px: 62 }, `font-weight:800;color:${INK}`);
     blend(text("rh", q[1], { x: 540, y: 402, w: 940, a: "c", px: 206, free: 1 }, `font-weight:900;letter-spacing:-.06em;color:${INK}`), { c: INK, k: 0 });
-    const qr = text("rh grad", q[2], { x: 540, y: 562, w: 940, a: "c", px: 206, free: 1 }, "font-weight:900;letter-spacing:-.06em;padding:.16em .08em;background-image:linear-gradient(180deg,#F23A24 18%,#D30204 60%,#9A0103 92%)"); if (BLEND && qr) { qr.style.paddingRight = ".12em"; qr.style.mixBlendMode = "multiply"; qr.style.top = parseFloat(qr.style.top) - 22 + "px"; }
+    const hot = CO ? [tone(HOT, .25), HOT, mix(HOT, "#000000", .25)] : ["#F23A24", "#D30204", "#9A0103"], qr = text("rh grad", q[2], { x: 540, y: 562, w: 940, a: "c", px: 206, free: 1 }, `font-weight:900;letter-spacing:-.06em;padding:.16em .08em;background-image:linear-gradient(180deg,${hot[0]} 18%,${hot[1]} 60%,${hot[2]} 92%)`); if (BLEND && qr) { qr.style.paddingRight = ".12em"; qr.style.mixBlendMode = "multiply"; qr.style.top = parseFloat(qr.style.top) - 22 + "px"; if (CO && HOT === CO.second && DARK2) blend(qr, { c: HOT, dy: .06, dx: .03 }); }      // a yellow pack: its dark word on a yellow echo
     const soft = (c, t) => lum(c) > .36 ? mix(c, "#FFFFFF", t * .4) : mix(tone(c, .7), "#FFFFFF", t * .5), p2 = T.products[1];      // each circle takes the colour of the product under it
     const cc = p2 ? [soft(P.key || KEY, .62), "#EEF1F5", soft(p2.key || KEY, .62)] : [soft(KEY, .62), soft(KEY, .72), soft(KEY, .8)];
-    const circ = (T.circles || facts.map((f) => [f[0], f[1]])).slice(0, 3);
+    const circ = (T.circles?.length ? T.circles : facts.map((f) => [f[0], f[1]])).slice(0, 3);
     circ.forEach(([h, l1, l2], i) => { const mid = circ.length === 3 && i === 1, x = 540 + (i - (circ.length - 1) / 2) * 282, y = mid ? 612 : 628;
       const cbg = cc[i], ct = con(INK, cbg) >= 4.500 ? INK : "#fff";
       box(`left:${x - 150}px;top:${y}px;width:300px;height:300px;border-radius:50%;background:radial-gradient(120px 70px at 34% 10%,rgba(255,255,255,.6),rgba(255,255,255,0)),linear-gradient(${cbg},${cbg});box-shadow:0 18px 46px rgba(20,24,30,.26)`);
@@ -285,7 +290,7 @@ const STYLES = {
   },
   /* 5  the number sideways behind the product, its unit beside it, a ring of light, a spotlight */
   number() {
-    const base = WH ? wh(.45) : LIGHT ? KEY : tone(KEY, .22), spot = mix(tone(KEY, .8), "#FFFFFF", .72), num = WH ? BIG : LIGHT ? INK : "#FFFFFF", unit = KL ? "#B00204" : WH ? mix(BIG, PANEL, .45) : darkTo(ROOM, spot, 6);
+    const base = WH ? wh(.45) : LIGHT ? KEY : tone(KEY, .22), spot = mix(tone(KEY, .8), "#FFFFFF", .72), num = WH ? BIG : LIGHT ? INK : "#FFFFFF", unit = CO ? HOT : KL ? RED : WH ? mix(BIG, PANEL, .45) : darkTo(ROOM, spot, 6);
     if (WH) box(`inset:0;background:radial-gradient(680px 720px at 60% 48%,#FFFFFF 0%,rgba(255,255,255,.95) 40%,rgba(255,255,255,0) 100%),linear-gradient(160deg,${wh(.5)} 0%,${wh(.84)} 48%,${wh(.55)} 100%)`); else box(`inset:0;background:radial-gradient(620px 640px at 76% 47%,${spot} 0%,${rgba(spot, .8)} 30%,${rgba(LIGHT ? mix(base, "#FFFFFF", .5) : tone(KEY, .6), .55)} 60%,${rgba(base, 0)} 100%),linear-gradient(160deg,${LIGHT ? base : tone(base, -.18)} 0%,${LIGHT ? mix(base, "#FFFFFF", .22) : tone(KEY, .4)} 46%,${LIGHT ? mix(base, "#000000", .04) : tone(base, -.2)} 100%)`);
     logo(812, 42, 210); text("ou", AT, { x: 62, y: 116, w: 560, a: "l", px: 40 }, `font-weight:500;color:${FG}`);
     const B = 1036, z = fit(P, 440, 650), cx = Math.min(562, 790 - z.w / 2), p0 = { l: cx - z.w / 2, r: cx + z.w / 2, t: B - z.h };
@@ -294,7 +299,7 @@ const STYLES = {
     const w = add(`<div class="ou" style="font-size:${px}px;height:${px * 1.2}px;line-height:${px * 1.2}px;font-weight:800;letter-spacing:-.05em;transform-origin:0 0;transform:rotate(90deg);color:${num}">${esc(nn)}</div>`);
     const mk = document.createElement("span"); mk.style.cssText = "position:static;display:inline-block;width:0;height:0"; w.appendChild(mk); const bl = mk.offsetTop + mk.offsetHeight; mk.remove();
     w.style.left = p0.l + 48 - ink + bl + "px"; w.style.top = ty + "px";     // rotated a quarter turn: the baseline is the left side
-    blend(w, { dx: .13, dy: 0, turn: 90 });
+    duo(blend(w, { dx: .13, dy: 0, turn: 90 }));
     const rg = (d, s, o) => add(`<svg style="left:0;top:0;filter:drop-shadow(0 0 9px ${WH ? wh(.3) : "#fff"})" width="1080" height="1350" fill="none" stroke="${WH ? wh(.12) : "#fff"}" stroke-linecap="round"><path d="${d}" stroke-width="${s}" opacity="${o}"/></svg>`);
     const l = p0.l - 150, r = Math.min(1040, p0.r + 130), y = B - 15;
     rg(`M${p0.l + 30} ${y - 330}C${l - 40} ${y - 250} ${l - 50} ${y - 90} ${p0.l + 10} ${y - 12}M${p0.r - 10} ${y - 8}C${p0.r + 40} ${y - 24} ${r - 30} ${y - 60} ${r} ${y - 88}`, 7, .9); rg(`M${p0.r - 10} ${y - 440}C${r + 10} ${y - 420} ${r + 24} ${y - 350} ${r - 10} ${y - 300}`, 4, .75);
@@ -313,7 +318,7 @@ const STYLES = {
     if (!LIGHT) box(`left:180px;top:-90px;width:720px;height:440px;background:radial-gradient(closest-side,${rgba(tone(KEY, .7), .6)},${rgba(tone(KEY, .5), .22)} 50%,${rgba(tone(KEY, .5), 0)})`);
     logo(436, 44, 208);
     const bt = BLEND ? 1012 - fit(P, 450, 560).h : 0;
-    const st = text("id", up((T.title || [T.word])[0]), BLEND ? { x: 540, y: bt + 20, w: 960, a: "c", px: 240, free: 1 } : { x: 540, y: 322, w: 900, a: "c", px: 96 }, `font-weight:800;letter-spacing:-.04em;color:${BIG}`), sy = bt + 20 - st._px * .93 - 20; blend(st);
+    const st = text("id", up((T.title || [T.word])[0]), BLEND ? { x: 540, y: bt + 20, w: 960, a: "c", px: 240, free: 1 } : { x: 540, y: 322, w: 900, a: "c", px: 96 }, `font-weight:800;letter-spacing:-.04em;color:${BIG}`), sy = bt + 20 - st._px * .93 - 20; duo(blend(st));
     text("id", up(T.title?.[1]), { x: 540, y: BLEND ? sy : 390, w: 860, a: "c", px: 46 }, `font-weight:500;letter-spacing:.03em;color:${FG}`);
     const B = 1012, z = fit(P, 450, 560);
     add(`<div style="left:${540 - z.w / 2}px;top:${B + 1}px;width:${z.w}px;height:150px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.34),transparent 92%)"><img src="file://${P.cut}" style="left:0;top:0;width:${z.w}px;transform:scaleY(-1)"></div>`);
@@ -326,7 +331,7 @@ const STYLES = {
   },
   /* 7  the pack leaning, its long shadow, dotted paper, a leaning title and tags pinned to its edge */
   tilt() {
-    const A = -5, tint = WH ? wh(.86) : KL ? mix(KEY, "#FFFFFF", .66) : mix(tone(KEY, .75), "#FFFFFF", .55), big = con(PANEL, tint) >= 4.5 ? PANEL : darkTo(PANEL, tint, 4.5), acc = KL ? "#B00204" : darkTo(KEY, tint, 4.5);
+    const A = -5, tint = WH ? wh(.86) : KL ? mix(KEY, "#FFFFFF", .66) : mix(tone(KEY, .75), "#FFFFFF", .55), big = con(PANEL, tint) >= 4.5 ? PANEL : darkTo(PANEL, tint, 4.5), acc = CO ? (DARK2 && HOT !== CO.second ? darkTo(KEY, mix(KEY, "#FFFFFF", .25), 4.5) : HOT) : KL ? RED : darkTo(KEY, tint, 4.5);
     box(`inset:0;background-image:linear-gradient(180deg,${tint} 0%,${WH ? "#FFFFFF" : mix(tint, "#FFFFFF", .5)} 100%)`);
     box(`inset:0;background-image:radial-gradient(circle,${rgba(mix(KEY, "#000000", KL ? .12 : 0), .5)} 1.700px,transparent 2.100px);background-size:9px 9px;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.5) 26%,transparent 52%)`);
     text("li", (T.word || T.brand || "").slice(0, 3).toLowerCase(), { x: 540, y: 1216, a: "c", px: 760, free: 1 }, `letter-spacing:-.02em;color:${rgba(KEY, KL ? .6 : .2)};filter:blur(16px)`).removeAttribute("data-t");
