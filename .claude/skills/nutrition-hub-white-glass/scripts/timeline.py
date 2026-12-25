@@ -971,10 +971,38 @@ def glass_args(o, look, style=None):
             *(["--white-words"] if o.get("glass_white_words") else [])]
 
 
+def place_cues(e, src, work):
+    """An .srt whose one-word captions keep a steady place (2026-12-25, they landed on paper pieces and hopped round the
+    head): over a Paper Cut scene or a filmed cutaway {low}, just above the head {head} while a glass card is up. A cue's own tag wins;
+    "captions": {"steady": false} leaves every place to the auto search."""
+    cap = e.get("captions") or {}
+    if e.get("scheme", "r33") != "r33" or cap.get("position", "auto") != "auto" or cap.get("steady") is False:
+        return src
+    low = [(b["start"], b["end"]) for b in e.get("broll", []) if str(b.get("template", "paper-cut")).startswith("paper-cut")]   # and filmed clips
+    head = [(o["start"], o["end"]) for o in e.get("overlays", []) if str(o.get("template", "")).startswith("glass-ui")]
+    sec = lambda t: sum(float(x.replace(",", ".")) * m for x, m in zip(t.split(":"), (3600, 60, 1)))
+    blocks = []
+    for bl in re.split(r"\n\s*\n", src.read_text(encoding="utf-8-sig").strip()):
+        L = bl.split("\n")
+        i = next((k for k, ln in enumerate(L) if "-->" in ln), None)
+        if i is not None and len(L) > i + 1 and not L[i + 1].lstrip().startswith("{"):
+            a, b = (sec(x.strip().split()[0]) for x in L[i].split("-->"))
+            m = (a + b) / 2
+            tag = "low" if any(s <= m < t for s, t in low) else "head" if any(s <= m < t for s, t in head) else ""
+            if tag:
+                L[i + 1] = f"{{{tag}}}{L[i + 1]}"
+        blocks.append("\n".join(L))
+    out = Path(work) / "_cap_words.srt"
+    out.write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
+    return out
+
+
 def cap_words(e, work):
     """The words captions.py gets: the take's words without the ones a Colour Stack shows big while it shows them
     (decision 6: never repeat a word that is big on screen; hand over to it). An .srt is passed as it is."""
     src = Path(e["_words"])
+    if src.suffix.lower() == ".srt":
+        return place_cues(e, src, work)
     stacks = [f for f in e.get("effects", []) if f.get("effect") == "pro-colorstack" and f.get("lines")]
     if not stacks or src.suffix.lower() != ".json":
         return src

@@ -94,6 +94,7 @@ POSITIONS = {"bottom": 520,   # §6 default: text bottom at y 1400 (73%)
              "chest": 885,    # R5 chest line: caption centred about 50%
              "top": 1590,     # text bottom at y 330, just under the top safe line: for edits where big words behind
                               # the head or a frame break fill the space around it (owner's IMG_0371 hook, 2026-11-27)
+             "head": 1385,    # text bottom at y 535, just above the head of a seated speaker, while a card is up (2026-12-25)
              "low": 428}      # text bottom at y 1492, just above the bottom safe line: under a chest print, inside a frame
                               # break. In an .srt a cue can pick its own position: start its text with {top} or {low}
 # typeface accent (R6): one word per caption in Instrument Serif Italic, same colour as the caption
@@ -677,7 +678,7 @@ def main():
             if own not in own_schemes:
                 own_schemes[own] = analyse(args.match, zone=own)
             sc = own_schemes[own]
-            style = "ink" if sc["base"] == "ink" or (sc["base"] == "mixed" and is_light_at(sc, s, e)) else \
+            style = "ink" if sc["base"] == "ink" or is_light_at(sc, s, e) else \
                 "strong" if is_busy_at(sc, s, e) else "footage"
             if not args.accent:
                 acc = ("#D30204" if style == "ink" else "#FC2B16") if clashes_at(sc, s, e) else \
