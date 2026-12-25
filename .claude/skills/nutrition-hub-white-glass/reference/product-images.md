@@ -64,7 +64,7 @@ cards". `scripts/product_post.py` + `templates/product-post.html`, 4:5 at 2160x2
     contact shadow or a long one. Two stand straight (mixer, shaker).
   - **The headline touches the pack**: behind its top edge, or right above it.
   - **One quiet line at the foot**, not four: the contact line, then "Not a substitute for a varied diet. Source: product
-    label" (one line, 30 px; it replaced the two-line print the same day).
+    label" (one line, 30 px; off the image by default since 2026-12-25, below).
   - **Two colours and one accent**, all from the pack. One idea a post, much empty space.
   - **Tags ride over the pack's edge** by about 20 px and never cover a word of the label.
   - `closing` on `tilt` is the line under the pack in two colours ("One tub. 100 servings."), from the first fact by default.
@@ -78,6 +78,33 @@ cards". `scripts/product_post.py` + `templates/product-post.html`, 4:5 at 2160x2
   the rings show through the letters; a pale echo in the pack's hue sits behind it and the two darken where they cross; the
   word's foot goes behind the lid (not on Side: read sideways, the lid would hide its first letter; there the echo alone does it). The product stays in front and is never tinted. Thin type (Pill) gets no echo: it reads as
   a blur. The small text never blends. `"blend": "normal"` in product.json = solid words.
+- **Automatic colour grading** (owner, 2026-12-24: "Auto adjust the colour grading too of every image"): on by default for
+  every product. `grade()` measures each photo and corrects only what is off: a cast on the light neutrals, black and white
+  points, crushed shadows on a dark pack, dull colour, soft detail, a ragged cut edge; then a little of the room's light on the
+  rim. The label's hues stay. The tool prints what it changed; `"grade": "none"` turns it off.
+- **The maker's logo** (owner, 2026-12-24: "Also use the company logo in the image"): in the Colour room it replaces the typed
+  brand line. Give `"maker_box": [x0, y0, x1, y1]` (shares of the cut-out around the logo, whole letters, light on dark); the
+  tool lifts the real letters off the pack, never retyped, and prints them black on a light room, white on a dark one.
+- **One small accent** on a black or white pack (a badge, a stripe) is now read as the key colour (Warrior RAGE's blue).
+- **Colour room** is the owner's pick for RAGE (2026-12-24: "Colour room style"); short words now fill the width.
+- **A slogan per product** (owner, 2026-12-24: "Use different slogans according to the products"): `"slogan": [light half, bold
+  half]`, one line above the contact in the Colour room. It fits the product type and promises nothing (no result, dose or
+  health effect). The same product keeps its slogan. Starting list:
+  pre-workout "Read the label. Then lift."; creatine "Keep it simple. Keep it creatine."; creatine HCl (raw) "Raw taste. Real
+  routine."; whey "Know what's in your scoop."; mass gainer "Big tub. Clear label."; EAA/BCAA "Shake it. Sip it. Train.";
+  vitamins and omega-3 "Food first. Then the label."; accessories "Your gym bag. Sorted."; store posts "Ask first. Buy smart."
+- **The shop's line** (owner, 2026-12-24: "Also add for buying genuine supplements and health tips contact nutrition hub in the
+  bottom section"): "For genuine supplements & health tips, contact Nutrition Hub Khanna", between the slogan and the contact, on
+  every Colour room post by default (`"cta"`), and in the Instagram description too.
+- **A contact line per product** (owner, 2026-12-24: "Also choose contact information accordingly the product too"): `"cta"` is the
+  question a buyer of that product asks, answered by the shop's name (bold); no result, dose or health promise. Starting list:
+  pre-workout "New to pre-workout? Ask Nutrition Hub Khanna first."; creatine "Questions about creatine? Ask ..."; creatine HCl
+  "HCl or monohydrate? Ask ..."; whey "Isolate or concentrate? Ask ..."; mass gainer "Gainer or whey? Ask ..."; EAA/BCAA "EAA
+  or BCAA? Ask ..."; vitamins and omega-3 "Not sure which one? Ask ..."; accessories "Need the right size? Message ...". Store
+  posts, and any product not listed, keep the shop's line above; every description keeps it too.
+- **The small varied-diet and source line is off every product image** (owner, 2026-12-24: "remove this from the image";
+  2026-12-25: yes to all future ones). It stays in the Instagram description, always. `"note"` and `"source"` put it back; a
+  number that isn't on the product's own label still needs its source on the image.
 - **A description with every post** (owner, 2026-12-24: "Also send post discription for Instagram also with the image
   generated"): send the Instagram text together with the image, in English: a hook line, the label's facts as a short list, one
   easy question, how to reach the shop (handle and phone from `brand-private.json`, never in this repo), the source and
@@ -86,7 +113,7 @@ cards". `scripts/product_post.py` + `templates/product-post.html`, 4:5 at 2160x2
 - Capitals keep units and names as written: 75 g, HCl, CreaSyn.
 - **English only** on Instagram posts (the reels' captions stay Roman Punjabi).
 - **Words from the label only**; the maker's comparison claims carry "(label)"; benefit claims stay on the tub. A price
-  only when the owner gives it. The varied-diet line and the source are always on.
+  only when the owner gives it. The varied-diet line and the source are always in the description (off the image since 2026-12-25).
 - **Sizes** (1080 px wide): contact 37 to 40, facts 34 and up, the two small lines 30, nothing under 28; the tool says so.
 - **It adapts by itself:** size and place from the cut-out's shape, colours from the label (a pack with no colour gets
   Logo Red), ink or white words by contrast, each line shrunk to its place.

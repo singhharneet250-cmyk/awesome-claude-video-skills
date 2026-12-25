@@ -33,7 +33,8 @@ window.__duration = .1; window.__seek = () => {}; window.__logoStatus = "loading
 const Q = new URLSearchParams(location.search), T = JSON.parse(Q.get("data") || "{}"), STYLE = Q.get("style") || "room";
 const root = document.getElementById("r"), S = innerWidth / 1080; root.style.transform = `scale(${S})`;
 const N = window.NH_PRIVATE || {}, AT = N.handle ? "@" + N.handle.replace(/^@/, "") : "", CONTACT = [AT, N.phone].filter(Boolean).join("  |  ");
-const NOTE = T.note ?? "Not a substitute for a varied diet.", SRC = T.source ?? "Source: product label";
+// no small line on the image by default (owner, 2026-12-25): it lives in the Instagram description
+const NOTE = T.note ?? "", SRC = T.source ?? "";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 /* ---- colour: everything comes from the label's key colour and its dark partner ---- */
@@ -85,10 +86,10 @@ function text(cls, str, o, css = "") {
 const BLEND = T.blend !== "normal";
 function blend(e, o = {}) {
   if (!e || !BLEND) return e;
-  const c = o.c || BIG, white = !WH, top = white ? "#FFFFFF" : lum(c) < .06 ? mix(c, KEY, KL ? .12 : .4) : darkTo(tone(c, .3), "#FFFFFF", 3.2);
+  const c = o.c || BIG, white = !WH && FG === "#FFFFFF", top = white ? "#FFFFFF" : lum(c) < .06 ? mix(c, KEY, KL ? .12 : .4) : darkTo(tone(c, .3), "#FFFFFF", 3.2);
   e.style.paddingRight = ".08em";      // tight letters: the last one sticks out of its box, and paint is cut at the box
-  const paint = (n, a, b, al) => { n.style.color = "transparent"; n.style.webkitTextFillColor = "transparent"; n.style.backgroundImage = `linear-gradient(${o.turn ?? 180}deg,${rgba(a, al)} 22%,${rgba(b, al)} 78%)`; n.style.webkitBackgroundClip = "text"; n.style.backgroundClip = "text"; n.style.mixBlendMode = white ? "normal" : "multiply"; };
-  if (o.k !== 0) { const g = e.cloneNode(true), z = parseFloat(e.style.fontSize), hue = white ? "#FFFFFF" : KL ? KEY : tone(KEY, .7); g.removeAttribute("data-t"); g.dataset.echo = 1; paint(g, hue, hue, (o.k ?? .5) * (white ? .5 : 1));
+  const paint = (n, a, b, al) => { n.style.color = "transparent"; n.style.webkitTextFillColor = "transparent"; n.style.backgroundImage = `linear-gradient(${o.turn ?? 180}deg,${rgba(a, al)} 22%,${rgba(b, al)} 78%)`; n.style.webkitBackgroundClip = "text"; n.style.backgroundClip = "text"; n.style.mixBlendMode = white ? "normal" : (n.dataset.echo && !WH) ? "normal" : "multiply"; };
+  if (o.k !== 0) { const g = e.cloneNode(true), z = parseFloat(e.style.fontSize), hue = white || !WH ? "#FFFFFF" : KL ? KEY : tone(KEY, .7); g.removeAttribute("data-t"); g.dataset.echo = 1; paint(g, hue, hue, (o.k ?? .5) * (white ? .5 : 1));
     g.style.left = parseFloat(e.style.left) + (o.dx || 0) * z + "px"; g.style.top = parseFloat(e.style.top) + (o.dy ?? -.2) * z + "px"; e.parentElement.insertBefore(g, e); }
   paint(e, top, c, white ? .9 : .94); return e;
 }
@@ -118,6 +119,8 @@ function fact([a, b, i], cls, o) {
   const k = Math.min(1, o.w / e.offsetWidth); e.style.transformOrigin = "0 0"; e.style.transform = `scale(${k})`; e._w = e.offsetWidth * k; e._h = e.offsetHeight * k; return e;
 }
 const put = (e, x, y) => { e.style.left = x + "px"; e.style.top = y + "px"; };
+// the maker's own logo, lifted off the pack by product_post.py (maker_box), in one colour, fitted in w x h around cx, cy
+const maker = (cx, cy, w, h) => { const k = Math.min(w, h * T.maker.ratio); add(`<img src="${T.maker.src}" style="left:${cx - k / 2}px;top:${cy - k / T.maker.ratio / 2}px;width:${k}px;${FG === "#FFFFFF" ? "" : "filter:brightness(0);opacity:.92"}">`); };
 const logo = (x, y, w) => add(`<img data-logo src="../assets/logo/nutrition-hub-logo.png" style="left:${x}px;top:${y}px;width:${w}px">`);
 const shadow = (cx, y, w, h, a = .45) => box(`left:${cx - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px;background:radial-gradient(closest-side,${rgba(mix(PANEL, "#000000", .6), a)},${rgba(PANEL, 0)})`);
 /* the product, whole and unaltered, as big as its box allows; returns where it landed */
@@ -126,7 +129,7 @@ function product(p, cx, bottom, W, H, css = "") { const { w, h } = fit(p, W, H),
   const e = add(`<img src="file://${p.cut}" style="left:${l}px;top:${t}px;width:${w}px;height:${h}px;${css}">`); return { e, l, t, w, h, r: l + w, b: bottom, cx }; }
 const ghost = (p, cx, cy, w, rot, o) => { const h = w / p.ar; add(`<img src="file://${p.cut}" style="left:${cx - w / 2}px;top:${cy - h / 2}px;width:${w}px;transform:rotate(${rot}deg);filter:blur(9px);opacity:${o}">`); };
 /* the small print: one quiet line under the contact line, 29 px */
-const PRINT = `${NOTE} ${SRC}`, small = (cls, c, y, wt = 500) => text(cls, PRINT, { x: 540, y, w: 990, a: "c", px: 30 }, `font-weight:${wt};color:${c}`);
+const PRINT = `${NOTE} ${SRC}`.trim(), small = (cls, c, y, wt = 500) => text(cls, PRINT, { x: 540, y, w: 990, a: "c", px: 30 }, `font-weight:${wt};color:${c}`);
 const foot = (cls, c1, c2, y = 1244, wt = 500) => { text(cls, CONTACT, { x: 540, y, w: 980, a: "c", px: 37 }, `font-weight:${wt + 100};color:${c1}`); small(cls, c2, y + 52, wt); };
 /* two slanted bars: the number on the dark one, the handle on the white one */
 function bars(cls, y) { const bar = (l, w, bg, t, c) => { box(`left:${l}px;top:${y}px;width:${w}px;height:66px;background-image:linear-gradient(${bg},${bg});clip-path:polygon(18px 0,100% 0,calc(100% - 18px) 100%,0 100%)`); text(cls, t, { x: l + w / 2, y: y + 46, w: w - 60, a: "c", px: 37 }, `font-weight:600;color:${c}`); };
@@ -158,15 +161,15 @@ const STYLES = {
   room() {
     if (WH) box(`inset:0;background:radial-gradient(760px 620px at 100% 0%,${rgba(wh(.3), .75)} 0%,${rgba(wh(.6), .5)} 45%,${rgba(wh(.8), 0)} 100%),radial-gradient(700px 560px at 0% 78%,${rgba(wh(.4), .6)} 0%,${rgba(wh(.7), 0)} 100%),linear-gradient(180deg,#FFFFFF 0%,${wh(.88)} 100%)`); else {
     const up1 = LIGHT ? mix(ROOM, "#FFFFFF", .8) : tone(KEY, .8), up2 = LIGHT ? mix(ROOM, "#FFFFFF", .45) : tone(KEY, .42);
-    box(`inset:0;background:linear-gradient(142deg,${up1} 0%,${rgba(up2, .9)} 13%,${rgba(up2, .55)} 21%,${rgba(up2, 0)} 36%),linear-gradient(160deg,${LIGHT ? mix(ROOM, "#FFFFFF", .2) : tone(ROOM, .2)} 0%,${ROOM} 45%,${LIGHT ? mix(ROOM, "#B07A00", .22) : tone(ROOM, -.3)} 100%)`);
+    box(`inset:0;background:linear-gradient(142deg,${up1} 0%,${rgba(up2, .9)} 13%,${rgba(up2, .55)} 21%,${rgba(up2, 0)} 36%),linear-gradient(160deg,${LIGHT ? mix(ROOM, "#FFFFFF", .2) : tone(ROOM, .2)} 0%,${ROOM} 45%,${LIGHT ? (rgb(ROOM)[0] > rgb(ROOM)[2] ? mix(ROOM, "#B07A00", .22) : tone(ROOM, -.14)) : tone(ROOM, -.3)} 100%)`);
     }
-    logo(56, 40, 196); text("mo", T.line || T.brand, { x: 540, y: 116, w: 520, a: "c", px: 38 }, `font-weight:500;color:${FG}`);
+    logo(56, 40, 196); if (T.maker) maker(540, 112, 330, 112); else text("mo", T.line || T.brand, { x: 540, y: 116, w: 520, a: "c", px: 38 }, `font-weight:500;color:${FG}`);
     text("mo", T.price || T.corner, { x: 1020, y: 116, w: 220, a: "r", px: T.price ? 46 : 38 }, `font-weight:700;color:${FG}`);
     const B = 1087, z = fit(P, 500, 706), top = B - z.h;
     ghost(P, 1046, 520, 190, 24, .6); ghost(P, 26, 905, 165, -22, .55);
-    blend(text("mo", T.word, { x: 540, y: top + Math.min(34, z.h * .05), w: 950, a: "c", px: 232, free: 1 }, `font-weight:700;letter-spacing:-.045em;color:${BIG}`));
+    blend(text("mo", T.word, { x: 540, y: top + Math.min(34, z.h * .05), w: 950, a: "c", px: 310, free: 1 }, `font-weight:700;letter-spacing:-.045em;color:${BIG}`));
     const lean = 6, stage = add(`<div style="left:${540 - z.w / 2}px;top:${top}px;width:${z.w}px;height:${z.h}px;transform-origin:50% 100%"></div>`);
-    add(`<div style="left:${540 - z.w / 2 - 20}px;top:${B + 14}px;width:${z.w + 40}px;height:120px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.3),transparent 92%)"><div style="left:20px;top:0;width:${z.w}px;height:${z.h}px;transform:rotate(${-lean}deg);transform-origin:50% 0"><img src="file://${P.cut}" data-logo2 style="left:0;top:0;width:${z.w}px;transform:scaleY(-1)"></div></div>`);
+    add(`<div style="left:${540 - z.w / 2 - 20}px;top:${B + 14}px;width:${z.w + 40}px;height:${T.slogan ? 58 : T.cta === "" ? 120 : 96}px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.3),transparent 92%)"><div style="left:20px;top:0;width:${z.w}px;height:${z.h}px;transform:rotate(${-lean}deg);transform-origin:50% 0"><img src="file://${P.cut}" data-logo2 style="left:0;top:0;width:${z.w}px;transform:scaleY(-1)"></div></div>`);
     shadow(540, B + 10, z.w * 1.16, 62, .62); root.appendChild(stage);
     stage.style.transform = `rotate(${lean}deg)`; stage.innerHTML = `<img data-logo2 src="file://${P.cut}" style="left:0;top:0;width:${z.w}px">`;
     const p = { l: 540 - z.w / 2, r: 540 + z.w / 2, t: top, h: z.h }, sway = (f) => Math.tan(lean * Math.PI / 180) * z.h * (1 - f);
@@ -177,7 +180,17 @@ const STYLES = {
       if (w <= room) { const l = right ? edge - over : edge + over - w, y = p.t + p.h * f - h / 2; glass(l, y, w, h, 28, LIGHT ? "rgba(255,255,255,.5)" : rgba(ROOM, .5), 7); put(fact([str, "", facts[k][2]], "mo", g), l + 18, y + h / 2 - m._h / 2); return; }
       const o = { ...g, px: 46, px2: 35, wt: 700, wt2: 600, s: 52, stack: 1, w: room - 36 }; m = fact(facts[k], "mo", o); w = m._w + 36; const mh = m._h; m.remove();
       const l = right ? edge - over : edge + over - w, y = p.t + p.h * f - 72; glass(l, y, w, 144, 32, LIGHT ? "rgba(255,255,255,.5)" : rgba(ROOM, .5), 7); put(fact(facts[k], "mo", o), l + 18, y + 72 - mh / 2); });
-    foot("mo", FG, mix(FG, ROOM, .08));
+    // the shop's invitation above the contact (owner, 2026-12-24); "cta": "" leaves it out
+    const CTA = T.cta ?? "For genuine supplements & health tips, contact Nutrition Hub Khanna", Y = CTA ? (PRINT ? [1170, 46, 1214, 1262] : [1188, 52, 1240, 1296]) : PRINT ? [1184, 50, 0, T.slogan ? 1254 : 1244] : [1206, 54, 0, T.slogan ? 1280 : 1268];
+    if (CTA) {      // the shop's name in it is bold; fitted again after that, never under 28 px
+      const n = text("mo", CTA, { x: 540, y: Y[2], w: 1000, a: "c", px: 33 }, `font-weight:500;letter-spacing:-.022em;color:${mix(FG, ROOM, .04)}`), S = "Nutrition Hub Khanna", at = CTA.indexOf(S);
+      if (at >= 0) { const b = Object.assign(document.createElement("span"), { textContent: S, style: "position:static;font-weight:700" }); n.replaceChildren(CTA.slice(0, at), b, CTA.slice(at + S.length)); }
+      const px = parseFloat(n.style.fontSize) * Math.min(1, 1000 / n.offsetWidth); n.style.fontSize = px + "px"; n._px = px; n.style.left = 540 - n.offsetWidth / 2 + "px";
+      if (px < 28) __issues.push(`"${CTA}" is ${px.toFixed(1)} px: shorten it`); }
+    if (T.slogan) { const n = text("mo", T.slogan.join(" "), { x: 540, y: Y[0], w: 960, a: "c", px: Y[1], free: 1 }, `font-weight:700;letter-spacing:-.02em;color:${FG}`);
+      n.replaceChildren(Object.assign(document.createElement("span"), { textContent: T.slogan[0] + " ", style: "position:static;font-weight:500" }), T.slogan[1] || "");
+      n.style.left = 540 - n.offsetWidth / 2 + "px"; }
+    foot("mo", FG, mix(FG, ROOM, .08), Y[3]);
   },
   /* 3  a tall panel with the word sideways, the product over it, name, list and callout on the right */
   side() {
@@ -258,7 +271,7 @@ const STYLES = {
     if (!LIGHT) box(`left:180px;top:-90px;width:720px;height:440px;background:radial-gradient(closest-side,${rgba(tone(KEY, .7), .6)},${rgba(tone(KEY, .5), .22)} 50%,${rgba(tone(KEY, .5), 0)})`);
     logo(436, 44, 208);
     const bt = BLEND ? 1012 - fit(P, 450, 560).h : 0;
-    const st = text("id", up((T.title || [T.word])[0]), BLEND ? { x: 540, y: bt + 20, w: 960, a: "c", px: 200, free: 1 } : { x: 540, y: 322, w: 900, a: "c", px: 96 }, `font-weight:800;letter-spacing:-.04em;color:${BIG}`), sy = bt + 20 - st._px * .93 - 20; blend(st);
+    const st = text("id", up((T.title || [T.word])[0]), BLEND ? { x: 540, y: bt + 20, w: 960, a: "c", px: 240, free: 1 } : { x: 540, y: 322, w: 900, a: "c", px: 96 }, `font-weight:800;letter-spacing:-.04em;color:${BIG}`), sy = bt + 20 - st._px * .93 - 20; blend(st);
     text("id", up(T.title?.[1]), { x: 540, y: BLEND ? sy : 390, w: 860, a: "c", px: 46 }, `font-weight:500;letter-spacing:.03em;color:${FG}`);
     const B = 1012, z = fit(P, 450, 560);
     add(`<div style="left:${540 - z.w / 2}px;top:${B + 1}px;width:${z.w}px;height:150px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.34),transparent 92%)"><img src="file://${P.cut}" style="left:0;top:0;width:${z.w}px;transform:scaleY(-1)"></div>`);
