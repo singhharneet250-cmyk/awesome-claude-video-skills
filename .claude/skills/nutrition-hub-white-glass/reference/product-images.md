@@ -137,3 +137,7 @@ cards". `scripts/product_post.py` + `templates/product-post.html`, 4:5 at 2160x2
   CHECK (exit 1): shorten the words, never the size. Still look at each post at full size.
 - The type is each reference's own (Inter Display, Montserrat, League Gothic, Red Hat Display, Outfit, Lilita One, Fredoka; all free, OFL); covers and posts
   keep their type.
+- **Keywords first** (owner, 2026-12-25: "Also first check the confirmation of the keywords use in the image"): before making a
+  product image, zoom into the label and send the owner a short table: each keyword for the image, the label's exact words, and
+  what is left out and why (a claim, unreadable print, words only in the maker's advert). Offer the recommended set, let the
+  owner add or drop words, and render after the OK. A new colour or layout with the same confirmed words needs no new check.
