@@ -73,7 +73,8 @@ other skill, plugin or default. In short:
     Instagram product posts come in nine styles that adapt to the product (`product_post.py`; owner, 2026-12-24: "make
     them flexible accordingly the product", "Use only English for the instagram post", "Also use glass cards"): the
     label's own words and colours, English only, white backgrounds with the pack's hue (`"bg": "colour"` = the strong room), glass cards, nothing under 28 px at 1080 wide.
-    Each is colour graded, carries the maker's logo, and takes its own slogan and contact line per product; the varied-diet
+    Each is colour graded, carries the maker's logo, takes its own slogan and contact line per product, and its own
+    colour combination from its label ("Use colour combinations according to the product", 2026-12-25); the varied-diet
     and source line goes in the Instagram description, not on the image (owner, 2026-12-24 and 25).
 13. When a video needs b-roll the footage doesn't have (an event, a place, an activity, a product in use), ask the
     owner to upload the relevant videos (owner, 2026-12-10). It goes in edit.json as a `"need"` entry and is the first

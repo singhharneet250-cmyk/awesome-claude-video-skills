@@ -111,7 +111,10 @@ cards". `scripts/product_post.py` + `templates/product-post.html`, 4:5 at 2160x2
   that is only in the maker's advert. Slogan and contact as in the Colour room. A dark or coloured maker's logo on a light label keeps its
   own colours. Nitric oxide tablets: "Know the tablet. Then train." / "New to nitric oxide? Ask Nutrition Hub Khanna first."
   A tilted photo is turned upright and the old room's colour taken off the white plastic before `make`.
-- **Colour combinations** (owner, 2026-12-25: "Also use colour combinations", "For more attention grabbing"), Tablet style:
+- **Colour combinations** (owner, 2026-12-25: "Also use colour combinations", "For more attention grabbing", "Use colour combinations according to the product"), every style on
+  white, automatic for each product (`"combo": "auto"`; "none" = one hue). The pair comes from the pack: a second vivid colour
+  on the label (ALLMAX blue + red), else its own dark (RAGE ice blue + black, CON-CRĒT yellow + charcoal), else the strongest
+  contrast (Veinz-SR red + blue). Set by hand:
   `"combo"` adds a second and third colour to the big word, the icon tiles, the room's glows, the slogan and the shop's name.
   Tested: red + blue `{"second": "#0A6CFF"}` (recommended), red + orange + yellow `{"second": "#FE8A01", "third": "#FDCD01",
   "word": "fade", "text": "#C24300"}`, red + black `{"second": "#17191C"}`. The pack, the tablet and both logos keep their real colours.

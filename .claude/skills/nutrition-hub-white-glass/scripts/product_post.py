@@ -30,7 +30,7 @@ product.json keys (leave one out and its piece, or its style, is left out):
   blend      "behind" (default: the big words mix into the background, an echo behind them, the pack in front) or "normal"
   maker_box  [x0, y0, x1, y1] in shares of the cut-out: the maker's logo on the pack, lifted and set in place of its typed name
   tablet     "#E0371C": the real tablet's colour, from the label or the pack; lead: the small word over the big one     tablet
-  combo      {"second": "#0A6CFF", "third": "#FDCD01", "word": "split" or "fade"}: a bolder second (and third) colour       tablet
+  combo      "auto" (default: chosen from the label), "none", or your own {"second": "#0A6CFF", "third": "#FDCD01", "word": "split" or "fade"}
   slogan     ["Read the label.", "Then lift."]: the line above the contact (Colour room), one per product type (reference/product-images.md)
   cta        the shop's line above the contact (Colour room); its default is "For genuine supplements & health tips, contact Nutrition Hub Khanna", "" = none
   grade      "auto" (default: each product photo is measured and colour graded) or "none"
@@ -140,6 +140,35 @@ def colours(cut_png):
         if np.median(lab[:, 0]) < 30:
             out["panel"] = "#15181C"
     return out       # a black or white pack with no colour: the template's Logo Red
+
+
+def combo(cut_png, key, panel=None):
+    """The colour combination for this product (owner, 2026-12-25: "Use colour combinations according to the product"):
+    a second vivid colour printed on the label; else the pack's own dark; else the strongest contrast to its key colour."""
+    im = Image.open(cut_png)
+    im.thumbnail((360, 360))
+    px = np.asarray(im.convert("RGBA")).reshape(-1, 4)
+    px = px[px[:, 3] > 250][:, :3]
+    lab = cv2.cvtColor(px[None].astype(np.float32) / 255, cv2.COLOR_RGB2LAB)[0]
+    rgb = np.float32([[[int(key[i:i + 2], 16) / 255 for i in (1, 3, 5)]]])
+    k = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)[0, 0]
+    hue = lambda v: np.degrees(np.arctan2(v[..., 2], v[..., 1])) % 360
+    away = np.abs((hue(lab) - hue(k) + 180) % 360 - 180)
+    vivid = lab[(np.hypot(lab[:, 1], lab[:, 2]) > 38) & (lab[:, 0] > 30) & (away > 55)]
+    if len(vivid) > .015 * len(lab):
+        h = np.histogram(hue(vivid), 24, (0, 360))[0]
+        near = vivid[np.abs((hue(vivid) - (h.argmax() * 15 + 7.5) + 180) % 360 - 180) < 20]
+        if len(near) > .012 * len(lab):
+            c = np.hypot(near[:, 1], near[:, 2])
+            m = np.median(near[c >= np.percentile(c, 60)], 0).astype(np.float32)
+            v = cv2.cvtColor(m[None, None], cv2.COLOR_LAB2RGB)[0, 0]
+            return {"second": "#" + "".join(f"{int(round(max(0, min(1, x)) * 255)):02X}" for x in v)}, "a second colour on the label"
+    if (lab[:, 0] < 32).mean() > .28:
+        return {"second": panel or "#17191C"}, "the pack's own dark"
+    h = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)[0, 0, 0]
+    for top, c in ((18, "#0A6CFF"), (45, "#0A4DDB"), (75, "#17191C"), (260, "#FE6301"), (338, "#17191C"), (361, "#0A6CFF")):
+        if h < top:
+            return ({"second": panel}, "the label's own dark") if panel and c == "#17191C" else ({"second": c}, "the strongest contrast")
 
 
 def grade(src, key, mode="auto"):
@@ -272,7 +301,8 @@ def cmd_make(a):
         p["cut"] = str(c)
         auto = colours(c)
         p.setdefault("key", auto.get("key", "#D30204"))
-    auto = colours(d["products"][0]["cut"])
+    raw = d["products"][0]["cut"]
+    auto = colours(raw)
     if d.get("maker_box"):
         m = pj.parent / f"maker-{a.name}.png"
         ratio, own = maker_logo(d["products"][0]["cut"], d["maker_box"], m)
@@ -285,6 +315,11 @@ def cmd_make(a):
     for k in ("key", "panel"):
         if not d.get(k) and auto.get(k):
             d[k] = auto[k]
+    if d.get("combo", "auto") == "auto":
+        d["combo"], why = combo(raw, d.get("key") or "#D30204", d.get("panel"))
+        print(f"colours: {d.get('key') or '#D30204'} + {d['combo']['second']} ({why})")
+    elif d["combo"] == "none":
+        d["combo"] = None
     asked = a.styles.split(",") if a.styles else list(STYLES)
     if bad := [s for s in asked if s not in STYLES]:
         sys.exit(f"no style called {', '.join(bad)}: use {', '.join(STYLES)}")
