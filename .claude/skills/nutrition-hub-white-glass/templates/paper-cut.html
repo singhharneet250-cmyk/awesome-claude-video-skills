@@ -33,6 +33,12 @@
     chain  Chain Cut: a chain of paper beads (a protein, amino acid by amino acid); paper scissors snip it into short
            pieces, for "hydrolysed: pre-digested"
            ?title=Hydrolysed whey&tag=Pre-digested&snip_at=1.5&dur=
+    plate  Plate: a thali with two bars, one full, one short; paper foods land and fill the short one (2026-12-25)
+           ?a=Fiber&b=Protein&bar_at=0.6&bar_gap=0.85&foods=Paneer;Dahi;Daal;Ande&fix_at=&gap=&dur=
+    pinni  Pinni Box: sweets drop into a box one by one with their ingredients; ?one=1&tag=1 pinni&lid_at= = one, lid shut
+           ?n=6&every=0.4&label=Ghyo;Aata;Mittha&label_at=&gap=&dur=
+    rajai  Rajai: the quilt wins, the workout topples over  ?win=Rajai&lose=Workout&fall_at=&tag_at=&dur=
+    phone  Phone Away: the phone slides aside, the moon stays  ?tag=30 mint pehlan&tag_at=&move_at=&dur=
   Common: ?bg=paper (warm white sheet, default) | ink | rose | room (no sheet: the page background shows); ?kicker= a small tag top left ("Example" when the numbers
   are an example); ?fps=12 the step rate. Copy is EXAMPLE copy: every number needs a unit and a source.
 
@@ -274,6 +280,98 @@ const SCENES = {
     }, cues: [{ t: 0.1, sfx: "swish", what: "chain" }, ...cutsAfter.map((_, j) => ({ t: sAt + j * 0.25, sfx: "tick", what: "snip" })),
       { t: sAt + 0.1, sfx: "pop", what: str("tag", "Pre-digested") }] };
   },
+
+  /* Winter plate (2026-12-25, the winter mistakes reel): saag and makki roti land, a full "Fiber" bar and a short "Protein" one,
+     then the protein foods pin on and the short bar fills  ?a=Fiber&b=Protein&bar_at=0.9&fix_at=&foods=Paneer;Dahi;Daal;Ande */
+  plate() {
+    const bAt = num("bar_at", 0.9), bG = num("bar_gap", .22), fAt = num("fix_at", 99), foods = str("foods", "Paneer;Dahi;Daal;Ande").split(";").filter(Boolean), cy = num("y", 760);
+    const plate = g();
+    cut(plate, "circle", { cx: 540, cy, r: 330 }, PAPER.white); cut(plate, "circle", { cx: 540, cy, r: 272 }, PAPER.ice);
+    const roti = g(), saag = g();
+    cut(roti, "path", { d: `M 612 ${cy - 176} q 118 -22 166 78 q 36 108 -44 190 q -92 70 -186 8 q -74 -66 -54 -160 q 26 -98 118 -116 z` }, "#EDB93F");
+    [[640, -70], [716, -30], [626, 34], [700, 64], [668, -8]].forEach(([x, y], i) => cut(roti, "ellipse", { cx: x, cy: cy + y, rx: 15 + i % 3 * 5, ry: 10 }, "#C98A22"));
+    cut(saag, "path", { d: `M 330 ${cy - 90} q 60 -76 146 -34 q 84 38 66 132 q -14 104 -116 112 q -120 6 -138 -94 q -8 -74 42 -116 z` }, "#3E6B35");
+    [[372, -40, 40], [446, -20, 34], [392, 44, 44], [470, 52, 28]].forEach(([x, y, r], i) => cut(saag, "path", { d: `M ${x - r} ${cy + y} q ${r} ${-r} ${2 * r} 0 q ${-r} ${r} ${-2 * r} 0 z` }, i % 2 ? "#5C8F4A" : "#2C4F27"));
+    cut(saag, "rect", { x: 398, y: cy - 34, width: 62, height: 50, rx: 10 }, "#FFF2C2");           // makhan
+    const by = cy + 450, bars = [[str("a", "Fiber"), .86, "#5C8F4A", 0], [str("b", "Protein"), .2, PAPER.red, 1]].map(([n, v, c, i]) => {
+      const b = g(), y = by + i * 128; cut(b, "rect", { x: 130, y: y - 46, width: 820, height: 92, rx: 26 }, PAPER.white);
+      const f = cut(b, "rect", { x: 390, y: y - 26, width: 520, height: 52, rx: 16 }, c); words(b, n, 160, y + 3, 50, { anchor: "start", w: 800 }); return { b, f, v }; });
+    const spots = [[226, cy - 330, -7], [838, cy - 306, 6], [218, cy + 296, 5], [846, cy + 286, -6]];
+    const tags = foods.slice(0, 4).map((n, i) => { const k = g(); tag(k, n, spots[i][0], spots[i][1], 62, PAPER.red, PAPER.white); return k; });
+    const DUR = num("dur", 3);
+    return { dur: DUR, seek(t0) { const t = step(t0), a = (s, d) => easeOut(prog(t, s, d));
+      place(plate, t, 1, 0, (1 - a(0, .34)) * 900, 0, 1, 540, cy);
+      place(saag, t, 2, (1 - a(.2, .3)) * -760, 0, (1 - a(.2, .3)) * -20, 1, 420, cy); place(roti, t, 3, (1 - a(.36, .3)) * 760, 0, (1 - a(.36, .3)) * 30, 1, 680, cy);
+      bars.forEach(({ b, f, v }, i) => { vis(b, t >= bAt + i * bG - .02); place(b, t, 5 + i, 0, (1 - a(bAt + i * bG, .25)) * 160, 0, 1, 540, by + i * 128, .6);
+        const k = i ? v + (.86 - v) * a(fAt + .3, .9) : v; f.setAttribute("width", Math.max(30, 520 * k * a(bAt + .1 + i * bG, .45))); });
+      tags.forEach((k, i) => { const s = prog(t, fAt + i * num("gap", .3), .2); vis(k, s > 0); place(k, t, 10 + i, 0, 0, spots[i][2], 1.3 - .3 * easeOut(s), spots[i][0], spots[i][1]); });
+    }, cues: [{ t: .1, sfx: "drop", what: "plate" }, { t: .36, sfx: "swish", what: "roti" }, ...(bAt < DUR ? [{ t: bAt, sfx: "tick", what: "bar 1" }, { t: bAt + bG, sfx: "tick", what: "bar 2" }] : []),
+      ...foods.slice(0, 4).map((n, i) => ({ t: fAt + i * num("gap", .3), sfx: "stamp", what: n })).filter((c) => c.t < DUR)] }; },
+
+  /* Pinni box: pinniyan drop into a tin one by one and are counted; or one is taken out and the lid shuts
+     ?n=6&every=0.28&label=Ghyo;Aata;Mittha&label_at=  |  ?one=1&lid_at=1.2 */
+  pinni() {
+    const n = num("n", 6), ev = num("every", .28), one = P.has("one"), lAt = num("lid_at", 1.2), labs = str("label", "").split(";").filter(Boolean), labAt = num("label_at", .5), y0 = num("y", 1010);
+    const ball = (p, x, y, r = 92) => { const b = g(p); cut(b, "circle", { cx: x, cy: y, r }, "#B9793A"); cut(b, "circle", { cx: x - r * .22, cy: y - r * .26, r: r * .5 }, "#CF9250");
+      [[-.4, .3], [.36, .1], [.05, .52], [.3, -.42]].forEach(([a, c], i) => cut(b, "ellipse", { cx: x + a * r, cy: y + c * r, rx: r * .13, ry: r * .08 }, i % 2 ? "#F3DFB5" : "#7C4A1E")); return b; };
+    const back = g(); cut(back, "rect", { x: 196, y: y0 - 40, width: 688, height: 120, rx: 30 }, PAPER.deep);
+    const slots = Array.from({ length: one ? 5 : n }, (_, i) => [316 + (i % 3) * 224 + (Math.floor(i / 3) % 2 ? 0 : 0), y0 - 30 - Math.floor(i / 3) * 140]);
+    const balls = slots.map(([x, y]) => ball(world, x, y)), front = g();
+    cut(front, "path", { d: `M 176 ${y0 + 20} H 904 L 872 ${y0 + 330} Q 868 ${y0 + 366} 832 ${y0 + 366} H 248 Q 212 ${y0 + 366} 208 ${y0 + 330} Z` }, PAPER.red);
+    cut(front, "rect", { x: 330, y: y0 + 110, width: 420, height: 150, rx: 28 }, PAPER.white); words(front, str("name", "Pinni"), 540, y0 + 190, 104, { w: 800 });
+    const lid = g(); cut(lid, "rect", { x: 150, y: y0 - 50, width: 780, height: 104, rx: 34 }, PAPER.deep); cut(lid, "rect", { x: 452, y: y0 - 96, width: 176, height: 54, rx: 24 }, PAPER.red);
+    const solo = g(), hx = 540, hy = y0 - 440; if (one) { ball(solo, hx, hy, 132); tag(solo, str("tag", "1 pinni"), hx, hy - 214, 80, PAPER.white, PAPER.ink); }
+    const cnt = g(); if (!one) cut(cnt, "circle", { cx: 846, cy: y0 - 440, r: 112 }, PAPER.white); const ct = one ? null : words(cnt, "0", 846, y0 - 432, 124, { w: 800, fill: PAPER.red });
+    const ls = labs.map((l, i) => { const k = g(); tag(k, l, 270, y0 - 640 + i * 142, 74, i % 2 ? PAPER.white : PAPER.ink, i % 2 ? PAPER.ink : PAPER.white); return k; });
+    const DUR = num("dur", 3);
+    return { dur: DUR, seek(t0) { const t = step(t0), a = (s, d) => easeOut(prog(t, s, d)), up = (1 - a(0, .32)) * 900;
+      place(back, t, 1, 0, up, 0, 1, 540, y0); place(front, t, 1, 0, up, 0, 1, 540, y0);
+      let c = 0; balls.forEach((b, i) => { const s = one ? 0 : .3 + i * ev, q = one ? 1 : prog(t, s, .22); if (q >= 1) c++;
+        const shut = one ? easeOut(prog(t, lAt - .3, .3)) : 0; vis(b, one || q > 0); place(b, t, 10 + i, 0, (one ? up : (1 - q * q) * -900) + shut * (i < 3 ? 150 : 300), 0, 1, ...slots[i]); });
+      if (ct) { ct.textContent = c; vis(cnt, t >= .3); place(cnt, t, 30, 0, 0, 6, 1, 846, y0 - 440); }
+      vis(lid, one && t >= lAt - .05); const q = prog(t, lAt, .24); place(lid, t, 31, (1 - easeOut(q)) * 300, (1 - q * q) * -620, (1 - q) * 24, 1, 540, y0);
+      if (one) { const s = a(.35, .35); vis(solo, t >= .33); place(solo, t, 32, 0, (1 - s) * 430, 0, .7 + .3 * s, hx, hy); }
+      ls.forEach((k, i) => { const s = prog(t, labAt + i * num("gap", .4), .2); vis(k, s > 0); place(k, t, 40 + i, (1 - easeOut(s)) * -500, 0, i % 2 ? 3 : -4, 1, 270, y0 - 640 + i * 142); });
+    }, cues: one ? [{ t: .35, sfx: "pop", what: "1 pinni" }, { t: lAt + .2, sfx: "thud", what: "box shut" }]
+      : [...slots.map((_, i) => ({ t: .3 + i * ev + .2, sfx: "tick", what: `pinni ${i + 1}` })).filter((c) => c.t < DUR), ...labs.map((l, i) => ({ t: labAt + i * num("gap", .4), sfx: "swish", what: l }))] }; },
+
+  /* Rajai against the workout: a dumbbell stands up, the quilt comes down over it, the winner's tag goes on
+     ?win=Rajai&lose=Workout&fall_at=1.0&tag_at=1.6 */
+  rajai() {
+    const fA = num("fall_at", .9), tA = num("tag_at", 1.6), y = num("y", 1010), bell = g(), DBL = DARK ? "#7C8CA2" : PAPER.ink;
+    cut(bell, "rect", { x: 330, y: y - 24, width: 420, height: 48, rx: 20 }, PAPER.ice);
+    [[236, 300], [306, 380], [710, 380], [780, 300]].forEach(([x, h], i) => cut(bell, "rect", { x, y: y - h / 2, width: 64, height: h, rx: 22 }, i % 3 ? DBL : PAPER.slate));
+    const q = g(), x0 = 120, W = 840, top = y - 250, cols = [PAPER.red, PAPER.rose, "#2F5D8C", PAPER.cream], c = 6, r = 4, sw = W / c, sh = 128;
+    cut(q, "path", { d: `M ${x0} ${top + 30} Q ${x0} ${top} ${x0 + 34} ${top} H ${x0 + W - 34} Q ${x0 + W} ${top} ${x0 + W} ${top + 30} V ${top + r * sh} ` + Array.from({ length: c }, (_, i) => `q ${-sw / 2} 60 ${-sw} 0`).join(" ") + " Z" }, PAPER.deep);
+    for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) { const x = x0 + i * sw + 12, yy = top + j * sh + 14; cut(q, "rect", { x, y: yy, width: sw - 24, height: sh - 26, rx: 16 }, cols[(i + j * 3) % 4]);
+      svg("path", { d: `M ${x + 18} ${yy + 16} L ${x + sw - 42} ${yy + sh - 42} M ${x + sw - 42} ${yy + 16} L ${x + 18} ${yy + sh - 42}`, stroke: "#fff", "stroke-width": 3, "stroke-dasharray": "9 9", opacity: .55 }, q); }
+    const lose = tag(world, str("lose", "Workout"), 540, y - 330, 84, PAPER.white, PAPER.ink), win = g();
+    tag(win, str("win", "Rajai jitt gayi"), 540, y - 410, 96, PAPER.red, PAPER.white);
+    const zz = [0, 1, 2].map((i) => words(world, "z", 800 + i * 58, y - 560 - i * 84, 90 + i * 34, { w: 800, fill: INKTEXT }));
+    return { dur: num("dur", 3), seek(t0) { const t = step(t0), a = (s, d) => easeOut(prog(t, s, d)), f = prog(t, fA, .3), bump = f >= 1 ? Math.max(0, 1 - (t - fA - .3) / .25) : 0;
+      place(bell, t, 1, 0, (1 - a(0, .3)) * 900 + f * 60, (1 - f) * -8 + f * 5, 1, 540, y); vis(lose, t >= .25 && t < fA + .15); place(lose, t, 2, 0, 0, -3, 1, 540, y - 330);
+      vis(q, f > 0); place(q, t, 3, 0, (1 - f * f) * -1300 + bump * 26, (1 - f) * -9, 1, 540, y);
+      const s = prog(t, tA, .22); vis(win, s > 0); place(win, t, 4, 0, 0, -4, 1.35 - .35 * easeOut(s), 540, y - 410);
+      zz.forEach((e, i) => { vis(e, t >= tA + .35 + i * .22); e.setAttribute("transform", `translate(${Math.sin(t * 3 + i) * 10} ${-((t - tA) * 22) % 60})`); });
+    }, cues: [{ t: .1, sfx: "drop", what: "dumbbell" }, { t: fA + .25, sfx: "thud", what: "rajai" }, { t: tA, sfx: "stamp", what: "tag" }] }; },
+
+  /* Phone aside: a paper phone slides off to the side of the bed table, the clock tag and the moon come up
+     ?tag=30 mint pehlan&tag_at=0.5&move_at=1.2&big=7–8&unit=ghante&big_at= */
+  phone() {
+    const tA = num("tag_at", .4), mA = num("move_at", 1.3), bA = num("big_at", 99), y = num("y", 860), moon = g();
+    cut(moon, "path", { d: `M 800 ${y - 705} a 150 150 0 1 0 128 226 a 124 124 0 1 1 -128 -226 z` }, "#F6D77A");
+    const stars = [[250, -500], [380, -560], [560, -640], [160, -340], [930, -300]].map(([x, d], i) => { const s = g(), r = 16 + i % 3 * 7, a = y + d; cut(s, "path", { d: `M ${x} ${a - r} L ${x + r * .3} ${a - r * .3} L ${x + r} ${a} L ${x + r * .3} ${a + r * .3} L ${x} ${a + r} L ${x - r * .3} ${a + r * .3} L ${x - r} ${a} L ${x - r * .3} ${a - r * .3} Z` }, PAPER.white); return s; });
+    const table = g(); cut(table, "rect", { x: 60, y: y + 420, width: 960, height: 60, rx: 22 }, "#8A5A33"); cut(table, "rect", { x: 130, y: y + 474, width: 820, height: 110, rx: 18 }, "#6E4526"); cut(table, "circle", { cx: 540, cy: y + 528, r: 20 }, "#F6D77A");
+    const ph = g(); cut(ph, "rect", { x: 370, y: y - 270, width: 340, height: 680, rx: 54 }, DARK ? "#3A4656" : PAPER.ink); const scr = cut(ph, "rect", { x: 396, y: y - 240, width: 288, height: 620, rx: 36 }, PAPER.ice);
+    const reels = g(ph); [0, 1, 2].forEach((i) => cut(reels, "rect", { x: 420, y: y - 210 + i * 196, width: 240, height: 176, rx: 22 }, [PAPER.red, PAPER.rose, PAPER.slate][i])); cut(reels, "path", { d: `M 516 ${y - 30} l 60 38 l -60 38 z` }, PAPER.white);
+    const tg = g(); tag(tg, str("tag", "30 mint pehlan"), 440, y - 372, 84, PAPER.red, PAPER.white);
+    const big = g(); cut(big, "circle", { cx: 400, cy: y + 40, r: 250 }, PAPER.white); words(big, str("big", "7–8"), 400, y + 10, 210, { w: 800, fill: PAPER.red }); words(big, str("unit", "ghante neend"), 400, y + 150, 62, { w: 800 });
+    return { dur: num("dur", 3), seek(t0) { const t = step(t0), a = (s, d) => easeOut(prog(t, s, d)), m = easeIO(prog(t, mA, .45)), b = prog(t, bA, .24);
+      place(moon, t, 1, 0, (1 - a(.1, .5)) * 500, 0, 1, 800, y - 565); stars.forEach((s, i) => { vis(s, t >= .2 + i * .1); place(s, t, 20 + i, 0, 0, 0, 1, 540, y - 500, 1.6); });
+      place(table, t, 2, 0, (1 - a(0, .3)) * 700, 0, 1, 540, y + 450); place(ph, t, 3, m * 268, (1 - a(.08, .34)) * 1100 + m * 96, m * 11, 1 - .3 * m, 540, y + 410);
+      vis(reels, t < mA + .3); scr.setAttribute("fill", t < mA + .3 ? PAPER.ice : "#1B232D");
+      const s = prog(t, tA, .22); vis(tg, s > 0); place(tg, t, 4, 0, 0, -3, 1.3 - .3 * easeOut(s), 440, y - 372); vis(big, b > 0); place(big, t, 5, 0, 0, -4, .6 + .4 * easeOut(b), 400, y + 40);
+    }, cues: [{ t: .1, sfx: "drop", what: "phone" }, { t: tA, sfx: "stamp", what: "tag" }, { t: mA, sfx: "swish", what: "phone aside" }, ...(bA < num("dur", 3) ? [{ t: bA, sfx: "pop", what: "hours" }] : [])] }; },
 };
 
 const make = SCENES[NAME];

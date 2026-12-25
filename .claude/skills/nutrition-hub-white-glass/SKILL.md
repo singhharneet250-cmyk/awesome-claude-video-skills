@@ -561,6 +561,8 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - **Light rooms, font C and Canvas Story** *(2026-12-22, the pre-workout v3 reel; options, offered for others)*:
       - the light realistic room with the 3D camera: `rvm_matte.py` (sharper cut-out), then `bg_camera.py` (rooms per shot,
         parallax push, whole-video grade): "Use light background", "3d camera effects", "Improve background removal".
+      - the living room *(2026-12-25: "Make background seems alive for transition as well as side affects")*: `bg_camera.py --alive`
+        with one wide photo and a `--crop` per place (`scripts/bg_alive.py`); `--correct` when the face comes out too bright.
       - font C, `"font": "inter-tight"`: a small SemiBold lead, a big bold key word, very tight; card red `#FC472D`, blue
         `#0060CC`, ink `#1E2530` leads. Captions 1.9x with no outline (`"outline"`, `"track"`, `"chest_y"`): "donot use thin
         outline for captions", "Double check the typography and captions size for better visibility".
@@ -654,7 +656,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 4. **edit.json:** the take and every track (b-roll, overlays, captions, moves, SFX, music, look); card places from
    `freespace.py` (decisions 18, 19). Use effects by the owner's names (`reference/effect-names.md`). Each moment
    that needs footage you don't have (an event, a place, an activity) goes in as a `"need"` b-roll entry (decision 23).
-5. **Plan:** `python3 scripts/timeline.py plan edit.json --stills`. Fix every FAIL and Director's fix, then run it again.
+5. **Plan:** `python3 scripts/timeline.py plan edit.json --stills`. `preflight.py` runs inside it (owner, 2026-12-25: "Upgrade yourself to remove every errors"). Fix every FAIL and Director's fix, then run it again.
 6. **Ask once:** show the files `edit.plan.md` lists (beat chart, timeline drawing, stills, style sheet, look sheet,
    font sheet) and ask all of its questions in one question card: the style (Glass UI or House, decision 25), what to
    send for studio quality, b-roll to upload (decision 23), the look, the font (decision 26), voice A or B (send the

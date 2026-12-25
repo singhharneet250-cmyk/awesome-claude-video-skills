@@ -13,6 +13,9 @@ use it (and the new take, "grade": false) in edit.json, so words behind the head
 Realistic ("Make background realistic in video"): a real photo, blurred as a lens does it (discs of light, not a haze), a
 soft shadow on the wall, and the room's light and colour on the speaker's outline.
 Look: "bright" (default) = clean, light, for a light room (owner: "Use light background"); "cinematic" = a soft S-curve, cool shadows, warm highlights, skin and turban kept, a light vignette.
+Alive (2026-12-25, owner: "Make background seems alive for transition as well as side affects"): --alive with one wide photo
+and one --crop per place on it: swaying leaves and lamps, drifting light and dust; the camera pans along the wall where the
+--rooms number changes (bg_alive.py has the details; --lamps "x,y;x,y" = the bulbs, shares of the photo).
 Use a background only when the owner asks for that video (standing decision 2), and one they may use for business."""
 import argparse, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -94,6 +97,10 @@ def main():
     ap.add_argument("--down", type=float, default=0, help="move the speaker down this many pixels: room for words above the head")
     ap.add_argument("--gain", type=float, action="append", help="the room's light, e.g. 1.05"); ap.add_argument("--shadow", type=float, default=.26)
     ap.add_argument("--look", choices=[*LOOKS, "none"], default="bright")
+    ap.add_argument("--alive", type=float, nargs="?", const=1.0, default=0, help="the living room (bg_alive.py): one --bg, a --crop for each place; a number = how much (1)")
+    ap.add_argument("--lamps", default="", help="alive: the bulbs in the photo, \"x,y;x,y\" as shares of its size")
+    ap.add_argument("--correct", default="", help="ffmpeg filters on the speaker before the look, for a take shot too bright or too yellow (2026-12-25), "
+                    "e.g. \"curves=all='0/0 .5/.4 1/.8'\"; the room keeps its own light")
     ap.add_argument("--ss", type=float, default=0.0); ap.add_argument("--t", type=float)
     a = ap.parse_args()
     pr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
@@ -107,10 +114,17 @@ def main():
     if not 0 <= k <= 1.4:
         sys.exit("--strength: 0 to 1.4")
     crops, gains = a.crop or [], a.gain or []
-    sets = [room(p, crops[j] if j < len(crops) else "1,.5,.5", gains[j] if j < len(gains) else 1.0, a.blur) for j, p in enumerate(a.bg)]
+    sets = [room(p, crops[j] if j < len(crops) else "1,.5,.5", gains[j] if j < len(gains) else 1.0, a.blur) for j, p in enumerate(a.bg * max(1, len(crops)) if a.alive else a.bg)]
     pick = [int(x) - 1 for x in a.rooms.split(",") if x.strip()] or [0] * len(shots)
     if len(pick) != len(shots) or not all(0 <= x < len(sets) for x in pick):
         sys.exit(f"--rooms: one number for each of the {len(shots)} shots, 1 to {len(sets)}")
+    alive = None
+    if a.alive:
+        import bg_alive
+        if len(a.bg) != 1 or not crops:
+            sys.exit("--alive: one --bg (a wide photo) and at least one --crop")
+        alive = bg_alive.Alive(a.bg[0], [tuple(map(float, c.split(","))) for c in crops], gains[0] if gains else 1.0, a.blur, (W, H), shots, pick,
+                               [tuple(map(float, x.split(","))) for x in a.lamps.split(";") if x.strip()], a.alive)
     lift = LIFT.get(a.look, 1.0)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     v = 1 - LOOKS.get(a.look, LOOKS["bright"])["vig"] * np.clip(((xx / W - .5) / .75) ** 2 + ((yy / H - .42) / .72) ** 2, 0, 1)
@@ -119,7 +133,7 @@ def main():
         td = Path(td); cube(td / "look.cube", a.look if a.look != "none" else "bright"); cv2.imwrite(str(td / "vig.png"), (np.repeat(v[..., None], 3, 2) * 65535).astype(np.uint16))
         rd = lambda p, vf, pix: subprocess.Popen(["ffmpeg", "-v", "error", *cut, "-i", p, "-vf", vf, "-f", "rawvideo", "-pix_fmt", pix, "-"],
                                                  stdout=subprocess.PIPE, bufsize=10 ** 8)
-        f = rd(a.take, GRADE, "bgr24"); m = rd(a.matte, f"scale={W}:{H}", "gray") if a.matte else None
+        f = rd(a.take, GRADE + ("," + a.correct if a.correct else ""), "bgr24"); m = rd(a.matte, f"scale={W}:{H}", "gray") if a.matte else None
         if not a.matte:
             import rvm_matte
             cutout, was = rvm_matte.Matte(), -1
@@ -139,7 +153,7 @@ def main():
             if k or a.down:
                 F, M = warp(F, sc, dx, a.down), warp(M, sc, dx, a.down)
             e = np.clip(M, 0, 1)
-            B = warp(bg, bs, bx) if k else bg
+            B = alive.room(a.ss + i / fps, bs, bx, ANCHOR) if alive else warp(bg, bs, bx) if k else bg
             q = cv2.GaussianBlur(cv2.resize(e, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 7.5)
             q = cv2.warpAffine(q, np.float32([[1, 0, 2.5], [0, 1, 3]]), (W // 8, H // 8), borderMode=cv2.BORDER_REPLICATE)
             B = B * (1 - a.shadow * cv2.resize(q, (W, H))[..., None] * np.float32([.93, .97, 1]))     # a soft shadow on the wall
@@ -147,6 +161,8 @@ def main():
             F = np.clip(F, 0, 1) ** lift * amb
             F = F * (1 - w) + glow * w                                                                # the room's light on the outline
             out = B * (1 - e[..., None]) + F * e[..., None]
+            if alive:
+                out = alive.front(out, a.ss + i / fps)
             return (np.clip(out, 0, 1) * 65535).astype(np.uint16).tobytes(), (np.clip(M, 0, 1) * 255 + .5).astype(np.uint8).tobytes()
 
         cv2.setNumThreads(1); i = 0

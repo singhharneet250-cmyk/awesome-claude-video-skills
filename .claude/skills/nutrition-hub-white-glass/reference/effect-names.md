@@ -351,6 +351,10 @@ vanish (2026-12-21): the scale body turns slate with an ice plate, the tag pin s
 | Tub Flip | `tub` | A paper tub drops in, front label "25 g PROTEIN"; it turns round to the back label (serving rows) and a red "?" stamp lands | `big`, `word`, `rows=Name\|value;…`, `flip` (s), `tag_front`, `tag_back`, `kind` (the small line on the front, "WHEY PROTEIN"; set it for any other product) |
 | Scoop & Scale | `scale` | A red scoop pours into a bowl on a kitchen scale, the display counts to the grams, a red tag pins on | `grams`, `fill_at`, `fill_dur`, `tag`, `tag_at`, `note` |
 | Chain Cut | `chain` | A bead chain (amino acids) is snipped by paper scissors into short pieces that spring apart, a red tag ("Pre-digested") | `title`, `beads`, `tag`, `snip_at` |
+| Paper Cut Plate | `plate` | *(2026-12-25)* A thali with two bars, one full and one short; paper foods land and fill the short one | `a`, `b`, `bar_at`, `bar_gap`, `foods`, `fix_at` |
+| Paper Cut Pinni Box | `pinni` | *(2026-12-25)* Sweets drop into a box one by one, their ingredients on tags; `one=1` = a single one, then the lid shuts | `n`, `every`, `label`, `one`, `tag`, `lid_at` |
+| Paper Cut Rajai | `rajai` | *(2026-12-25)* The quilt wins and the workout topples over | `win`, `lose`, `fall_at`, `tag_at` |
+| Paper Cut Phone Away | `phone` | *(2026-12-25)* The phone slides aside under a night sky | `tag`, `tag_at`, `move_at` |
 
 ## Pro editor pack (R31, 2026-12-17, options per video)
 

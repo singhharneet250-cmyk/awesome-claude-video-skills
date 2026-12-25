@@ -314,7 +314,8 @@ def composite(fg, a, bg, shadow, wrap):
     H, W = a.shape
     if shadow > 0:
         sh = cv2.GaussianBlur(a, (0, 0), W / 30)
-        sh = np.roll(sh, int(W / 60), axis=0) * shadow
+        d = int(W / 60)
+        sh = np.concatenate([np.repeat(sh[:1], d, 0), sh[:-d]]) * shadow      # moved down; np.roll brought the bottom rows back at the top as a strip
         bg = bg * (1 - sh[..., None]) + np.array([32, 43, 56.]) * sh[..., None]
     f = fg.astype(np.float32)
     if wrap > 0:                                  # the new background's light spills onto the edges

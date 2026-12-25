@@ -714,6 +714,9 @@ def check(e, motion=False):
         bad("FAIL", f"bg_matte {e['bg_matte']} is missing (leave it out and the render makes one)")
     if e.get("captions") and not e.get("_words"):
         bad("FAIL", "captions need \"words\": word timings (Whisper, WhisperAI, or a timed transcript)")
+    import preflight                                 # the mistakes that once reached the owner (2026-12-25)
+    for lv, tx in preflight.problems(e):
+        bad(lv, tx)
     if e.get("endcard"):
         e["endcard"]["_dur"] = page_duration(e["endcard"]["template"]) - float(e["endcard"].get("from", 0))
     moments = []
@@ -1519,6 +1522,11 @@ def describe(template):
     P = dict(parse_qsl(q, keep_blank_values=True))
     base = page.replace(".html", "")
     name = NAMES.get(P.get("scene", ""), NAMES.get(base, base))
+    if base == "paper-cut" and P.get("scene") in ("plate", "pinni", "rajai", "phone"):   # the food and winter scenes (2026-12-25)
+        sc = P["scene"]
+        name = "Paper Cut " + {"plate": "Plate", "pinni": "Pinni Box", "rajai": "Rajai", "phone": "Phone Away"}[sc]
+        ks = {"plate": ("a", "b", "foods"), "pinni": ("label", "tag"), "rajai": ("win", "lose"), "phone": ("tag",)}[sc]
+        P = {"text": ", ".join(P[k].replace(";", ", ") for k in ks if P.get(k))}
     if base == "flow-kit":                                          # R40 to R42 (2026-12-24)
         name = {"giant": "Giant Word Pass", "fan": "Tile Fan", "read": "Small Print Zoom", "panels": "Panel Stack",
                 "field": "Word Depth Field"}.get(P.get("scene", "fan"), "Flow Kit")
@@ -1582,7 +1590,7 @@ def beats(e):
             sounds += [(b["start"] + c["t"], c["sfx"]) for c in pi["s"] if c["t"] <= b["end"] - b["start"]]
         else:
             name = ({"split": "Split Stack: ", "stack": "Triple Stack: "}.get(b.get("layout"), "B-roll: ")
-                    + " + ".join(Path(f).name for f in b.get("files") or [b["file"]]))
+                    + (b.get("note") or " + ".join(Path(f).name for f in b.get("files") or [b["file"]])))
         if b.get("transition") in ("white", "flash"):
             sounds.append((b["start"], "swish"))
         elif b.get("transition") == "focus":
