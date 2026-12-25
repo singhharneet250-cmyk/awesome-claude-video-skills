@@ -102,6 +102,8 @@ edit.json (paths are relative to the file; every track is optional):
                                            false = off, a number = blur size (20); "room_blur": false on one card, "room": "stage" on one beat
   "glass_smoke": 0.55                      Glass UI's smoked glass (2026-12-22): 0 clear, 0.35 light, 0.55 medium (default);
                                            one card can take its own "glass_smoke", and "glass_wisps" for drifting smoke
+  "room_tone": "light"                     Paper Cut beats on the light blurred room, for a reel with a light wall (2026-12-25);
+                                           "dark" (default) or per beat, e.g. "dark" on a night scene
   "beat_room": "ink"                       Glass UI room for the b-roll beats, transitions and cut-out stills: "take"
                                            (default, the speaker's room blurred) or "ink" (the dark ink studio); "room"
                                            on one entry, "stage" = white (2026-12-13: Paper Cut gets ?bg=room, broll.py --room)
@@ -1188,6 +1190,11 @@ def kit_room(e, b, work, tone="light"):
     return key, jpg
 
 
+def light_paper(e, b):
+    """A Paper Cut beat on the light room: "room_tone": "light" (2026-12-25, a dark room jarred between light shots)."""
+    return b.get("room_tone", e.get("room_tone")) == "light" and str(b.get("template", "")).startswith("paper-cut") and blur_size(e)
+
+
 def beat_room(e, b, work):
     """Under the Glass UI style a full-screen beat (a template in the b-roll track: motion kit, 3D UI and the rest) is
     drawn in the Glass UI room (owner, 2026-12-11: "Also for motion kits as well as in b rolls"): clear glass and white
@@ -1209,7 +1216,7 @@ def beat_room(e, b, work):
     photo = str(room).lower().endswith((".jpg", ".jpeg", ".png"))   # a room photo without the speaker, blurred the same way
     if room == "stage":
         return "", None
-    if e.get("style") != "glass-ui" or look_css(e.get("look", "liquid")):     # House: the same room under a light veil, ink words
+    if e.get("style") != "glass-ui" or look_css(e.get("look", "liquid")) or light_paper(e, b):     # House: the same room under a light veil, ink words
         key, jpg = kit_room(e, b, work)
         if not jpg:
             return "", None
@@ -1256,7 +1263,7 @@ def beat_tpl(b, css):
             t = head + "data=" + quote(json.dumps(d, ensure_ascii=False)) + amp + rest
         return t
     if css and t.partition("?")[0] == "paper-cut.html" and not re.search(r"[?&]bg=", t):
-        t += ("&" if "?" in t else "?") + "bg=room"
+        t += ("&" if "?" in t else "?") + "bg=room" + ("&tone=light" if b.get("_light") else "")
     return t
 
 
@@ -1265,7 +1272,7 @@ def beat_file(e, b, work, ext, blur=()):
 
 
 def render_beat(e, b, i, work, blur):
-    key, css = beat_room(e, b, work)
+    key, css = beat_room(e, b, work); b["_light"] = light_paper(e, b)
     beat = draw_graphic(media(work, "beat", b["template"] + key, ".mp4", blur), [SK / "templates" / beat_tpl(b, css), *blur, *(["--css", css] if css else [])],
                 f"render beat {bname(b)}" + (" (Glass UI room)" if css else ""))
     b["_file"] = str(beat)

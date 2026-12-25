@@ -656,7 +656,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 4. **edit.json:** the take and every track (b-roll, overlays, captions, moves, SFX, music, look); card places from
    `freespace.py` (decisions 18, 19). Use effects by the owner's names (`reference/effect-names.md`). Each moment
    that needs footage you don't have (an event, a place, an activity) goes in as a `"need"` b-roll entry (decision 23).
-5. **Plan:** `python3 scripts/timeline.py plan edit.json --stills`. `preflight.py` runs inside it (owner, 2026-12-25: "Upgrade yourself to remove every errors"). Fix every FAIL and Director's fix, then run it again.
+5. **Plan:** `python3 scripts/timeline.py plan edit.json --stills`. `preflight.py` runs inside it (owner, 2026-12-25: "Upgrade yourself to remove every errors"). Fix every FAIL and Director's fix, then run it again. On a light wall set `"room_tone": "light"` so the Paper Cut beats sit in the light blurred room (night scenes keep `"room_tone": "dark"` on the beat).
 6. **Ask once:** show the files `edit.plan.md` lists (beat chart, timeline drawing, stills, style sheet, look sheet,
    font sheet) and ask all of its questions in one question card: the style (Glass UI or House, decision 25), what to
    send for studio quality, b-roll to upload (decision 23), the look, the font (decision 26), voice A or B (send the
