@@ -9,7 +9,8 @@ the product", "make them flexible accordingly the product", "Use only English fo
 Styles: pill (breaks out of a wide pill, thin type), room (the label's colour, big word behind the lid, glass cards),
 side (tall panel, sideways word, list), question (stacked question, three circles, one or two products),
 number (sideways number, its unit, a ring of light), spot (one product in a pool of light, a fact on each side), tilt (the
-pack leaning with a long shadow, tags pinned to its edge), rings (paper and rings, three stepping words, a round close-up).
+pack leaning with a long shadow, tags pinned to its edge), rings (paper and rings, three stepping words, a round close-up),
+tablet (for tablets and capsules: a big glossy tablet in the label's colour behind the pack, small ones floating).
 
 What adapts by itself: the product's size and place (from the cut-out's width / height), the colours
 (the label's key colour and its dark partner; white or ink words by contrast), the type (each line shrinks to its
@@ -19,7 +20,7 @@ product.json keys (leave one out and its piece, or its style, is left out):
   products   [{"photo", "cut", "key", "panel"}]  one, or two for `question` ("cut" = your own transparent PNG)
   brand, name, line, word, short     "ALLMAX", "Creatine", "ALLMAX Essentials", the big word, the side-panel word
   headline   ["No added flavors", "or sweeteners."]          pill
-  facts      [["400 g", "net weight", "weight"], ...]        pill, room, question; icons: scoop weight tub taste bolt leaf check star pill
+  facts      [["400 g", "net weight", "weight"], ...]        pill, room, question; icons: scoop weight tub taste bolt leaf check star pill veg (the green mark) vein dumbbell run
   features   [["Free scoop", "scoop"], ...]                  number (2; left out = the first two facts)
   points     ["100 servings", ...]  callout ["7X concentrated", "vs monohydrate (label)"]     side
   question   ["Which", "Creatine", "for you?"]  circles [["ALLMAX", "line", "line"], ...]
@@ -28,6 +29,8 @@ product.json keys (leave one out and its piece, or its style, is left out):
   inside     ["What’s", "INSIDE", "the tub"]                 tilt: the leaning title; its tags are the first 4 points
   blend      "behind" (default: the big words mix into the background, an echo behind them, the pack in front) or "normal"
   maker_box  [x0, y0, x1, y1] in shares of the cut-out: the maker's logo on the pack, lifted and set in place of its typed name
+  tablet     "#E0371C": the real tablet's colour, from the label or the pack; lead: the small word over the big one     tablet
+  combo      {"second": "#0A6CFF", "third": "#FDCD01", "word": "split" or "fade"}: a bolder second (and third) colour       tablet
   slogan     ["Read the label.", "Then lift."]: the line above the contact (Colour room), one per product type (reference/product-images.md)
   cta        the shop's line above the contact (Colour room); its default is "For genuine supplements & health tips, contact Nutrition Hub Khanna", "" = none
   grade      "auto" (default: each product photo is measured and colour graded) or "none"
@@ -55,8 +58,8 @@ HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
 sys.path.insert(0, str(HERE))
 STYLES = {"pill": ("headline", "facts"), "room": ("word", "facts"), "side": ("brand", "points"), "question": ("question",), "number": ("number",),
-          "spot": ("title", "facts"), "tilt": ("inside", "points"), "rings": ("three", "facts")}
-NAMES = {"pill": "Pill", "room": "Colour room", "side": "Side panel", "question": "Big question", "number": "Sideways number", "spot": "Spotlight", "tilt": "Leaning pack", "rings": "Rings"}
+          "spot": ("title", "facts"), "tilt": ("inside", "points"), "rings": ("three", "facts"), "tablet": ("tablet", "word", "facts")}
+NAMES = {"pill": "Pill", "room": "Colour room", "side": "Side panel", "question": "Big question", "number": "Sideways number", "spot": "Spotlight", "tilt": "Leaning pack", "rings": "Rings", "tablet": "Tablet"}
 
 
 def cut(photo, out, up_to=1800):
@@ -198,6 +201,25 @@ def maker_logo(src, box, dst):
     k = im.crop([int(round(v * s)) for v, s in zip(box, (w, h, w, h))])
     z = max(2, round(1800 / k.width))
     k = k.resize((k.width * z, k.height * z), Image.LANCZOS)
+    lab = cv2.cvtColor(np.asarray(k).astype(np.float32) / 255, cv2.COLOR_RGB2LAB)
+    if np.median(lab[..., 0]) > 62:      # a dark or coloured logo on a light label: it keeps its own colours
+        bg = np.median(lab.reshape(-1, 3), axis=0)
+        far = np.linalg.norm(cv2.GaussianBlur(lab, (0, 0), z * .4) - bg, axis=2)
+        al = np.clip((cv2.GaussianBlur(far, (0, 0), z * .25) - 17) / 24, 0, 1)
+        n, lb, st, _ = cv2.connectedComponentsWithStats((al > .4).astype(np.uint8), connectivity=8)
+        big = max((st[i, 4] for i in range(1, n)), default=0)
+        keep = np.array([i > 0 and st[i, 4] > big * .004 and st[i, 0] > 0 and st[i, 1] > 0 and st[i, 0] + st[i, 2] < al.shape[1] and st[i, 1] + st[i, 3] < al.shape[0] for i in range(n)])
+        if not keep.any():
+            sys.exit(f"no whole logo inside maker_box {box}: make the box a little larger")
+        al = al * cv2.dilate(keep[lb].astype(np.uint8), np.ones((5, 5)))
+        rgb = np.asarray(k).astype(np.float32)
+        rgb = np.clip(rgb + 1.1 * (rgb - cv2.GaussianBlur(rgb, (0, 0), z * 1.1)), 0, 255)      # a small photo: crisper, same shapes
+        base = np.median(rgb.reshape(-1, 3), axis=0)
+        col = np.clip((rgb - base * (1 - al[..., None])) / np.maximum(al, .3)[..., None], 0, 255)
+        ys, xs = np.where(al > .05)
+        s = np.s_[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        Image.fromarray(np.dstack([col, al * 255])[s].astype(np.uint8), "RGBA").save(dst)
+        return al[s].shape[1] / al[s].shape[0], True
     L = cv2.GaussianBlur(cv2.cvtColor(np.asarray(k).astype(np.float32) / 255, cv2.COLOR_RGB2LAB)[..., 0], (0, 0), z * .55)
     hi = float(np.percentile(L[L > (L.min() + L.max()) / 2], 80))
     lo = float(np.median(L[L < (L.min() + L.max()) / 2]))
@@ -217,7 +239,7 @@ def maker_logo(src, box, dst):
     ys, xs = np.where(a > .05)
     a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     Image.fromarray(np.dstack([np.full(a.shape + (3,), 255, np.uint8), (a * 255).astype(np.uint8)]), "RGBA").save(dst)
-    return a.shape[1] / a.shape[0]
+    return a.shape[1] / a.shape[0], False
 
 
 def cmd_new(a):
@@ -253,7 +275,8 @@ def cmd_make(a):
     auto = colours(d["products"][0]["cut"])
     if d.get("maker_box"):
         m = pj.parent / f"maker-{a.name}.png"
-        d["maker"] = {"src": str(m), "ratio": round(maker_logo(d["products"][0]["cut"], d["maker_box"], m), 4)}
+        ratio, own = maker_logo(d["products"][0]["cut"], d["maker_box"], m)
+        d["maker"] = {"src": str(m), "ratio": round(ratio, 4), "own": own}
     if d.get("grade", "auto") != "none":
         for p in d["products"]:
             g, say = grade(Path(p["cut"]), p["key"] if len(d["products"]) > 1 else d.get("key") or p["key"])

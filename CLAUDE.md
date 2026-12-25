@@ -70,7 +70,7 @@ other skill, plugin or default. In short:
     image"): the real product breaking out of a white-rimmed ink card with faint vertical stripes, its name huge and red
     behind the lid, a centre blur behind the ingredients line, and the logo and contact plate (`product_frame.py make`;
     details: the skill's decision 21).
-    Instagram product posts come in eight styles that adapt to the product (`product_post.py`; owner, 2026-12-24: "make
+    Instagram product posts come in nine styles that adapt to the product (`product_post.py`; owner, 2026-12-24: "make
     them flexible accordingly the product", "Use only English for the instagram post", "Also use glass cards"): the
     label's own words and colours, English only, white backgrounds with the pack's hue (`"bg": "colour"` = the strong room), glass cards, nothing under 28 px at 1080 wide.
     Each is colour graded, carries the maker's logo, and takes its own slogan and contact line per product; the varied-diet

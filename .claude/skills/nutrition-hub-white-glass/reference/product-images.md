@@ -102,6 +102,19 @@ cards". `scripts/product_post.py` + `templates/product-post.html`, 4:5 at 2160x2
   "HCl or monohydrate? Ask ..."; whey "Isolate or concentrate? Ask ..."; mass gainer "Gainer or whey? Ask ..."; EAA/BCAA "EAA
   or BCAA? Ask ..."; vitamins and omega-3 "Not sure which one? Ask ..."; accessories "Need the right size? Message ...". Store
   posts, and any product not listed, keep the shop's line above; every description keeps it too.
+- **Tablet style** (owner, 2026-12-25, Anabolic Veinz-SR: "Make image with pill theme"): the ninth style, for tablets and
+  capsules. One big glossy tablet in the real tablet's colour (`"tablet": "#E23A1C"`) lies behind the pack, three small ones
+  float out of focus, clear of the letters; `"lead"` is the small word over the big one, so the full product name reads.
+  Three or four glass facts (`"veg"` = the green mark, only when the pack has it). The
+  maker's own claims go on the cards when the owner asks (2026-12-25: "Double check the keywords and used them in image"):
+  spelled as printed, without the stars ("Remove star"), with `"note": "Claims as stated on the product label."` on the image; never a claim
+  that is only in the maker's advert. Slogan and contact as in the Colour room. A dark or coloured maker's logo on a light label keeps its
+  own colours. Nitric oxide tablets: "Know the tablet. Then train." / "New to nitric oxide? Ask Nutrition Hub Khanna first."
+  A tilted photo is turned upright and the old room's colour taken off the white plastic before `make`.
+- **Colour combinations** (owner, 2026-12-25: "Also use colour combinations", "For more attention grabbing"), Tablet style:
+  `"combo"` adds a second and third colour to the big word, the icon tiles, the room's glows, the slogan and the shop's name.
+  Tested: red + blue `{"second": "#0A6CFF"}` (recommended), red + orange + yellow `{"second": "#FE8A01", "third": "#FDCD01",
+  "word": "fade", "text": "#C24300"}`, red + black `{"second": "#17191C"}`. The pack, the tablet and both logos keep their real colours.
 - **The small varied-diet and source line is off every product image** (owner, 2026-12-24: "remove this from the image";
   2026-12-25: yes to all future ones). It stays in the Instagram description, always. `"note"` and `"source"` put it back; a
   number that isn't on the product's own label still needs its source on the image.
