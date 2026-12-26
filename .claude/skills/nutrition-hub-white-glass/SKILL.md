@@ -465,6 +465,13 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - `check cover.png`: words inside the grid crop and off the face, each word on the body or clear of it, contrast
       3:1 or more, a smile with open eyes, a sharp face and a clean rim, with a marked-up check image.
       Run it on every cover before showing it.
+    **The panel cover is the reel cover now** *(owner, 2026-12-26, the winter reel: "Use new cover image", "This is the
+    reference image . That last time we approved to choose")*: a white side with a grey card, a word list and a stacked
+    headline (small line + word on a block, one huge word, a closing line in the accent), a slanted cracked colour panel
+    on the right, and the smiling speaker large at the bottom. `cover_frame.py smiles`, then `frame ... --no-escape
+    --no-band`, then `panel params.json --three` (A Logo Red, the approved one; B blue; C orange). Words only from the reel;
+    check the cut-out's edge zoomed in (wall seen through a hood's strap loop stayed on the first one). The editorial
+    cover above stays as an option.
 33. **Change only the part that changed** *(2026-12-17: "ALSO MAKE IT FLEXIBLE IN RENDERING SO IF WE NEED ANYTHING
     CHANGE DONOT RENDER THE WHOLE VIDEO JUST MAKE CHANGES FOR THAT PARTS ONLY", "ALSO ADD SKILLS TO IMPROVES VIDEO
     EDITING PERFORMANCE TOO")*. After a final render, a change to a few seconds is a patch, never a full render:
@@ -619,7 +626,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
 | Type | Inter Display, letters close, in every effect, card and caption (`inter-tight`: key Bold, small words Medium; Outfit before 2026-12-24); another free face per video (`"font"`, asked in the plan) | 2026-12-20 | 37, §3, 26 |
 | Big type, ribbons, beams | the Colour Stack (`pro-colorstack`): just above the head, foot tucked behind it, in Blend Behind (auto mode that keeps each colour's hue; `"blend": "normal"` = solid); under `"scheme": "house"` the white scheme at 70 % with red from the logo's H | 2026-12-20 | 37, 15 |
-| Cover | the editorial cover with a smile (`cover_frame.py smiles`, then `editorial`): white studio, Red Hat Display headline with one highlighted italic line, Depth Scatter beside and on the chest; it replaced the Anton slam cover | 2026-12-17 | 32 |
+| Cover | the panel cover with a smile (`cover_frame.py smiles`, `frame --no-escape`, then `panel --three`): white side, stacked headline, cracked red panel; the editorial cover on request | 2026-12-26 | 32 |
 | Captions | R33: Inter Display Bold (Outfit before 2026-12-24), white, one word at a time on hard cuts, at the chest, 1.6x, bare, Roman script, never repeating a big word on screen; under `"scheme": "house"`: Inter Display Bold 63, about 3 words beside the head (Glass UI: typed in, light red key word) | 2026-12-20 | 37, 6, 25, §6 |
 | Look | asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13 |
 | Cards | below the chest, above y 1500, glass on the calm side (`freespace.py`) | 2026-12-03 | 18, 19 |

@@ -540,6 +540,40 @@ def cmd_editorial(a):
     print("wrote", out, "(2160x3840) and", small, "(1080x1920); person", info)
 
 
+PANEL3 = (("A", "#D30204", "Logo Red (the approved cover)"), ("B", "#0B5FD0", "Blue"), ("C", "#E85A00", "Orange"))
+
+
+def cmd_panel(a):
+    """The panel cover (owner, 2026-12-26: "This is the reference image . That last time we approved to choose"): white
+    side with the words, a slanted cracked colour panel, the smiling speaker large at the bottom, measured on the
+    owner's approved cover (templates/cover-panel.html). Params: l1, chip, big, l3, list, card, rows, val, icon, hl;
+    turban_w, head_x and head_top move the speaker. --three renders the three panel colours and one labelled sheet."""
+    base = json.load(open(a.params)); fd = Path(a.frame_dir).resolve(); out = Path(a.out)
+    if not (fd / "frame4k.png").is_file():
+        die("no frame4k.png: run `frame ... --no-escape` first")
+    mp = fd / "matte_birefnet.png"
+    alpha = cv2.imread(str(mp), cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255 if mp.is_file() else still_matte(fd / "frame4k.png", mp)
+    lay = fd / "person_panel.png"
+    info = person_layer(fd / "front4k.png", lay, float(base.pop("turban_w", 0.41)), float(base.pop("head_x", 0.666)),
+                        float(base.pop("head_top", 0.495)), (1.01, 1.02), alpha=alpha)
+    base["person"] = str(lay); shots = []
+    for k, hl, name in (PANEL3 if a.three else ((None, base.get("hl", "#D30204"), ""),)):
+        q = {x: str(v) for x, v in dict(base, hl=hl).items() if v is not None}
+        o = out.with_name(f"{out.stem.replace('-4K', '')}-{k}-4K.png") if k else out
+        r = subprocess.run(["node", str(HERE / "render.cjs"), f"{SKILL / 'templates/cover-panel.html'}?{u.urlencode(q)}",
+                            "--still", "0", "--size", "2160x3840", "--out", str(o)], capture_output=True, text=True)
+        if r.returncode:
+            die("the cover didn't render:\n" + r.stderr[-1200:])
+        shots.append((o, f"{k}  {name}")); print("wrote", o, "(2160x3840); person", info)
+    if a.three:
+        sheet = np.full((1040, 1660, 3), 255, np.uint8)
+        for i, (o, label) in enumerate(shots):
+            sheet[:960, i * 560:i * 560 + 540] = cv2.resize(cv2.imread(str(o)), (540, 960), interpolation=cv2.INTER_AREA)
+            cv2.putText(sheet, label, (i * 560 + 8, 1010), cv2.FONT_HERSHEY_SIMPLEX, 0.72, (30, 30, 30), 2, cv2.LINE_AA)
+        sp = out.with_name(f"{out.stem.replace('-4K', '')}-Samples.jpg")
+        cv2.imwrite(str(sp), sheet, [cv2.IMWRITE_JPEG_QUALITY, 92]); print("wrote", sp, "- show it and ask A, B or C")
+
+
 def cmd_smiles(a):
     """The cover's face (owner, 2026-12-17: "ALWAYS USE POSITIVE SMILE FACE FOR COVER"): every clip scanned every 3rd
     frame for a frontal face with a smile (OpenCV's Haar smile detector, its strongest weight in the lower half of the
@@ -653,11 +687,14 @@ def main():
     e = sub.add_parser("editorial")
     e.add_argument("params"); e.add_argument("--frame-dir", default="cover"); e.add_argument("--out", required=True)
     e.add_argument("--three", action="store_true", help="the three colour samples (A reel key, B Logo Red, C yellow)")
+    pn = sub.add_parser("panel")
+    pn.add_argument("params"); pn.add_argument("--frame-dir", default="cover"); pn.add_argument("--out", required=True)
+    pn.add_argument("--three", action="store_true", help="the three panel colours (A Logo Red, B blue, C orange)")
     c = sub.add_parser("crop")
     c.add_argument("cover"); c.add_argument("--frame-dir", default="cover"); c.add_argument("--out", required=True)
     c.add_argument("--margin", type=int, default=100); c.add_argument("--y0", type=int)
     a = ap.parse_args()
-    {"frame": cmd_frame, "render": cmd_render, "smiles": cmd_smiles, "editorial": cmd_editorial, "check": cmd_check, "crop": cmd_crop}[a.cmd](a)
+    {"frame": cmd_frame, "render": cmd_render, "smiles": cmd_smiles, "editorial": cmd_editorial, "panel": cmd_panel, "check": cmd_check, "crop": cmd_crop}[a.cmd](a)
 
 
 if __name__ == "__main__":

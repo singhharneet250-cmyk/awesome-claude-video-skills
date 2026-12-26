@@ -61,7 +61,7 @@ other skill, plugin or default. In short:
     the templates as `window.NH_PRIVATE`), never in this repo (owner, 2026-12-17: "Yes move it to private repo").
 11. After every reel's final render, make its publishing pack (owner, 2026-12-03): the reel cover (9:16, 2160x3840;
     the editorial cover with a positive, smiling face, owner 2026-12-17: "ALWAYS USE POSITIVE SMILE FACE FOR COVER";
-    the skill's decision 32)
+    the skill's decision 32; since 2026-12-26 the panel cover, `cover_frame.py panel`, is the style, the editorial one on request)
     and the text (Instagram Reel caption, YouTube Shorts title, description, tags, pinned comments). No Instagram
     carousel and no YouTube thumbnail unless the owner asks for one (owner, 2026-12-13: the carousel "Don't make it in
     future", the thumbnail only "when I told you to make"); asked for, they come at full resolution (carousel 2160x2700,

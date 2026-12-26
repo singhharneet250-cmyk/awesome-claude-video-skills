@@ -94,6 +94,7 @@ scripts/transcribe.py          word timings for captions: IndicWhisper Punjabi (
                                Punjabi spelling per word; --lang hi/en for the regular Whisper (2026-12-17)
 scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cover (2026-12-17, decision 32): the
                                smile finder, the cover with its three colour samples, and the cover QA
+templates/cover-panel.html    the panel cover (2026-12-26, decision 32): white side, card, word list, stacked headline, cracked colour panel; `cover_frame.py panel`
 templates/cover-editorial.html the editorial cover: white studio, Red Hat Display headline, highlight block, Depth Scatter
 templates/canvas-kit.html      Canvas Story (R34, 2026-12-22): ideas on one light canvas with a travelling camera: words, img, box,
                                ring, branch, grid, floor, note, ribbon, disc, ghost, cta, and the R35 to R39 pieces; looks paper, light, poster, ink
