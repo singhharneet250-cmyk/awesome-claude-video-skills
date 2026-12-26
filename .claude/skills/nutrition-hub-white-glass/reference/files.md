@@ -30,7 +30,7 @@ templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene
 templates/studio-3d.html       realistic 3D b-roll beats in a PBR studio (three.js, wg3d.js; 2026-12-14): ?scene=scoop (Scoop Drop),
                                cell (Water In); in the Glass UI style it draws the speaker's blurred room inside the scene so
                                the glass and water refract it; words go on top as Glass UI overlays
-templates/paper-cut.html       Paper Cut kit (2026-12-12): full-screen cut-paper cutaways at 12 fps (?scene=tub, scale, chain; 2026-12-25: plate, pinni, rajai, phone)
+templates/paper-cut.html       Paper Cut kit (2026-12-12): full-screen cut-paper cutaways at 12 fps (?scene=tub, scale, chain; 2026-12-25: plate, pinni, rajai, phone; 2026-12-26: paani, scroll)
 templates/pro-kit.html         Pro editor pack UI (R31, 2026-12-17) by name (?scene=): counter (Money Card), tags (Selection Tags),
                                chips (Emoji Chips), question (Question Card), chat (Chat Bubbles), tiles (Mosaic Tiles), price
                                (Rolling Price Tag), feature (Feature Card), orbit (Orbit Map); the reference look by default,
@@ -97,7 +97,7 @@ scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cove
 templates/cover-editorial.html the editorial cover: white studio, Red Hat Display headline, highlight block, Depth Scatter
 templates/canvas-kit.html      Canvas Story (R34, 2026-12-22): ideas on one light canvas with a travelling camera: words, img, box,
                                ring, branch, grid, floor, note, ribbon, disc, ghost, cta, and the R35 to R39 pieces; looks paper, light, poster, ink
-scripts/room_blur.py           Blurred Room (2026-12-24): video (soft room behind a sharp speaker) and still (the empty blurred room for a page)
+scripts/room_blur.py           Blurred Room (2026-12-24): video (soft room behind a sharp speaker) and still (the empty blurred room for a page); a hair of grain (under 2 of 255 levels) stops contour lines in the soft room (2026-12-26)
 templates/flow-kit.html        Flow Kit (R40 to R42, 2026-12-24): giant, fan, read, panels, field; `rise` in fx_pro.py goes with it
 assets/fonts/NHDisplay-*.otf   the house face for the video effects (2026-12-24): Inter Display Bold and Medium, SIL OFL 1.1, each
                                letter's width cut by 0.05 em and renamed, so Python draws the reel's close letters

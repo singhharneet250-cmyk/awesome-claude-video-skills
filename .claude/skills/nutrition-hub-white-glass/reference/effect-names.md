@@ -355,6 +355,8 @@ vanish (2026-12-21): the scale body turns slate with an ice plate, the tag pin s
 | Paper Cut Pinni Box | `pinni` | *(2026-12-25)* Sweets drop into a box one by one, their ingredients on tags; `one=1` = a single one, then the lid shuts | `n`, `every`, `label`, `one`, `tag`, `lid_at` |
 | Paper Cut Rajai | `rajai` | *(2026-12-25)* The quilt wins and the workout topples over | `win`, `lose`, `fall_at`, `tag_at` |
 | Paper Cut Phone Away | `phone` | *(2026-12-25)* The phone slides aside under a night sky | `tag`, `tag_at`, `move_at` |
+| Paper Cut Paani | `paani` | *(2026-12-26)* A red jug fills a glass; the tag lands on the word | `tag`, `tag_at`, `fill_at`, `fill_dur` |
+| Paper Cut Raat Scroll | `scroll` | *(2026-12-26)* A thumb flicks reel after reel under the moon, then the sun comes up (use `"room_tone": "dark"`) | `every`, `sun_at` |
 
 ## Pro editor pack (R31, 2026-12-17, options per video)
 

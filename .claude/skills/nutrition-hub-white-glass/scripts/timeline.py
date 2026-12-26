@@ -1208,7 +1208,7 @@ def kit_room(e, b, work, tone="light"):
     if not blur_size(e) or room in ("stage", "ink"):
         return "", None
     t = round((float(b["start"]) + float(b["end"])) / 2, 2)
-    key = f" @blur-room={room}@{t}@{tone}2"
+    key = f" @blur-room={room}@{t}@{tone}3"
     jpg = media(work, "room", key, ".jpg")
     if not jpg.is_file():
         photo = room != "take"
@@ -1254,7 +1254,7 @@ def beat_room(e, b, work):
         return key, css
     t = round((float(b["start"]) + float(b["end"])) / 2, 2)
     m = person_matte(e, work) if room == "take" and blur_size(e) else None    # the empty room, never the speaker's smeared face
-    key = f" @glass-ui-room={room}" + (f"@{t}" if room == "take" else "") + ("@dark2" if m else "")
+    key = f" @glass-ui-room={room}" + (f"@{t}" if room == "take" else "") + ("@dark3" if m else "")
     css = media(work, "room", key, ".css")
     bg = INK_ROOM
     if room == "take" or photo:
@@ -1557,10 +1557,11 @@ def describe(template):
     P = dict(parse_qsl(q, keep_blank_values=True))
     base = page.replace(".html", "")
     name = NAMES.get(P.get("scene", ""), NAMES.get(base, base))
-    if base == "paper-cut" and P.get("scene") in ("plate", "pinni", "rajai", "phone"):   # the food and winter scenes (2026-12-25)
+    if base == "paper-cut" and P.get("scene") in ("plate", "pinni", "rajai", "phone", "paani", "scroll"):   # the food and winter scenes (2026-12-25)
         sc = P["scene"]
-        name = "Paper Cut " + {"plate": "Plate", "pinni": "Pinni Box", "rajai": "Rajai", "phone": "Phone Away"}[sc]
-        ks = {"plate": ("a", "b", "foods"), "pinni": ("label", "tag"), "rajai": ("win", "lose"), "phone": ("tag",)}[sc]
+        name = "Paper Cut " + {"plate": "Plate", "pinni": "Pinni Box", "rajai": "Rajai", "phone": "Phone Away",
+                               "paani": "Paani", "scroll": "Raat Scroll"}[sc]
+        ks = {"plate": ("a", "b", "foods"), "pinni": ("label", "tag"), "rajai": ("win", "lose"), "phone": ("tag",), "paani": ("tag",), "scroll": ()}[sc]
         P = {"text": ", ".join(P[k].replace(";", ", ") for k in ks if P.get(k))}
     if base == "flow-kit":                                          # R40 to R42 (2026-12-24)
         name = {"giant": "Giant Word Pass", "fan": "Tile Fan", "read": "Small Print Zoom", "panels": "Panel Stack",

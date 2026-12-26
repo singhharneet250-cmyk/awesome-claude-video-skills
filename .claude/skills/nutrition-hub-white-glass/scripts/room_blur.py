@@ -24,6 +24,12 @@ FADE = 0.35      # s: the room softens just before the card lands and sharpens a
 Q = 4            # the blur is worked out at a quarter size: the same look, much faster
 
 
+def grain(shape, seed=0, levels=1.6):
+    """A hair of grain, under 2 of 255 levels: a soft blurred wall saved in 8 bits shows contour lines without it (2026-12-26)."""
+    r = np.random.default_rng(seed)
+    return ((r.random(shape[:2] + (1,), np.float32) + r.random(shape[:2] + (1,), np.float32) - 1) * levels / 255).astype(np.float32)
+
+
 def soft_room(f, a, sigma):
     """The room alone, blurred: each pixel is the mean of the room around it, the person left out. f 0-1 rgb, a 0-1."""
     h, w = a.shape
@@ -70,7 +76,8 @@ def main():
         al = np.zeros((H, W), np.float32) if m is None else m.astype(np.float32) / 255
         r = cv2.GaussianBlur(soft_room(f, al, 1.3 * a.sigma), (0, 0), 0.5 * a.sigma)
         r = tone(r, a.tone) if a.tone else r
-        cv2.imwrite(a.out, (r[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 95])
+        r = np.clip(r + grain(r.shape), 0, 1)
+        cv2.imwrite(a.out, (r[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 98])
         return
     if not a.matte:
         sys.exit("room_blur.py video needs --matte (the person stays sharp).")
@@ -88,7 +95,7 @@ def main():
             x, al = f.astype(np.float32) / 255, last.astype(np.float32) / 255
             keep = cv2.GaussianBlur(al, (0, 0), 0.8)[..., None]
             y = x * keep + soft_room(x, al, max(1.5, sigma * k)) * (1 - keep)
-            y = x + (y - x) * min(1.0, k * 4)
+            y = x + (y + grain(x.shape, n) * (1 - keep) - x) * min(1.0, k * 4)
             f = (np.clip(y, 0, 1) * 255 + .5).astype(np.uint8)
         enc.stdin.write(f.tobytes())
     enc.stdin.close()
