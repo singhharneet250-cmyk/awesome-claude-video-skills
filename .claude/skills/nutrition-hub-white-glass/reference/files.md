@@ -105,6 +105,8 @@ scripts/rvm_matte.py           the sharper cut-out (RobustVideoMatting, about 0.
 scripts/bg_camera.py           the speaker in a light photo room with a 3D camera push: several --bg with their own --crop and
                                --gain, --rooms per shot, --cuts, --down, --strength, --blur; writes the body and its matte;
                                --alive (a living room) and --correct (a take shot too bright or yellow), 2026-12-25
+                               Saved rooms (owner, 2026-12-26: "Also saved the background image for the future reels too"): the
+                               private reels repo, Backgrounds/ (photo + backgrounds.json with the settings); first one: "Crate Wall"
 scripts/bg_alive.py            the living room behind --alive (2026-12-25): one wide photo, swaying leaves and lamps, drifting light
                                and dust, a pan along the wall with a warm light sweep where --rooms changes
 scripts/preflight.py           the mistakes that once reached the owner, checked in every plan (2026-12-25): repeated caption
