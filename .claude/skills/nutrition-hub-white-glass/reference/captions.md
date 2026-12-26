@@ -131,3 +131,7 @@
 **Steady places** *(2026-12-25)*: with an `.srt`, `timeline.py` keeps one-word captions in a fixed place: `{low}` over a Paper Cut scene or a
 filmed cutaway (below the pieces), `{head}` (text bottom at y 535, just above the head) while a glass card is up, and the chest otherwise. A cue's
 own tag wins; `"captions": {"steady": false}` turns it off. On a light room a placed caption turns ink.
+
+**Tone follows the cut** *(2026-12-26, the winter reel)*: a word held over a cut kept the old shot's tone (ink on the dark jacket, white on the
+paper b-roll; 11 of 135 captions). `scripts/caption_tone.py` runs just before the captions are burned in and switches words and halo together on
+the frame the shot changes. Red key words, pills and Glass UI captions keep their own look.

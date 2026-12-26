@@ -1189,6 +1189,8 @@ def blur_size(e):
 
 def card_spans(e):
     """When a UI card is up: the seconds the room behind the speaker is soft, close ones joined so it never pumps."""
+    if e.get("_room") is not None:              # a patch window: the film's own spans, so the room stays soft across its edges
+        return e["_room"]
     out = []
     for o in sorted(e.get("overlays", []), key=lambda o: o["start"]):
         if o.get("room_blur") is False or o.get("glass") == "none" or o["template"].startswith("canvas-kit"):
@@ -2385,6 +2387,7 @@ def render(e, preview=False, plate_only=False):
              "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", *encode.WORK, "-c:a", "copy", nxt], "lay in the lockup captions")
         cur = advance(cur, nxt)
     if ass:
+        run([PY, HERE / "caption_tone.py", ass, cur], "caption tone at the cuts")   # a word held over a cut takes the new shot's tone
         nxt = work / "06_captions.mp4"
         esc = str(ass).replace(":", r"\:")
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-vf", f"ass={esc}:fontsdir={SK / 'assets' / 'fonts'}",
@@ -2992,6 +2995,9 @@ def _patch_one(e, at, recaption=False):
     sp.write_text(json.dumps(sub, indent=1, ensure_ascii=False))
     se = load(sp)
     se["_patch"] = True
+    # the blur runs on between two close cards, and the next card can sit outside the window: the room came back sharp for
+    # a few frames at the splice (2026-12-26, the winter reel)
+    se["_room"] = [[max(0.0, x - a), y - a] for x, y in card_spans(e) if x < b and y > a]
     if e.get("captions") and not recaption:
         se["_ass"] = str(pd / "captions.ass")
     pic = render(se)
