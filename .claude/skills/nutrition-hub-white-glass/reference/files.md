@@ -30,7 +30,7 @@ templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene
 templates/studio-3d.html       realistic 3D b-roll beats in a PBR studio (three.js, wg3d.js; 2026-12-14): ?scene=scoop (Scoop Drop),
                                cell (Water In); in the Glass UI style it draws the speaker's blurred room inside the scene so
                                the glass and water refract it; words go on top as Glass UI overlays
-templates/paper-cut.html       Paper Cut kit (2026-12-12): full-screen cut-paper cutaways at 12 fps (?scene=tub, scale, chain)
+templates/paper-cut.html       Paper Cut kit (2026-12-12): full-screen cut-paper cutaways at 12 fps (?scene=tub, scale, chain; 2026-12-25: plate, pinni, rajai, phone; 2026-12-26: paani, scroll)
 templates/pro-kit.html         Pro editor pack UI (R31, 2026-12-17) by name (?scene=): counter (Money Card), tags (Selection Tags),
                                chips (Emoji Chips), question (Question Card), chat (Chat Bubbles), tiles (Mosaic Tiles), price
                                (Rolling Price Tag), feature (Feature Card), orbit (Orbit Map); the reference look by default,
@@ -94,16 +94,24 @@ scripts/transcribe.py          word timings for captions: IndicWhisper Punjabi (
                                Punjabi spelling per word; --lang hi/en for the regular Whisper (2026-12-17)
 scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cover (2026-12-17, decision 32): the
                                smile finder, the cover with its three colour samples, and the cover QA
+templates/cover-panel.html    the panel cover (2026-12-26, decision 32): white side, card, word list, stacked headline, cracked colour panel; `cover_frame.py panel`
 templates/cover-editorial.html the editorial cover: white studio, Red Hat Display headline, highlight block, Depth Scatter
 templates/canvas-kit.html      Canvas Story (R34, 2026-12-22): ideas on one light canvas with a travelling camera: words, img, box,
                                ring, branch, grid, floor, note, ribbon, disc, ghost, cta, and the R35 to R39 pieces; looks paper, light, poster, ink
-scripts/room_blur.py           Blurred Room (2026-12-24): video (soft room behind a sharp speaker) and still (the empty blurred room for a page)
+scripts/room_blur.py           Blurred Room (2026-12-24): video (soft room behind a sharp speaker) and still (the empty blurred room for a page); a hair of grain (under 2 of 255 levels) stops contour lines in the soft room (2026-12-26)
 templates/flow-kit.html        Flow Kit (R40 to R42, 2026-12-24): giant, fan, read, panels, field; `rise` in fx_pro.py goes with it
 assets/fonts/NHDisplay-*.otf   the house face for the video effects (2026-12-24): Inter Display Bold and Medium, SIL OFL 1.1, each
                                letter's width cut by 0.05 em and renamed, so Python draws the reel's close letters
 scripts/rvm_matte.py           the sharper cut-out (RobustVideoMatting, about 0.2 s a frame), a matte video for the steps below
 scripts/bg_camera.py           the speaker in a light photo room with a 3D camera push: several --bg with their own --crop and
-                               --gain, --rooms per shot, --cuts, --down, --strength, --blur; writes the body and its matte
+                               --gain, --rooms per shot, --cuts, --down, --strength, --blur; writes the body and its matte;
+                               --alive (a living room) and --correct (a take shot too bright or yellow), 2026-12-25
+                               Saved rooms (owner, 2026-12-26: "Also saved the background image for the future reels too"): the
+                               private reels repo, Backgrounds/ (photo + backgrounds.json with the settings); first one: "Crate Wall"
+scripts/bg_alive.py            the living room behind --alive (2026-12-25): one wide photo, swaying leaves and lamps, drifting light
+                               and dust, a pan along the wall with a warm light sweep where --rooms changes
+scripts/preflight.py           the mistakes that once reached the owner, checked in every plan (2026-12-25): repeated caption
+                               words, a missing numbered title, an over-bright face; add a check for each new kind of mistake
 scripts/fx_pro.py              R31 pro editor pack on footage (2026-12-17): stack (Tall Stack), bgsplit, bgcard, inset (Viewfinder
                                Inset, --behind), circle, neon, headline (Decode Headline), sweep (Pixel Sweep), xray (X-ray Flash);
                                --theme, --accent, --font; writes <out>.sfx.json for sfx.py --cues

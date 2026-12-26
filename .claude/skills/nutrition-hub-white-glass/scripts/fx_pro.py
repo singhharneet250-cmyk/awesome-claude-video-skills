@@ -180,10 +180,22 @@ def text_mask(text, fkey, size, track=0.0):
     if not track:
         d.text((pad, pad // 2), text, font=f, fill=255)
     else:
-        x = pad
+        x, prev = pad, None
         for ch in text:
+            if track < 0 and ch != " ":                      # close letters, never fused (2026-12-25, "galtiyan" read as one blot):
+                g = Image.new("L", (int(size * 2), im.height), 0)          # each keeps 0.022 em to its neighbour, row by row
+                ImageDraw.Draw(g).text((size // 2, pad // 2), ch, font=f, fill=255)
+                g = cv2.dilate((np.asarray(g) > 110).astype(np.uint8), np.ones((max(1, int(size * 0.03)), 1), np.uint8)) > 0
+                row = g.any(1)
+                left = np.where(row, g.argmax(1) - size // 2, 1e6)
+                if prev is not None:
+                    gap = float((x + left - prev[0]).min())                # now, and what the font itself would give
+                    x += max(0.0, min(0.022 * size, gap - track * size) - gap) if gap < 1e5 else 0.0
+                prev = (np.where(row, x + g.shape[1] - 1 - g[:, ::-1].argmax(1) - size // 2, -1e6),)
+            elif ch == " ":
+                prev = None
             d.text((x, pad // 2), ch, font=f, fill=255)
-            x += f.getlength(ch) + track * size
+            x += f.getlength(ch) + (track if ch != " " else track * 0.2) * size      # a word gap keeps its width (2026-12-25)
     bb = im.getbbox()
     return np.asarray(im.crop(bb), np.float32) / 255 if bb else np.zeros((1, 1), np.float32)
 
@@ -1676,6 +1688,12 @@ class ColourStack:
         if self.mode:                                      # Blend Behind on the real wall; white lines solid on top
             rgb, al = self.layer(t, False, "blend")
             out = blend_px(f, rgb / np.maximum(al, 1e-4)[..., None], al, self.mode) if al.any() else f
+            if self.mode == "multiply" and al.any():       # Blend hold (2026-12-25): over a dark shelf or plant on a pale wall
+                g = cv2.GaussianBlur(luma(f), (0, 0), 0.004 * self.H)      # multiply sank the red to brown: the word keeps its
+                w = 1 - np.clip((g - 0.34) / 0.36, 0, 1)                          # own colour there and stays blended on the wall
+                w = (w * w * (3 - 2 * w))[..., None]
+                full = np.clip(al * 1.2, 0, 1)[..., None]                   # nearly solid, so black wood does not show through
+                out = out * (1 - w) + (f * (1 - full) + rgb / np.maximum(al, 1e-4)[..., None] * full) * w
             rs, as_ = self.layer(t, False, "solid")
             out = out * (1 - as_[..., None]) + rs
         else:

@@ -102,6 +102,8 @@ edit.json (paths are relative to the file; every track is optional):
                                            false = off, a number = blur size (20); "room_blur": false on one card, "room": "stage" on one beat
   "glass_smoke": 0.55                      Glass UI's smoked glass (2026-12-22): 0 clear, 0.35 light, 0.55 medium (default);
                                            one card can take its own "glass_smoke", and "glass_wisps" for drifting smoke
+  "room_tone": "light"                     Paper Cut beats on the light blurred room, for a reel with a light wall (2026-12-25);
+                                           "dark" (default) or per beat, e.g. "dark" on a night scene
   "beat_room": "ink"                       Glass UI room for the b-roll beats, transitions and cut-out stills: "take"
                                            (default, the speaker's room blurred) or "ink" (the dark ink studio); "room"
                                            on one entry, "stage" = white (2026-12-13: Paper Cut gets ?bg=room, broll.py --room)
@@ -714,6 +716,9 @@ def check(e, motion=False):
         bad("FAIL", f"bg_matte {e['bg_matte']} is missing (leave it out and the render makes one)")
     if e.get("captions") and not e.get("_words"):
         bad("FAIL", "captions need \"words\": word timings (Whisper, WhisperAI, or a timed transcript)")
+    import preflight                                 # the mistakes that once reached the owner (2026-12-25)
+    for lv, tx in preflight.problems(e):
+        bad(lv, tx)
     if e.get("endcard"):
         e["endcard"]["_dur"] = page_duration(e["endcard"]["template"]) - float(e["endcard"].get("from", 0))
     moments = []
@@ -966,10 +971,38 @@ def glass_args(o, look, style=None):
             *(["--white-words"] if o.get("glass_white_words") else [])]
 
 
+def place_cues(e, src, work):
+    """An .srt whose one-word captions keep a steady place (2026-12-25, they landed on paper pieces and hopped round the
+    head): over a Paper Cut scene or a filmed cutaway {low}, just above the head {head} while a glass card is up. A cue's own tag wins;
+    "captions": {"steady": false} leaves every place to the auto search."""
+    cap = e.get("captions") or {}
+    if e.get("scheme", "r33") != "r33" or cap.get("position", "auto") != "auto" or cap.get("steady") is False:
+        return src
+    low = [(b["start"], b["end"]) for b in e.get("broll", []) if str(b.get("template", "paper-cut")).startswith("paper-cut")]   # and filmed clips
+    head = [(o["start"], o["end"]) for o in e.get("overlays", []) if str(o.get("template", "")).startswith("glass-ui")]
+    sec = lambda t: sum(float(x.replace(",", ".")) * m for x, m in zip(t.split(":"), (3600, 60, 1)))
+    blocks = []
+    for bl in re.split(r"\n\s*\n", src.read_text(encoding="utf-8-sig").strip()):
+        L = bl.split("\n")
+        i = next((k for k, ln in enumerate(L) if "-->" in ln), None)
+        if i is not None and len(L) > i + 1 and not L[i + 1].lstrip().startswith("{"):
+            a, b = (sec(x.strip().split()[0]) for x in L[i].split("-->"))
+            m = (a + b) / 2
+            tag = "low" if any(s <= m < t for s, t in low) else "head" if any(s <= m < t for s, t in head) else ""
+            if tag:
+                L[i + 1] = f"{{{tag}}}{L[i + 1]}"
+        blocks.append("\n".join(L))
+    out = Path(work) / "_cap_words.srt"
+    out.write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
+    return out
+
+
 def cap_words(e, work):
     """The words captions.py gets: the take's words without the ones a Colour Stack shows big while it shows them
     (decision 6: never repeat a word that is big on screen; hand over to it). An .srt is passed as it is."""
     src = Path(e["_words"])
+    if src.suffix.lower() == ".srt":
+        return place_cues(e, src, work)
     stacks = [f for f in e.get("effects", []) if f.get("effect") == "pro-colorstack" and f.get("lines")]
     if not stacks or src.suffix.lower() != ".json":
         return src
@@ -1175,7 +1208,7 @@ def kit_room(e, b, work, tone="light"):
     if not blur_size(e) or room in ("stage", "ink"):
         return "", None
     t = round((float(b["start"]) + float(b["end"])) / 2, 2)
-    key = f" @blur-room={room}@{t}@{tone}2"
+    key = f" @blur-room={room}@{t}@{tone}3"
     jpg = media(work, "room", key, ".jpg")
     if not jpg.is_file():
         photo = room != "take"
@@ -1183,6 +1216,11 @@ def kit_room(e, b, work, tone="light"):
         run([PY, HERE / "room_blur.py", "still", (e["_base"] / room).resolve() if photo else e["_src"], jpg, "--at", 0 if photo else t, "--tone", tone,
              *(["--matte", m] if m else [])], f"blurred room for {bname(b)}")
     return key, jpg
+
+
+def light_paper(e, b):
+    """A Paper Cut beat on the light room: "room_tone": "light" (2026-12-25, a dark room jarred between light shots)."""
+    return b.get("room_tone", e.get("room_tone")) == "light" and str(b.get("template", "")).startswith("paper-cut") and blur_size(e)
 
 
 def beat_room(e, b, work):
@@ -1206,7 +1244,7 @@ def beat_room(e, b, work):
     photo = str(room).lower().endswith((".jpg", ".jpeg", ".png"))   # a room photo without the speaker, blurred the same way
     if room == "stage":
         return "", None
-    if e.get("style") != "glass-ui" or look_css(e.get("look", "liquid")):     # House: the same room under a light veil, ink words
+    if e.get("style") != "glass-ui" or look_css(e.get("look", "liquid")) or light_paper(e, b):     # House: the same room under a light veil, ink words
         key, jpg = kit_room(e, b, work)
         if not jpg:
             return "", None
@@ -1216,7 +1254,7 @@ def beat_room(e, b, work):
         return key, css
     t = round((float(b["start"]) + float(b["end"])) / 2, 2)
     m = person_matte(e, work) if room == "take" and blur_size(e) else None    # the empty room, never the speaker's smeared face
-    key = f" @glass-ui-room={room}" + (f"@{t}" if room == "take" else "") + ("@dark2" if m else "")
+    key = f" @glass-ui-room={room}" + (f"@{t}" if room == "take" else "") + ("@dark3" if m else "")
     css = media(work, "room", key, ".css")
     bg = INK_ROOM
     if room == "take" or photo:
@@ -1253,7 +1291,7 @@ def beat_tpl(b, css):
             t = head + "data=" + quote(json.dumps(d, ensure_ascii=False)) + amp + rest
         return t
     if css and t.partition("?")[0] == "paper-cut.html" and not re.search(r"[?&]bg=", t):
-        t += ("&" if "?" in t else "?") + "bg=room"
+        t += ("&" if "?" in t else "?") + "bg=room" + ("&tone=light" if b.get("_light") else "")
     return t
 
 
@@ -1262,7 +1300,7 @@ def beat_file(e, b, work, ext, blur=()):
 
 
 def render_beat(e, b, i, work, blur):
-    key, css = beat_room(e, b, work)
+    key, css = beat_room(e, b, work); b["_light"] = light_paper(e, b)
     beat = draw_graphic(media(work, "beat", b["template"] + key, ".mp4", blur), [SK / "templates" / beat_tpl(b, css), *blur, *(["--css", css] if css else [])],
                 f"render beat {bname(b)}" + (" (Glass UI room)" if css else ""))
     b["_file"] = str(beat)
@@ -1519,6 +1557,12 @@ def describe(template):
     P = dict(parse_qsl(q, keep_blank_values=True))
     base = page.replace(".html", "")
     name = NAMES.get(P.get("scene", ""), NAMES.get(base, base))
+    if base == "paper-cut" and P.get("scene") in ("plate", "pinni", "rajai", "phone", "paani", "scroll"):   # the food and winter scenes (2026-12-25)
+        sc = P["scene"]
+        name = "Paper Cut " + {"plate": "Plate", "pinni": "Pinni Box", "rajai": "Rajai", "phone": "Phone Away",
+                               "paani": "Paani", "scroll": "Raat Scroll"}[sc]
+        ks = {"plate": ("a", "b", "foods"), "pinni": ("label", "tag"), "rajai": ("win", "lose"), "phone": ("tag",), "paani": ("tag",), "scroll": ()}[sc]
+        P = {"text": ", ".join(P[k].replace(";", ", ") for k in ks if P.get(k))}
     if base == "flow-kit":                                          # R40 to R42 (2026-12-24)
         name = {"giant": "Giant Word Pass", "fan": "Tile Fan", "read": "Small Print Zoom", "panels": "Panel Stack",
                 "field": "Word Depth Field"}.get(P.get("scene", "fan"), "Flow Kit")
@@ -1582,7 +1626,7 @@ def beats(e):
             sounds += [(b["start"] + c["t"], c["sfx"]) for c in pi["s"] if c["t"] <= b["end"] - b["start"]]
         else:
             name = ({"split": "Split Stack: ", "stack": "Triple Stack: "}.get(b.get("layout"), "B-roll: ")
-                    + " + ".join(Path(f).name for f in b.get("files") or [b["file"]]))
+                    + (b.get("note") or " + ".join(Path(f).name for f in b.get("files") or [b["file"]])))
         if b.get("transition") in ("white", "flash"):
             sounds.append((b["start"], "swish"))
         elif b.get("transition") == "focus":

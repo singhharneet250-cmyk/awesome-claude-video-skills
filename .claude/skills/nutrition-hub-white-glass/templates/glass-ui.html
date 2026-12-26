@@ -536,7 +536,7 @@ const SCENES = {
     const at = num("at", 0.9), word = str("word", "PROTEIN");
     const lines = str("lead", "If you want the list|then just comment the word").split("|").filter(Boolean);
     const keys = list("key", "list,comment").map((k) => k.toLowerCase());
-    const KC = str("key_color", "") === "red" ? ["#FF6A52", "#FC472D"] : SAND;   // the lead's key word: sand, or the card red
+    const KC = str("key_color", "") === "red" ? ["#FF6A52", "#FC472D"] : str("key_color", "") === "white" ? ["#FFFFFF", "#FFFFFF"] : SAND;   // the lead's key word: sand, or the card red
     const lf = 42 * S * SC, leads = [];
     // ?y= is the pill's centre; ?top= (like the other cards) is where the first lead line starts (2026-12-19: a
     // ?top= on this scene was ignored before and the lead stayed on the collar at the default y 1220)

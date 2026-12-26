@@ -447,6 +447,17 @@ def build(a):
     for k, opt in (("color_primaries", "-color_primaries"), ("color_transfer", "-color_trc"), ("color_space", "-colorspace")):
         if st.get(k) and st[k] != "unknown":
             tags += [opt, st[k]]
+    # takes of different sizes (one sent as 720p; 2026-12-25) are fitted to one frame: --size, or the most common size
+    def shown(t):
+        r = subprocess.run(["ffmpeg", "-v", "error", "-i", t, "-frames:v", "1", "-f", "image2pipe", "-c:v", "ppm", "-"], capture_output=True).stdout
+        m = re.match(rb"P6\s+(\d+)\s+(\d+)", r[:40])
+        return (int(m.group(1)), int(m.group(2))) if m else None
+    sizes = {t: shown(t) for t in takes}
+    have = [z for z in sizes.values() if z]
+    size = tuple(int(x) for x in a.size.lower().split("x")) if a.size else (max(set(have), key=have.count) if have else None)
+    for t, z in sizes.items():
+        if size and z and z[0] < size[0] * 0.95:
+            print(f"WARN  {Path(t).name}: {z[0]}x{z[1]} is smaller than {size[0]}x{size[1]}, it will look softer: ask for the original file")
     num, _, den = str(st.get("r_frame_rate", "30/1")).partition("/")
     fps = float(num) / float(den or 1) if float(num or 0) else 30.0
     pieces = []                                              # cut on whole frames: picture and sound stay the same length
@@ -478,7 +489,9 @@ def build(a):
         g = gain.get(id(p))
         mix = (",lutrgb=" + ":".join(f"{c}='clip(val*{g[0][k]:.4f}+{g[1][k]:.2f},0,255)'" for k, c in enumerate("rgb"))
                + f",format={pix}") if g is not None else ""
-        fc.append(f"[{i}:v]trim=start_frame={f0}:end_frame={f1},setpts=PTS-STARTPTS{mix}[v{k}]")
+        fit = (f",scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase:flags=lanczos,crop={size[0]}:{size[1]},setsar=1"
+               if size and (a.size or len(set(have)) > 1) else "")
+        fc.append(f"[{i}:v]trim=start_frame={f0}:end_frame={f1},setpts=PTS-STARTPTS{fit}{mix},format={pix}[v{k}]")
         fc.append(f"[{i}:a]atrim=start={r0:.6f}:end={r1:.6f},asetpts=PTS-STARTPTS,aresample=48000,"
                   f"afade=t=in:d=0.01,afade=t=out:st={max(0, d - 0.01):.3f}:d=0.01[a{k}]")
         labels += f"[v{k}][a{k}]"
@@ -553,6 +566,7 @@ def main():
     b.add_argument("--gap", type=float, default=0.16, help="what is left of each cut pause (s)")
     b.add_argument("--match", action="store_true", help="match each read's colour to the others' (a new look: show a still "
                    "and ask first, decision 29)")
+    b.add_argument("--size", help="WxH of the body, e.g. 1080x1920 (default: the takes' own most common size)")
     b.add_argument("--speed", type=float, default=1.0, help="1.1 speeds the talk up 10 %% (atempo keeps the voice natural)")
     a = ap.parse_args()
     pick(a) if a.cmd == "pick" else build(a)

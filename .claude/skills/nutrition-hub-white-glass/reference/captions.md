@@ -127,3 +127,7 @@
 - **Talking-head kinetic captions** (one big key word plus small italic connector words, placed beside the head
   or in the top band) are specified in `reference/style-references.md` ("Captions: arrangement, font styles and
   placement"), measured from the owner's reference reels.
+
+**Steady places** *(2026-12-25)*: with an `.srt`, `timeline.py` keeps one-word captions in a fixed place: `{low}` over a Paper Cut scene or a
+filmed cutaway (below the pieces), `{head}` (text bottom at y 535, just above the head) while a glass card is up, and the chest otherwise. A cue's
+own tag wins; `"captions": {"steady": false}` turns it off. On a light room a placed caption turns ink.

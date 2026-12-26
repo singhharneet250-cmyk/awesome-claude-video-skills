@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Panel cover</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: #fff; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  text { font-family: "Inter Display", "Inter", sans-serif; }
+</style>
+</head>
+<body>
+<svg id="s" viewBox="0 0 1125 2000" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"></svg>
+<script>
+/* The panel cover (owner, 2026-12-26: "This is the reference image . That last time we approved to choose"): a white
+   side with the words, a slanted colour panel with fine cracks on the right, the smiling speaker large at the bottom.
+   Measured on the owner's approved cover; every number below is on its 1125 x 2000 grid.
+   ?person=/abs/person.png  the speaker, cut out on a full-frame transparent PNG (cover_frame.py panel makes it)
+   ?l1=Sardiyan diyan  ?chip=5  the small line and the word on the block      ?big=Galtiyan  the big word
+   ?l3=Fitness ton door  the closing line in the accent
+   ?list=A;B;C*;D;E   the word list, * marks the bold one with the bar beside it
+   ?card=Winter Check&rows=Paani;Protein;...&val=mg   the grey card (val "box" = tick boxes)   ?icon=lens|snow
+   ?hl=#D30204  the accent (panel, block, closing line)    ?guides=1  Instagram's 3:4 grid crop */
+const P = new URLSearchParams(location.search), NS = "http://www.w3.org/2000/svg", root = document.getElementById("s");
+window.__duration = 0.1; window.__seek = () => {}; window.__logoStatus = "loading";
+const el = (t, a = {}, p = root, txt) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; p.appendChild(e); return e; };
+const S = (k, d) => P.get(k) ?? d;
+const HL = S("hl", "#D30204"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), hex = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+const RED = HL.toUpperCase() === "#D30204", mix = (c, d, k) => c.map((v, i) => v + (d[i] - v) * k), key = rgb(HL);
+const HI = RED ? "#FB2414" : hex(mix(key, [255, 255, 255], .2)), LIT = RED ? "#E0100A" : hex(mix(key, [255, 255, 255], .06)), DK = RED ? "#1E0002" : hex(key.map((v) => v * .13)), MD = RED ? "#6E0002" : hex(key.map((v) => v * .5));
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function build() {
+  const D = el("defs");
+  const lin = (id, st, o = {}) => { const g = el("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1, ...o }, D); st.forEach(([k, c, a = 1]) => el("stop", { offset: k, "stop-color": c, "stop-opacity": a }, g)); };
+  lin("side", [[0, "#fff"], [.6, "#fff"], [1, "#EFF1F3"]]);
+  lin("pan", [[0, DK], [.16, hex(mix(rgb(DK), rgb(MD), .35))], [.42, MD], [.64, LIT], [.8, hex(mix(key, [0, 0, 0], .12))], [1, MD]]);
+  const word = (id, y0, y1, a, b) => lin(id, [[0, a], [.75, b], [1, b]], { gradientUnits: "userSpaceOnUse", x1: 0, x2: 0, y1: y0, y2: y1 });
+  const bl = (id, d) => { const f = el("filter", { id, x: "-60%", y: "-60%", width: "220%", height: "220%" }, D); el("feGaussianBlur", { stdDeviation: d }, f); }; bl("b60", 46); bl("b14", 14);
+  el("rect", { width: 1125, height: 2000, fill: "url(#side)" });
+  // the panel: lit from behind the speaker, soft clouds, fine cracks
+  const cp = el("clipPath", { id: "pc" }, D), shape = "M 956 0 H 1125 V 2000 H 810 Z"; el("path", { d: shape }, cp);
+  const pan = el("g", { "clip-path": "url(#pc)" }); el("rect", { x: 780, width: 345, height: 2000, fill: "url(#pan)" }, pan);
+  for (let i = 0; i < 26; i++) { const y = rnd() * 2000; el("ellipse", { cx: 850 + rnd() * 290, cy: y, rx: 50 + rnd() * 90, ry: 40 + rnd() * 80, fill: rnd() < .5 ? DK : HI, opacity: (.10 + rnd() * .2).toFixed(2), filter: "url(#b60)" }, pan); }
+  for (let i = 0; i < 24; i++) { let x = 850 + rnd() * 260, y = 180 + rnd() * 1500, a = rnd() * 6.28, d = `M ${x} ${y}`; for (let j = 0; j < 7; j++) { a += (rnd() - .5) * 1.1; x += Math.cos(a) * (16 + rnd() * 26); y += Math.sin(a) * (16 + rnd() * 26); d += ` L ${x.toFixed(1)} ${y.toFixed(1)}`; }
+    el("path", { d, fill: "none", stroke: i % 2 ? HI : "#000", "stroke-width": i % 2 ? 1 : 1.5, opacity: i % 2 ? .4 : .45, "stroke-linejoin": "round" }, pan); }
+  // the stack, built up from the closing line
+  const T = (t, x, y, px, fill, w = 800, ls = "-0.055em", p = root) => el("text", { x, y, "font-size": px, "font-weight": w, "letter-spacing": ls, fill }, p, t);
+  const CAP = .727, L = 72, MAX = 765, wide = (t, px, w = 800, ls = "-0.055em") => { const e = T(t, 0, -500, px, "#000", w, ls), v = e.getBBox().width; e.remove(); return v; };
+  const big = S("big", "Galtiyan"), l1 = S("l1", ""), chip = S("chip", ""), l3 = S("l3", "");
+  const p3 = Math.min(114, 114 * MAX / wide(l3, 114)), b3 = 969, desc = /[gjpqy]/.test(big);
+  const pb = Math.min(282, 282 * (MAX + 12) / wide(big, 282)), bb = b3 - p3 * CAP - (desc ? pb * .205 + 8 : 31), tb = bb - pb * CAP;
+  const chipK = chip ? 30 + 24 : 0, w1 = wide(l1, 107) + (chip ? wide(chip, 107) + 30 + 30 : 0), p1 = Math.min(107, 107 * MAX / w1), b1 = tb - (/[gjpqy]/.test(l1) ? 36 : chip ? 22 : 12), c1 = p1 * CAP;
+  word("g1", b1 - c1, b1, "#25292F", "#15171B"); word("gb", tb, bb, "#272B31", "#15161A"); word("g3", b3 - p3 * CAP, b3, HI, HL); lin("chip", [[0, HI], [.75, HL], [1, HL]]);
+  // the grey card and the word list, on the line above
+  const y0 = b1 - c1 - 246, cg = el("g", { opacity: .95 });
+  lin("fade", [[0, "#fff"], [.7, "#fff"], [1, "#000"]]); const mk = el("mask", { id: "cm", maskUnits: "userSpaceOnUse", x: 60, y: y0 - 6, width: 340, height: 262 }, D); el("rect", { x: 60, y: y0 - 6, width: 340, height: 262, fill: "url(#fade)" }, mk); cg.setAttribute("mask", "url(#cm)");
+  if (P.get("card")) { el("rect", { x: 80.5, y: y0, width: 300, height: 330, rx: 7, fill: "#fff", stroke: "#A9A9AB", "stroke-width": 2.4 }, cg);
+    const ct = P.get("card"); T(ct, 105, y0 + 45, Math.min(30, 30 * 250 / wide(ct, 30)), "#9A9A9D", 800, "-0.04em", cg); el("rect", { x: 105, y: y0 + 58, width: 251, height: 7, fill: "#A5A5A8" }, cg);
+    S("rows", "").split(";").filter(Boolean).slice(0, 6).forEach((r, i) => { const y = y0 + 91 + i * 27.4; T(r, 105, y, 14.5, "#8E8E92", 600, "0", cg);
+      if (S("val", "mg") === "box") { el("rect", { x: 341, y: y - 12.5, width: 14, height: 14, rx: 3, fill: "none", stroke: "#8E8E92", "stroke-width": 1.8 }, cg); el("path", { d: `M 344.5 ${y - 5.5} l 3 3.2 l 5 -6.4`, fill: "none", stroke: "#8E8E92", "stroke-width": 1.8 }, cg); }
+      else { const v = T(S("val", "mg"), 356, y, 14.5, "#8E8E92", 600, "0", cg); v.setAttribute("text-anchor", "end"); }
+      el("rect", { x: 105, y: y + 5, width: 251, height: 1, fill: "#9B9B9E" }, cg); });
+    lin("ic", [[0, "#C4C4C6"], [1, "#A6A6A9"]]); lin("gl", [[0, "#DADADC"], [1, "#F1F1F2"]]); const ix = 252, iy = y0 + 152;
+    if (S("icon", "lens") === "lens") { el("rect", { x: ix + 38, y: iy + 34, width: 74, height: 44, rx: 22, fill: "url(#ic)", transform: `rotate(45 ${ix + 38} ${iy + 34})` }, cg); el("circle", { cx: ix, cy: iy, r: 60, fill: "url(#ic)" }, cg); el("circle", { cx: ix, cy: iy, r: 50, fill: "url(#gl)" }, cg); el("ellipse", { cx: ix + 22, cy: iy - 24, rx: 10, ry: 13, fill: "#fff", opacity: .7, transform: `rotate(-24 ${ix + 22} ${iy - 24})` }, cg); }
+    else { el("circle", { cx: ix, cy: iy, r: 66, fill: "url(#ic)" }, cg); el("circle", { cx: ix, cy: iy, r: 56, fill: "url(#gl)" }, cg); for (let k = 0; k < 6; k++) { const q = el("g", { transform: `rotate(${k * 60} ${ix} ${iy})` }, cg); el("path", { d: `M ${ix} ${iy} V ${iy - 44} M ${ix} ${iy - 27} l -12 -11 M ${ix} ${iy - 27} l 12 -11`, stroke: "#9C9CA0", "stroke-width": 7, "stroke-linecap": "round", fill: "none" }, q); } } }
+  const li = S("list", "").split(";").filter(Boolean), mid = li.findIndex((x) => x.endsWith("*"));
+  li.forEach((r, i) => { const on = i === mid, y = y0 + 27.5 + i * 41.5, far = Math.abs(i - mid), t = r.replace("*", ""); T(t, 495, y, 29, on ? "#17191D" : far > 1 ? "#A3A5A9" : "#777A80", on ? 700 : 500, "-0.02em"); if (on) el("rect", { x: 479, y: y - 25, width: 5.5, height: 29, fill: "url(#chip)" }); });
+  // the words: the block goes under the big word, as on the approved cover
+  T(l1, L + 4, b1, p1, "url(#g1)");
+  if (chip) { const cx = L + 4 + wide(l1, p1) + 30, cw = wide(chip, p1); el("rect", { x: cx - 4, y: b1 - c1 - 19, width: cw + 26, height: c1 + 19 + 24, fill: "url(#chip)" }); T(chip, cx + 11, b1, p1, "#fff"); }
+  T(l3, L, b3, p3, "url(#g3)"); T(big, L - 6, bb, pb, "url(#gb)");
+  // the speaker, with the panel's light on the rim
+  if (P.get("person")) { const u = "file://" + P.get("person"), sh = el("g", { "clip-path": "url(#pc)" }), a = { width: 1125, height: 2000, preserveAspectRatio: "none" };
+    const f = el("filter", { id: "rim", x: 0, y: 0, width: "100%", height: "100%" }, D); el("feGaussianBlur", { in: "SourceAlpha", stdDeviation: 16, result: "a" }, f); el("feFlood", { "flood-color": DK, "flood-opacity": .75 }, f); el("feComposite", { in2: "a", operator: "in" }, f);
+    el("image", { ...a, href: u, filter: "url(#rim)" }, sh); el("image", { ...a, href: u }); }
+  if (P.get("guides")) [250, 1750].forEach((y) => el("line", { x1: 0, x2: 1125, y1: y, y2: y, stroke: "#00A0FF", "stroke-width": 3, "stroke-dasharray": "14 10" }));
+}
+Promise.all([document.fonts.ready, ...[500, 600, 700, 800].map((w) => document.fonts.load(`${w} 100px "Inter Display"`).catch(() => null)),
+  new Promise((r) => { if (!P.get("person")) return r(); const i = new Image(); i.onload = i.onerror = r; i.src = "file://" + P.get("person"); })]).then(() => { build(); window.__logoStatus = "none"; });
+</script>
+</body>
+</html>

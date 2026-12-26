@@ -465,6 +465,13 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - `check cover.png`: words inside the grid crop and off the face, each word on the body or clear of it, contrast
       3:1 or more, a smile with open eyes, a sharp face and a clean rim, with a marked-up check image.
       Run it on every cover before showing it.
+    **The panel cover is the reel cover now** *(owner, 2026-12-26, the winter reel: "Use new cover image", "This is the
+    reference image . That last time we approved to choose")*: a white side with a grey card, a word list and a stacked
+    headline (small line + word on a block, one huge word, a closing line in the accent), a slanted cracked colour panel
+    on the right, and the smiling speaker large at the bottom. `cover_frame.py smiles`, then `frame ... --no-escape
+    --no-band`, then `panel params.json --three` (A Logo Red, the approved one; B blue; C orange). Words only from the reel;
+    check the cut-out's edge zoomed in (wall seen through a hood's strap loop stayed on the first one). The editorial
+    cover above stays as an option.
 33. **Change only the part that changed** *(2026-12-17: "ALSO MAKE IT FLEXIBLE IN RENDERING SO IF WE NEED ANYTHING
     CHANGE DONOT RENDER THE WHOLE VIDEO JUST MAKE CHANGES FOR THAT PARTS ONLY", "ALSO ADD SKILLS TO IMPROVES VIDEO
     EDITING PERFORMANCE TOO")*. After a final render, a change to a few seconds is a patch, never a full render:
@@ -561,6 +568,8 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - **Light rooms, font C and Canvas Story** *(2026-12-22, the pre-workout v3 reel; options, offered for others)*:
       - the light realistic room with the 3D camera: `rvm_matte.py` (sharper cut-out), then `bg_camera.py` (rooms per shot,
         parallax push, whole-video grade): "Use light background", "3d camera effects", "Improve background removal".
+      - the living room *(2026-12-25: "Make background seems alive for transition as well as side affects")*: `bg_camera.py --alive`
+        with one wide photo and a `--crop` per place (`scripts/bg_alive.py`); `--correct` when the face comes out too bright.
       - font C, `"font": "inter-tight"`: a small SemiBold lead, a big bold key word, very tight; card red `#FC472D`, blue
         `#0060CC`, ink `#1E2530` leads. Captions 1.9x with no outline (`"outline"`, `"track"`, `"chest_y"`): "donot use thin
         outline for captions", "Double check the typography and captions size for better visibility".
@@ -617,7 +626,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
 | Type | Inter Display, letters close, in every effect, card and caption (`inter-tight`: key Bold, small words Medium; Outfit before 2026-12-24); another free face per video (`"font"`, asked in the plan) | 2026-12-20 | 37, §3, 26 |
 | Big type, ribbons, beams | the Colour Stack (`pro-colorstack`): just above the head, foot tucked behind it, in Blend Behind (auto mode that keeps each colour's hue; `"blend": "normal"` = solid); under `"scheme": "house"` the white scheme at 70 % with red from the logo's H | 2026-12-20 | 37, 15 |
-| Cover | the editorial cover with a smile (`cover_frame.py smiles`, then `editorial`): white studio, Red Hat Display headline with one highlighted italic line, Depth Scatter beside and on the chest; it replaced the Anton slam cover | 2026-12-17 | 32 |
+| Cover | the panel cover with a smile (`cover_frame.py smiles`, `frame --no-escape`, then `panel --three`): white side, stacked headline, cracked red panel; the editorial cover on request | 2026-12-26 | 32 |
 | Captions | R33: Inter Display Bold (Outfit before 2026-12-24), white, one word at a time on hard cuts, at the chest, 1.6x, bare, Roman script, never repeating a big word on screen; under `"scheme": "house"`: Inter Display Bold 63, about 3 words beside the head (Glass UI: typed in, light red key word) | 2026-12-20 | 37, 6, 25, §6 |
 | Look | asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13 |
 | Cards | below the chest, above y 1500, glass on the calm side (`freespace.py`) | 2026-12-03 | 18, 19 |
@@ -654,7 +663,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 4. **edit.json:** the take and every track (b-roll, overlays, captions, moves, SFX, music, look); card places from
    `freespace.py` (decisions 18, 19). Use effects by the owner's names (`reference/effect-names.md`). Each moment
    that needs footage you don't have (an event, a place, an activity) goes in as a `"need"` b-roll entry (decision 23).
-5. **Plan:** `python3 scripts/timeline.py plan edit.json --stills`. Fix every FAIL and Director's fix, then run it again.
+5. **Plan:** `python3 scripts/timeline.py plan edit.json --stills`. `preflight.py` runs inside it (owner, 2026-12-25: "Upgrade yourself to remove every errors"). Fix every FAIL and Director's fix, then run it again. On a light wall set `"room_tone": "light"` so the Paper Cut beats sit in the light blurred room (night scenes keep `"room_tone": "dark"` on the beat).
 6. **Ask once:** show the files `edit.plan.md` lists (beat chart, timeline drawing, stills, style sheet, look sheet,
    font sheet) and ask all of its questions in one question card: the style (Glass UI or House, decision 25), what to
    send for studio quality, b-roll to upload (decision 23), the look, the font (decision 26), voice A or B (send the
