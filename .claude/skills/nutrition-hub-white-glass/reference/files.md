@@ -72,6 +72,7 @@ scripts/captions.py            word timings / SRT → Liquid Glass .ass captions
                                --font KEY (another face, sized to look like Inter 62; decision 26)
 scripts/fonts.py               the font registry (assets/fonts/fonts.json): lists the faces and measures each one (size, width)
 assets/fonts/fonts.json        the faces a video can use, with their libass and CSS names, files and tracking (decision 26)
+scripts/caption_tone.py        captions keep their contrast over a cut (2026-12-26): white or ink, words and halo together, on the frame the shot changes; run by render
 scripts/caption_colors.py      reads a video and picks caption colours to match it (used by captions.py --match)
 scripts/bottom_blur.py         R6 bottom blur band for footage: progressive blur + dark or light fade (--auto follows the person)
 scripts/broll.py               b-roll cutaways over a talking head: on spoken words or set times; cut, white dip, dissolve or Focus Pull (R26); Split Stack (R25), Triple Stack (R26), flicks; "need" entries ask the owner for footage (decision 23)
