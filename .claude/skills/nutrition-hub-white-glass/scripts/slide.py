@@ -206,7 +206,11 @@ class Flash(Whip):
 # ---------------------------------------------------------------- slide aside and back
 def word_sprite(text, maxw, maxsize, color=None):
     """One word block: capitals, each line in the white-to-ice gradient, with the soft caption shadow. color="sky" (Sky
-    Type, 2026-12-14): Bebas Neue in the sky grade, like the words behind the head."""
+    Type, 2026-12-14): Bebas Neue in the sky grade, like the words behind the head. color="ink" (2026-12-25, for a pale
+    wall): the reels' own type, as written, close letters, ink without a shadow; a line ending in ":red" (or :blue,
+    :orange) takes that R33 role colour."""
+    if color == "ink":
+        return ink_sprite(text, maxw, maxsize)
     lines = [ln.strip().upper() for ln in str(text).split("|") if ln.strip()]
     face = str(fx.word_face("house")[0]) if color == "sky" else FONT
     grad = fx.SKY_GRAD if color == "sky" else fx.WHITE_GRAD
@@ -230,6 +234,29 @@ def word_sprite(text, maxw, maxsize, color=None):
     return sprites, lh, size
 
 
+INK_ROLES = {"red": (220, 34, 17), "blue": (0, 96, 204), "orange": (196, 74, 0), "ink": (30, 37, 48)}
+
+
+def ink_sprite(text, maxw, maxsize, track=-0.04):
+    rows = []
+    for ln in [x.strip() for x in str(text).split("|") if x.strip()]:
+        body, _, role = ln.rpartition(":")
+        rows.append((body, role) if body and role in INK_ROLES else (ln, "ink"))
+    def width(f, t):
+        return sum(f.getlength(c) for c in t) + track * f.size * (len(t) - 1)
+    p = ImageFont.truetype(FONT, 100)
+    size = int(min(maxsize, 100 * maxw / max(width(p, t) for t, _ in rows)))
+    f, sprites = ImageFont.truetype(FONT, size), []
+    for t, role in rows:
+        pad = int(size * 0.2); w, h = int(width(f, t)) + 2 * pad, int(size * 1.35)
+        a = Image.new("L", (w, h), 0); d = ImageDraw.Draw(a); x = float(pad)
+        for c in t:
+            d.text((x, h * 0.72), c, font=f, fill=255, anchor="ls"); x += f.getlength(c) + track * size
+        sp = np.zeros((h, w, 4), np.float32); sp[..., :3] = np.float32(INK_ROLES[role]) / 255; sp[..., 3] = np.asarray(a) / 255
+        sprites.append(sp)
+    return sprites, int(size * 1.02), size
+
+
 class Aside:
     def __init__(self, m, info):
         self.W, self.H, self.fps = info["w"], info["h"], info["fps"]
@@ -241,6 +268,7 @@ class Aside:
         self.margin = 56
         maxw = (1 - float(m.get("shift", 0.32)) - 0.08) * self.W - self.margin   # clear of the head, which moves with the picture
         maxw = min(maxw, 0.62 * self.W)
+        self.dark = 0.0 if m.get("color") == "ink" else 0.22       # ink words want the light room, white ones a darker one
         self.words = []
         for i, wd in enumerate(sorted(m.get("words", []), key=lambda w: float(w["at"]))):
             sp, lh, size = word_sprite(wd["text"], maxw, float(m.get("size", 150)), m.get("color"))
@@ -286,7 +314,7 @@ class Aside:
             r = (x - (seam - a0)) / (a0 + a1) if self.side == "left" else ((seam + a0) - x) / (a0 + a1)
             r = np.clip(r, 0, 1); r = r * r * (3 - 2 * r) * min(1.0, k_open * 1.4)
             r = r[None, :, None]
-            pic = pic * (1 - r) + frost * r * (1 - 0.22 * r)                       # a little darker, so white words read
+            pic = pic * (1 - r) + frost * r * (1 - self.dark * r)                       # a little darker, so white words read
         out = pic
         for i, wd in enumerate(self.words):
             out = self.word(out, wd, t, dm)

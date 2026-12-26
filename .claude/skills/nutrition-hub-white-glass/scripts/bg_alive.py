@@ -100,8 +100,9 @@ class Alive:
         add = cv2.resize(L, (W, H), interpolation=cv2.INTER_CUBIC)[..., None] * WARM + cv2.resize(dust, (W, H))[..., None] * np.float32([.7, .88, 1]) * .55
         return np.float32(1 - (1 - np.clip(o, 0, 1)) * (1 - np.clip(add, 0, .95)))
 
-    def front(self, out, t):
-        """light in front of the speaker, at the two sides only"""
+    def front(self, out, t, al=None):
+        """light at the two sides; with the cut-out (al) the floating specks stay off the speaker: on a dark jacket they
+        look like stains (2026-12-25)"""
         W, H = self.W, self.H; X = self.x8 * 8 / W; Y = self.y8 * 8 / H; hit, side = self.hit(t)
         L = np.zeros((H // 8, W // 8), np.float32)
         for p, q, r, s, u in self.bokeh:
@@ -110,6 +111,9 @@ class Alive:
             L += cv2.GaussianBlur(m, (0, 0), 1.2) * (.10 + .10 * (.5 + .5 * np.sin(.9 * t + 11 * u))) * (1 + hit)
         e = 1 - X if side > 0 else X
         leak = hit * .8 * np.exp(-(e / (.17 + .05 * np.sin(5 * Y + 3 * t))) ** 2)
-        add = cv2.resize(L * self.k, (W, H), interpolation=cv2.INTER_CUBIC)[..., None] * np.float32([.55, .80, 1]) + \
+        specks = cv2.resize(L * self.k, (W, H), interpolation=cv2.INTER_CUBIC)[..., None]
+        if al is not None:
+            specks = specks * (1 - np.clip(al.reshape(H, W, 1), 0, 1))
+        add = specks * np.float32([.55, .80, 1]) + \
             cv2.resize(leak * self.k, (W, H), interpolation=cv2.INTER_CUBIC)[..., None] * np.float32([.18, .52, 1])
         return 1 - (1 - np.clip(out, 0, 1)) * (1 - np.clip(add, 0, .9))

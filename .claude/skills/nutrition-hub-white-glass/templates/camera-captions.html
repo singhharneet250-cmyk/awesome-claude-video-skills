@@ -17,6 +17,7 @@
           color: transparent; -webkit-text-fill-color: transparent; }
   .fill.red { background-image: linear-gradient(180deg, #EF0706 0%, #FC2B16 18%, #FB0F0A 34%, #D30204 52%, #9A0102 70%, #930102 100%); }
   .shadow { filter: drop-shadow(0 3px 10px rgba(11, 17, 24, .55)) drop-shadow(0 1px 2px rgba(11, 17, 24, .35)); }
+  .ink.shadow { filter: none; }   /* a dark word on a pale wall needs no dark halo (2026-12-25) */
   #ring { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
   #ring .ch { position: absolute; left: 0; top: 0; transform-style: preserve-3d; white-space: pre; }
   .note { position: absolute; white-space: nowrap; }
@@ -96,6 +97,7 @@ function cam(t) {
 // "accent": "#7EEAF7" (2026-12-18): a key colour of the video's own scheme (the reel's auto accent), as a gradient,
 // lighter at the top and deeper at the foot, like the red one; "red" keeps the Logo Red gradient
 const mix = (h, t, k) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - k) + t * k).toString(16).padStart(2, "0")).join("");
+const isInk = (a) => /^#[0-9a-fA-F]{6}$/.test(a || "") && [1, 3, 5].reduce((v, i, k) => v + parseInt(a.slice(i, i + 2), 16) * [.2126, .7152, .0722][k], 0) < 110;
 const hexFill = (a) => /^#[0-9a-fA-F]{6}$/.test(a || "") ? ` style="background-image:linear-gradient(180deg, ${mix(a, 255, .3)} 0%, ${a} 45%, ${mix(a, 0, .2)} 100%)"` : "";
 let groups = [], ring = null, note = null;
 function build() {
@@ -103,7 +105,7 @@ function build() {
     const f = FACE[g.face || "loud"], e = document.createElement("div"); e.className = "g"; world.appendChild(e);
     let size = (g.size || 80) * S; e.style.font = f.font(size); e.style.letterSpacing = f.ls; e.style.textTransform = CASE === "asis" ? "none" : "uppercase";
     const ws = String(g.text).split(/\s+/).filter(Boolean);
-    e.innerHTML = ws.map((w) => `<span class="w fill${g.accent === "red" ? " red" : ""} shadow"${hexFill(g.accent)}>${esc(w)}</span>`).join(" ");
+    e.innerHTML = ws.map((w) => `<span class="w fill${g.accent === "red" ? " red" : ""}${isInk(g.accent) ? " ink" : ""} shadow"${hexFill(g.accent)}>${esc(w)}</span>`).join(" ");
     const maxW = (g.maxw || 0.86) * W;                     // keep inside the Reels side margins at depth 0
     if (e.offsetWidth > maxW) { size *= maxW / e.offsetWidth; e.style.font = f.font(size); }
     // stay inside the side margins (2026-12-22): a group near the lens (z > 0) or placed off centre is moved in, then

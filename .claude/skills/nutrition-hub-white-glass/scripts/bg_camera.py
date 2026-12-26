@@ -162,7 +162,7 @@ def main():
             F = F * (1 - w) + glow * w                                                                # the room's light on the outline
             out = B * (1 - e[..., None]) + F * e[..., None]
             if alive:
-                out = alive.front(out, a.ss + i / fps)
+                out = alive.front(out, a.ss + i / fps, e)
             return (np.clip(out, 0, 1) * 65535).astype(np.uint16).tobytes(), (np.clip(M, 0, 1) * 255 + .5).astype(np.uint8).tobytes()
 
         cv2.setNumThreads(1); i = 0
