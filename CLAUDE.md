@@ -76,6 +76,9 @@ other skill, plugin or default. In short:
     label's own words and colours, English only, white backgrounds with the pack's hue (`"bg": "colour"` = the strong room), glass cards, nothing under 28 px at 1080 wide.
     Each is colour graded, carries the maker's logo, takes its own slogan and contact line per product, and its own
     colour combination from its label ("Use colour combinations according to the product", 2026-12-25);
+    since 2026-12-27 bright pairs come first ("Use bright colours combination for more attention as well as attractions"):
+    blue + yellow, red + yellow, pink + yellow or green + lime, the pair that holds the label's own colour; white on request;
+    the cover styles make posts too (3:4, `cover_any.py` with `"pack"`);
     first send the owner the list of keywords for the image, each beside the label's own words, and make the image after
     their OK ("Also first check the confirmation of the keywords use in the image", 2026-12-25); the varied-diet
     and source line goes in the Instagram description, not on the image (owner, 2026-12-24 and 25).

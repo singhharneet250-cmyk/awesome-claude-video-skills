@@ -28,6 +28,7 @@ templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): ti
 templates/camera-captions.html  3D Camera Captions: words standing in space round the speaker, a slow camera move (layer=back or front, data=)
 templates/lockup-captions.html  Lockup Captions: a small lead-in line over one big punch word that fills on its word
 templates/cover-cutout.html    cut-out covers: quote card, red paper poster, torn blue paper, ribbed glass, icon tiles, tall word, outline word, glass card (scripts/cover_cutout.py prep, make, combos: colour schemes and letter styles)
+scripts/cover_any.py           one brief (words, face, colours, letters) in any of the 15 named cover styles, or a product pack in nine 3:4 post styles; checks touching words, grid crop and face
 templates/type-list.html       Typed List (R43): a fixed title, a short numbered list typing in under it per spoken group (data=, ?tone=ink, ?role=)
 templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene=): stack, hook, fill, label, connect, cta, word, float,
                                notify; white words, coloured icon tiles, Island Pop entries. A "+" in a ?param= is written %2B

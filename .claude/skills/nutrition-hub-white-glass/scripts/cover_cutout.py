@@ -113,20 +113,27 @@ def room(out, glow=("#8A8C92", "#3C3E44", "#17181B", "#060607"), centre=(540, 10
     Image.fromarray(dither(cv2.resize(cv2.GaussianBlur(o, (0, 0), 30), (2160, 3840), interpolation=cv2.INTER_CUBIC))).save(out)
 
 
-def ribs(person, m, k, x, y, out, face=1.0):
+SKY = {"grey": ((20, 34, 96, 206, 236), (21, 36, 99, 208, 237), (24, 41, 106, 212, 240)),
+       "ice": ((10, 17, 62, 172, 222), (17, 30, 88, 200, 236), (26, 46, 114, 222, 246))}         # winter: cool charcoal down to frost
+
+
+def ribs(person, m, k, x, y, out, face=1.0, sky="grey"):
     """The speaker on a charcoal-to-white sky behind ribbed glass. Each rib bends the picture at its edges; over the face the ribs are off."""
     im = cv2.warpAffine(np.asarray(Image.open(person)).astype(np.float32), np.float32([[k, 0, x * 2], [0, k, y * 2]]), (2160, 3840), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
     yy, xx = np.mgrid[0:3840, 0:2160].astype(np.float32); t = yy[..., None] / 3840; a = np.clip(im[..., 3:] / 255, 0, 1)
-    s = np.stack([np.interp(t[:, 0, 0], (0, .2, .42, .62, 1), v) for v in ((20, 34, 96, 206, 236), (21, 36, 99, 208, 237), (24, 41, 106, 212, 240))], -1).astype(np.float32)[:, None]
+    s = np.stack([np.interp(t[:, 0, 0], (0, .2, .42, .62, 1), v) for v in (SKY[sky] if isinstance(sky, str) else sky)], -1).astype(np.float32)[:, None]
     pic = np.clip(im[..., :3], 0, 255) * a + s * (1 - a)
     P = 150.0; u = ((xx + 30) % P) / P * 2 - 1; hw = m["hw"] * k * 2; cx, cy = (x + (m["hx"] - .05 * m["hw"]) * k) * 2, (y + (m["top"] + .74 * m["hw"]) * k) * 2
-    d = np.hypot((xx - cx) / (.44 * hw), (yy - cy) / (.70 * hw)); off = np.clip((d - face) / .30, 0, 1); off = off * off * (3 - 2 * off)
+    rx, ry = .44 * hw, .70 * hw
+    if "h" in m:          # a product: its whole label stays clear of the ribs
+        cx, cy, rx, ry = (x + m["hx"] * k) * 2, (y + (m["top"] + m["h"] / 2) * k) * 2, .70 * hw, .70 * m["h"] * k * 2
+    d = np.hypot((xx - cx) / rx, (yy - cy) / ry); off = np.clip((d - face) / .30, 0, 1); off = off * off * (3 - 2 * off)
     pic = cv2.remap(pic, xx + off * 118 * np.sign(u) * np.abs(u) ** 2.6, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     sheen = (np.exp(-((u + .93) / .07) ** 2) * 20 - np.exp(-((u - .93) / .09) ** 2) * 16 - u * 4) * (.12 + .88 * off)
     Image.fromarray(dither(pic + sheen[..., None])).save(out)
 
 
-def real(frame, person, k, x, y, blur, dim, out, glass=None):
+def real(frame, person, k, x, y, blur, dim, out, glass=None, warm=True):
     """The take's own room out of focus, without the speaker's colours leaking into it; glass = the finished picture blurred for a card."""
     M = np.float32([[k / 4, 0, x / 2], [0, k / 4, y / 2]]); f = np.asarray(Image.open(frame).convert("RGB")).astype(np.float32); p = np.asarray(Image.open(person)).astype(np.float32)
     small = lambda i, b: cv2.warpAffine(cv2.GaussianBlur(i, (0, 0), 1.6), M, (540, 960), flags=cv2.INTER_LINEAR, borderMode=b)
@@ -134,23 +141,30 @@ def real(frame, person, k, x, y, blur, dim, out, glass=None):
     w = 1 - cv2.dilate(a, np.ones((9, 9), np.uint8)); w = np.clip(w, 0, 1) + 1e-5; r = np.zeros_like(rgb); d = np.zeros_like(w)
     for s, g in ((blur, 1.0), (blur * 5, 1e-3), (blur * 14, 1e-6)):          # near colours first, far ones only where the speaker stood
         r += g * cv2.GaussianBlur(rgb * w[..., None], (0, 0), s); d += g * cv2.GaussianBlur(w, (0, 0), s)
-    r = r / d[..., None] * dim * np.float32([1.07, 1, .90]);          # a little warmer: the room light is green
-    yy, xx = np.mgrid[0:960, 0:540]; r *= (1 - .38 * np.clip(np.hypot((xx - 270) / 420, (yy - 430) / 640), 0, 1) ** 2)[..., None]
+    r = r / d[..., None] * dim * np.float32([1.07, 1, .90] if warm else [1, 1, 1]);          # a little warmer: the room light is green
+    yy, xx = np.mgrid[0:960, 0:540]; r *= (1 - (.38 if warm else .06) * np.clip(np.hypot((xx - 270) / 420, (yy - 430) / 640), 0, 1) ** 2)[..., None]
     Image.fromarray(dither(cv2.resize(r, (2160, 3840), interpolation=cv2.INTER_CUBIC))).save(out)
     if glass:
         c = small(p[..., :3] * (p[..., 3:] / 255), cv2.BORDER_CONSTANT); c = c + r * (1 - a[..., None])
         Image.fromarray(dither(cv2.resize(cv2.GaussianBlur(c, (0, 0), 7), (2160, 3840), interpolation=cv2.INTER_CUBIC))).save(glass)
 
 
-def spot(src, out):
+def spot(src, out, print_=None, brow=None):
     """Black and white, with only the turban keeping its own colour. The face is not reshaped or repainted."""
     im = np.asarray(Image.open(src)).copy(); L, a, b = cv2.split(cv2.cvtColor(im[..., :3].astype(np.float32) / 255, cv2.COLOR_RGB2LAB))
-    m = ((a > 26) & (a > b * 1.15)).astype(np.uint8); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+    m = ((a > 26) & (a > b * 1.15)).astype(np.uint8)
+    if brow:
+        m[int(brow):] = 0          # a red sweater is not the turban
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(m); keep = (lab == 1 + int(np.argmax(st[1:, 4]))).astype(np.uint8)          # the turban is the largest red area
     keep = cv2.GaussianBlur(cv2.morphologyEx(keep, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41))).astype(np.float32), (0, 0), 3)
+    if print_:          # the dotted black and white print with the turban's colour laid over it
+        L = .5 * L + .5 * cv2.cvtColor(np.asarray(Image.open(print_))[..., :3].astype(np.float32) / 255, cv2.COLOR_RGB2LAB)[..., 0]
+        L = L * keep + (1 - keep) * cv2.cvtColor(np.asarray(Image.open(print_))[..., :3].astype(np.float32) / 255, cv2.COLOR_RGB2LAB)[..., 0]
     rgb = cv2.cvtColor(cv2.merge([L, a * keep, b * keep]), cv2.COLOR_LAB2RGB); im[..., :3] = np.clip(rgb * 255 + .5, 0, 255); Image.fromarray(im).save(out)
 
 
+SCENE = ("behind", "frame", "scatter", "lockup")          # the older reel covers: word behind the head, frame escape, depth scatter, lockup
 WHITE = "#FFFFFF"
 SCHEMES = {     # good = the answer, bad = the key or warning word, hint = the number and the marker line; the icons use only these and white
     "brand": {},                                                            # the template's own: blue, red, yellow
@@ -161,6 +175,22 @@ SCHEMES = {     # good = the answer, bad = the key or warning word, hint = the n
                  plate=["#FE7A1E", "#E3300C", "#A5120A", "#2A0604"], chip=["#F4621A", "#DE3A0C"], ink="#C9280A", paper="#D23A0C"),
     "split": dict(good="#01D0FE", bad="#FE8A2E", hint=WHITE, icons=["#01D0FE", "#FE8A2E", "#FE8A2E", "#01D0FE"], heat=["#FF9A4A", "#FE6301", "#A84200", "#4A1D00"],
                   chip=["#EE7A10", "#D25E00"], ink="#B84E00", paper="#0C62B8"),
+    "ice": dict(good=WHITE, bad="#38D6FF", hint="#BDEFFF", icons=["#38D6FF", WHITE, WHITE, "#38D6FF"], heat=["#8FE6FF", "#1FB4E6", "#0B6C9A", "#062F48"],
+                plate=["#38C4F0", "#0E8CC4", "#075A86", "#031F30"], chip=["#1A9FD6", "#0B78AE"], ink="#0A6C9C", paper="#0E6E9E"),
+    # bright pairs for product images only (owner, 2026-12-27: "Use bright colours combination ...", "Just for product images"): one colour floods the room, its
+    # opposite takes the key word. light = the pale rooms and paper, sky = ribbed glass top to foot, glow = the icon room, base = the deep foot
+    "electric": dict(good=WHITE, bad="#FFE600", hint="#FFE600", icons=["#FFE600", WHITE, "#FFE600", WHITE], heat=["#FFE600", "#FFC400", "#0A5CFF", "#0636B8"], plate=["#0A84FF", "#0A4DFF", "#0636D6", "#0428A0"],
+                     chip=["#FF3B1F", "#F0220A"], ink="#F0220A", paper="#0A55FF", title="#FFE600", light=["#FFF59A", "#FFEE33", "#FFE100", "#FFD000"], sky=["#0428A0", "#0644E0", "#0A7BFF", "#19B8FF", "#5AD4FF"],
+                     glow=["#36C2FF", "#0A7BFF", "#0644E0", "#042C9E"], base="#03207A"),
+    "hot": dict(good=WHITE, bad="#FFE94A", hint="#FFE94A", icons=["#FFE94A", WHITE, "#FFE94A", WHITE], heat=["#FFE94A", "#FFC21A", "#FF4A12", "#C41406"], plate=["#FF4B1F", "#F5260B", "#D30204", "#9A0203"],
+                chip=["#0A6BFF", "#0A4DE0"], ink="#0A4DE0", paper="#F5260B", title="#FFE94A", light=["#FFF3B0", "#FFE24A", "#FFC821", "#FFB000"], sky=["#A80304", "#E3170A", "#FF4B1F", "#FF8A1F", "#FFC24A"],
+                glow=["#FFA62E", "#FF5A1F", "#E3170A", "#9E0304"], base="#6E0203"),
+    "berry": dict(good=WHITE, bad="#FFE94A", hint="#FFE94A", icons=["#FFE94A", WHITE, "#FFE94A", WHITE], heat=["#FFE94A", "#FFC21A", "#F0187A", "#7A0A8C"], plate=["#FF3D94", "#E81580", "#A80E9A", "#5E0C86"],
+                  chip=["#6A24F0", "#5414D0"], ink="#6A24F0", paper="#E81580", title="#FFE94A", light=["#FFE3F1", "#FFC2DF", "#FF9CCB", "#FF82BD"], sky=["#4A0A86", "#8C12A6", "#E81580", "#FF5AA0", "#FFA0C4"],
+                  glow=["#FF6FB0", "#E81580", "#8C12A6", "#4A0A80"], base="#360662"),
+    "lime": dict(good=WHITE, bad="#D4FF1F", hint="#D4FF1F", icons=["#D4FF1F", WHITE, "#D4FF1F", WHITE], heat=["#D4FF1F", "#A8F000", "#00A05A", "#045C3A"], plate=["#00B85C", "#009A4E", "#007A42", "#045232"],
+                 chip=["#FF4B1F", "#F0300A"], ink="#F0300A", paper="#009A4E", title="#D4FF1F", light=["#F2FFC0", "#DCFF5A", "#C8F52A", "#B4E614"], sky=["#034A2E", "#007A42", "#00B85C", "#5CDC4A", "#C8F52A"],
+                 glow=["#7CE84A", "#00B85C", "#007A42", "#034A2E"], base="#02321F"),
 }
 TYPES = ("clean", "tall", "bold", "wide", "round", "mix")
 
@@ -206,20 +236,27 @@ def finish(path, pill=False):
 def layers(q, w):
     """The pictures a cover needs (cut-out, room, paper): the same for every colour scheme and type style."""
     n = q["person"]; m = json.load(open(w / f"{n}.json")); k = float(q.get("k", 1.2))
-    d = dict(q, person=str(w / (f"{n}.png" if q["style"] in ("quote", "ribbed", "tiles", "tall", "outline", "card") else f"{n}_bw.png")), poly=m["poly"], k=k,
+    d = dict(q, person=str(w / (f"{n}.png" if q["style"] in ("quote", "ribbed", "tiles", "tall", "outline", "card", *SCENE) else f"{n}_bw.png")), poly=m["poly"], k=k,
              x=round(float(q.get("head_x", 540)) - m["hx"] * k, 1), y=round(float(q.get("head_y", 560)) - m["top"] * k, 1))
     if q["style"] == "poster":
         d["paper"] = str(w / "paper.png"); crumple(d["paper"], int(q.get("seed", 5)))
-    if q["style"] in ("quote", "ribbed", "tiles", "tall", "outline", "card") and q.get("grade", True):
+    if q["style"] in ("quote", "ribbed", "tiles", "tall", "outline", "card", *SCENE) and q.get("grade", True):
         look = "studio" if q["style"] in ("tiles", "tall") else "room"; d["person"] = str(w / f"{n}_{look}.png"); grade(w, n, look, d["person"])
     if q["style"] == "tall" and q.get("spot", True):
         spot(d["person"], w / f"{n}_spot.png"); d["person"] = str(w / f"{n}_spot.png")
+    if q["style"] in ("torn", "poster") and q.get("spot"):          # "spot": true keeps the turban's own colour on the print
+        spot(w / f"{n}.png", w / f"{n}_bwspot.png", w / f"{n}_bw.png", (m["top"] + 1.02 * m["hw"]) * 2); d["person"] = str(w / f"{n}_bwspot.png")
     if q["style"] in ("ribbed", "tiles"):
         d["room"] = str(w / f"{q['style']}.png")
-        room(d["room"]) if q["style"] == "tiles" else ribs(d["person"], m, k, d["x"], d["y"], d["room"])
+        c = colours(q, w)["colors"]; room(d["room"], *([c["glow"]] if "glow" in c else [])) if q["style"] == "tiles" else ribs(d["person"], m, k, d["x"], d["y"], d["room"], sky=[[int(h[i:i + 2], 16) for h in c["sky"]] for i in (1, 3, 5)] if "sky" in c else q.get("sky", "grey"))
     if q["style"] in ("outline", "card"):          # "frame" = the full picture the cut-out came from
         d["room"] = str(w / f"{q['style']}.png"); d["glass"] = str(w / "glass.png")
-        real(q["frame"], d["person"], k, d["x"], d["y"], q.get("blur", 9), q.get("dim", .62), d["room"], d["glass"] if q["style"] == "card" else None)
+        real(q["frame"], d["person"], k, d["x"], d["y"], q.get("blur", 9), q.get("dim", .62), d["room"], d["glass"] if q["style"] == "card" else None, not q.get("prod"))
+    if q["style"] in SCENE:          # the real room behind; the frame family has a sharper one inside its frame
+        fr = q["style"] != "behind"; d["room"] = str(w / f"{q['style']}_room.png"); d["inside"] = str(w / f"{q['style']}_in.png")
+        real(q["frame"], d["person"], k, d["x"], d["y"], 26 if fr else 3, 1.0 if fr or q.get("prod") else .92, d["room"], warm=not q.get("prod"))
+        if fr:
+            real(q["frame"], d["person"], k, d["x"], d["y"], 3, .93 if q.get("prod") else .85, d["inside"], warm=not q.get("prod"))
     return d
 
 
