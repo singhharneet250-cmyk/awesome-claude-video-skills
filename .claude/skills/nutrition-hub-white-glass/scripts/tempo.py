@@ -35,8 +35,10 @@ def main():
     S, r = a.speed, a.bpm / 120
     frames = round(tl.probe(film)["dur"] / S * 30); T = frames / 30
     ff = ["ffmpeg", "-y", "-v", "error", "-nostdin"]
+    lift = ""
     if a.vfx:
-        extra = json.loads(a.vfx.read_text()).get("sfx", [])
+        spec = json.loads(a.vfx.read_text()); extra = spec.get("sfx", [])
+        lift = "".join(f"volume=2.5dB:enable='between(t,{x / S - .02:.3f},{y / S + .02:.3f})'," for x, y in spec.get("lift", []))    # the stressed words
         if extra:                                         # a small picture carries the sound through sfx.py
             tl.run([*ff, "-f", "lavfi", "-i", f"color=black:s=64x64:r=30:d={tl.probe(mix)['dur']}", "-i", mix, "-map", "0:v", "-map", "1:a", "-c:v", "libx264",
                     "-preset", "ultrafast", "-c:a", "pcm_s16le", "-shortest", d / "mix0.mov"], "the sound so far")
@@ -44,11 +46,15 @@ def main():
                    f"{len(extra)} more sound effects")
             mix = d / "mix1.mov"
         if not a.audio_only:
+            if spec.get("words"):
+                tl.run([tl.PY, tl.HERE / "stress.py", film, d / "words.mov", "--clean", max(work.glob("05_*.mp4"), key=lambda f: f.stat().st_mtime),
+                        "--ass", work / "captions.ass", "--spec", a.vfx], "the stressed words, bigger and in colour")
+                film = d / "words.mov"
             tl.run([tl.PY, tl.HERE / "vfx_pass.py", film, d / "vfx.mov", "--spec", a.vfx, "--matte", (e["_base"] / e["bg_matte"]).resolve() if e.get("bg_matte")
                     else tl.person_matte(e, work)], "effects on the cuts, light behind the speaker")
             film = d / "vfx.mov"
     tl.run([*ff, "-i", mix, "-vn", "-af", (f"rubberband=tempo={S}:transients=crisp:formant=preserved:pitchq=quality," if S != 1 else "")
-            + ("equalizer=f=3200:t=q:w=1.1:g=2.5," if a.vfx else "") + f"aresample=48000,apad=whole_dur={T},atrim=0:{T}",
+            + ("equalizer=f=3200:t=q:w=1.1:g=2.5," if a.vfx else "") + lift + f"aresample=48000,apad=whole_dur={T},atrim=0:{T}",
             "-ac", "2", d / "voice.wav"], f"voice and effects {S:g}x, same pitch")
     # the big words: each Colour Stack's last line (its own sound cue says when it lands), 2.5 s or more apart
     punch = []
