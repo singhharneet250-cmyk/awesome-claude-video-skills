@@ -494,9 +494,20 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       (logo and handle) on any style unless asked *(2026-12-27: "Remove Instagram profile")*; `"profile": true` brings it back.
       **One colour scheme for icons and words, any letter style** *(2026-12-27: "adopt similar colours schemes for icons as
       well as typography and flexibility too for try combinations", "Also the typography style")*: `"scheme"` colours the
-      words, icons, marker line, glow and paper together (`brand`, `red`, `gold`, `fire`, `split`, `turban` = the turban's own
+      words, icons, marker line, glow and paper together (`brand`, `red`, `gold`, `fire`, `split`, `ice` for winter, with `"sky": "ice"` on ribbed glass, and `"spot": true` keeps the turban in its own colour on `torn` and `poster`, `turban` = the turban's own
       hue, or your own colours); `"type"` picks the headline letters (`clean`, `tall`, `bold`, `wide`, `round`, `mix`). Offer
       covers as a named sheet of combinations: `cover_cutout.py combos params.json --tag J --pairs fire:tall,gold:bold`.
+      **Bright pairs for product images only** *(2026-12-27: "Use bright colours combination for more attention as well as
+      attractions", then "Just for product images")*:
+      `electric` (blue + yellow), `hot` (red + yellow), `berry` (pink, purple + yellow) and `lime` (green + lime) flood the
+      room and give the key word the opposite colour. Offer them first on product posts, the pair that holds the
+      label's own colour; white rooms on request. Reel covers keep the schemes above: don't offer these there.
+      **One brief, any style** *(2026-12-27: "Make them flexible")*: `cover_any.py brief.json` puts the same words, face, colours
+      and letters into any of the 15 named styles, on one named sheet or as finals (`--styles ribbed,torn --final`). It places
+      the head by its size, shrinks long words, and stops when words touch, leave the grid crop or cover the face; still look
+      at the sheet. **Product posts too** *(2026-12-27: "Also u can make products image too with these styles?", "For
+      Instagram post ?")*: `"pack"` in the brief gives nine of the styles at 3:4 (2160x2880) with the maker's logo, slogan
+      and contact lines; decision 21's rules hold (keywords confirmed first, English only, the label never altered or covered).
       The owner's picks *(2026-12-27: "A, c, f, i, b")*: `quote`, `torn`, `ribbed`, `outline` and `poster`: offer these five first.
       The `tall` cover takes only `tall` or `bold` letters; `mix` shows on ribbed, tiles, outline and card.
 33. **Change only the part that changed** *(2026-12-17: "ALSO MAKE IT FLEXIBLE IN RENDERING SO IF WE NEED ANYTHING
