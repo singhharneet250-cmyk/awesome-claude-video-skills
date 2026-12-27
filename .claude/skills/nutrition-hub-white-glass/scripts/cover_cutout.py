@@ -117,17 +117,20 @@ SKY = {"grey": ((20, 34, 96, 206, 236), (21, 36, 99, 208, 237), (24, 41, 106, 21
        "ice": ((10, 17, 62, 172, 222), (17, 30, 88, 200, 236), (26, 46, 114, 222, 246))}         # winter: cool charcoal down to frost
 
 
-def ribs(person, m, k, x, y, out, face=1.0, sky="grey"):
+def ribs(person, m, k, x, y, out, face=1.0, sky="grey", echo=0):
     """The speaker on a charcoal-to-white sky behind ribbed glass. Each rib bends the picture at its edges; over the face the ribs are off."""
     im = cv2.warpAffine(np.asarray(Image.open(person)).astype(np.float32), np.float32([[k, 0, x * 2], [0, k, y * 2]]), (2160, 3840), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
     yy, xx = np.mgrid[0:3840, 0:2160].astype(np.float32); t = yy[..., None] / 3840; a = np.clip(im[..., 3:] / 255, 0, 1)
     s = np.stack([np.interp(t[:, 0, 0], (0, .2, .42, .62, 1), v) for v in (SKY[sky] if isinstance(sky, str) else sky)], -1).astype(np.float32)[:, None]
+    if echo:          # a product: the glass bends a wide copy of the pack to both sides; the sharp, untouched pack is drawn in front of it
+        cx = (x + m["hx"] * k) * 2; w = cv2.warpAffine(im, np.float32([[echo, 0, cx * (1 - echo)], [0, 1, 0]]), (2160, 3840), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0)); w = cv2.GaussianBlur(w, (0, 0), 7)
+        im = w; a = np.clip(w[..., 3:] / 255, 0, 1); im[..., :3] = im[..., :3] / np.maximum(a, .02); a = a * (.56 if s.min() > 180 else .74)
     pic = np.clip(im[..., :3], 0, 255) * a + s * (1 - a)
     P = 150.0; u = ((xx + 30) % P) / P * 2 - 1; hw = m["hw"] * k * 2; cx, cy = (x + (m["hx"] - .05 * m["hw"]) * k) * 2, (y + (m["top"] + .74 * m["hw"]) * k) * 2
     rx, ry = .44 * hw, .70 * hw
     if "h" in m:          # a product: its whole label stays clear of the ribs
         cx, cy, rx, ry = (x + m["hx"] * k) * 2, (y + (m["top"] + m["h"] / 2) * k) * 2, .70 * hw, .70 * m["h"] * k * 2
-    d = np.hypot((xx - cx) / rx, (yy - cy) / ry); off = np.clip((d - face) / .30, 0, 1); off = off * off * (3 - 2 * off)
+    d = np.hypot((xx - cx) / rx, (yy - cy) / ry) + (9 if echo else 0); off = np.clip((d - face) / .30, 0, 1); off = off * off * (3 - 2 * off)
     pic = cv2.remap(pic, xx + off * 118 * np.sign(u) * np.abs(u) ** 2.6, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     sheen = (np.exp(-((u + .93) / .07) ** 2) * 20 - np.exp(-((u - .93) / .09) ** 2) * 16 - u * 4) * (.12 + .88 * off)
     Image.fromarray(dither(pic + sheen[..., None])).save(out)
@@ -182,6 +185,9 @@ SCHEMES = {     # good = the answer, bad = the key or warning word, hint = the n
     "electric": dict(good=WHITE, bad="#FFE600", hint="#FFE600", icons=["#FFE600", WHITE, "#FFE600", WHITE], heat=["#FFE600", "#FFC400", "#0A5CFF", "#0636B8"], plate=["#0A84FF", "#0A4DFF", "#0636D6", "#0428A0"],
                      chip=["#FF3B1F", "#F0220A"], ink="#F0220A", paper="#0A55FF", title="#FFE600", light=["#FFF59A", "#FFEE33", "#FFE100", "#FFD000"], sky=["#0428A0", "#0644E0", "#0A7BFF", "#19B8FF", "#5AD4FF"],
                      glow=["#36C2FF", "#0A7BFF", "#0644E0", "#042C9E"], base="#03207A"),
+    # white hues for product posts (owner, 2026-12-27: "Make one with white hues background"): ink words, the label's blue in the white
+    "white": dict(good="#14171C", bad="#E0100A", hint="#0A4DE0", icons=["#0A6BFF", "#E0100A", "#0A6BFF", "#E0100A"], heat=["#FFFFFF", "#DCEBF8", "#0A6BFF", "#0636B8"], plate=["#0A84FF", "#0A4DFF", "#0636D6", "#0428A0"],
+                  chip=["#FF2A14", "#DB0F08"], ink="#D30204", paper="#0A55FF", title="#FFFFFF", light=["#FFFFFF", "#FAFCFE", "#E9F2FA", "#D6E6F5"], sky=["#FFFFFF", "#FBFDFF", "#EEF5FB", "#DCEAF6", "#C6DCF0"], base="#FFFFFF", pale=True),
     "hot": dict(good=WHITE, bad="#FFE94A", hint="#FFE94A", icons=["#FFE94A", WHITE, "#FFE94A", WHITE], heat=["#FFE94A", "#FFC21A", "#FF4A12", "#C41406"], plate=["#FF4B1F", "#F5260B", "#D30204", "#9A0203"],
                 chip=["#0A6BFF", "#0A4DE0"], ink="#0A4DE0", paper="#F5260B", title="#FFE94A", light=["#FFF3B0", "#FFE24A", "#FFC821", "#FFB000"], sky=["#A80304", "#E3170A", "#FF4B1F", "#FF8A1F", "#FFC24A"],
                 glow=["#FFA62E", "#FF5A1F", "#E3170A", "#9E0304"], base="#6E0203"),
@@ -248,7 +254,7 @@ def layers(q, w):
         spot(w / f"{n}.png", w / f"{n}_bwspot.png", w / f"{n}_bw.png", (m["top"] + 1.02 * m["hw"]) * 2); d["person"] = str(w / f"{n}_bwspot.png")
     if q["style"] in ("ribbed", "tiles"):
         d["room"] = str(w / f"{q['style']}.png")
-        c = colours(q, w)["colors"]; room(d["room"], *([c["glow"]] if "glow" in c else [])) if q["style"] == "tiles" else ribs(d["person"], m, k, d["x"], d["y"], d["room"], sky=[[int(h[i:i + 2], 16) for h in c["sky"]] for i in (1, 3, 5)] if "sky" in c else q.get("sky", "grey"))
+        c = colours(q, w)["colors"]; room(d["room"], *([c["glow"]] if "glow" in c else [])) if q["style"] == "tiles" else ribs(d["person"], m, k, d["x"], d["y"], d["room"], sky=[[int(h[i:i + 2], 16) for h in ([c["sky"][1], *c["sky"][1:3], c["sky"][2], c["sky"][3]] if q.get("echo") else c["sky"])] for i in (1, 3, 5)] if "sky" in c else q.get("sky", "grey"), echo=q.get("echo", 0))
     if q["style"] in ("outline", "card"):          # "frame" = the full picture the cut-out came from
         d["room"] = str(w / f"{q['style']}.png"); d["glass"] = str(w / "glass.png")
         real(q["frame"], d["person"], k, d["x"], d["y"], q.get("blur", 9), q.get("dim", .62), d["room"], d["glass"] if q["style"] == "card" else None, not q.get("prod"))

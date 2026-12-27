@@ -131,6 +131,31 @@ function ribbed(){
   // the whole picture behind ribbed glass (cover_cutout.py ribs); the ribs fade out over the face, so it stays true
   el("image",{href:"file://"+D.room,width:1080,height:1920,preserveAspectRatio:"none"});
   lin("dk",[[0,(C.base||"#0B0C0E"),0],[.35,(C.base||"#0B0C0E"),.5],[.7,(C.base||"#0B0C0E"),.55],[1,(C.base||"#0B0C0E"),.2]]);el("rect",{x:0,y:D.prod?1210:1080,width:1080,height:840,fill:"url(#dk)"});
+  if(D.lock=="panel"){          // original ribbed glass + the Colour Panel letters (owner, 2026-12-27; sizes from cover-panel.html)
+    const A={"font-family":'"Inter Display"',"font-weight":800,"letter-spacing":"-0.055em"},cp=.727,pl=!!C.pale,ink=pl?"url(#ik2)":"#fff",X=62,W=956,w=(t,px,o=A)=>wide(t,px,o);
+    lin("pn",[[0,(C.base||"#0B0C0E"),0],[.5,(C.base||"#0B0C0E"),.62],[1,(C.base||"#0B0C0E"),.92]]);el("rect",{x:0,y:1330,width:1080,height:590,fill:"url(#pn)"});lin("pt",[[0,(C.base||"#0B0C0E"),.18],[1,(C.base||"#0B0C0E"),0]]);el("rect",{x:0,y:0,width:1080,height:900,fill:"url(#pt)"});
+    lin("ch",[[0,C.chip[0]],[1,C.chip[1]]]);lin("bg",pl?[[0,"#2B3340"],[1,"#0D1015"]]:[[0,"#fff"],[.6,"#fff"],[1,"#CFEBFF"]]);lin("ik2",[[0,"#2B3340"],[1,"#10141B"]]);
+    const p1=Math.min(92,92*(W-60)/(w(D.l1,92)+w(D.chip,92)+60)),b1=446,x1=X+w(D.l1,p1)+30,cw=w(D.chip,p1);T(D.l1,X,b1,p1,{...A,fill:ink});el("rect",{x:x1-6,y:b1-p1*cp-20,width:cw+34,height:p1*cp+42,fill:"url(#ch)"});T(D.chip,x1+11,b1,p1,{...A,fill:"#fff"});
+    const pb=Math.min(290,290*640/w(D.big,290)),bb=b1+36+pb*cp;T(D.big,X-10,bb,pb,{...A,fill:"url(#bg)"});
+    const p3=Math.min(96,96*W/w(D.l3,96));T(D.l3,X,bb+26+p3*cp,p3,{...A,fill:C.bad});
+    const lx=X+w(D.big,pb)+42,n=D.list.length,st=56,y0=bb-pb*cp/2-(n-1)*st/2+14;D.list.forEach((r,i)=>{const on=r.endsWith("*"),t=r.replace("*","");F(t,lx+16,y0+i*st,42,1020-lx-16,{"font-weight":on?700:500,"letter-spacing":"-0.02em",fill:pl?(on?"#14171C":"#4A525E"):"#fff"});if(on)el("rect",{x:lx-4,y:y0+i*st-34,width:7,height:42,fill:"url(#ch)"})});
+    filt("fl2",'<feGaussianBlur stdDeviation="34 12"/>',{filterUnits:"userSpaceOnUse",x:0,y:D.foot_y-160,width:1080,height:320});el("ellipse",{cx:D.head_x,cy:D.foot_y-6,rx:D.hw*D.k*.56,ry:26,fill:pl?"#1B2C44":C.base||"#000",opacity:pl?.55:.8,filter:"url(#fl2)"});
+    filt("sep",`<feGaussianBlur in="SourceAlpha" stdDeviation="24"/><feComponentTransfer result="a"><feFuncA type="linear" slope=".95"/></feComponentTransfer><feFlood flood-color="${pl?"#5B7FA6":"#021547"}"/><feComposite in2="a" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>`,{"color-interpolation-filters":"sRGB"});person({filter:"url(#sep)"});
+    F(D.slogan,540,1564,38,900,{"font-weight":700,"letter-spacing":"-0.02em","text-anchor":"middle",fill:C.bad});return}
+  if(D.lock){          // ribbed glass + lockup letters (owner, 2026-12-27): the name huge behind the lid, the product word and flavour under the pack
+    const an={"text-anchor":"middle"},A={"font-family":"Anton","font-weight":400,"letter-spacing":"0em",...an},S={"font-weight":700,"letter-spacing":"-0.02em",...an};
+    lin("lw",[[0,"#fff",1],[.45,"#fff",.95],[1,"#A9E4FF",.62]]);F(D.lead,540,D.lead_y,44,900,{...S,fill:"#fff"});
+    // blended: each rib bends its own slice of the letters and lights its edge; the pack takes the room's light on its rim only
+    lin("dn",[[0,(C.base||"#0B0C0E"),0],[.4,(C.base||"#0B0C0E"),.45],[1,(C.base||"#0B0C0E"),.8]]);el("rect",{x:0,y:1150,width:1080,height:770,fill:"url(#dn)"});
+    const wp=Math.min(fit(D.word,600,960/D.ws,A),D.wh/cap(A)),ww=wide(D.word,wp,A)*D.ws,put=(o,p)=>T(D.word,0,0,wp,{...A,...o},p),rg=el("linearGradient",{id:"rb",x1:0,x2:1,y1:0,y2:0},defs);[[0,"#fff",.55],[.14,"#fff",0],[.62,"#0644E0",0],[1,"#0644E0",.34]].forEach(([o,c,a])=>el("stop",{offset:o,"stop-color":c,"stop-opacity":a},rg));
+    const cw=el("clipPath",{id:"cw"},defs);put({class:"",transform:`translate(540 ${D.wy}) scale(${D.ws} 1)`},cw);
+    for(let x=-15,i=0;x<1080;x+=75,i++){if(x+75<540-ww/2-20||x>540+ww/2+20)continue;const c=el("clipPath",{id:"r"+i},defs);el("rect",{x,y:0,width:75.4,height:1920},c);const m=x+37.5,z=1.045,g=el("g",{"clip-path":`url(#r${i})`,class:"w"}),h=el("g",{transform:`translate(${m*(1-z)+540*z} ${D.wy}) scale(${D.ws*z} 1)`},g);
+      put({fill:"#fff",style:"mix-blend-mode:overlay"},h);put({fill:"url(#lw)"},h);const e=el("g",{"clip-path":"url(#cw)"},g);el("rect",{x,y:300,width:75,height:600,fill:"url(#rb)"},e)}
+    const lx=D.head_x,hw=D.hw*D.k/2;filt("fl2",'<feGaussianBlur stdDeviation="34 12"/>',{filterUnits:"userSpaceOnUse",x:0,y:D.foot_y-160,width:1080,height:320});el("ellipse",{cx:lx,cy:D.foot_y-6,rx:hw*1.12,ry:26,fill:C.base||"#000",opacity:.75,filter:"url(#fl2)"});
+    filt("rim",'<feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b"/><feComponentTransfer in="b" result="i"><feFuncA type="linear" slope="-1.5" intercept="1.25"/></feComponentTransfer><feFlood flood-color="#5AD4FF" flood-opacity=".6"/><feComposite in2="i" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="l"/><feBlend in="l" in2="SourceGraphic" mode="screen"/>',{x:0,y:0,width:1,height:1,"color-interpolation-filters":"sRGB"});person({filter:"url(#rim)"});
+    const x=(D.t1+" "+D.t2).toUpperCase(),px=Math.min(fit(x,300,940,A),92/cap(A)),tw=wide(x,px,A),l=540-tw/2;T(D.t1.toUpperCase(),l,1402,px,{...A,"text-anchor":"start",fill:"#fff"});T(D.t2.toUpperCase(),l+tw,1402,px,{...A,"text-anchor":"end",fill:C.bad});
+    const c=wide(D.flav,42,S)+64,s=wide(D.size,42,S),g=30,x0=540-(c+g+s)/2;lin("fc",[[0,C.chip[0]],[1,C.chip[1]]]);el("rect",{x:x0,y:1428,width:c,height:68,rx:34,fill:"url(#fc)"});T(D.flav,x0+c/2,1476,42,{...S,fill:"#fff"});T(D.size,x0+c+g,1476,42,{...S,"text-anchor":"start",fill:"#fff"});
+    F(D.slogan,540,1548,38,900,{"font-weight":600,"letter-spacing":"-0.01em",...an,fill:C.bad});return}
   const n={"font-weight":500,"letter-spacing":"-0.03em",fill:"#fff"};
   D.left.forEach((t,i)=>F(t,64,D.ly+i*46,i==D.left.length-1?44:38,D.lw,{...n,"font-weight":i==D.left.length-1?700:500}));
   D.right.forEach((t,i)=>F(t,1016,D.ry+i*46,i==D.right.length-1?44:38,D.rw,{...n,"font-weight":i==D.right.length-1?700:500,"text-anchor":"end"}));
@@ -230,7 +255,7 @@ function scene(){
   else{small(D.line,D.prod?1392:1372,50,D.prod?"#2B3340":"#fff");bw(D.big,D.prod?1550:1572,300,960,D.prod?128:168,D.prod?"url(#ik)":"url(#wt)")}
 }
 // a product post: the maker's logo and the shop's original logo on top, the slogan and the contact lines at the bottom (3:4 crop, y 240 to 1680)
-function strip(){if(!D.prod)return;const light=["torn","quote","behind","frame"].includes(st),top=light?"#14171C":"#fff",bot=top,h=74,in0=st=="torn"?48:0;
+function strip(){if(!D.prod)return;const light=(C.pale||["torn","quote","behind","frame"].includes(st)),top=light?"#14171C":"#fff",bot=top,h=74,in0=st=="torn"?48:0;
   logo(56+in0,262,136);if(D.maker)el("image",{href:"file://"+D.maker,x:1024-in0-h*D.maker_r,y:262,width:h*D.maker_r,height:h,style:light&&D.maker_white?"filter:brightness(0)":""});
   const v=window.NH_PRIVATE||{},c=[v.handle&&"@"+v.handle.replace(/^@/,""),v.phone].filter(Boolean).join("  |  ");F(D.cta,540,1614,34,940,{"font-weight":600,"letter-spacing":"-0.01em","text-anchor":"middle",fill:bot});if(c)F(c,540,1658,30,940,{"font-weight":600,"letter-spacing":"0","text-anchor":"middle",fill:bot})}
 // words that touch each other stop the render (owner, 2026-12-27: covers must take any words)
