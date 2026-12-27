@@ -12,6 +12,7 @@ optional: "word" (one word for behind the head), "fact" and "source" (quote card
 frame style), "sky", "spot", and "set": {"torn": {...}} to change anything in one style only. A point can name its icon: ["Paani", "water"].
 A product post (3:4, 2160x2880): python3 cover_any.py cut.png --work w --name rage      # the clean cut-out, once
     then a brief with "pack": "rage", "maker": "logo.png", "slogan", "cta" and the label's own words (confirmed by the owner first); English only.
+    "letters" on the ribbed style: "lockup" = the name behind the lid (also "small", "flavour", "size"); "panel" = the Colour Panel stack ("flavour", "list": ["a", "b*"], * = bold).
     It has nine styles: ribbed torn quote poster tiles tall card behind frame. The product is never altered or covered.
 
 Styles: ribbed torn outline quote poster tiles tall card panel editorial frame product behind scatter lockup.
@@ -117,13 +118,17 @@ def params(b, st, m):
 
 def pack(b, st, m, q, lead, key, line, pts, lab):
     """A product post: the pack stands clear of the words, with the maker's logo, the slogan and the contact lines."""
-    W, top, foot, cx = PACK[st]; k = min(W / m["hw"], (foot - top) / m["h"]); hy = foot - m["h"] * k; word = b.get("word") or key; sl = b.get("slogan", ""); half = m["hw"] * k / 2
+    lock = st == "ribbed" and b.get("letters"); W, top, foot, cx = (560, 600, 1290, 540) if lock == "lockup" else (620, 800, 1510, 540) if lock else PACK[st]; k = min(W / m["hw"], (foot - top) / m["h"]); hy = foot - m["h"] * k; word = b.get("word") or key; sl = b.get("slogan", ""); half = m["hw"] * k / 2
     q.update(prod=True, grade=False, spot=False, k=round(k, 4), head_x=cx, head_y=round(hy, 1), foot_y=foot, hw=m["hw"], maker=str(Path(b["maker"]).resolve()) if b.get("maker") else "", cta=b.get("cta", ""), pline="  •  ".join(lab[:3]))
     if q["maker"]:
         i = Image.open(q["maker"]).convert("RGBA"); a = np.asarray(i).astype(float); q.update(maker_r=round(i.width / i.height, 4), maker_white=bool(a[a[..., 3] > 128][:, :3].min(1).mean() > 200))
     side = cx - half - 88; lr = dict(left=split(lab[0], 2) if side > 110 else [], right=split(lab[1], 2) if side > 110 and len(lab) > 1 else [])
     if st == "ribbed":
         q.update(t1=[[lead, "#fff"]], t2=[[key, "@pop"]], lw=side, rw=side, ly=760, ry=760, **lr)
+        if lock == "panel":          # the Colour Panel letters: a line with a block, the giant name, the accent line, a short list beside the name
+            a, _, z = lead.rpartition(" "); q.update(lock="panel", echo=b.get("echo", 1.75), l1=a, chip=z, big=key, l3=b.get("flavour", line), list=b.get("list") or lab[:3], slogan=sl, left=[], right=[])
+        elif lock:          # the lockup letters: the name behind the lid; "lead" in two parts, "small" on top, "flavour" and "size" under the pack
+            a, _, z = lead.rpartition(" "); wy = round(hy + 30); q.update(lock="lockup", word=word.upper(), wy=wy, wh=wy - 424, ws=1.3 if len(word) < 5 else 1, lead=b.get("small", ""), lead_y=396, t1=a, t2=z, flav=b.get("flavour", line), size=b.get("size", lab[0] if lab else ""), slogan=sl, left=[], right=[])
     elif st == "torn":
         q.update(sub="", tags=[], t1=line.upper(), t2=lead.upper(), t3=key.upper(), left=[x.upper() for x in lr["left"]], right=[x.upper() for x in lr["right"]], lx=round(76 + side / 2), rx=round(1004 - side / 2), lw=side - 10, rw=side - 10, ly=1200, ry=1200)
     elif st == "quote":
