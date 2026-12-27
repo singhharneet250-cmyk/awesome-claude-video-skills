@@ -11,6 +11,8 @@ energy.json, times in the finished reel's seconds:
    "zoom":  [{"at": 7.7, "end": 9.1, "kind": "punch", "from": 1, "to": 1.07},   in on a word in 4 frames, held to "end" (a cut)
              {"at": 1.15, "kind": "hit"},             a big word lands: 1.05 and back in 0.4 s with a short shake
              {"at": 70.95, "end": 72.9, "kind": "push", "to": 1.08}],            a slow push in; "release": true eases it back
+   "words": [{"at": 8.09}],                          read by stress.py: the caption pops bigger and in colour
+   "lift":  [[8.09, 8.47]],                          read by tempo.py: the voice 2.5 dB up on these seconds
    "sfx":   [{"t": 1.2, "sfx": "impact"}]}              read by tempo.py
 zoomcut and streak come from fx_pro.py, glitch and flash from slide.py. The sound is copied from the film.
 """

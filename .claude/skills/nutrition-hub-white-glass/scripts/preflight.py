@@ -98,6 +98,8 @@ def problems(e):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__); sys.exit()
     p = Path(sys.argv[1]).resolve(); e = json.loads(p.read_text()); e["_base"] = p.parent; e["_src"] = p.parent / e["source"]
     e["_words"] = str(p.parent / e["words"]) if e.get("words") else None
     r = problems(e); print("\n".join(f"{a}  {b}" for a, b in r) or "preflight: OK"); sys.exit(any(a == "FAIL" for a, _ in r))
