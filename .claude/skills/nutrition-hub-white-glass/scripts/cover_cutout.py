@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
-"""The cut-out covers (owner's references, 2026-12-27): quote card, paper poster, torn paper. templates/cover-cutout.html.
+"""The cut-out covers (owner's references, 2026-12-27): quote card, paper poster, torn paper, ribbed glass, icon tiles. templates/cover-cutout.html.
 
     python3 cover_cutout.py prep frame.png --work dir --name funny [--bw]    the cut-out and the outline
     python3 cover_cutout.py make params.json --work dir --out Cover-4K.png   2160x3840
+    python3 cover_cutout.py combos params.json --work dir --out sheet.jpg    try colour schemes and type styles, named, on one sheet
+                            [--schemes brand,fire,turban] [--types clean,tall,mix]   or  --pairs fire:tall,gold:bold
 
-params.json: {"style": "quote|poster|torn", "person": "funny", "k": 1.2, "head_x": 540, "head_y": 560, ...the words}.
+One "scheme" colours the words, the icons, the marker line and the paper together (owner, 2026-12-27: "adopt similar colours
+schemes for icons as well as typography"): brand, red, gold, fire, split, turban (the colour of the turban in that frame), or your
+own {"good": ..., "bad": ..., "hint": ...}. "type" picks the headline letters: clean, tall, bold, wide, round, mix.
+In the words, "@good", "@bad" and "@hint" are colours by role ("@pop" = a lone big word); a plain hex stays as it is.
+
+params.json: {"style": "quote|poster|torn|ribbed|tiles|tall|outline|card", "person": "funny", "k": 1.2, "head_x": 540, "head_y": 560, ...the words}.
 The person is a real frame of the owner, never redrawn; --bw turns it black and white with fine print dots, skin at its own
 lightness. The face follows the topic (owner, 2026-12-27: "Choose my face expression according to the topic style"):
 serious for a warning, a raised eyebrow for a joke, a warm smile for tips; pick it by eye from the clips."""
@@ -51,6 +58,37 @@ def prep(a):
     print(a.name, "head", round(hx / 2), round(top / 2), "width", round(hw / 2), "outline points", len(q))
 
 
+def skin(rgb, m, H):
+    """The middle of the face: its lightness (0-100), colour strength and hue angle in Lab (skin sits near 40-65 degrees)."""
+    k = H / 1920; cx, cy, q = (m["hx"] - .06 * m["hw"]) * k, (m["top"] + .74 * m["hw"]) * k, .15 * m["hw"] * k
+    c = rgb[int(cy - q):int(cy + q), int(cx - q):int(cx + q)].astype(np.float32) / 255; L = cv2.cvtColor(c, cv2.COLOR_RGB2LAB).reshape(-1, 3)
+    L = np.median(L[(L[:, 0] > 25) & (L[:, 0] < 85)], 0); return float(L[0]), float(np.hypot(L[1], L[2])), float(np.degrees(np.arctan2(L[2], L[1])))
+
+
+def grade(work, name, look, out):
+    """Colour grade of the cut-out for its room. The skin keeps its hue and lightness (measured, printed); only its lamp cast goes.
+    room   = daylight for the grey room: the yellow lamp cast out, gentle contrast
+    studio = one key light on the face, falling off to the edges, cool shadows, the turban's colour calmer"""
+    m = json.load(open(f"{work}/{name}.json")); im = np.asarray(Image.open(f"{work}/{name}.png")).copy(); H, W = im.shape[:2]; k = H / 1920
+    was = skin(im[..., :3], m, H); lab = cv2.cvtColor(im[..., :3].astype(np.float32) / 255, cv2.COLOR_RGB2LAB); L, a, b = cv2.split(lab)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); hw = m["hw"] * k; fx, fy = (m["hx"] - .06 * m["hw"]) * k, (m["top"] + .78 * m["hw"]) * k
+    d = np.hypot((xx - fx) / (.62 * hw), (yy - fy) / (.72 * hw)); face = np.exp(-(d ** 4))
+    # the lamp cast: skin strength eased towards 32, hue untouched
+    f = min(1.0, 32 / max(was[1], 1)); f = 1 - (1 - f) * (.55 if look == "room" else .45); a *= f; b *= f
+    if look == "studio":
+        key = np.clip(1 - .62 * np.clip((d - .5) / 1.05, 0, 1) ** .95, .38, 1); L = L * key
+        sh = np.clip(1 - L / 46, 0, 1) ** 1.2 * (1 - .6 * face); a += sh * 1.5; b -= sh * 5           # cool shadows
+        c = 1 - .24 * (1 - face); a *= c; b *= c
+        L = L + 5.5 * np.sin((np.clip(L, 0, 100) / 100 - .5) * 2 * np.pi) * (1 - face)
+    else:
+        L = L + 3 * np.sin((np.clip(L, 0, 100) / 100 - .5) * 2 * np.pi) * (1 - face)
+    if look == "studio":
+        im[..., 3] = np.clip((im[..., 3].astype(np.float32) / 255 - .58) * 1.9 + .5, 0, 1) * 255          # a crisp edge on the dark room
+    o = np.clip(cv2.cvtColor(cv2.merge([np.clip(L, 0, 100), a, b]).astype(np.float32), cv2.COLOR_LAB2RGB), 0, 1); im[..., :3] = (o * 255 + .5).astype(np.uint8)
+    Image.fromarray(im).save(out); now = skin(im[..., :3], m, H)
+    print(f"{name} {look}: skin lightness {was[0]:.0f} -> {now[0]:.0f}, strength {was[1]:.0f} -> {now[1]:.0f}, hue {was[2]:.0f} -> {now[2]:.0f} degrees")
+
+
 def crumple(out, seed=5, W=1080, H=1920):
     """Crumpled paper as a grey light map: flat facets between sharp folds, lit from the top left."""
     r = np.random.default_rng(seed); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); z = np.zeros((H, W), np.float32)
@@ -63,21 +101,163 @@ def crumple(out, seed=5, W=1080, H=1920):
     cv2.imwrite(str(out), cv2.resize(np.clip(120 + g * 46, 20, 230).astype(np.uint8), (W * 2, H * 2), interpolation=cv2.INTER_CUBIC))
 
 
-def make(a):
-    q = json.load(open(a.params)); w = Path(a.work).resolve(); n = q["person"]; m = json.load(open(w / f"{n}.json")); k = float(q.get("k", 1.2))
-    d = dict(q, person=str(w / (f"{n}.png" if q["style"] == "quote" else f"{n}_bw.png")), poly=m["poly"], k=k,
+def dither(o, seed=7):
+    return np.clip(o + np.random.default_rng(seed).normal(0, 3.0, o.shape[:2] + (1,)).astype(np.float32) + .5, 0, 255).astype(np.uint8)
+
+
+def room(out, glow=("#8A8C92", "#3C3E44", "#17181B", "#060607"), centre=(540, 1010)):
+    """A dark room with one soft glow behind the speaker, worked out in fine steps and dithered: no rings after Instagram."""
+    h = [np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], np.float32) for c in glow]; yy, xx = np.mgrid[0:960, 0:540].astype(np.float32)
+    d = np.hypot(xx - centre[0] / 2, (yy - centre[1] / 2) * .82) / 520
+    o = np.stack([np.interp(d, (0, .42, .8, 1.15), [h[k][c] for k in range(4)]) for c in range(3)], -1).astype(np.float32)
+    Image.fromarray(dither(cv2.resize(cv2.GaussianBlur(o, (0, 0), 30), (2160, 3840), interpolation=cv2.INTER_CUBIC))).save(out)
+
+
+def ribs(person, m, k, x, y, out, face=1.0):
+    """The speaker on a charcoal-to-white sky behind ribbed glass. Each rib bends the picture at its edges; over the face the ribs are off."""
+    im = cv2.warpAffine(np.asarray(Image.open(person)).astype(np.float32), np.float32([[k, 0, x * 2], [0, k, y * 2]]), (2160, 3840), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
+    yy, xx = np.mgrid[0:3840, 0:2160].astype(np.float32); t = yy[..., None] / 3840; a = np.clip(im[..., 3:] / 255, 0, 1)
+    s = np.stack([np.interp(t[:, 0, 0], (0, .2, .42, .62, 1), v) for v in ((20, 34, 96, 206, 236), (21, 36, 99, 208, 237), (24, 41, 106, 212, 240))], -1).astype(np.float32)[:, None]
+    pic = np.clip(im[..., :3], 0, 255) * a + s * (1 - a)
+    P = 150.0; u = ((xx + 30) % P) / P * 2 - 1; hw = m["hw"] * k * 2; cx, cy = (x + (m["hx"] - .05 * m["hw"]) * k) * 2, (y + (m["top"] + .74 * m["hw"]) * k) * 2
+    d = np.hypot((xx - cx) / (.44 * hw), (yy - cy) / (.70 * hw)); off = np.clip((d - face) / .30, 0, 1); off = off * off * (3 - 2 * off)
+    pic = cv2.remap(pic, xx + off * 118 * np.sign(u) * np.abs(u) ** 2.6, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    sheen = (np.exp(-((u + .93) / .07) ** 2) * 20 - np.exp(-((u - .93) / .09) ** 2) * 16 - u * 4) * (.12 + .88 * off)
+    Image.fromarray(dither(pic + sheen[..., None])).save(out)
+
+
+def real(frame, person, k, x, y, blur, dim, out, glass=None):
+    """The take's own room out of focus, without the speaker's colours leaking into it; glass = the finished picture blurred for a card."""
+    M = np.float32([[k / 4, 0, x / 2], [0, k / 4, y / 2]]); f = np.asarray(Image.open(frame).convert("RGB")).astype(np.float32); p = np.asarray(Image.open(person)).astype(np.float32)
+    small = lambda i, b: cv2.warpAffine(cv2.GaussianBlur(i, (0, 0), 1.6), M, (540, 960), flags=cv2.INTER_LINEAR, borderMode=b)
+    rgb, a = small(f, cv2.BORDER_REFLECT), small(p[..., 3], cv2.BORDER_CONSTANT) / 255
+    w = 1 - cv2.dilate(a, np.ones((9, 9), np.uint8)); w = np.clip(w, 0, 1) + 1e-5; r = np.zeros_like(rgb); d = np.zeros_like(w)
+    for s, g in ((blur, 1.0), (blur * 5, 1e-3), (blur * 14, 1e-6)):          # near colours first, far ones only where the speaker stood
+        r += g * cv2.GaussianBlur(rgb * w[..., None], (0, 0), s); d += g * cv2.GaussianBlur(w, (0, 0), s)
+    r = r / d[..., None] * dim * np.float32([1.07, 1, .90]);          # a little warmer: the room light is green
+    yy, xx = np.mgrid[0:960, 0:540]; r *= (1 - .38 * np.clip(np.hypot((xx - 270) / 420, (yy - 430) / 640), 0, 1) ** 2)[..., None]
+    Image.fromarray(dither(cv2.resize(r, (2160, 3840), interpolation=cv2.INTER_CUBIC))).save(out)
+    if glass:
+        c = small(p[..., :3] * (p[..., 3:] / 255), cv2.BORDER_CONSTANT); c = c + r * (1 - a[..., None])
+        Image.fromarray(dither(cv2.resize(cv2.GaussianBlur(c, (0, 0), 7), (2160, 3840), interpolation=cv2.INTER_CUBIC))).save(glass)
+
+
+def spot(src, out):
+    """Black and white, with only the turban keeping its own colour. The face is not reshaped or repainted."""
+    im = np.asarray(Image.open(src)).copy(); L, a, b = cv2.split(cv2.cvtColor(im[..., :3].astype(np.float32) / 255, cv2.COLOR_RGB2LAB))
+    m = ((a > 26) & (a > b * 1.15)).astype(np.uint8); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m); keep = (lab == 1 + int(np.argmax(st[1:, 4]))).astype(np.uint8)          # the turban is the largest red area
+    keep = cv2.GaussianBlur(cv2.morphologyEx(keep, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41))).astype(np.float32), (0, 0), 3)
+    rgb = cv2.cvtColor(cv2.merge([L, a * keep, b * keep]), cv2.COLOR_LAB2RGB); im[..., :3] = np.clip(rgb * 255 + .5, 0, 255); Image.fromarray(im).save(out)
+
+
+WHITE = "#FFFFFF"
+SCHEMES = {     # good = the answer, bad = the key or warning word, hint = the number and the marker line; the icons use only these and white
+    "brand": {},                                                            # the template's own: blue, red, yellow
+    "red": dict(good=WHITE, bad="#FF4B33", hint="#FF8A75", icons=["#FF4B33", WHITE, WHITE, "#FF4B33"], plate=["#FF5A3C", "#D30204", "#940102", "#2A0304"], chip=["#F0321C", "#D30204"]),
+    "gold": dict(good=WHITE, bad="#FDCD01", hint="#FE8A2E", icons=["#FDCD01", WHITE, WHITE, "#FDCD01"], heat=["#FFB52E", "#FE8A01", "#A85A00", "#4A2600"],
+                 plate=["#FE8A2E", "#E06A00", "#9A4300", "#2A1302"], chip=["#EE7A10", "#D25E00"], ink="#B84E00", paper="#C75A06"),
+    "fire": dict(good="#FDCD01", bad="#FF4B33", hint="#FE8A2E", icons=["#FDCD01", "#FF4B33", "#FE8A2E", "#FDCD01"], heat=["#FF9A2E", "#F9240A", "#B8200A", "#5A0E06"],
+                 plate=["#FE7A1E", "#E3300C", "#A5120A", "#2A0604"], chip=["#F4621A", "#DE3A0C"], ink="#C9280A", paper="#D23A0C"),
+    "split": dict(good="#01D0FE", bad="#FE8A2E", hint=WHITE, icons=["#01D0FE", "#FE8A2E", "#FE8A2E", "#01D0FE"], heat=["#FF9A4A", "#FE6301", "#A84200", "#4A1D00"],
+                  chip=["#EE7A10", "#D25E00"], ink="#B84E00", paper="#0C62B8"),
+}
+TYPES = ("clean", "tall", "bold", "wide", "round", "mix")
+
+
+def turban(src):
+    """A scheme from the turban itself: its own hue, lifted until it reads on a dark room."""
+    im = np.asarray(Image.open(src).resize((540, 960))); lab = cv2.cvtColor(im[..., :3].astype(np.float32) / 255, cv2.COLOR_RGB2LAB)
+    c = np.hypot(lab[..., 1], lab[..., 2]); top = np.nonzero(im[..., 3].max(1) > 128)[0].min(); m = (im[..., 3] > 200) & (c > 30); m[top + 150:] = False      # above the brow only
+    if m.sum() < 400:
+        sys.exit("the turban has too little colour for this scheme: pick another one")
+    a, b = np.median(lab[m][:, 1]), np.median(lab[m][:, 2]); h = float(np.hypot(a, b)); a, b = a / h, b / h
+
+    def tone(L, s):
+        r = cv2.cvtColor(np.float32([[[L, a * s, b * s]]]), cv2.COLOR_LAB2RGB)[0, 0]; return "#%02X%02X%02X" % tuple(int(round(float(v) * 255)) for v in np.clip(r, 0, 1))
+    key, soft = tone(66, 56), tone(82, 30)
+    return dict(good=WHITE, bad=key, hint=soft, icons=[key, WHITE, WHITE, key], heat=[tone(70, 50), tone(55, 66), tone(36, 52), tone(18, 32)],
+                plate=[tone(58, 62), tone(47, 62), tone(32, 50), tone(10, 20)], chip=[tone(50, 62), tone(44, 60)], ink=tone(40, 62), paper=tone(42, 60))
+
+
+def colours(q, w):
+    """The params with their scheme filled in: "@good", "@bad" and "@hint" in the words become its colours."""
+    c = q.get("scheme", "brand"); c = c if isinstance(c, dict) else turban(w / f"{q['person']}.png") if c == "turban" else SCHEMES.get(c)
+    if c is None:
+        sys.exit(f"scheme {q['scheme']!r}: use {', '.join(SCHEMES)}, turban or your own colours")
+    if q.get("type", "clean") not in TYPES:
+        sys.exit(f"type {q['type']!r}: use {', '.join(TYPES)}")
+    if isinstance(q.get("scheme"), dict) and "icons" not in c:
+        c = dict(c, icons=[c.get(k, WHITE) for k in ("good", "bad", "hint", "word")])
+    r = {"@good": "#01D0FE", "@bad": "#FC472D", "@hint": "#FDCD01", "@word": WHITE, "@pop": c.get("pop", c.get("bad", "#FDCD01")), **{"@" + k: v for k, v in c.items() if isinstance(v, str)}}
+    f = lambda v: [f(i) for i in v] if isinstance(v, list) else r.get(v, v) if isinstance(v, str) else v
+    return dict({k: f(v) for k, v in q.items()}, colors=c)
+
+
+def finish(path, pill=False):
+    """Fine grain over the darkened lower half and the speaker, never on the handle pill (y 1540-1650) or its logo."""
+    im = np.asarray(Image.open(path).convert("RGB")).astype(np.float32); n = np.random.default_rng(8).normal(0, 2.4, im.shape[:2]).astype(np.float32)
+    n[im.min(-1) > 200] = 0
+    if pill:
+        n[3080:3300] = 0
+    Image.fromarray(np.clip(im + n[..., None] + .5, 0, 255).astype(np.uint8)).save(path)
+
+
+def layers(q, w):
+    """The pictures a cover needs (cut-out, room, paper): the same for every colour scheme and type style."""
+    n = q["person"]; m = json.load(open(w / f"{n}.json")); k = float(q.get("k", 1.2))
+    d = dict(q, person=str(w / (f"{n}.png" if q["style"] in ("quote", "ribbed", "tiles", "tall", "outline", "card") else f"{n}_bw.png")), poly=m["poly"], k=k,
              x=round(float(q.get("head_x", 540)) - m["hx"] * k, 1), y=round(float(q.get("head_y", 560)) - m["top"] * k, 1))
     if q["style"] == "poster":
         d["paper"] = str(w / "paper.png"); crumple(d["paper"], int(q.get("seed", 5)))
-    r = subprocess.run(["node", str(HERE / "render.cjs"), f"{HERE.parent / 'templates/cover-cutout.html'}?" + urlencode({"style": q["style"], "data": json.dumps(d)}),
-                        "--still", "0", "--size", "2160x3840", "--out", a.out], capture_output=True, text=True)
+    if q["style"] in ("quote", "ribbed", "tiles", "tall", "outline", "card") and q.get("grade", True):
+        look = "studio" if q["style"] in ("tiles", "tall") else "room"; d["person"] = str(w / f"{n}_{look}.png"); grade(w, n, look, d["person"])
+    if q["style"] == "tall" and q.get("spot", True):
+        spot(d["person"], w / f"{n}_spot.png"); d["person"] = str(w / f"{n}_spot.png")
+    if q["style"] in ("ribbed", "tiles"):
+        d["room"] = str(w / f"{q['style']}.png")
+        room(d["room"]) if q["style"] == "tiles" else ribs(d["person"], m, k, d["x"], d["y"], d["room"])
+    if q["style"] in ("outline", "card"):          # "frame" = the full picture the cut-out came from
+        d["room"] = str(w / f"{q['style']}.png"); d["glass"] = str(w / "glass.png")
+        real(q["frame"], d["person"], k, d["x"], d["y"], q.get("blur", 9), q.get("dim", .62), d["room"], d["glass"] if q["style"] == "card" else None)
+    return d
+
+
+def shot(q, d, w, out, size="2160x3840"):
+    v = {**colours(q, w), **{k: d[k] for k in d if k not in q or k in ("person", "k")}}
+    r = subprocess.run(["node", str(HERE / "render.cjs"), f"{HERE.parent / 'templates/cover-cutout.html'}?" + urlencode({"style": q["style"], "data": json.dumps(v)}),
+                        "--still", "0", "--size", size, "--out", str(out)], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr[-1500:])
+
+
+def make(a):
+    q = json.load(open(a.params)); w = Path(a.work).resolve(); shot(q, layers(q, w), w, a.out)
+    if q["style"] in ("ribbed", "tiles", "tall"):
+        finish(a.out, q.get("profile"))
     print("wrote", a.out)
+
+
+def combos(a):
+    """Every scheme with every type style asked for, at half size, each with its name: the owner picks from the sheet."""
+    from concurrent.futures import ThreadPoolExecutor
+    from PIL import ImageDraw, ImageFont
+    q = json.load(open(a.params)); w = Path(a.work).resolve(); d = layers(q, w); t = w / f"combos-{q['style']}"; t.mkdir(exist_ok=True)
+    c = [tuple(p.split(":")) for p in a.pairs.split(",")] if a.pairs else [(s, y) for y in a.types.split(",") for s in a.schemes.split(",")]
+    with ThreadPoolExecutor(2) as ex:
+        list(ex.map(lambda i: shot(dict(q, scheme=c[i][0], type=c[i][1]), d, w, t / f"{i}.png", "1080x1920"), range(len(c))))
+    n = a.cols or (min(len(c), 6) if a.pairs else len(a.schemes.split(","))); W, H, g = 540, 960, 24; rows = -(-len(c) // n); im = Image.new("RGB", (n * (W + g) + g, rows * (H + 84) + g), "#F3F3F4")
+    dr = ImageDraw.Draw(im); f = ImageFont.truetype(str(HERE.parent / "assets/fonts/NHDisplay-Bold.otf"), 38)
+    for i, (s, y) in enumerate(c):
+        X, Y = g + i % n * (W + g), i // n * (H + 84); dr.text((X, Y + 24), f"{a.tag}{i + 1}  {s.title()} + {y.title()}", font=f, fill="#16181C")
+        im.paste(Image.open(t / f"{i}.png").convert("RGB").resize((W, H), Image.LANCZOS), (X, Y + 84))
+    im.save(a.out, quality=93); print("wrote", a.out, len(c), "combinations")
 
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); s = p.add_subparsers(dest="c", required=True)
 x = s.add_parser("prep"); x.add_argument("frame"); x.add_argument("--work", required=True); x.add_argument("--name", required=True); x.add_argument("--bw", action="store_true"); x.set_defaults(f=prep)
 x = s.add_parser("make"); x.add_argument("params"); x.add_argument("--work", required=True); x.add_argument("--out", required=True); x.set_defaults(f=make)
+x = s.add_parser("combos"); x.add_argument("params"); x.add_argument("--work", required=True); x.add_argument("--out", required=True); x.add_argument("--cols", type=int)
+x.add_argument("--schemes", default="brand,red,gold,fire,split,turban"); x.add_argument("--types", default="clean"); x.add_argument("--tag", default="", help="the cover's letter: J1, J2, ..."); x.add_argument("--pairs", help="fire:tall,gold:bold,..."); x.set_defaults(f=combos)
 if __name__ == "__main__":
     a = p.parse_args(); a.f(a)
