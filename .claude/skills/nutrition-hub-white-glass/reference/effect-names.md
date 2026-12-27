@@ -67,6 +67,7 @@ footage, is kept out of this public repo).
 
 | Name | What it is | Where |
 |---|---|---|
+| Speed Ramp | A b-roll clip rushes to the moment that matters, slows on it and leaves, with motion blur (R43, 2026-12-27) | `scripts/ramp.py clip.mov out.mp4 --hit 1.8`; no speech; slow motion needs a 60 fps clip |
 | B-roll Cutaway | Cut to b-roll on the word it shows, then back | `broll.py` |
 | White Dip | A 0.4 s dip to white, into b-roll or into the end card | `broll.py --transition white` |
 | Room Dip | The White Dip in the Glass UI style (2026-12-13): the picture melts into its own blurred, dimmed room and sharpens out on the other side, 0.4 s | `broll.py --transition white --room take` (`timeline.py` sets `--room` under `"style": "glass-ui"`) |
@@ -90,6 +91,7 @@ footage, is kept out of this public repo).
 
 | Name | What it is | Where |
 |---|---|---|
+| Typed List | A bold title stays while a short numbered list types in under it, group by group, on the spoken words (R43, 2026-12-27) | `templates/type-list.html?data=...`; put the group times in the overlay's `"beats"` |
 | Matched Captions | Bare words, coloured to suit the video | `captions.py --match` |
 | Serif Accent | One italic serif word per caption | `captions.py --serif-words` |
 | Wipe Reveal | A headline wipes on left to right behind a soft edge in 0.26 s a line (R26's "BIG BRANDS", measured 2026-12-10) | `?enter=wipe` on `scene=event` and `scene=name` |

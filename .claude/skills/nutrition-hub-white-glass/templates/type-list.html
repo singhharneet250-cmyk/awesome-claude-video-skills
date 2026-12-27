@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Typed List</title>
+<link rel="stylesheet" href="../assets/brand.css">
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
+  #stage { position: absolute; inset: 0; font-family: var(--nh-font); }
+  .ln { position: absolute; white-space: nowrap; line-height: 1; transform-origin: 0 50%; }
+  .light { color: #fff; filter: drop-shadow(0 2px 8px rgba(11,17,24,.55)) drop-shadow(0 1px 2px rgba(11,17,24,.4)); }
+  .ink { color: #16202B; }
+</style>
+</head>
+<body>
+<!--
+  Typed List (R43, 2026-12-27; the "50 editing skills" reel): a bold title stays put while a short numbered list types in
+  under it, line after line, on the spoken group word; the next group swaps in at once. Bare words, no glass (decision 17).
+  Measured on the reference: a line starts every 0.06 s, each line wipes in from the left over 0.13 s with a soft edge,
+  the old list goes in one frame. Ours holds fewer lines, so each one can be read: 5 a group at most, 2 to 6 words.
+
+  ?data={"title":["Eh 5 galtiyan","na karo"],"groups":[{"at":1.2,"name":"Khaana","items":["Paani ghatt","Protein ghatt"]}],
+         "x":90,"y":170,"size":1,"end":6}
+    at     when the group word is spoken     name  the group's name, in the role colour (?role=red blue orange yellow)
+    items  the lines                         done  "Save karo": one last line instead of items, for the ending
+    beats  [1.4, 1.9, ...] a time per item: then each line waits for its own spoken word
+  ?tone=ink on a pale wall (dark words), light (default) on a dark one.   ?end= seconds
+  Put it beside or above the head, never over the face; the words are at least 40 px. No caption repeats a line.
+-->
+<div id="stage"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const D = JSON.parse(P.get("data") || '{"title":["5 galtiyan"],"groups":[{"at":0.4,"name":"Khaana","items":["Paani ghatt","Protein ghatt","Pinni zyada"]}],"end":4}');
+const S = innerWidth / 1080, ink = P.get("tone") === "ink";
+const ROLE = ink ? { red: "#DC2211", blue: "#0077B0", orange: "#C94A00", yellow: "#8A6A00" } : { red: "#FC472D", blue: "#01D0FE", orange: "#FE6301", yellow: "#FDCD01" };
+const role = P.get("role") || "red", K = D.size || 1, X = (D.x ?? 90) * S, Y0 = (D.y ?? 170) * S, MAXW = innerWidth - X - 70 * S;
+const clamp = (x) => Math.max(0, Math.min(1, x)), out3 = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const stage = document.getElementById("stage"), G = [];
+window.__issues = [];
+function line(text, px, w, y, color, track) {
+  const d = document.createElement("div"); d.className = "ln " + (ink ? "ink" : "light"); d.textContent = text; stage.appendChild(d);
+  d.style.cssText += `left:${X}px;top:${y}px;font-size:${px * S}px;font-weight:${w};letter-spacing:${track}em;padding:.12em .1em .18em 0;margin-top:-.12em;` + (color ? `color:${color};` : "");
+  if (d.offsetWidth > MAXW) { const f = px * MAXW / d.offsetWidth; d.style.fontSize = f * S + "px"; if (f < 40) window.__issues.push(`"${text}" shrinks to ${f.toFixed(0)} px: shorten it (40 px at least)`); }
+  return d;
+}
+function build() {
+  let y = Y0; const title = [];
+  for (const t of D.title || []) { title.push(line(t, 88 * K, 800, y, "", -.045)); y += 92 * K * S; }
+  y += 26 * K * S;
+  for (const g of D.groups || []) {
+    let yy = y; const o = { at: g.at, name: null, items: [], t: [] };
+    if (g.name) { o.name = line(g.name, 60 * K, 700, yy, ROLE[role] || role, -.04); yy += 80 * K * S; }
+    const it = g.items || [];
+    if (it.length > 5) window.__issues.push(`"${g.name}" has ${it.length} lines: 5 at most, or nobody can read them`);
+    it.forEach((v, i) => { o.items.push(line(`${i + 1}. ${v}`, 50 * K, 600, yy, "", -.03)); o.t.push((g.beats || [])[i] ?? g.at + .05 + i * .06); yy += 68 * K * S; });
+    if (g.done) { o.items.push(line(g.done, 54 * K, 600, yy, "", -.03)); o.t.push(g.at + .05); }
+    if (yy > innerHeight * .78) window.__issues.push("the list runs under y 1500: fewer lines, or a smaller size");
+    G.push(o);
+  }
+  window.__title = title;
+  window.__issues.forEach((m) => console.error("[type-list] " + m));
+}
+// a soft-edged wipe from the left: letters come in as if typed, without a cursor
+const wipe = (el, p) => { el.style.opacity = p > 0 ? 1 : 0; const e = p * 118; el.style.webkitMaskImage = p >= 1 ? "none" : `linear-gradient(90deg,#000 ${e - 18}%,transparent ${e}%)`; };
+const END = Number(P.get("end") || D.end || Math.max(3, ...(D.groups || []).map((g) => Math.max(g.at, ...(g.beats || [])) + 2.4)));
+window.__duration = END;
+window.__sfx = (D.groups || []).flatMap((g) => g.beats ? g.beats.map((t) => ({ t, sfx: "tick" })) : [{ t: g.at, sfx: "type" }]);
+window.__seek = (t) => {
+  const bye = 1 - clamp((t - END + .18) / .16);
+  stage.style.opacity = bye;
+  (window.__title || []).forEach((el, i) => wipe(el, out3((t - .02 - i * .07) / .2)));
+  const now = G.reduce((a, g, i) => t >= g.at ? i : a, -1);
+  G.forEach((g, i) => {
+    const on = i === now;
+    if (g.name) wipe(g.name, on ? out3((t - g.at + .03) / .12) : 0);
+    g.items.forEach((el, j) => wipe(el, on ? clamp((t - g.t[j]) / .15) : 0));
+  });
+};
+window.__logoStatus = "loading";
+Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]).then(() => { build(); window.__seek(0); window.__logoStatus = "none"; });
+</script>
+</body>
+</html>

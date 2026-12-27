@@ -20,6 +20,10 @@ import argparse
 import json
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vsample   # noqa: E402
 
 import numpy as np
 
@@ -43,12 +47,15 @@ def duration(video):
         sys.exit(f"Could not read the duration of {video}. Is it a video file?")
 
 
+def spec(dur, max_samples=240):
+    fps = min(2.0, max_samples / max(dur, 0.1))
+    return f"fps={fps},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},format=gray", "gray"
+
+
 def track(video, max_samples=240):
     dur = duration(video)
     fps = min(2.0, max_samples / max(dur, 0.1))
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-vf",
-                          f"fps={fps},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},format=gray",
-                          "-f", "rawvideo", "-"], capture_output=True).stdout
+    raw = vsample.read(video, *spec(dur, max_samples))
     n = len(raw) // (W * H)
     if n == 0:
         sys.exit(f"No frames could be read from {video}.")

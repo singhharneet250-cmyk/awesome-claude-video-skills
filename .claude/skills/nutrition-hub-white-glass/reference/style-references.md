@@ -1407,3 +1407,8 @@ subscriber counts we can't source.
 (R41), the white page the speaker rises over while the room paints in, and words behind the head that land before the speaker
 does (R42). **Left out:** their fonts (owner: "Typography fonts remains same as previous ones"), logos, app screens and claims.
 **Made ours:** the Flow Kit in `effect-names.md`, in Inter Display with the letters close, our red and blue, our own icons and sounds.
+
+## R43: "Learn these editing skills" (owner's upload, 2026-12-27)
+
+A 10.8 s talking head with a typed list of 50 skills in five groups. All 50 mapped to our tools, the measurements and what
+was built: `reference/editing-skills-50.md`.

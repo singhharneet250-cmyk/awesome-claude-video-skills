@@ -1468,7 +1468,7 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "progress": "Progress Pill", "panels": "Spatial Panels", "strip": "Photo Strip", "echo": "Echo Stack", "tracking": "Tracking Reveal",
          "banner": "Comment Banner", "cta": "Comment CTA", "lens": "Glass Lens", "photos": "Photo Scatter", "dots": "Dot Grid",
          "panels3": "Three Panels", "meter": "Level Meter", "steps": "Steps", "dose": "Dose Picker", "dial": "Fill Dial", "week": "Week Strip",
-         "icons": "Icon Row", "fan": "Card Fan", "halo": "Glass Halo", "select": "Selection Frame", "lockup-captions": "Lockup Captions",
+         "icons": "Icon Row", "fan": "Card Fan", "halo": "Glass Halo", "select": "Selection Frame", "lockup-captions": "Lockup Captions", "type-list": "Typed List",
          "headline-wall": "Headline Wall", "chat-takeover": "Chat Takeover", "phone-mockup": "Phone Mockup", "hook-slam": "Slam Hook",
          "ui-world": "UI World", "overlay-callout": "Data Callout", "reel-9x16": "End Card", "molecule-3d": "3D Molecule",
          "product-hero-3d": "Product Hero", "orbit": "Orbit", "escape": "Frame Escape", "behind": "Word Behind", "frames": "Photo Frames", "radio": "Radio Hook", "sticky": "Sticky Text",
@@ -3223,6 +3223,23 @@ def direct(e):
     asl = D / (ncut + 1) if D else 0
     item(asl <= 4.0, "Cut pace (R25 a cut every 2.2 s, R26 every 1.8 s)", f"a cut every {asl:.1f} s ({ncut} cuts)",
          "add b-roll cutaways on the nouns the talk names (decision 23 asks for the footage)", 0)
+    # R43 (2026-12-27): vary the length of the shots, and find the slowest tenth of the reel
+    edge = sorted({0.0, D} | {x for b in br for x in (b["start"], b["end"])} | {float(x) for x in e.get("cuts", [])}
+                  | {float(m.get("at", m.get("start", 0))) for m in e.get("moves", []) if m.get("move") in CUT_MOVES})
+    shot = [b - a for a, b in zip(edge, edge[1:]) if b - a > 0.05 and b <= D + 0.01]
+    vary = (sum((x - sum(shot) / len(shot)) ** 2 for x in shot) / len(shot)) ** 0.5 / (sum(shot) / len(shot)) if len(shot) > 3 else 0
+    item(vary >= 0.35, "Varied shot length (even shots feel like a slideshow)",
+         f"{min(shot):.1f} to {max(shot):.1f} s, {len(shot)} shots" if shot else "one shot",
+         "hold the shot of the main point longer and cut the shots round it shorter", 0)
+    busy = sorted(set(pics) | {s[0] for s in sounds})
+    dull = sorted((sum(1 for x in busy if t <= x < t + 2) + 0.5 * sum(1 for c in cues if t <= c[0] < t + 2), t) for t in
+                  [k * 0.5 for k in range(int(max(0, D - 2) * 2) + 1)])
+    slow, pickd = [], max(1, round(D * 0.10 / 2))                              # spots of 2 s that add up to about a tenth
+    for n_, t in dull:
+        if len(slow) < pickd and all(abs(t - q) >= 2 for q in slow):
+            slow.append(t)
+    item(not dull or dull[0][0] >= 2, "The slowest 10 % of the reel", ", ".join(f"{t:.1f}-{t + 2:.1f} s" for t in sorted(slow)) or "none",
+         "watch these seconds first: cut the line shorter, or give it a picture or a sound", 0)
     burst = [b for b in real if b["end"] - b["start"] <= 0.6 and D - 8 <= b["start"] <= D]
     item(len(burst) >= 3 or not real, "Montage burst before the call to action (R25, R26: 9-12 shots in 4 s)",
          f"{len(burst)} quick shots in the last 8 s", "cut 4-8 shots of 0.35-0.5 s on the beat just before the CTA (a stack for 2-3 of them)", 0)

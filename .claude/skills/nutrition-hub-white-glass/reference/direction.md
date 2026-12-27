@@ -127,6 +127,8 @@ Scores the plan out of 100 and lists fixes with timestamps:
 | Cut pace (tip) | a cut every 4 s or less (R25 every 2.2 s, R26 every 1.8 s; measured 2026-12-10) |
 | Montage burst (tip) | 3+ quick shots (0.35-0.5 s) in the last 8 s before the CTA (R25 12 in 4.1 s, R26 9 in 3.7 s) |
 | Rule check | `timeline.py check` has no FAIL |
+| Varied shot length (tip) | the spread of shot lengths is 35 % of their average or more (R43, 2026-12-27) |
+| The slowest 10 % (tip) | names the seconds with the fewest new pictures, words and sounds, to watch and cut first (R43) |
 | Unique (tip) | 35 % or less of the pieces shared with the last reel (§0.5, 2026-12-22) |
 | Polish: colour across the takes (tip) | the colour jump at every take join under 4 ΔE (decision 35, 2026-12-19) |
 | Polish: J and L cuts (tip) | a cutaway with its own sound has `"nat"`, `"j"` and `"l"` |
