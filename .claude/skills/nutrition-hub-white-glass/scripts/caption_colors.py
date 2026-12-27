@@ -27,6 +27,10 @@ import colorsys
 import json
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vsample   # noqa: E402
 
 import numpy as np
 
@@ -46,14 +50,16 @@ def duration(video):
         sys.exit(f"Could not read the duration of {video}. Is it a video file?")
 
 
+def spec(dur):
+    fps = min(2.0, MAX_SAMPLES / max(dur, 0.1))
+    return f"fps={fps},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}", "rgb24"
+
+
 def frames(video):
     """Sampled frames as float RGB (0..1), 180x320 crop-to-fill, plus their timestamps."""
     dur = duration(video)
     fps = min(2.0, MAX_SAMPLES / max(dur, 0.1))
-    cmd = ["ffmpeg", "-v", "error", "-i", video, "-vf",
-           f"fps={fps},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}",
-           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
-    raw = subprocess.run(cmd, capture_output=True).stdout
+    raw = vsample.read(video, *spec(dur))
     n = len(raw) // (W * H * 3)
     if n == 0:
         sys.exit(f"No frames could be read from {video}.")

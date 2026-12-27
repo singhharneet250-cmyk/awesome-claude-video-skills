@@ -31,6 +31,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vsample   # noqa: E402
 from person_track import track, face_at   # noqa: E402
 
 FW, FH = 1080, 1920                      # output canvas
@@ -43,14 +44,17 @@ PREF = {"left": 0.0, "right": 0.0, "top": 0.3, "chest": 0.8, "bottom": 1.0}
 BLUR_COST, CALM, KEEP, LINE_COST = 1.5, 4.0, 1.0, 0.35
 
 
+def spec(dur, max_samples=240):
+    fps = min(2.0, max_samples / max(dur, 0.1))
+    return f"fps={fps},scale={AW}:{AH}:force_original_aspect_ratio=increase,crop={AW}:{AH}", "rgb24"
+
+
 def frames(video, max_samples=240):
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video],
                          capture_output=True, text=True).stdout.strip()
     dur = float(out)
     fps = min(2.0, max_samples / max(dur, 0.1))
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-vf",
-                          f"fps={fps},scale={AW}:{AH}:force_original_aspect_ratio=increase,crop={AW}:{AH}",
-                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    raw = vsample.read(video, *spec(dur, max_samples))
     n = len(raw) // (AW * AH * 3)
     rgb = np.frombuffer(raw[: n * AW * AH * 3], np.uint8).reshape(n, AH, AW, 3).astype(np.float32) / 255
     g = rgb @ np.array([0.299, 0.587, 0.114], np.float32) * 255

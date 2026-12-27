@@ -603,6 +603,9 @@ def main():
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from caption_colors import analyse, is_light_at, is_busy_at, clashes_at
         zone = args.position
+        import vsample, caption_colors, person_track, layout_plan as lp     # one read of the video for all three (2026-12-27)
+        dur = caption_colors.duration(args.match)
+        vsample.warm(args.match, [caption_colors.spec(dur)] + ([person_track.spec(dur), lp.spec(dur)] if args.position == "auto" else []))
         if args.position == "auto":
             from layout_plan import Planner
             avoid = []

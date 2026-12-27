@@ -52,6 +52,7 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | A sport or Swiss poster (R31 design images) | `reference/effect-names.md` (Posters) and `templates/poster.html` |
 | Directing a reel: the slate, the Director's brief, the Director's cut, the review after posting; hook, retention, the Director's report | `reference/direction.md` (§0 for the director's role) |
 | A style from the owner's reference reels | `reference/style-references.md` |
+| Colour of a take: scopes, skin tone, one colour, light on the face, the same look again (R43) | `scripts/grade.py --help`; all 50 editing skills and where they live: `reference/editing-skills-50.md` |
 | A pro editor UI piece or footage effect (Money Card, Selection Tags, Mosaic Tiles, Tall Stack, Pixel Sweep...) | `reference/effect-names.md` (Pro editor pack), `reference/style-references.md` (R31) |
 | A font pairing or font upgrade, or another font for a video | `reference/typography-pairings.md`, decision 26 (`assets/fonts/fonts.json`) |
 | Picking the best take, cutting the pauses, the editor's polish pass (decision 35) | `reference/footage-editing.md` §1b |
@@ -609,6 +610,10 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     - **Flow Kit** (R40 to R42, 2026-12-24) and **colours that follow the wall** *(owner: "Also double check the colour
       combinations too")*: on a pale wall white turns ink and red, blue, orange and yellow take deeper tones (about 4:1); a
       colour given by hand is kept. `reference/effect-names.md`, R40 to R42.
+    - **The 50 editing skills** (R43, 2026-12-27; owner, with the reel: "Upgrade yourself"): all 50 mapped to our tools in
+      `reference/editing-skills-50.md`. New, each offered on a still or a sample first (decision 14): the colour desk
+      (`grade.py`; it never changes how light a person's skin is), the Speed Ramp, room tone and the Typed List. The
+      Director's report now checks the spread of shot lengths and names the slowest 10 % of the reel.
 
 ## Current defaults (one row per default)
 

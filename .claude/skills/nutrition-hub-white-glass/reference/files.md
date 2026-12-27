@@ -27,6 +27,7 @@ templates/motion-kit.html      R8–R27 + tested films: the motion-kit beats and
 templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): tilt, flip, phone, fold, stack, carousel, bars, prism (§4 P)
 templates/camera-captions.html  3D Camera Captions: words standing in space round the speaker, a slow camera move (layer=back or front, data=)
 templates/lockup-captions.html  Lockup Captions: a small lead-in line over one big punch word that fills on its word
+templates/type-list.html       Typed List (R43): a fixed title, a short numbered list typing in under it per spoken group (data=, ?tone=ink, ?role=)
 templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene=): stack, hook, fill, label, connect, cta, word, float,
                                notify; white words, coloured icon tiles, Island Pop entries. A "+" in a ?param= is written %2B
 templates/studio-3d.html       realistic 3D b-roll beats in a PBR studio (three.js, wg3d.js; 2026-12-14): ?scene=scoop (Scoop Drop),
@@ -83,6 +84,10 @@ scripts/bottom_blur.py         R6 bottom blur band for footage: progressive blur
 scripts/broll.py               b-roll cutaways over a talking head: on spoken words or set times; cut, white dip, dissolve or Focus Pull (R26); Split Stack (R25), Triple Stack (R26), flicks; "need" entries ask the owner for footage (decision 23)
 scripts/slide.py               moves on joins: Whip Slide, Slide Aside and Back, Glitch Cut, Light Wipe (also through "moves" in edit.json)
 scripts/private_brand.py       the owner's handle and phone from the private reels repo; leaves them out when the file is not there
+scripts/grade.py               the colour desk (R43): scopes, skin tone line, contrast, one colour at a time, a light window, a repeatable look
+scripts/ramp.py                speed ramp for b-roll without speech, with motion blur (R43)
+scripts/roomtone.py            room tone under the take, made from its own pauses (R43)
+scripts/vsample.py             small sampled frames of a video, read once and shared by the caption tools (speed, 2026-12-27)
 scripts/sfx.py                 original SFX kit (41 synthesised sounds; R31 added sub, air, pixel, xray, dclick, uiblip, crack, decode) + mixer: cue sheets, b-roll plans, levels under the voice, b-roll J/L-cut sound (R25), -14 LUFS master
 scripts/score.py               original music made in code (no licence): 120 BPM pad, FM pluck arpeggio, bells, sub pulse, swells on cuts;
                                --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build);
