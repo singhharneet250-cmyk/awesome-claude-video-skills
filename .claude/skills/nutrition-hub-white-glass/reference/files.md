@@ -25,6 +25,8 @@ templates/phone-mockup.html    R7: a porcelain phone swings in beside the head w
 templates/ui-world.html        R7: glass UI cards act out a task (prompt, progress, filmstrip, preview)
 templates/motion-kit.html      R8–R27 + tested films: the motion-kit beats and overlays by name (?scene=; R25–R26 added tracker, countdown, number, follow, inaction, tracks, logos, event, name; R27 picto, receipt, badge, series), springs, carried red dot
 templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): tilt, flip, phone, fold, stack, carousel, bars, prism (§4 P)
+templates/camera-captions.html  3D Camera Captions: words standing in space round the speaker, a slow camera move (layer=back or front, data=)
+templates/lockup-captions.html  Lockup Captions: a small lead-in line over one big punch word that fills on its word
 templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene=): stack, hook, fill, label, connect, cta, word, float,
                                notify; white words, coloured icon tiles, Island Pop entries. A "+" in a ?param= is written %2B
 templates/studio-3d.html       realistic 3D b-roll beats in a PBR studio (three.js, wg3d.js; 2026-12-14): ?scene=scoop (Scoop Drop),
@@ -79,6 +81,8 @@ scripts/stress.py              the stressed words of a finished reel (2026-12-26
 scripts/caption_colors.py      reads a video and picks caption colours to match it (used by captions.py --match)
 scripts/bottom_blur.py         R6 bottom blur band for footage: progressive blur + dark or light fade (--auto follows the person)
 scripts/broll.py               b-roll cutaways over a talking head: on spoken words or set times; cut, white dip, dissolve or Focus Pull (R26); Split Stack (R25), Triple Stack (R26), flicks; "need" entries ask the owner for footage (decision 23)
+scripts/slide.py               moves on joins: Whip Slide, Slide Aside and Back, Glitch Cut, Light Wipe (also through "moves" in edit.json)
+scripts/private_brand.py       the owner's handle and phone from the private reels repo; leaves them out when the file is not there
 scripts/sfx.py                 original SFX kit (41 synthesised sounds; R31 added sub, air, pixel, xray, dclick, uiblip, crack, decode) + mixer: cue sheets, b-roll plans, levels under the voice, b-roll J/L-cut sound (R25), -14 LUFS master
 scripts/score.py               original music made in code (no licence): 120 BPM pad, FM pluck arpeggio, bells, sub pulse, swells on cuts;
                                --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build);

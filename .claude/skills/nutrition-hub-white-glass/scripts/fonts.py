@@ -99,6 +99,8 @@ def caption_fs(key=None, base=62):
 
 
 def main():
+    if sys.argv[1:2] in (["-h"], ["--help"]):
+        print(__doc__); return
     for k in sys.argv[1:] or keys():
         F, m = get(k), metrics(k)
         print(f"{k:17} {F['name']:18} {F['kind']:7} caption {caption_fs(k):3} px  char_w {m['char_w']:.3f}  "

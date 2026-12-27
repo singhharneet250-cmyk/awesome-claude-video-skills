@@ -294,6 +294,8 @@ def table(e, words, h=None):
 
 def main():
     a = sys.argv[1:]
+    if a[:1] in (["-h"], ["--help"]):
+        print(__doc__); return
     if a[:1] == ["catalog"]:
         h = history()[::-1]
         for j in dict.fromkeys(x for v in P.values() for x in v[1].split()):
