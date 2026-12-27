@@ -74,7 +74,8 @@ scripts/fonts.py               the font registry (assets/fonts/fonts.json): list
 assets/fonts/fonts.json        the faces a video can use, with their libass and CSS names, files and tracking (decision 26)
 scripts/caption_tone.py        captions keep their contrast over a cut (2026-12-26): white or ink, words and halo together, on the frame the shot changes; run by render
 scripts/tempo.py               a faster, more energetic version of a finished reel (2026-12-26): picture and voice 1.15x at the same pitch, a 128 BPM energy score that hits the cuts and big words, ducked by the voice; about 3 minutes, no scene rendered again
-scripts/vfx_pass.py            VFX over a finished reel from energy.json (2026-12-26): zoom blur, glitch, streak and light wipe on the cuts, coloured light behind the speaker on the big words; run by tempo.py --vfx, with an extra layer of sound effects
+scripts/vfx_pass.py            VFX over a finished reel from energy.json (2026-12-26): zoom blur, glitch, streak and light wipe on the cuts, zooms on the stressed words (punch, hit, push), coloured light behind the speaker on the big words; run by tempo.py --vfx, with an extra layer of sound effects
+scripts/stress.py              the stressed words of a finished reel (2026-12-26): the caption pops in 1.4x bigger and in colour on its word; run by tempo.py --vfx when energy.json has "words" ("lift" raises the voice 2.5 dB on them)
 scripts/caption_colors.py      reads a video and picks caption colours to match it (used by captions.py --match)
 scripts/bottom_blur.py         R6 bottom blur band for footage: progressive blur + dark or light fade (--auto follows the person)
 scripts/broll.py               b-roll cutaways over a talking head: on spoken words or set times; cut, white dip, dissolve or Focus Pull (R26); Split Stack (R25), Triple Stack (R26), flicks; "need" entries ask the owner for footage (decision 23)

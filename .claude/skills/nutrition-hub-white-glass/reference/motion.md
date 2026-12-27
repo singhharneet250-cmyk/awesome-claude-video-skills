@@ -19,6 +19,7 @@
   `timeline.py` from `"moves"`. The whip pushes one take off and the next on in 6 frames with real motion blur, on a
   join only; the slide aside moves the picture 32% of the width in 0.4 s (motion blur, eased in and out, no
   overshoot), carries the room on from the picture's edge and frosts it, and one or two words rise in there.
+- **Zooms on stressed words** (owner, 2026-12-26: "Make stress on words and try effects like zoom etc"): allowed when the owner asks for that reel, over the ban below: a punch to 1.07-1.16 on a word, a hit of 1.05 with a short shake as a big word lands, a slow push to 1.08; with `stress.py` captions and a 2.5 dB voice lift (`tempo.py --vfx`). Offered per video.
 - **Banned:** whip pans inside a shot (the Whip Slide on a join is the exception), glitch or RGB split, camera zoom punches on footage, camera shake,
   flash frames, spins, bounces, light leaks, star wipes. A **Flick** (a 1-frame shot of real footage or a photo, R25, on
   the owner's ask 2026-12-10) is not a flash frame: at most 3 a second (WCAG 2.3.1), and `broll.py` refuses a 4th.
