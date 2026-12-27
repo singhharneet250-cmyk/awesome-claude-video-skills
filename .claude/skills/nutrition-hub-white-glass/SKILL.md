@@ -473,6 +473,14 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
     --no-band`, then `panel params.json --three` (A Logo Red, the approved one; B blue; C orange). Words only from the reel;
     check the cut-out's edge zoomed in (wall seen through a hood's strap loop stayed on the first one). The editorial
     cover above stays as an option.
+    - **The face follows the topic** *(2026-12-27: "Choose my face expression according to the topic style. If its serious
+      choose and funny or informative")*: it replaces the smile on every cover. Serious for a warning or a check, a raised
+      eyebrow for a joke or a tease, a warm smile for tips and motivation. Pick it by eye from the owner's real frames;
+      never change a face.
+    - **Cut-out covers** *(options, from the owner's references of 2026-12-27)*: `scripts/cover_cutout.py`, three styles:
+      `quote`, `poster`, `torn`. No made-up likes, badges or replies on the quote card.
+      The round profile picture is the whole original logo on white, with the name written beside it *(2026-12-27: "For
+      profile picture use nutrition hub logo image")*; the red poster carries the logo on a white paper tag.
 33. **Change only the part that changed** *(2026-12-17: "ALSO MAKE IT FLEXIBLE IN RENDERING SO IF WE NEED ANYTHING
     CHANGE DONOT RENDER THE WHOLE VIDEO JUST MAKE CHANGES FOR THAT PARTS ONLY", "ALSO ADD SKILLS TO IMPROVES VIDEO
     EDITING PERFORMANCE TOO")*. After a final render, a change to a few seconds is a patch, never a full render:
