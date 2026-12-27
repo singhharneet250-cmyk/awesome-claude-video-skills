@@ -61,7 +61,8 @@ other skill, plugin or default. In short:
     the templates as `window.NH_PRIVATE`), never in this repo (owner, 2026-12-17: "Yes move it to private repo").
 11. After every reel's final render, make its publishing pack (owner, 2026-12-03): the reel cover (9:16, 2160x3840;
     the editorial cover with a positive, smiling face, owner 2026-12-17: "ALWAYS USE POSITIVE SMILE FACE FOR COVER";
-    the skill's decision 32; since 2026-12-26 the panel cover, `cover_frame.py panel`, is the style, the editorial one on request)
+    since 2026-12-27 the face follows the topic instead: "If its serious choose and funny or informative"; the skill's decision 32; since 2026-12-26 the panel cover, `cover_frame.py panel`, is the style, the editorial one on request; since 2026-12-27 ask the owner before
+    making any cover: "as me before make cover": style, colours, letters, words, face)
     and the text (Instagram Reel caption, YouTube Shorts title, description, tags, pinned comments). No Instagram
     carousel and no YouTube thumbnail unless the owner asks for one (owner, 2026-12-13: the carousel "Don't make it in
     future", the thumbnail only "when I told you to make"); asked for, they come at full resolution (carousel 2160x2700,
@@ -184,5 +185,5 @@ other skill, plugin or default. In short:
   - Test it on the owner's footage.
   - Offer it as an option per video (the skill's decision 22).
 - Offer, don't block: make 2-3 variants with a recommendation and keep going. Stills and posts are made and shown
-  straight away; plan-first is for video renders.
+  straight away (covers: ask first, item 11); plan-first is for video renders.
 - The **Fixed** rules above never bend.
