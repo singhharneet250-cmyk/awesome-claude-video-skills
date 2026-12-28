@@ -16,6 +16,8 @@ Look: "bright" (default) = clean, light, for a light room (owner: "Use light bac
 Alive (2026-12-25, owner: "Make background seems alive for transition as well as side affects"): --alive with one wide photo
 and one --crop per place on it: swaying leaves and lamps, drifting light and dust; the camera pans along the wall where the
 --rooms number changes (bg_alive.py has the details; --lamps "x,y;x,y" = the bulbs, shares of the photo).
+Glass (2026-12-28): --bg glass:daylight (behind a speaker) or glass:shelf (busier) = a real ribbed-glass room with living light, bg_glass.py;
+its window also lights the speaker from the left. Use --look none with it: the room is already graded.
 Use a background only when the owner asks for that video (standing decision 2), and one they may use for business."""
 import argparse, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -114,6 +116,13 @@ def main():
     if not 0 <= k <= 1.4:
         sys.exit("--strength: 0 to 1.4")
     crops, gains = a.crop or [], a.gain or []
+    glass = None
+    if a.bg[0].startswith("glass:"):          # a real ribbed-glass room, bg_glass.py
+        import bg_glass
+        if len(a.bg) > 1 or a.alive:
+            sys.exit("--bg glass: one room, without --alive")
+        glass = bg_glass.Glass(a.bg[0].split(":")[1]); a.blur = 1
+        still = tempfile.NamedTemporaryFile(suffix=".png"); cv2.imwrite(still.name, (glass.room(0) * 255).astype(np.uint8)); a.bg = [still.name]
     sets = [room(p, crops[j] if j < len(crops) else "1,.5,.5", gains[j] if j < len(gains) else 1.0, a.blur) for j, p in enumerate(a.bg * max(1, len(crops)) if a.alive else a.bg)]
     pick = [int(x) - 1 for x in a.rooms.split(",") if x.strip()] or [0] * len(shots)
     if len(pick) != len(shots) or not all(0 <= x < len(sets) for x in pick):
@@ -125,7 +134,7 @@ def main():
             sys.exit("--alive: one --bg (a wide photo) and at least one --crop")
         alive = bg_alive.Alive(a.bg[0], [tuple(map(float, c.split(","))) for c in crops], gains[0] if gains else 1.0, a.blur, (W, H), shots, pick,
                                [tuple(map(float, x.split(","))) for x in a.lamps.split(";") if x.strip()], a.alive)
-    lift = LIFT.get(a.look, 1.0)
+    alive = alive or glass; lift = LIFT.get(a.look, 1.0)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     v = 1 - LOOKS.get(a.look, LOOKS["bright"])["vig"] * np.clip(((xx / W - .5) / .75) ** 2 + ((yy / H - .42) / .72) ** 2, 0, 1)
     cut = ["-ss", f"{a.ss}"] + (["-t", f"{a.t}"] if a.t else [])
@@ -153,12 +162,14 @@ def main():
             if k or a.down:
                 F, M = warp(F, sc, dx, a.down), warp(M, sc, dx, a.down)
             e = np.clip(M, 0, 1)
+            if glass:          # a tighter edge: against pale glass the old room shows as a line round the coat
+                e = np.clip((cv2.GaussianBlur(cv2.erode(e, np.ones((5, 5))), (0, 0), .8) - .10) / .86, 0, 1)
             B = alive.room(a.ss + i / fps, bs, bx, ANCHOR) if alive else warp(bg, bs, bx) if k else bg
             q = cv2.GaussianBlur(cv2.resize(e, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 7.5)
             q = cv2.warpAffine(q, np.float32([[1, 0, 2.5], [0, 1, 3]]), (W // 8, H // 8), borderMode=cv2.BORDER_REPLICATE)
             B = B * (1 - a.shadow * cv2.resize(q, (W, H))[..., None] * np.float32([.93, .97, 1]))     # a soft shadow on the wall
-            w = cv2.GaussianBlur(np.clip(e - cv2.erode(e, np.ones((13, 13))), 0, 1), (0, 0), 5)[..., None] * .26
-            F = np.clip(F, 0, 1) ** lift * amb
+            w = cv2.GaussianBlur(np.clip(e - cv2.erode(e, np.ones((13, 13))), 0, 1), (0, 0), 5)[..., None] * (.10 if glass else .26)
+            F = glass.speaker(F, a.ss + i / fps) if glass else np.clip(F, 0, 1) ** lift * amb
             F = F * (1 - w) + glow * w                                                                # the room's light on the outline
             out = B * (1 - e[..., None]) + F * e[..., None]
             if alive:

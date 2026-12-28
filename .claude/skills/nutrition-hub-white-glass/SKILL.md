@@ -615,6 +615,10 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         parallax push, whole-video grade): "Use light background", "3d camera effects", "Improve background removal".
       - the living room *(2026-12-25: "Make background seems alive for transition as well as side affects")*: `bg_camera.py --alive`
         with one wide photo and a `--crop` per place (`scripts/bg_alive.py`); `--correct` when the face comes out too bright.
+      - real ribbed glass rooms *(2026-12-28: "Make the glass more realistic", then "We can try it our future reels")*:
+        `bg_camera.py --bg glass:daylight --look none` behind the speaker, `bg_glass.py shelf` for hooks, b-roll and products. Ray
+        traced glass with a real scene behind it; its light moves and also lights the speaker. Offered per video with a still. A drawn
+        version came first and the owner did not like it: don't draw glass, render it (`scripts/glass_scene.py`).
       - font C, `"font": "inter-tight"`: a small SemiBold lead, a big bold key word, very tight; card red `#FC472D`, blue
         `#0060CC`, ink `#1E2530` leads. Captions 1.9x with no outline (`"outline"`, `"track"`, `"chest_y"`): "donot use thin
         outline for captions", "Double check the typography and captions size for better visibility".
