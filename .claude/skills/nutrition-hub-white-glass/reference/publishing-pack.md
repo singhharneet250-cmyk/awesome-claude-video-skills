@@ -67,6 +67,9 @@
       - Copy only what the reel says. Add no new numbers. If a number is used, it needs its unit and source. No cure
         claims. Add the varied-diet line when supplements are named, and "General jaankari, medical salah nahi".
       - Five focused hashtags on Instagram.
+      - Emojis in every distribution text *(owner, 2026-12-28: "also add emojis in distribution materials", "For more attention")*:
+        captions, descriptions and pinned comments get one at the start of most lines; a YouTube title takes one at most. None
+        that hints at a cure or a promised result, and none in tags or hashtags.
       - Keywords *(2026-12-21)*: with vidIQ connected (`reference/companions.md`), quote the credits, and on the owner's OK check the three Shorts titles and
         the tags with its keyword research (search volume and competition), put the strongest title first and say why
         in one line. The words still come from the reel.

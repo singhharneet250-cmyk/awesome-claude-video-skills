@@ -125,6 +125,9 @@ cards". `scripts/product_post.py` + `templates/product-post.html`, 4:5 at 2160x2
   generated"): send the Instagram text together with the image, in English: a hook line, the label's facts as a short list, one
   easy question, how to reach the shop (handle and phone from `brand-private.json`, never in this repo), the source and
   varied-diet line, about five hashtags. A maker's claim reads "as stated on the label"; no benefit or stock claims.
+  **Emojis** (owner, 2026-12-28: "also add emojis in distribution materials", "For more attention"): one at the start of most
+  lines, two or three in the hook, matched to the product's colours or the line's meaning (🛒 shop, 📞 phone, 👇 question, ⚠️ the
+  varied-diet line). None that hints at a cure or a promised result (💊, 🔥 fat loss, 💪 growth), and none on the image.
 - **The round window** (`focus`, `zoom`) shows a whole word or picture and never the maker's benefit claims.
 - Capitals keep units and names as written: 75 g, HCl, CreaSyn.
 - **English only** on Instagram posts (the reels' captions stay Roman Punjabi).
