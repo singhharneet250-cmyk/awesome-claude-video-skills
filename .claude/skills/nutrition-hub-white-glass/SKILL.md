@@ -504,7 +504,11 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       label's own colour; white hues on request (`"scheme": "white"`: ink words, red accent, the maker's logo in its own colour). Reel covers keep the schemes above: don't offer these there.
       **Ribbed glass for products, two letter styles** *(2026-12-27, the ABE post)*: `"letters": "panel"` = "Use original ribbed
       glass with bright colours and colour panel typography style" (the ribs bend a wide copy of the pack to both sides, the
-      sharp untouched pack in front, Colour Panel letters on top); `"letters": "lockup"` = the name behind the lid, blended.
+      sharp untouched pack in front, Colour Panel letters on top);
+      real fluted glass and matched light on every ribbed product post ("Also give glass more realistic appearance", "Colour
+      grading according for realistic appearance"): each flute is a lens with highlights and dark joins, the pack is lit
+      from the left with the room's colour in its blacks and a shadow to the right; label words stay as printed;
+      the glass never shifts the room's own colour ("Use original background colour"); `"letters": "lockup"` = the name behind the lid, blended.
       **One brief, any style** *(2026-12-27: "Make them flexible")*: `cover_any.py brief.json` puts the same words, face, colours
       and letters into any of the 15 named styles, on one named sheet or as finals (`--styles ribbed,torn --final`). It places
       the head by its size, shrinks long words, and stops when words touch, leave the grid crop or cover the face; still look

@@ -117,20 +117,57 @@ SKY = {"grey": ((20, 34, 96, 206, 236), (21, 36, 99, 208, 237), (24, 41, 106, 21
        "ice": ((10, 17, 62, 172, 222), (17, 30, 88, 200, 236), (26, 46, 114, 222, 246))}         # winter: cool charcoal down to frost
 
 
+def light_pack(src, m, room, pale, out):
+    """The pack graded into the room (owner, 2026-12-27: "Colour grading according for realistic appearance"): one key light from the left,
+    the curve of the tub, the room's colour in its blacks and on its rims. Only light and colour change; every label word stays as printed."""
+    im = np.asarray(Image.open(src).convert("RGBA")).astype(np.float32); H, W = im.shape[:2]; q = W / 1080; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    v = (xx / q - m["hx"]) / (m["hw"] / 2); h = np.clip((yy / q - m["top"]) / m["h"], 0, 1); av = np.clip(np.abs(v), 0, 1); rgb = im[..., :3] / 255; amb = np.float32(room) / 255
+    gain = 1.03 + .15 * np.exp(-((v + .50) / .30) ** 2) - .20 * np.clip(v, 0, 1) ** 2.2 - .13 * av ** 8 - .10 * h ** 5; rgb = rgb * gain[..., None]
+    y = rgb @ np.float32([.2126, .7152, .0722]); air = (.030 + (.20 if pale else .26) * av ** 9) * (1 - .55 * np.clip(y, 0, 1)); rgb = rgb * (1 - air[..., None] * .5) + amb * air[..., None]          # room light in the blacks and on the rims
+    sp = (.17 * np.exp(-((v + .70) / .055) ** 2) + .07 * np.exp(-((v + .58) / .16) ** 2) + .07 * np.exp(-((v - .86) / .035) ** 2)) * np.clip(1.15 - .55 * h, 0, 1); key = np.float32([1, 1, 1]) if pale else np.float32([.80, .93, 1]); rgb = 1 - (1 - np.clip(rgb, 0, 1)) * (1 - sp[..., None] * key)
+    im[..., :3] = np.clip(rgb, 0, 1) * 255; Image.fromarray(im.astype(np.uint8), "RGBA").save(out)
+
+
+def fluted(pack, sky, cx, echo, out, tone=None):
+    """Real fluted glass for product posts (owner, 2026-12-27: "give glass more realistic appearance"). Every flute is a small lens: it
+    shows a squeezed piece of what stands behind it, splits the colours a little at its edge, and carries its own highlights,
+    dark joins and soft room light. The pack behind the glass is a wide, soft copy; the sharp, untouched pack stands in front."""
+    H, W = 3840, 2160; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); pale = sky.min() > 180; back = np.broadcast_to(sky, (H, W, 3)).copy()
+    # light behind the glass: a slanted window beam and a glow behind the pack, so the flutes have something to bend
+    ln = (xx - cx) * .80 + (yy - 1500) * .60; beam = np.exp(-((ln + 760) / 250) ** 2) + .8 * np.exp(-((ln - 330) / 120) ** 2) + .7 * np.exp(-((ln - 1150) / 300) ** 2)
+    back *= (1 + (.05 if pale else .30) * (beam - beam.mean()))[..., None]
+    if tone is not None:          # the room keeps its original colour (owner, 2026-12-27: "Use original background colour"); the pack in the glass keeps its own
+        back *= np.clip(cv2.GaussianBlur((sky[:, :1] - (6 if pale else 0)) / np.maximum(tone, 1), (0, 0), sigmaX=1, sigmaY=60).reshape(H, 1, 3), .5, 1.8)
+    if echo:
+        w = cv2.warpAffine(pack, np.float32([[echo, 0, cx * (1 - echo)], [0, 1, 0]]), (W, H), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0)); al = w[..., 3:] / 255
+        w = cv2.GaussianBlur(np.dstack([w[..., :3] * al, al]), (0, 0), 9); back = w[..., :3] * (.70 if pale else .84) + back * (1 - w[..., 3:] * (.70 if pale else .84))
+    F = 150.0; u = ((xx + 30) % F) / F * 2 - 1; mid = xx - u * F / 2; au = np.abs(u); z = np.sqrt(np.clip(1 - (u * .97) ** 2, 0, 1))          # z: how far the curve faces us
+    bend = (u * 1.55 + np.sign(u) * au ** 5 * 1.5) * F / 2; r = np.zeros((H, W, 3), np.float32)
+    for i, g in enumerate((.955, 1.0, 1.045)):          # red, green and blue bend by slightly different amounts
+        r[..., i] = cv2.remap(back[..., i], mid + bend * g * 1.15, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    rng = np.random.default_rng(5); n = cv2.resize(cv2.GaussianBlur(rng.random((24, 16), np.float32), (0, 0), 1.6), (W, H), interpolation=cv2.INTER_CUBIC); n = np.clip((n - .5) * 5 + .75, .3, 1.3)
+    soft = .55 + .45 * np.cos((yy / H - .30) * 5.2); lit = n * soft
+    shade = 1 - (.14 if pale else .30) * (1 - z) ** .9 - (.05 if pale else .08) * np.clip(u, 0, 1)
+    r *= shade[..., None] ** (np.float32([1.25, 1.05, .85]) if pale else np.float32([1.1, 1, .8]))
+    hi = np.exp(-((u + .52) / .085) ** 2) * .85 + np.exp(-((u + .40) / .26) ** 2) * .30 + np.exp(-((u - .74) / .05) ** 2) * .42 + np.exp(-((u + .93) / .03) ** 2) * .55; hi = np.clip(hi * lit, 0, 1)[..., None] * (.62 if pale else .40)
+    r = r + (255 - r) * hi
+    join = np.exp(-((1 - au) / .035) ** 2)[..., None]; r *= 1 - join * (np.float32([.30, .22, .13]) if pale else np.float32([.50, .46, .34]))
+    if tone is None:          # first pass: what the glass alone does to the room's colour, row by row
+        return r.mean(1, keepdims=True)
+    a = pack[..., 3:] / 255; r = r * (1 - a) + np.clip(pack[..., :3], 0, 255) * a; Image.fromarray(dither(r)).save(out)
+
+
 def ribs(person, m, k, x, y, out, face=1.0, sky="grey", echo=0):
     """The speaker on a charcoal-to-white sky behind ribbed glass. Each rib bends the picture at its edges; over the face the ribs are off."""
     im = cv2.warpAffine(np.asarray(Image.open(person)).astype(np.float32), np.float32([[k, 0, x * 2], [0, k, y * 2]]), (2160, 3840), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
     yy, xx = np.mgrid[0:3840, 0:2160].astype(np.float32); t = yy[..., None] / 3840; a = np.clip(im[..., 3:] / 255, 0, 1)
     s = np.stack([np.interp(t[:, 0, 0], (0, .2, .42, .62, 1), v) for v in (SKY[sky] if isinstance(sky, str) else sky)], -1).astype(np.float32)[:, None]
-    if echo:          # a product: the glass bends a wide copy of the pack to both sides; the sharp, untouched pack is drawn in front of it
-        cx = (x + m["hx"] * k) * 2; w = cv2.warpAffine(im, np.float32([[echo, 0, cx * (1 - echo)], [0, 1, 0]]), (2160, 3840), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0)); w = cv2.GaussianBlur(w, (0, 0), 7)
-        im = w; a = np.clip(w[..., 3:] / 255, 0, 1); im[..., :3] = im[..., :3] / np.maximum(a, .02); a = a * (.56 if s.min() > 180 else .74)
+    if "h" in m:          # a product post: true fluted glass
+        cx = (x + m["hx"] * k) * 2; fluted(im, s, cx, echo, out, fluted(im, s, cx, 0, out)); return
     pic = np.clip(im[..., :3], 0, 255) * a + s * (1 - a)
     P = 150.0; u = ((xx + 30) % P) / P * 2 - 1; hw = m["hw"] * k * 2; cx, cy = (x + (m["hx"] - .05 * m["hw"]) * k) * 2, (y + (m["top"] + .74 * m["hw"]) * k) * 2
     rx, ry = .44 * hw, .70 * hw
-    if "h" in m:          # a product: its whole label stays clear of the ribs
-        cx, cy, rx, ry = (x + m["hx"] * k) * 2, (y + (m["top"] + m["h"] / 2) * k) * 2, .70 * hw, .70 * m["h"] * k * 2
-    d = np.hypot((xx - cx) / rx, (yy - cy) / ry) + (9 if echo else 0); off = np.clip((d - face) / .30, 0, 1); off = off * off * (3 - 2 * off)
+    d = np.hypot((xx - cx) / rx, (yy - cy) / ry); off = np.clip((d - face) / .30, 0, 1); off = off * off * (3 - 2 * off)
     pic = cv2.remap(pic, xx + off * 118 * np.sign(u) * np.abs(u) ** 2.6, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     sheen = (np.exp(-((u + .93) / .07) ** 2) * 20 - np.exp(-((u - .93) / .09) ** 2) * 16 - u * 4) * (.12 + .88 * off)
     Image.fromarray(dither(pic + sheen[..., None])).save(out)
@@ -252,6 +289,8 @@ def layers(q, w):
         spot(d["person"], w / f"{n}_spot.png"); d["person"] = str(w / f"{n}_spot.png")
     if q["style"] in ("torn", "poster") and q.get("spot"):          # "spot": true keeps the turban's own colour on the print
         spot(w / f"{n}.png", w / f"{n}_bwspot.png", w / f"{n}_bw.png", (m["top"] + 1.02 * m["hw"]) * 2); d["person"] = str(w / f"{n}_bwspot.png")
+    if q["style"] == "ribbed" and "h" in m:
+        sk = colours(q, w)["colors"].get("sky", ["#8A919C"] * 5)[2]; rm = [int(sk[i:i + 2], 16) for i in (1, 3, 5)]; light_pack(d["person"], m, rm, min(rm) > 180, w / f"{n}_lit.png"); d["person"] = str(w / f"{n}_lit.png")
     if q["style"] in ("ribbed", "tiles"):
         d["room"] = str(w / f"{q['style']}.png")
         c = colours(q, w)["colors"]; room(d["room"], *([c["glow"]] if "glow" in c else [])) if q["style"] == "tiles" else ribs(d["person"], m, k, d["x"], d["y"], d["room"], sky=[[int(h[i:i + 2], 16) for h in ([c["sky"][1], *c["sky"][1:3], c["sky"][2], c["sky"][3]] if q.get("echo") else c["sky"])] for i in (1, 3, 5)] if "sky" in c else q.get("sky", "grey"), echo=q.get("echo", 0))
