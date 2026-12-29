@@ -619,6 +619,17 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
         `bg_camera.py --bg glass:daylight --look none` behind the speaker, `bg_glass.py shelf` for hooks, b-roll and products. Ray
         traced glass with a real scene behind it; its light moves and also lights the speaker. Offered per video with a still. A drawn
         version came first and the owner did not like it: don't draw glass, render it (`scripts/glass_scene.py`).
+      - glass light that follows the clothes *(2026-12-29: "according to the clothing colour", "background glass reflection")*: three dark
+        rooms after the owner's references, `--bg glass:glow`, `glass:wave`, `glass:spikes`. The light reads the turban: `:contrast` (default,
+        the opposite colour, so the head stands out), `:match` (the same colour) or `:#RRGGBB`. Offered per video with a still; words go white.
+      - owner's glass colours *(2026-12-29, "Ok")*: teal `#00A3A3` for the next reel, blue `#1E78FF` for the one after, so two reels in a row
+        never look the same (maroon turban). Green suits food topics, violet sleep and night; not amber (skin) or red (the turban sinks).
+      - colours checked against the wall and the person *(2026-12-29: "check the colour combinations which suits accordingly the background as
+        well as person appearance")*: the light must stand clear of the turban and of the skin, so amber is never picked by itself (it
+        sits on the face's own colour; blue, teal and green turbans get a cool light), and the wave room falls off behind the big words.
+        Words: `stress.py` measures what is behind each stressed caption and turns red or orange under 2.5:1 to the scheme's yellow
+        (`"keep": true` on a word keeps its colour); big words over the head at `"width": 0.79` so a zoom hit never pushes them to the
+        edge. `bg_camera.py` also opens small gaps in the clothes where the old wall shows (`see_through`).
       - font C, `"font": "inter-tight"`: a small SemiBold lead, a big bold key word, very tight; card red `#FC472D`, blue
         `#0060CC`, ink `#1E2530` leads. Captions 1.9x with no outline (`"outline"`, `"track"`, `"chest_y"`): "donot use thin
         outline for captions", "Double check the typography and captions size for better visibility".
@@ -647,7 +658,9 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       font, unless the owner asks. Another face only when a video names one (`"font"`, `--font`, `?pair=anton`). Covers and
       posters keep their own type. Tall Stack now sits above the head, because wide letters can't show round the face.
     - **Blurred room behind UI cards and b-roll** *(owner, 2026-12-24: "Use blur background for ui cards and b rolls")*, the
-      default in both styles (`"room_blur"`, `scripts/room_blur.py`):
+      default in both styles until 2026-12-29 (`"room_blur"`, `scripts/room_blur.py`). **Since 2026-12-29 the blur is for b-roll
+      only** (owner: "Don't blur the background", "U can use blur background for b rolls only"): the room behind the speaker
+      stays sharp, under a card too; `"room_blur": true` brings the card blur back:
       - **UI cards:** while a card is up, the real room behind the speaker goes soft (0.35 s in and out) and the speaker stays
         sharp. Cards less than 1 s apart share one blur. It needs the speaker's matte; the render makes it once if missing.
       - **B-roll graphics:** every page, Canvas Story and the Flow Kit too, sits on the speaker's own room, blurred, with the
@@ -672,7 +685,7 @@ here and add the dated line under decision 15; "only this video" changes neither
 |---|---|---|---|
 | End card and logo | left out; offered as a question | 2026-11-27 | 1 |
 | Background | the real one; removed only on the owner's ask (the ink studio, `--bg ink`, only when the owner says so; 2026-12-12) | 2026-11-25 | 2 |
-| Blurred room | soft behind the speaker while a UI card is up, and behind every b-roll graphic (`"room_blur"`) | 2026-12-24 | 37 |
+| Blurred room | behind b-roll graphics only; the room behind the speaker stays sharp (`"room_blur": "broll"`) | 2026-12-29 | 37 |
 | Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow; Glass UI: clear 0.9, no tint, medium smoke 0.55 (`"glass_smoke"`), white words; every moving part glass (glass fills, `.nh-lens`); in Glass UI every b-roll beat, transition and cut-out on the blurred room | 2026-12-13 | 3, 25, 27, 28, §4 A |
 | Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | R33 colours by role on type and graphics over footage: red `#F91C00` problem, blue `#01D0FE` answer or place, orange `#FE6301` topic or question, yellow `#FDCD01` money, white connectors; Logo Red `#D30204` stays on the logo's own parts; `"scheme": "house"` = Logo Red key | 2026-12-20 | 37, 4, §2 |

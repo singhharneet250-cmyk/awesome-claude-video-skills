@@ -47,7 +47,10 @@ def main():
             mix = d / "mix1.mov"
         if not a.audio_only:
             if spec.get("words"):
-                tl.run([tl.PY, tl.HERE / "stress.py", film, d / "words.mov", "--clean", max(work.glob("05_*.mp4"), key=lambda f: f.stat().st_mtime),
+                clean = max(work.glob("05_*.mp4"), key=lambda f: f.stat().st_mtime, default=None)
+                if not clean:
+                    raise SystemExit(f"no picture from before the captions in {work}: run timeline.py render once more, it now keeps 05_clean.mp4")
+                tl.run([tl.PY, tl.HERE / "stress.py", film, d / "words.mov", "--clean", clean,
                         "--ass", work / "captions.ass", "--spec", a.vfx], "the stressed words, bigger and in colour")
                 film = d / "words.mov"
             tl.run([tl.PY, tl.HERE / "vfx_pass.py", film, d / "vfx.mov", "--spec", a.vfx, "--matte", (e["_base"] / e["bg_matte"]).resolve() if e.get("bg_matte")

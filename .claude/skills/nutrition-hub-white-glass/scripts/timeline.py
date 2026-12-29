@@ -97,7 +97,9 @@ edit.json (paths are relative to the file; every track is optional):
   "world": "night-collage"                 the reel's own look (director.py, 2026-12-22): light-room, night-collage, real-room,
                                            glass-lab, paper-story, pro-editor, night-grid, white-studio, ui-flow or clean-cards; the Director's report picks one
                                            the last reels didn't use, and a fresh piece for each spoken line
-  "room_blur": true                        the blurred room (2026-12-24): soft behind the speaker while a UI card is up (the
+  "room_blur": "broll"                     the default since 2026-12-29 ("Don't blur the background", "blur background for b rolls only"):
+                                           the room behind the speaker stays sharp, only b-roll pages sit on it blurred.
+                                           true = the look before that (2026-12-24): soft behind the speaker while a UI card is up (the
                                            speaker stays sharp; needs the matte, made once), and behind every b-roll page.
                                            false = off, a number = blur size (20); "room_blur": false on one card, "room": "stage" on one beat
   "glass_smoke": 0.55                      Glass UI's smoked glass (2026-12-22): 0 clear, 0.35 light, 0.55 medium (default);
@@ -395,7 +397,7 @@ def load(path):
     GLASS_UI["smoke"] = float(e["glass_smoke"])
     if "room_blur" not in e:                    # on by default from 2026-12-24; a reel rendered before keeps its sharp room on a patch
         rec, done = base / "timeline_work" / "room_blur.txt", base / "timeline_work" / "09_music.mov"
-        e["room_blur"] = json.loads(rec.read_text()) if rec.is_file() else not done.is_file()
+        e["room_blur"] = json.loads(rec.read_text()) if rec.is_file() else False if done.is_file() else "broll"
     # "need": a shot this video asks for that isn't here yet, such as an event, a place or an activity (decision 23,
     # owner 2026-12-10: "ask me to upload the relevant videos"). It stays out of the cut until the owner uploads it.
     e["_needs"] = [b for b in e.get("broll", []) if b.get("need") and not b.get("file") and not b.get("template")]
@@ -1183,14 +1185,16 @@ def person_matte(e, work, make=False):
 
 
 def blur_size(e):
-    v = e.get("room_blur", True)
-    return 0.0 if v is False else 20.0 if v is True else float(v)
+    v = e.get("room_blur", "broll")
+    return 0.0 if v is False else 20.0 if v in (True, "broll") else float(v)
 
 
 def card_spans(e):
     """When a UI card is up: the seconds the room behind the speaker is soft, close ones joined so it never pumps."""
     if e.get("_room") is not None:              # a patch window: the film's own spans, so the room stays soft across its edges
         return e["_room"]
+    if e.get("room_blur", "broll") == "broll":      # b-roll only: the room behind the speaker stays sharp
+        return []
     out = []
     for o in sorted(e.get("overlays", []), key=lambda o: o["start"]):
         if o.get("room_blur") is False or o.get("glass") == "none" or o["template"].startswith("canvas-kit"):
@@ -2182,7 +2186,7 @@ def render(e, preview=False, plate_only=False):
             windowed(cur, nxt, a - 0.35, b, lambda src, dst, off, ms: [PY, HERE / "room_blur.py", "video", src, dst, "--matte", ms[0],
                      "--when", f"{max(0.0, a - off):.3f}-{b - off:.3f}", "--sigma", blur_size(e)], f"soft room behind the card {a:.1f}-{b:.1f} s", [m])
             cur = advance(cur, nxt)
-    (work / "room_blur.txt").write_text(json.dumps(e.get("room_blur", True)))
+    (work / "room_blur.txt").write_text(json.dumps(e.get("room_blur", "broll")))
     if not plate_only:
         draw_all(e, work, blur)
     if e.get("broll"):
@@ -2392,7 +2396,10 @@ def render(e, preview=False, plate_only=False):
         esc = str(ass).replace(":", r"\:")
         run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", cur, "-vf", f"ass={esc}:fontsdir={SK / 'assets' / 'fonts'}",
              *encode.WORK, "-c:a", "copy", nxt], "burn captions")
-        cur = advance(cur, nxt)
+        if not preview and not e.get("_patch") and Path(cur).parent == Path(work) and Path(cur).name[:2] in {"02", "03", "04", "05"}:
+            Path(cur).replace(work / "05_clean.mp4"); cur = nxt     # the picture before the captions, for stress.py (2026-12-29: it was deleted here)
+        else:
+            cur = advance(cur, nxt)
     if e.get("_patch"):                         # the window's picture, for patch() to splice in
         return cur
     if e.get("endcard"):
