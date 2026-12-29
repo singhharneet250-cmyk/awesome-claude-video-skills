@@ -3,7 +3,8 @@
   python3 -m venv bl && bl/bin/pip install bpy          (Blender as a Python module, free; not in the setup script, 400 MB)
   bl/bin/python glass_scene.py OUT.exr SAMPLES SCALE LIGHT SCENE      e.g. window.exr 56 75 window light
 
-SCENE: light (daylight) or shelf. LIGHT: one light alone (window, window2, lamp, low, strip, front) = one plate; "" = all together.
+SCENE: light (daylight), shelf, or the dark ones: glow, spikes, wave (2026-12-28). LIGHT: one light alone = one plate: window, window2, lamp, low, strip,
+front for light and shelf; main, main2, accent for the dark ones (white, tinted later by bg_glass.py). "" = all together.
 About 1.5 minutes a plate at 56 samples and 75 %. To add a scene: a new branch on V, its lights, then one plate per light."""
 import bpy, sys, math, random
 import numpy as np
@@ -21,7 +22,9 @@ def tub(x, y, z, r, h, body, lid):
         bpy.ops.mesh.primitive_cylinder_add(radius=rr, depth=hh, location=(x, y, zz), vertices=64); o = bpy.context.object; o.data.materials.append(m)
         bv = o.modifiers.new("b", "BEVEL"); bv.width = .008; bv.segments = 3; bpy.ops.object.shade_smooth()
 # the pane: ribs on the front, flat behind; 1.08 x 1.92 = the frame, x right, z up, camera looks along +y
-n, w, seg, dep, W2 = 40, .036, 20, .0085, .72; xs = np.linspace(-W2, W2, n*seg+1); p = (xs + W2) / w % 1; prof = dep * np.sqrt(np.clip(1 - (2*p - 1)**2, 0, 1))
+n, w, seg, dep, W2 = 40, .036, 20, .0085, .72; V = sys.argv[5] if len(sys.argv) > 5 else "light"
+if V == "spikes": n, w, dep = 48, .030, .0062          # finer, wavy ribs: each one shows the light twice, mirrored, so it ends in points
+xs = np.linspace(-W2, W2, n*seg+1); p = (xs + W2) / w % 1; prof = dep * np.sqrt(np.clip(1 - (2*p - 1)**2, 0, 1)) if V != "spikes" else dep * (.5 - .5*np.cos(2*math.pi*p))
 v = []; f = []
 for x, d in zip(xs, prof): v += [(x, -d, -1.2), (x, -d, 1.2)]
 k = len(v); v += [(-W2, .02, -1.2), (-W2, .02, 1.2), (W2, .02, -1.2), (W2, .02, 1.2)]
@@ -35,10 +38,20 @@ for a_, b_ in ((tc.outputs["Object"], mp.inputs[0]), (mp.outputs[0], nz.inputs["
 ob.data.materials.append(g)
 # the room behind it: wall, two shelves, plain tubs (no labels, no brands)
 wall = mat("wall", "#4A4642", .8); wood = mat("wood", "#3A2618", .45); red = mat("red", "#B00C0C", .3, coat=.5); amber = mat("amber", "#C8762A", .3, coat=.5); white = mat("white", "#E6E4DF", .35, coat=.5); black = mat("black", "#111214", .3, coat=.6)
-V = sys.argv[5] if len(sys.argv) > 5 else "light"; b.inputs["Roughness"].default_value = .17 if V == "light" else .15
+b.inputs["Roughness"].default_value = {"light": .17, "shelf": .15, "spikes": .07}.get(V, .12)
 def bar(x, y, z, l, r, tilt, m):
     bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=l, location=(x, y, z), rotation=(0, math.radians(tilt), 0), vertices=96); q = bpy.context.object; q.data.materials.append(m); bpy.ops.object.shade_smooth()
-if V == "light":          # a pale wall, a dark form leaning in from the right, a red and an amber form, a dark floor: slanted, so each rib bends them into a curve
+DARK = {"glow": {"main": [(0, -1.0, .62, .52, 0, 1)], "main2": [(.32, -.90, .60, .52, 0, 1)], "accent": [(-.5, -1.25, .45, .36, 0, 1)]},          # x, z, width, height, tilt, strength
+        "spikes": {"main": [(.80, -.45, .26, .80, -12, 1), (.05, -.62, .95, .10, 14, .8)], "main2": [(.62, -.30, .24, .75, -20, 1), (.05, -.50, .95, .10, 20, .8)], "accent": [(-.35, .02, .80, .10, -32, .5), (.1, .75, .8, .25, 10, .25)]},
+        "wave": {"main": [(.42, .22, .80, .34, 48, 1)], "main2": [(.30, .36, .80, .34, 40, 1)], "accent": [(-.50, -.16, .62, .24, 52, 1)]}}
+if V in DARK:          # a dark room and soft lights: drawn on a sheet that shines behind the glass. White, so any colour can be mixed in later
+    N = 512; X, Z = np.meshgrid(np.linspace(-2.2, 2.2, N), np.linspace(-2.2, 2.2, N)); t = np.zeros((N, N), np.float32)
+    for x0, z0, sx, sz, tilt, k0 in DARK[V].get(only, []):
+        c0, s0 = math.cos(math.radians(tilt)), math.sin(math.radians(tilt)); a0 = (X - x0)*c0 + (Z - z0)*s0; b0 = -(X - x0)*s0 + (Z - z0)*c0; t += k0 * np.exp(-(a0/sx)**2 - (b0/sz)**2)
+    im = bpy.data.images.new("t", N, N, float_buffer=True); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(np.dstack([t, t, t, np.ones_like(t)]).astype(np.float32).ravel())
+    bpy.ops.mesh.primitive_plane_add(size=4.4, location=(0, .9, 0), rotation=(math.pi/2, 0, 0)); m = bpy.data.materials.new("sheet"); m.use_nodes = True; q = m.node_tree; q.nodes.clear()
+    ti = q.nodes.new("ShaderNodeTexImage"); ti.image = im; em = q.nodes.new("ShaderNodeEmission"); ou = q.nodes.new("ShaderNodeOutputMaterial"); q.links.new(ti.outputs[0], em.inputs[0]); q.links.new(em.outputs[0], ou.inputs[0]); bpy.context.object.data.materials.append(m)
+elif V == "light":          # a pale wall, a dark form leaning in from the right, a red and an amber form, a dark floor: slanted, so each rib bends them into a curve
     pale = mat("pale", "#C9CDCD", .85); ink = mat("ink", "#0B0C0D", .5); box(0, 2.0, 0, 6, .05, 6, pale); bar(1.13, 1.15, .55, 3.6, .42, -27, ink)
     bar(.1, .95, -.98, 4.2, .52, 80, ink); bar(.25, .80, -.36, 2.0, .07, 74, red); bar(-.75, .95, -.40, 1.3, .06, 84, amber); box(0, 1.2, -1.75, 6, 2.2, .9, ink)
 else:
@@ -51,7 +64,9 @@ def area(name, loc, look, size, col, power):
     if only and only != name: return
     l = bpy.data.lights.new(name, "AREA"); l.shape = "RECTANGLE"; l.size, l.size_y = size; l.energy = power; l.color = col; q = bpy.data.objects.new(name, l); sc.collection.objects.link(q); q.location = loc
     from mathutils import Vector; q.rotation_euler = (Vector(look) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-if V == "light":
+if V in DARK:
+    pass
+elif V == "light":
     area("window", (-1.7, .35, 1.3), (.0, 1.9, .3), (1.2, 1.6), (.90, .96, 1), 120); (area("window2", (-.7, .35, 1.7), (.3, 1.9, .3), (1.2, 1.6), (.90, .96, 1), 120) if only else None); area("lamp", (1.6, .3, -.2), (.2, .9, -.45), (.4, .6), (1, .66, .40), 22); area("low", (-.9, .2, -.1), (.1, .85, -.42), (.5, .3), (1, .93, .88), 9)
 else:
     area("window", (-1.7, .3, 1.5), (.1, 1.0, .1), (.9, 1.4), (.86, .94, 1), 60); (area("window2", (-.6, .3, 1.7), (.4, 1.0, .1), (.9, 1.4), (.86, .94, 1), 60) if only else None); area("lamp", (1.5, .3, .9), (.2, 1.0, -.3), (.35, .5), (1, .62, .32), 26); area("strip", (-.2, 1.40, 1.0), (.1, .9, -.6), (1.5, .04), (1, .78, .55), 7)

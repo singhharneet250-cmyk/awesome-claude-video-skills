@@ -16,7 +16,8 @@ Look: "bright" (default) = clean, light, for a light room (owner: "Use light bac
 Alive (2026-12-25, owner: "Make background seems alive for transition as well as side affects"): --alive with one wide photo
 and one --crop per place on it: swaying leaves and lamps, drifting light and dust; the camera pans along the wall where the
 --rooms number changes (bg_alive.py has the details; --lamps "x,y;x,y" = the bulbs, shares of the photo).
-Glass (2026-12-28): --bg glass:daylight (behind a speaker) or glass:shelf (busier) = a real ribbed-glass room with living light, bg_glass.py;
+Glass (2026-12-28): --bg glass:daylight (behind a speaker) or glass:shelf (busier), or a dark one
+whose light follows the clothes, glass:glow, glass:spikes, glass:wave (:contrast, :match or :#RRGGBB) = a real ribbed-glass room with living light, bg_glass.py;
 its window also lights the speaker from the left. Use --look none with it: the room is already graded.
 Use a background only when the owner asks for that video (standing decision 2), and one they may use for business."""
 import argparse, subprocess, sys, tempfile
@@ -88,6 +89,64 @@ def room(path, crop, gain, blur):
     return bg, amb, glow
 
 
+def solid_head(M):
+    """the matte (0-1) with every closed hole in the head filled: a cloth under the turban or a glint on the face can drop out of the
+    cut-out and let the room flicker through (2026-12-29, the winter take: 103 frames). Gaps lower down, by the arms, stay open."""
+    rows = np.where((M > .9).sum(1) > 40)[0]
+    if not len(rows):
+        return M
+    end = rows[0] + int(.35 * (rows[-1] - rows[0])); n, lab, st, _ = cv2.connectedComponentsWithStats((M < .97).astype(np.uint8), connectivity=8)
+    ids = [k for k in range(1, n) if st[k, 0] > 0 and st[k, 1] > rows[0] and st[k, 0] + st[k, 2] < M.shape[1] and st[k, 1] + st[k, 3] < end]
+    if not ids:
+        return M
+    return np.maximum(M, cv2.dilate(np.isin(lab, ids).astype(np.float32), np.ones((5, 5))))
+
+
+def see_through(F, M):
+    """the matte with small gaps in the clothes opened: a hood or collar loop where the old wall shows inside the cut-out (2026-12-29).
+    A gap = a small patch below the head, in the colour of the old wall beside it, that the matte itself is unsure of."""
+    h, w = M.shape; rows = np.where((M > .9).sum(1) > 40)[0]
+    if not len(rows):
+        return M
+    top = rows[0] + int(.35 * (rows[-1] - rows[0])); out = (M < .04).astype(np.float32); s = (w // 8, h // 8); f = np.clip(F, 0, 1).astype(np.float32)
+    q = cv2.GaussianBlur(cv2.resize(out, s, interpolation=cv2.INTER_AREA), (0, 0), 7)
+    B = cv2.GaussianBlur(cv2.resize(f * out[..., None], s, interpolation=cv2.INTER_AREA), (0, 0), 7) / np.maximum(q, 1e-4)[..., None]
+    L = cv2.cvtColor(f, cv2.COLOR_RGB2LAB); d = np.linalg.norm(L - cv2.cvtColor(cv2.resize(B, (w, h)), cv2.COLOR_RGB2LAB), axis=2) / 26
+    px = L[::12, ::12][out[::12, ::12] > 0]          # the old wall has more than one colour (stripes, panels): its seven main ones count too
+    if len(px) > 50:
+        cv2.setRNGSeed(3); C = cv2.kmeans(px, 7, None, (3, 15, .5), 1, cv2.KMEANS_PP_CENTERS)[2]
+        d = np.minimum(d, np.min([np.linalg.norm(L - c, axis=2) for c in C], 0) / 16)
+    near = cv2.dilate(out, np.ones((71, 71))) > 0; like = ((d < 1) & near & (M > .3)).astype(np.uint8); like[:top] = 0
+    close = cv2.dilate(out, np.ones((61, 61))) > 0; n, lab, st, _ = cv2.connectedComponentsWithStats(like, connectivity=8); low = cv2.erode(M, np.ones((5, 5)))
+    ids = []
+    for k in range(1, n):
+        if not 30 < st[k, 4] < 6000:
+            continue
+        x, y, bw, bh = st[k, :4]; box = np.s_[max(0, y - 24):y + bh + 24, max(0, x - 24):x + bw + 24]; c = lab[box] == k; m = M[box]
+        if x == 0 or x + bw == w or y + bh == h or st[k, 4] < .3 * bw * bh or not cv2.erode(np.pad(c.astype(np.uint8), 3), np.ones((3, 3))).any():          # a speck on the outline or the frame's edge
+            continue
+        need = 35 if (low[box][c] < .99).mean() >= .35 else 60 if close[box][c].mean() > .5 else 1e9          # the matte is sure of it: only a loud patch by the outline
+        ring = (cv2.dilate(c.astype(np.uint8), np.ones((35, 35))) > 0) & ~(cv2.dilate(c.astype(np.uint8), np.ones((9, 9))) > 0) & (m > .97)
+        if ring.sum() > 50 and np.linalg.norm(np.median(L[box][c], 0) - np.median(L[box][ring], 0)) > need:          # it stands out from the clothes round it
+            ids.append(k)
+    if not ids:
+        return M
+    g = cv2.GaussianBlur(cv2.dilate(np.isin(lab, ids).astype(np.float32), np.ones((5, 5))), (0, 0), 1.2)
+    return M * (1 - np.clip(g, 0, 1))
+
+
+def clothes_of(a):
+    """the turban's and the garment's colour, from the first frame used"""
+    import bg_glass
+    rd = lambda p, pix, n: np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{a.ss + .1}", "-i", p, "-frames:v", "1", "-vf", f"scale={W}:{H}", "-f", "rawvideo", "-pix_fmt", pix, "-"],
+                                                        capture_output=True).stdout, np.uint8).reshape(H, W, n).astype(np.float32) / 255
+    F = rd(a.take, "bgr24", 3)
+    if a.matte:
+        return bg_glass.clothes(F, rd(a.matte, "gray", 1)[..., 0])
+    import rvm_matte
+    return bg_glass.clothes(F, rvm_matte.Matte()((F * 255).astype(np.uint8), cut=True)[1])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("take"); ap.add_argument("--matte", help="a matte made elsewhere (default: rvm_matte.py)"); ap.add_argument("--bg", required=True, action="append", help="the room; give it again for a second room, with its own --crop and --gain")
@@ -105,6 +164,9 @@ def main():
                     "e.g. \"curves=all='0/0 .5/.4 1/.8'\"; the room keeps its own light")
     ap.add_argument("--ss", type=float, default=0.0); ap.add_argument("--t", type=float)
     a = ap.parse_args()
+    for p in (a.take, a.matte):
+        if p and not Path(p).is_file():
+            ap.error(f"file not found: {p}")
     pr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                          "stream=width,height,r_frame_rate:format=duration", "-of", "default=nw=1:nk=1", a.take],
                         capture_output=True, text=True).stdout.split()
@@ -121,7 +183,15 @@ def main():
         import bg_glass
         if len(a.bg) > 1 or a.alive:
             sys.exit("--bg glass: one room, without --alive")
-        glass = bg_glass.Glass(a.bg[0].split(":")[1]); a.blur = 1
+        g = a.bg[0].split(":")[1:]; col = None
+        if g[0] in bg_glass.DARK:
+            col = g[1:3] if g[1:] and g[1].startswith("#") else None
+            if col is None:
+                if g[1:] and g[1] not in ("match", "contrast"):
+                    sys.exit("--bg glass: the light is match, contrast or #RRGGBB")
+                turban, coat = clothes_of(a); col = bg_glass.light_colours(turban, coat, g[1] if g[1:] else "contrast"); print(f"clothes: turban {turban}, garment {coat}; light {col[0]}, {col[1]}")
+            col = (list(col) + ["#D8C8A0"])[:2]
+        glass = bg_glass.Glass(g[0], colours=col); a.blur = 1
         still = tempfile.NamedTemporaryFile(suffix=".png"); cv2.imwrite(still.name, (glass.room(0) * 255).astype(np.uint8)); a.bg = [still.name]
     sets = [room(p, crops[j] if j < len(crops) else "1,.5,.5", gains[j] if j < len(gains) else 1.0, a.blur) for j, p in enumerate(a.bg * max(1, len(crops)) if a.alive else a.bg)]
     pick = [int(x) - 1 for x in a.rooms.split(",") if x.strip()] or [0] * len(shots)
@@ -157,6 +227,9 @@ def main():
                              stdin=subprocess.PIPE)
 
         def frame(i, F, M):
+            M = solid_head(M)
+            if glass:
+                M = see_through(F, M)
             bg, amb, glow = sets[pick[max(0, sum(a.ss + i / fps >= x - 0.5 / fps for x, _ in shots) - 1)]]
             sc, dx, bs, bx = camera(a.ss + i / fps, shots, k)
             if k or a.down:
@@ -168,7 +241,7 @@ def main():
             q = cv2.GaussianBlur(cv2.resize(e, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 7.5)
             q = cv2.warpAffine(q, np.float32([[1, 0, 2.5], [0, 1, 3]]), (W // 8, H // 8), borderMode=cv2.BORDER_REPLICATE)
             B = B * (1 - a.shadow * cv2.resize(q, (W, H))[..., None] * np.float32([.93, .97, 1]))     # a soft shadow on the wall
-            w = cv2.GaussianBlur(np.clip(e - cv2.erode(e, np.ones((13, 13))), 0, 1), (0, 0), 5)[..., None] * (.10 if glass else .26)
+            w = cv2.GaussianBlur(np.clip(e - cv2.erode(e, np.ones((13, 13))), 0, 1), (0, 0), 5)[..., None] * (glass.rim if glass else .26)
             F = glass.speaker(F, a.ss + i / fps) if glass else np.clip(F, 0, 1) ** lift * amb
             F = F * (1 - w) + glow * w                                                                # the room's light on the outline
             out = B * (1 - e[..., None]) + F * e[..., None]

@@ -54,6 +54,15 @@ def main():
         for i, (e, end, w, pop) in enumerate(words):
             n0, n1 = math.ceil(e[0] * FPS - .01), math.ceil(end * FPS - .01); y0, y1 = max(0, e[3] - BAND), min(H, e[3] + BAND)
             dark = "Ink" not in e[5]; hx = (DARK if dark else LIGHT)[w.get("color", "red")]; bgr = hx[4:] + hx[2:4] + hx[:2]
+            if not w.get("keep"):          # red or orange on a brown shirt sinks: measure what is behind the word and take the scheme's yellow then (2026-12-29)
+                g = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{(n0 + n1) / 2 / FPS:.3f}", "-i", str(a.clean), "-frames:v", "1", "-vf",
+                                    f"crop=280:90:{int(min(max(e[2] - 140, 0), W - 280))}:{int(min(max(e[3] - 45, 0), H - 90))}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+                lum = lambda c: (np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4) @ np.array([.2126, .7152, .0722]))
+                if len(g) == 280 * 90 * 3:
+                    bg = float(np.percentile(lum(np.frombuffer(g, np.uint8).reshape(-1, 3) / 255), 75 if dark else 25)); con = lambda h: (max(lum(np.array([int(h[j:j + 2], 16) / 255 for j in (0, 2, 4)])), bg) + .05) / (min(lum(np.array([int(h[j:j + 2], 16) / 255 for j in (0, 2, 4)])), bg) + .05)
+                    pal = DARK if dark else LIGHT
+                    if con(hx) < 2.5 and con(pal["yellow"]) > con(hx) + .6:
+                        print(f"  {e[4]}: {w.get('color', 'red')} is only {con(hx):.1f}:1 here, yellow {con(pal['yellow']):.1f}:1", flush=True); hx = pal["yellow"]; bgr = hx[4:] + hx[2:4] + hx[:2]
             style = "NH-Caption-Strong" if dark else "NH-Caption-Ink"; x = min(max(e[2], 60 + 34 * len(e[4])), W - 60 - 34 * len(e[4]))
             t = (rf"{{\an5\pos({x},{e[3]})\blur6\fsp-7\1c&H{bgr}&" + (rf"\fscx70\fscy70\t(0,100,\fscx{SIZE + 12}\fscy{SIZE + 12})\t(100,190,\fscx{SIZE}\fscy{SIZE})" if pop
                     else rf"\fscx{SIZE}\fscy{SIZE}") + "}" + e[4])

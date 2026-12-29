@@ -124,7 +124,8 @@ scripts/bg_camera.py           the speaker in a light photo room with a 3D camer
                                Saved rooms (owner, 2026-12-26: "Also saved the background image for the future reels too"): the
                                private reels repo, Backgrounds/ (photo + backgrounds.json with the settings); first one: "Crate Wall"
 scripts/bg_glass.py            real ribbed-glass rooms with living light (2026-12-28): daylight behind the speaker through
-                               bg_camera.py --bg glass:daylight, shelf alone as a clip for b-roll; plates: private repo, Backgrounds/Real-Glass/
+                               bg_camera.py --bg glass:daylight, shelf alone as a clip for b-roll; glow, wave and
+                               spikes = dark rooms whose light follows the clothes (2026-12-29); plates: private repo, Backgrounds/Real-Glass/
 scripts/glass_scene.py         the 3D scenes behind those plates (Blender as a Python module): for a new glass scene
 scripts/bg_alive.py            the living room behind --alive (2026-12-25): one wide photo, swaying leaves and lamps, drifting light
                                and dust, a pan along the wall with a warm light sweep where --rooms changes
