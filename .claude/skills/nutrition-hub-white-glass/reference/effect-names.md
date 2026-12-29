@@ -268,6 +268,8 @@ Glass UI").
 | Frost Wipe | A soft white band sweeps across a cut with a snow gust (the winter film's transition) | `templates/winter-wellness.html` |
 | High Quality | Full HD in one compact file: CRF 4 steps, CRF 14 delivery (visually the same as the old CRF 2 master at a quarter of the size; 2026-12-17), AAC 320k, -14 LUFS (the default) | `encode.py deliver` (automatic in `timeline.py render`) |
 | Handle Check | Where the owner's handle and look-alikes exist (Sherlock); sends the names to those sites, so only on the owner's ask | `bash scripts/handle_check.sh --online` (without it, a dry run) |
+| Live Glass | The light behind the dark ribbed glass moves: a beam crosses the ribs, blue travels to a second colour, a swell on the big words (owner, 2026-12-29). `bg_camera.py --bg glass:wave:#1E78FF:left --live 1 --live-colour #FF2E7E --hits 5.4`; `--live 1.7` = dramatic: the room dims for a breath, then bursts on the word (the owner's pick, blue to pink) | `scripts/bg_glass.py`, `scripts/bg_camera.py` |
+| Person Colour | Colour correction of the speaker only, the background untouched: gives back the skin warmth a background change washes out, a whiter collar, a little depth; never lighter skin (owner, 2026-12-29: "Also colour correction of the person"). Run it after `bg_camera.py`, before the plan; `--still 2` shows it first | `scripts/person_color.py` |
 
 ## Sound
 
@@ -318,6 +320,9 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 | Product Posts | Eight Instagram posts that adapt to any product (2026-12-24): Pill, Colour room, Side panel, Big question, Sideways number, Spotlight, Leaning pack, Rings; glass cards, English only | `python3 scripts/product_post.py new photo.jpg --work work`, then `make work/product.json` (`reference/product-images.md`) |
 | Reference Study | A reference reel studied frame by frame (captions, transitions, movement, sound), saved as an R-number in the reference library (`reference/style-references.md`, R1–R31) |
 | Deep Research | Reference reels checked against the web and published research: what is proven, what is folklore (the `deep-research` skill) |
+| Pressure Word | The voice leans in on one word: about 3 dB louder, fuller and clearer, no echo (owner, 2026-12-29: "pressure words"). `voicefx.py --press 29.45-29.84` |
+| Neon Synth | Dark synth pads, a pulsing bass, a glassy arpeggio, a half-time beat with a deep sub; a silence and a hit on each big word. Made to go with the blue and pink glass room (owner, 2026-12-29: music that "suits the overall theme"). `score.py --mood neon`, `"music": {"mood": "neon", "under": 14}`, `tempo.py --mood neon --bpm 120`. For the protein reel the owner heard neon, cinematic and energy and took the cinematic one (`drama`) |
+| Acoustic Music | Fingerpicked guitar, soft strums, light cajon, made in code (owner, 2026-12-29). `score.py --mood acoustic`, or `"music": {"mood": "acoustic", "under": 16}`; `acoustic-drama` = a driving minor-key guitar with low strings and big drums (`tempo.py --mood acoustic-drama --bpm 120`). Not the owner's taste for reels (2026-12-29: "Don't use acoustic background music"): only on request |
 
 ## Connected skills and apps
 
@@ -358,6 +363,7 @@ vanish (2026-12-21): the scale body turns slate with an ice plate, the tag pin s
 | Paper Cut Rajai | `rajai` | *(2026-12-25)* The quilt wins and the workout topples over | `win`, `lose`, `fall_at`, `tag_at` |
 | Paper Cut Phone Away | `phone` | *(2026-12-25)* The phone slides aside under a night sky | `tag`, `tag_at`, `move_at` |
 | Paper Cut Paani | `paani` | *(2026-12-26)* A red jug fills a glass; the tag lands on the word | `tag`, `tag_at`, `fill_at`, `fill_dur` |
+| Protein Board | `board` | *(2026-12-29)* One food at a time lands (paneer, daal, eggs, a tub and scoop drawn in paper), its protein counts up on the spoken number, and its bar joins a board that stays from beat to beat, all on one scale | `rows=paneer\|Paneer 100 g\|18;…`, `now` (0 = the whole board), `at` (-1 = already there), `extra`, `extra_at`, `title`, `about=~`, `source` |
 | Paper Cut Raat Scroll | `scroll` | *(2026-12-26)* A thumb flicks reel after reel under the moon, then the sun comes up (use `"room_tone": "dark"`) | `every`, `sun_at` |
 
 ## Pro editor pack (R31, 2026-12-17, options per video)

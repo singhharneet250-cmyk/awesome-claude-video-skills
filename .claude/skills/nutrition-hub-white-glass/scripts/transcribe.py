@@ -171,7 +171,7 @@ def main():
     model = WhisperModel(PA_MODEL if a.lang == "pa" else STD_MODEL, device="cpu", compute_type="int8")
     for t in a.takes:
         words = transcribe_pa(t, model) if a.lang == "pa" else transcribe_std(t, model, a.lang)
-        out = Path(a.out) if a.out else Path(a.out_dir) / (Path(t).stem + ".words.json")
+        out = Path(a.out) if a.out else Path(a.out_dir or ".") / (Path(t).stem + ".words.json")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(words, ensure_ascii=False, indent=1), encoding="utf-8")
         if a.srt:

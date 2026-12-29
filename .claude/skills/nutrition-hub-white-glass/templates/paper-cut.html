@@ -35,6 +35,9 @@
            ?title=Hydrolysed whey&tag=Pre-digested&snip_at=1.5&dur=
     plate  Plate: a thali with two bars, one full, one short; paper foods land and fill the short one (2026-12-25)
            ?a=Fiber&b=Protein&bar_at=0.6&bar_gap=0.85&foods=Paneer;Dahi;Daal;Ande&fix_at=&gap=&dur=
+    board  Protein Board: a food lands, its protein counts up and its bar joins the ones before it (2026-12-29)
+           ?rows=paneer|Paneer 100 g|18;daal|...&now=1 (0 = the whole board)&at= the number's time&extra=+ dairy fat&extra_at=&title=Protein&about=~&source=&dur=
+           drawings: paneer, daal, ande, whey
     pinni  Pinni Box: sweets drop into a box one by one with their ingredients; ?one=1&tag=1 pinni&lid_at= = one, lid shut
            ?n=6&every=0.4&label=Ghyo;Aata;Mittha&label_at=&gap=&dur=
     rajai  Rajai: the quilt wins, the workout topples over  ?win=Rajai&lose=Workout&fall_at=&tag_at=&dur=
@@ -283,6 +286,33 @@ const SCENES = {
     }, cues: [{ t: 0.1, sfx: "swish", what: "chain" }, ...cutsAfter.map((_, j) => ({ t: sAt + j * 0.25, sfx: "tick", what: "snip" })),
       { t: sAt + 0.1, sfx: "pop", what: str("tag", "Pre-digested") }] };
   },
+
+  /* Protein Board (2026-12-29, the "food or powder" reel): one food at a time lands on the plate, its protein counts up on the
+     spoken number and its bar joins a board that stays from beat to beat, so four numbers read as one story. Bars share one scale. */
+  board() {
+    const rows = str("rows", "paneer|Paneer 100 g|18;daal|Daal 1 kauli|8;ande|3 ande|18;whey|Powder 1 serving|24").split(";").map((r) => r.split("|")).slice(0, 5);
+    const now = clamp(num("now", 1), 0, rows.length), at = num("at", 1), extra = str("extra", ""), xAt = num("extra_at", at + 1.2), src = str("source", ""), DUR = num("dur", 3);
+    const cy = num("y", 620), title = str("title", "Protein"), ab = str("about", "~"), top = Math.max(+rows[0][2], ...rows.map((r) => +r[2])), LEAF = "#5C8F4A", N = now || rows.length, col = (i) => ["#5C8F4A", "#E0A030", "#E8762D", PAPER.red, "#3E7CB1"][i];
+    const FOOD = {
+      paneer(p) { [[-150, 40, -8], [20, 62, 5], [170, 20, -4], [-66, -84, 7], [98, -98, -9]].forEach(([x, y, r]) => { const c = svg("g", { transform: `rotate(${r} ${540 + x} ${cy + y})` }, p);
+        cut(c, "path", { d: `M ${540 + x - 74} ${cy + y - 46} l 26 -34 h 134 l -14 34 z` }, "#FFFDF4"); cut(c, "path", { d: `M ${540 + x + 72} ${cy + y - 46} l 14 -34 v 112 l -14 40 z` }, "#DCCFAE"); cut(c, "rect", { x: 540 + x - 74, y: cy + y - 46, width: 146, height: 118, rx: 8 }, "#F6EDD3"); }); },
+      daal(p) { cut(p, "path", { d: `M 330 ${cy - 30} H 750 Q 744 ${cy + 190} 540 ${cy + 196} Q 336 ${cy + 190} 330 ${cy - 30} Z` }, "#B9C4CE"); cut(p, "ellipse", { cx: 540, cy: cy - 34, rx: 222, ry: 74 }, "#DCE4EA"); cut(p, "ellipse", { cx: 540, cy: cy - 30, rx: 194, ry: 56 }, "#E3A62B");
+        [[-90, -36], [-20, -12], [66, -42], [112, -20], [-130, -18]].forEach(([x, y], i) => cut(p, "ellipse", { cx: 540 + x, cy: cy + y, rx: 13, ry: 8 }, i % 2 ? "#C47F16" : "#F4C75A")); cut(p, "path", { d: `M 520 ${cy - 48} q 30 -44 74 -14 q -22 38 -74 14 z` }, LEAF); },
+      ande(p) { [[-176, 34, -10], [176, 34, 10], [0, 0, 0]].forEach(([x, y, r], i) => { const c = svg("g", { transform: `rotate(${r} ${540 + x} ${cy + y})` }, p); cut(c, "path", { d: `M ${540 + x} ${cy + y - 158} C ${540 + x + 92} ${cy + y - 158} ${540 + x + 122} ${cy + y - 14} ${540 + x + 116} ${cy + y + 44} C ${540 + x + 106} ${cy + y + 128} ${540 + x + 48} ${cy + y + 146} ${540 + x} ${cy + y + 146} C ${540 + x - 48} ${cy + y + 146} ${540 + x - 106} ${cy + y + 128} ${540 + x - 116} ${cy + y + 44} C ${540 + x - 122} ${cy + y - 14} ${540 + x - 92} ${cy + y - 158} ${540 + x} ${cy + y - 158} Z` }, i === 2 ? "#FFFDF6" : "#F3E6CC");
+        if (i === 2) cut(c, "circle", { cx: 540, cy: cy + 40, r: 62 }, "#F2A81D"); }); },
+      whey(p) { cut(p, "rect", { x: 392, y: cy - 176, width: 296, height: 70, rx: 18 }, PAPER.red); cut(p, "rect", { x: 408, y: cy - 112, width: 264, height: 300, rx: 40 }, PAPER.white); cut(p, "rect", { x: 408, y: cy - 40, width: 264, height: 136, rx: 6 }, PAPER.ink); words(p, "PROTEIN", 540, cy + 30, 50, { fill: PAPER.white, w: 800 });
+        const c = svg("g", { transform: `rotate(-14 780 ${cy + 120})` }, p); cut(c, "path", { d: `M 706 ${cy + 74} h 130 v 72 q 0 40 -40 40 h -50 q -40 0 -40 -40 z` }, PAPER.red); cut(c, "ellipse", { cx: 771, cy: cy + 74, rx: 64, ry: 24 }, PAPER.cream); cut(c, "rect", { x: 830, y: cy + 82, width: 140, height: 26, rx: 13 }, PAPER.deep); } };
+    const food = g(); if (now) { cut(food, "ellipse", { cx: 540, cy: cy + 150, rx: 372, ry: 118 }, PAPER.white); cut(food, "ellipse", { cx: 540, cy: cy + 146, rx: 312, ry: 88 }, PAPER.ice); (FOOD[rows[now - 1][0]] || FOOD.paneer)(food); }
+    const H = 100, y0 = num("board", now ? 1020 : 640) + (now ? 0 : 60), bar = rows.slice(0, N).map(([k, n, v], i) => { const b = g(), y = y0 + i * (H + (now ? 12 : 34)), hot = i === now - 1;
+      cut(b, "rect", { x: 90, y: y - H / 2, width: 900, height: H, rx: 26 }, PAPER.white); words(b, n, 122, y + 3, fit(n, 42, 330, .54), { anchor: "start", w: 700 });
+      const f = cut(b, "rect", { x: 470, y: y - 25, width: 30, height: 50, rx: 14 }, col(i)); const w = words(b, "0 g", 962, y + 3, 54, { anchor: "end", w: 800, fill: hot || !now ? PAPER.red : PAPER.ink }); return { b, f, w, y, v: +v, hot, i }; });
+    if (title) words(world, title, 540, now ? cy - 350 : y0 - 130, 76, { fill: INKTEXT, w: 800, ls: "-0.04em" });
+    const xt = extra ? tag(world, extra, 760, cy - 236, 50, LEAF, PAPER.white) : null; if (src) words(world, src, 540, y0 + N * (H + (now ? 12 : 34)) - (now ? 22 : 10), 30, { fill: INKTEXT, w: 500, ls: "0" });
+    return { dur: DUR, seek(t0) { const t = step(t0), a = (s, d) => easeOut(prog(t, s, d)); const d = at < 0 ? 1 : a(0, .34); if (now) place(food, t, 1, 0, (1 - d) * -760, (1 - d) * -8, 1, 540, cy);   // at < 0: the board is back after a look at the speaker
+      bar.forEach((r) => { const born = r.hot ? (at < 0 ? -9 : .2) : now ? -9 : .06 + r.i * .1, s = now ? at : .3 + r.i * num("gap", .28), k = r.hot || !now ? a(s, .5) : 1;
+        vis(r.b, t >= born); place(r.b, t, 5 + r.i, 0, now && !r.hot ? 0 : (1 - a(born, .25)) * 160, 0, 1, 540, r.y, .6); r.f.setAttribute("width", Math.max(26, 300 * r.v / top * k)); r.w.textContent = `${ab}${Math.round(r.v * k)} g`; r.w.style.opacity = k > 0 ? 1 : 0; });
+      if (xt) { const s = prog(t, xAt, .2); vis(xt, s > 0); place(xt, t, 20, 0, 0, 4, 1.3 - .3 * easeOut(s), 760, cy - 236); } },
+      cues: [...(now && at < 0 ? [] : now ? [{ t: .1, sfx: "drop", what: rows[now - 1][0] }, { t: at, sfx: "tick", what: "protein" }] : rows.map((r, i) => ({ t: .3 + i * num("gap", .28), sfx: "tick", what: r[0] }))), ...(extra ? [{ t: xAt, sfx: "stamp", what: extra }] : [])].filter((c) => c.t < DUR) }; },
 
   /* Winter plate (2026-12-25, the winter mistakes reel): saag and makki roti land, a full "Fiber" bar and a short "Protein" one,
      then the protein foods pin on and the short bar fills  ?a=Fiber&b=Protein&bar_at=0.9&fix_at=&foods=Paneer;Dahi;Daal;Ande */

@@ -1727,7 +1727,14 @@ class StatCard:
         self.num_h = text_mask("0123456789", f"{fam}@800", self.npx).shape[0]
         lab = text_mask(a.label, f"{fam}@600", int(0.42 * self.npx)) if a.label else None
         row = [text_mask(x.strip(), f"{fam}@600", int(0.017 * H)) for x in (a.row or "").split("|") if x.strip()]
-        rh = max((r.shape[0] for r in row), default=0)
+        rh, gap, lines = max((r.shape[0] for r in row), default=0), int(0.05 * W), []
+        for r in row:                                      # items that don't fit go on a new line: the source is never dropped (rule 9)
+            if r.shape[1] > cw - 2 * pad:
+                r = cv2.resize(r, (cw - 2 * pad, max(1, round(r.shape[0] * (cw - 2 * pad) / r.shape[1]))), interpolation=cv2.INTER_AREA)
+            if not lines or sum(q.shape[1] + gap for q in lines[-1]) + r.shape[1] > cw - 2 * pad:
+                lines.append([])
+            lines[-1].append(r)
+        rh = rh * len(lines) + int(0.45 * rh) * max(0, len(lines) - 1)
         ch = pad + self.num_h + (int(0.6 * pad) + 2 + int(0.6 * pad) + rh if row else 0) + pad
         self.cw, self.ch, self.pad = cw, ch, pad
         base = np.zeros((ch, cw, 4), np.float32)
@@ -1740,14 +1747,14 @@ class StatCard:
         if row:
             ry = pad + self.num_h + int(0.6 * pad)
             base[ry:ry + 2, pad:cw - pad, :3] = base[ry:ry + 2, pad:cw - pad, :3] * 0.8 + 0.2
-            x, yy = pad, ry + 2 + int(0.6 * pad)
-            for r in row:
-                hh, ww = r.shape
-                if x + ww > cw - pad:
-                    break
-                sub = base[yy:yy + hh, x:x + ww]
-                sub[..., :3] = sub[..., :3] * (1 - r[..., None] * 0.92) + hex_rgb("#DDE2E8") * r[..., None] * 0.92
-                x += ww + int(0.05 * W)
+            step = int(1.45 * max(r.shape[0] for r in row))
+            for i, ln in enumerate(lines):
+                x, yy = pad, ry + 2 + int(0.6 * pad) + i * step
+                for r in ln:
+                    hh, ww = r.shape
+                    sub = base[yy:yy + hh, x:x + ww]
+                    sub[..., :3] = sub[..., :3] * (1 - r[..., None] * 0.92) + hex_rgb("#DDE2E8") * r[..., None] * 0.92
+                    x += ww + gap
         self.base = base
         cx = face["cx"] * W
         ht = head_top(m0, face, W, H)

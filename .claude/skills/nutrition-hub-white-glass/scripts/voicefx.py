@@ -31,6 +31,7 @@ voice effects skills"). Each one belongs to a kind of scene; `plan` picks them f
   --close S-E   Close Mic: closer and warmer (+3 dB under 160 Hz, +2 dB at 3.2 kHz, 2:1), a question to the viewer or
                 the CTA, up to 4.5 s
   --thought S-E  Thought Voice: an inner thought, a small room 11 dB under (0.55 s), up to 3 s
+  --press S-E   Pressure Word: the word 3 dB up, fuller and clearer, no echo; for the words the speaker leans on, up to 0.9 s
   --fx voicefx.json  every effect from the scene plan (the file `plan` writes)
 
     python3 voicefx.py plan edit.json                    # scene -> effect map, writes voicefx.json next to edit.json
@@ -69,6 +70,7 @@ FX = {
     "double": ("Power Double", "a headline line, a Slide Aside phrase", 2.6),
     "close": ("Close Mic", "a question to the viewer, the CTA", 4.5),
     "thought": ("Thought Voice", "an inner thought or a craving", 3.0),
+    "press": ("Pressure Word", "a word the speaker leans on: a number, the turn, the answer", 0.9),
 }
 THROWS = ("throw", "echo", "reverse", "hall", "beat", "stutter")
 ONCE = ("phone", "megaphone", "muffle", "tapestop", "thought", "stutter", "double", "beat")   # once a reel each
@@ -220,6 +222,12 @@ def fx_close(seg):
     return y * rms(seg) / rms(y) * 10 ** (1.5 / 20)           # closer, so a little louder
 
 
+def fx_press(seg):
+    """Pressure Word (owner, 2026-12-29: "And pressure words"): the word leans in: 3 dB up, fuller under 200 Hz, clearer at 3 kHz, no echo"""
+    y = fftgain(seg, lambda f: 10 ** ((peq(f, 150, 3.0, 1.0) + peq(f, 3000, 2.5, 1.2)) / 20))
+    return y * rms(seg) / rms(y) * 10 ** (3 / 20)
+
+
 def fx_thought_dry(seg):
     y = band(seg, 150, 6500)
     return y * rms(seg) / rms(y) * 10 ** (-1 / 20)
@@ -349,8 +357,8 @@ def apply(x, items, wet_db=-13.0, rt=1.3, duck=9.0, swell=-12.0, bpm=BPM, say=pr
             if 20 * np.log10(rms(lost)) > lvl - 18:
                 say(f"note Tape Stop {a:.2f}-{b:.2f} s: speech in its last half is dropped; start it later or end it sooner")
             splice(dry, i, j, fx_tapestop(x, i, j), 0.008, 0.02)
-        elif fx in ("phone", "megaphone", "muffle", "close", "thought"):
-            f = {"phone": fx_phone, "megaphone": fx_megaphone, "muffle": fx_muffle, "close": fx_close, "thought": fx_thought_dry}[fx]
+        elif fx in ("phone", "megaphone", "muffle", "close", "thought", "press"):
+            f = {"phone": fx_phone, "megaphone": fx_megaphone, "muffle": fx_muffle, "close": fx_close, "thought": fx_thought_dry, "press": fx_press}[fx]
             splice(dry, i, j, f(dry[i:j]), 0.04, 0.03 if fx == "muffle" else 0.05)
             if fx == "thought":
                 r = layer_thought(x, i, j); pre[i:i + len(r)] += r[:len(pre) - i]
@@ -375,7 +383,7 @@ def apply(x, items, wet_db=-13.0, rt=1.3, duck=9.0, swell=-12.0, bpm=BPM, say=pr
     for fx, a, b, it in done:
         i, j = int(a * SR), int(b * SR)
         dl = 20 * np.log10(rms(y[i:j]) / rms(x[i:j]))
-        ok = abs(dl) <= 2.0 or fx in ("tapestop", "stutter")
+        ok = abs(dl) <= (3.6 if fx == "press" else 2.0) or fx in ("tapestop", "stutter")
         report.append({**{k2: v for k2, v in it.items() if k2 not in ("fx", "start", "end")}, "fx": fx, "start": round(a, 3),
                        "end": round(b, 3), "level_db": round(dl, 1), "ok": bool(ok)})
         say(f"{FX[fx][0]:14s} {a:6.2f}-{b:6.2f} s  level {dl:+.1f} dB{'' if ok else '  CHECK: more than 2 dB off the dry voice'}")
@@ -893,7 +901,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src"); ap.add_argument("out")
     ap.add_argument("--throw", action="append", default=[], metavar="S-E[:echo|:reverse|:hall|:beat|:stutter]")
-    for k in ("radio", "phone", "megaphone", "muffle", "tapestop", "double", "close", "thought"):
+    for k in ("radio", "phone", "megaphone", "muffle", "tapestop", "double", "close", "thought", "press"):
         ap.add_argument(f"--{k}", action="append", default=[], metavar="S-E", help=f"{FX[k][0]}: {FX[k][1]}")
     ap.add_argument("--fx", help="voicefx.json from `voicefx.py plan`")
     ap.add_argument("--wet", type=float, default=-13.0); ap.add_argument("--rt", type=float, default=1.3)
@@ -906,7 +914,7 @@ def main():
     for th in o.throw:
         a, b, kind = parse_span(th)
         items.append({"fx": kind or "throw", "start": a, "end": b})
-    for k in ("radio", "phone", "megaphone", "muffle", "tapestop", "double", "close", "thought"):
+    for k in ("radio", "phone", "megaphone", "muffle", "tapestop", "double", "close", "thought", "press"):
         for s in getattr(o, k):
             a, b, _ = parse_span(s); items.append({"fx": k, "start": a, "end": b})
     if o.fx:

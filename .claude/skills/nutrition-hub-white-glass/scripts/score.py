@@ -32,6 +32,20 @@ The ending (F · E · Am) keeps a half-time drum to the last cut and fades.
   hits     a noise riser into every cut, then a sub boom, a crash and a one-beat drop of the hats on it
 The ending keeps the groove to the end, lands on Am with a last hit and fades.
 
+--mood acoustic (owner, 2026-12-29: "Background music acoustic"): the same 120 BPM grid, played by a steel-string guitar made in code
+(a plucked-string model with a wooden body, no samples, so no licence):
+  guitar   C add9 · G · Am7 · F, fingerpicked from the first second, soft strums join in the second half
+  bass     a round upright-style note on beats 1 and 3
+  drums    light: a cajon thump on 1 and 3, a soft slap on 2 and 4, a shaker in eighths
+  hits     a strum and a cajon thump on every cut, no riser
+The ending rings out on C add9.
+--mood acoustic-drama (owner, 2026-12-29: "more attention grabbing and dramatic"): the same guitar gone cinematic: Am · F · Dm · E, driving muted
+eighths and hard strums, low strings, a taiko and a deep hit on every cut and punch, a silence before each punch.
+
+--mood neon (owner, 2026-12-29: no guitar, "replace with other the suits the overall theme"; made for the blue and pink glass room): a dark, modern
+synth track: Am · F · Dm · E on wide soft pads, a pulsing bass that ducks on the kick, a glassy arpeggio, a half-time beat (kick, a clap on 3, hats
+with short rolls), a deep gliding sub; a silence and a hit on every punch.
+
 --punches (owner, 2026-12-06: "USE INTENSE MUSIC FOR PUNCH LINES ALSO"): on each punch line the music itself hits.
 The bed drops away for a breath (to -12 dB over the 0.45 s before), a reverse swell rises into the word, and on it
 land a short braam on the chord's root, a string stab and a sub boom; the bed is back at once. Give the time the punch
@@ -434,6 +448,142 @@ def energy(dur, cuts, intro, ending, N):
     return dry, drums
 
 
+# ---- --mood acoustic -----------------------------------------------------------------------------------------------
+GUITAR = {"C": [48, 52, 55, 62, 64], "G": [43, 50, 55, 59, 67], "Am": [45, 52, 57, 60, 67], "F": [41, 48, 57, 60, 67]}
+GLOOP = ["C", "G", "Am", "F"]
+_STRING = {}
+
+
+def string(m, dur=2.4, bright=0.5, seed=0):
+    """One plucked steel string (Karplus-Strong): a burst of noise going round a loop as long as the note's wave, losing its top as it rings"""
+    key = (m, dur, bright, seed % 3)
+    if key in _STRING:
+        return _STRING[key]
+    from scipy.signal import lfilter
+    f, n = hz(m), int(dur * SR)
+    rng = np.random.default_rng(1000 + m * 7 + seed % 3)
+    d = SR / f - 0.5                                         # the averaging filter in the loop is half a sample late
+    k = int(d); fr = d - k
+    g = 10 ** (-3 * (1 / f) / (3.4 * (110 / f) ** 0.45))     # the ring time: low strings longer
+    x = np.zeros(n); b = rng.uniform(-1, 1, k)
+    b = _filt(np.tile(b, 3), 1200 + 6500 * bright)[k:2 * k]
+    p = max(1, int(k * 0.17)); b = b - np.roll(b, p)         # plucked near the bridge, not in the middle
+    x[:k] = b - b.mean()
+    a = np.zeros(k + 3); a[0] = 1                            # y[t] = x[t] + g * (y[t-k] and its neighbours, fractional and averaged)
+    a[k] -= g * (1 - fr) * 0.5; a[k + 1] -= g * 0.5; a[k + 2] -= g * fr * 0.5
+    y = lfilter([1.0], a, x)
+    body = _filt(y, [90, 130], "bandpass", 1) * 0.7 + _filt(y, [190, 260], "bandpass", 1) * 0.5      # the wooden box
+    y = _filt(y * 0.8 + body, 70, "highpass")
+    y *= np.minimum(1, np.arange(n) / (0.0015 * SR)) * np.clip((n - np.arange(n)) / (0.12 * SR), 0, 1)
+    y /= np.abs(y).max() + 1e-9
+    _STRING[key] = y
+    return y
+
+
+def strum(name, up=False, amp=0.1, seed=0, dur=1.6):
+    ms = GUITAR[name][::-1][:4] if up else GUITAR[name]
+    n = int((dur + 0.1) * SR); out = np.zeros(n)
+    for i, m in enumerate(ms):
+        s = string(m, dur, 0.55, seed + i); j = int(i * (0.011 if up else 0.016) * SR)
+        out[j:j + len(s)] += s[:n - j] * amp * (0.85 if up else 1)
+    return out
+
+
+def acoustic(dur, cuts, intro, ending, N):
+    """Fingerpicking, soft strums, an upright bass and a light cajon. Returns the strings and the drums."""
+    dry, drums = np.zeros((N, 2)), np.zeros((N, 2))
+    rng = np.random.default_rng(12); mid = (intro + ending) / 2; pick = [0, 2, 3, 4, 1, 3, 2, 4]
+    t, k = 0.0, 0
+    while t < ending - 1e-6:
+        name = GLOOP[k % 4]; c = GUITAR[name]; d = min(BAR, ending - t)
+        for s in range(int(round(d / (BEAT / 2)))):
+            tt = max(0.0, t + s * BEAT / 2 + rng.normal(0, 0.005)); v = (0.17 if s % 4 == 0 else 0.12) * rng.uniform(0.88, 1.1)      # a hand, not a machine
+            add(dry, string(c[pick[s % 8]], 2.4, 0.5 if s % 4 else 0.65, s + k) * v, tt, pan=-0.22)
+            if tt >= mid and s % 8 in (0, 3, 6, 7):
+                add(dry, strum(name, s % 8 in (3, 7), 0.055, s) * rng.uniform(0.9, 1.1), tt, pan=0.35)
+            if t >= intro - 1e-6:
+                add(drums, _filt(hat(0.02 if s % 2 else 0.012, seed=s % 5), 9000), tt, pan=0.3)
+                if s % 4 == 0:
+                    add(drums, sub_hit(62.0, 0.26, 0.17), t + s * BEAT / 2)
+                    add(dry, _filt(string(c[0] - 12 if c[0] >= 45 else c[0], 1.0, 0.1, 1), 420) * 0.26, t + s * BEAT / 2)
+                if s % 4 == 2:
+                    add(drums, _filt(snare(0.05, seed=s % 3), 2600), t + s * BEAT / 2, pan=-0.1)
+        t += d; k += 1
+    for i, c in enumerate(cuts):
+        name = GLOOP[int(c // BAR) % 4]
+        add(dry, strum(name, False, 0.09, i, 2.2), c, pan=0.2 if i % 2 else -0.2); add(drums, sub_hit(55.0, 0.4, 0.2), c)
+    add(dry, strum("C", False, 0.16, 5, 3.6), ending)
+    for i, m in enumerate((60, 64, 67, 72)):
+        add(dry, string(m, 3.0, 0.45, i) * 0.11, ending + (i + 2) * BEAT, pan=0.2 * (i - 1.5) / 1.5)
+    return dry, drums
+
+
+def acoustic_drama(dur, cuts, intro, ending, N):
+    """A driving minor-key guitar over low strings and big drums. Returns the strings and the drums."""
+    dry, drums = np.zeros((N, 2)), np.zeros((N, 2)); rng = np.random.default_rng(5); mid = (intro + ending) / 2; t, k = 0.0, 0
+    while t < dur - 1e-6:
+        name = DLOOP[k % 4] if t < ending else "Am"; c = DRAMA[name]; d = min(BAR, (ending if t < ending else dur) - t); big = t >= mid; go = t >= intro - 1e-6
+        for m in c[:3]:
+            add(dry, pad_note(hz(m), d, a=0.3, r=0.7, cutoff=1000), t, gain=0.24 if go else 0.16)
+        for s in range(int(round(d / (BEAT / 2)))):
+            tt = max(0.0, t + s * BEAT / 2 + rng.normal(0, 0.004)); acc = s % 8 in (0, 3, 6)
+            low = string(c[0], 0.9 if acc else 0.30, 0.7 if acc else 0.25, s)          # muted eighths, three accents a bar
+            add(dry, low * (0.25 if acc else 0.15), tt, pan=-0.3)
+            add(dry, string(c[[2, 3, 4, 3, 2, 4, 3, 4][s % 8]] + (12 if big and s % 2 else 0), 1.6, 0.6, s + k) * 0.10 * rng.uniform(0.9, 1.1), tt, pan=0.3)
+            if go and acc:
+                for j, m in enumerate(c):
+                    add(dry, string(m, 1.3, 0.75, s + j) * (0.075 if big else 0.055), tt + j * 0.012, pan=0.15 - 0.3 * (s % 2))
+            if go and s % 8 in ((0, 3, 4, 6) if big else (0, 4)):
+                add(drums, taiko(88 if s % 4 == 0 else 118, amp=0.5 if s % 4 == 0 else 0.28, seed=s), tt, pan=0.12 * (s % 3 - 1))
+            if go and s % 4 == 2:
+                add(drums, _filt(snare(0.13 if big else 0.07, seed=s), 3800), tt)
+        t += d; k += 1
+    for i, c in enumerate(cuts):
+        add(dry, swell(0.9, seed=i, amp=0.09), c - 0.9); add(drums, sub_hit(41.2, 1.4, 0.34), c); add(drums, taiko(70, 1.2, 0.8, seed=10 + i), c)
+    return dry, drums
+
+
+def sub808(m, dur=1.4, amp=0.4):
+    """a deep sub note that starts a fifth higher and slides down in 40 ms"""
+    n = int(dur * SR); t = np.arange(n) / SR; f = hz(m) * (1 + 0.5 * np.exp(-t / 0.04))
+    x = np.tanh(1.8 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.minimum(1, t / 0.003) * np.exp(-t / (dur * 0.38)) * np.clip((dur - t) / 0.08, 0, 1)
+    return x * amp
+
+
+def neon(dur, cuts, intro, ending, N):
+    """A dark synth pulse with a half-time beat. Returns the tonal layers (ducked by the kick) and the drums."""
+    dry, drums = np.zeros((N, 2)), np.zeros((N, 2)); mid = (intro + ending) / 2; kicks, t, k = [], 0.0, 0
+    while t < dur - 1e-6:
+        name = DLOOP[k % 4] if t < ending else "Am"; c = DRAMA[name]; stop = ending if t < ending else dur; d = min(BAR, stop - t); go, big = t >= intro - 1e-6, t >= mid
+        for i, m in enumerate(c[1:]):
+            add(dry, pad_note(hz(m), d, a=0.12, r=0.5, cutoff=2800 if go else 1500, detune=(-0.12, 0.0, 0.12)), t, pan=(-0.5, 0.5, -0.2, 0.2)[i % 4], gain=0.26)
+        cut = 900 + 2100 * float(np.clip((t - intro) / max(ending - intro, 1), 0, 1))
+        for s in range(int(round(d / (BEAT / 4)))):
+            x = t + s * BEAT / 4
+            if s % 2 == 0:
+                add(dry, bass_note(hz(DROOT[name]), 0.2, cut, decay=0.1, amp=0.15 if s % 4 else 0.10), x)
+            m = c[[4, 2, 3, 4, 3, 2, 4, 3][s % 8]] + 12
+            add(dry, fm(hz(m), 0.5, 2.0, 2.4, 0.07, 0.18, amp=(0.085 if s % 4 == 0 else 0.06) * (1.2 if big else 1) * (1 if go else 0.7)), x, pan=0.55 * np.sin(s * 1.3))
+            if s % 2 == 0 or (big and s in (13, 15)):                       # hats, a short roll at the end of the bar
+                add(drums, hat(0.15 if s % 4 == 2 else 0.09, seed=s), x, pan=0.3)
+        for b in ((0, 1.5, 2.5) if go else (0,)):                           # half-time: kick on 1, the "and" of 2, the "and" of 3; clap on 3
+            if b * BEAT < d:
+                kicks.append(t + b * BEAT); add(drums, kick(0.42 if go else 0.28), t + b * BEAT)
+        if d >= 2 * BEAT:
+            add(drums, clap(0.42 if go else 0.2, seed=k), t + 2 * BEAT)
+        add(drums, sub808(DROOT[name] - 12 if DROOT[name] > 40 else DROOT[name], min(1.5, d), 0.2 if go else 0.13), t)
+        t += d; k += 1
+    pump = np.ones(N)
+    for x in kicks:
+        a = int(x * SR); n = min(int(0.4 * SR), N - a)
+        if n > 0:
+            pump[a:a + n] = np.minimum(pump[a:a + n], 1 - 0.6 * np.exp(-np.arange(n) / SR / 0.1))
+    dry *= pump[:, None]
+    for i, x in enumerate(cuts):
+        add(dry, riser(0.9, seed=i, amp=0.05), x - 0.9, pan=0.2 if i % 2 else -0.2); add(drums, sub_hit(41.2, 1.3, 0.3), x); add(drums, crash(0.07, seed=i), x)
+    return dry, drums
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
@@ -441,8 +591,8 @@ def main():
     ap.add_argument("--cuts", default="5,12,19,26,33,40", help="scene changes in seconds (swell into each, bloom on it)")
     ap.add_argument("--ending", type=float, help="when the ending starts (default: the last cut)")
     ap.add_argument("--intro", type=float, help="when the main section starts (default: the first cut)")
-    ap.add_argument("--mood", choices=["calm", "drama", "energy"], default="calm",
-                    help="calm bed (default), dark cinematic drama, or a bright driving energy beat")
+    ap.add_argument("--mood", choices=["calm", "drama", "energy", "acoustic", "acoustic-drama", "neon"], default="calm",
+                    help="calm bed (default), dark cinematic drama, a bright driving energy beat, or a fingerpicked acoustic guitar")
     ap.add_argument("--punches", default="", help="punch lines in seconds: the bed breathes out, then a braam and stab land")
     a = ap.parse_args()
     cuts = [float(c) for c in a.cuts.split(",") if c.strip()]
@@ -451,6 +601,21 @@ def main():
     ending = a.ending if a.ending is not None else (cuts[-1] if cuts else a.dur - 8)
     N = int((a.dur + 3) * SR)
     mix = np.zeros((N, 2))
+    if a.mood == "acoustic":
+        dry, drums = acoustic(a.dur, cuts, intro, ending, N); h = hall(1.3)
+        for p in punches:                                      # a big strum on the word
+            add(dry, strum(GLOOP[int(p // BAR) % 4], False, 0.13, 3, 2.0), p); add(drums, sub_hit(55.0, 0.5, 0.25), p)
+        wet = np.stack([fftconvolve(dry[:, ch] + drums[:, ch] * 0.4, h[:, ch])[:N] * 0.16 for ch in range(2)], 1)
+        out = _filt(dry + drums + wet, 45, "highpass")
+        return master(a, out / (np.abs(out).max() + 1e-9), cuts, ending, drive=1.1)
+    if a.mood in ("acoustic-drama", "neon"):
+        dry, drums = (neon if a.mood == "neon" else acoustic_drama)(a.dur, cuts, intro, ending, N); h = hall(2.0)
+        out = (dry + drums) * 0.9 + np.stack([fftconvolve(dry[:, ch] + drums[:, ch] * 0.6, h[:, ch])[:N] * 0.22 for ch in range(2)], 1)
+        if punches:
+            hit, gain = punch_layer(punches, intro, ending, N); gain = np.where(gain < 1, np.maximum(gain - 0.17, 0.05), 1)      # nearly silent: the word drops into a hole
+            out = out * gain[:, None] + hit * 0.95
+        out = _filt(out, 35, "highpass")
+        return master(a, out / (np.abs(out).max() + 1e-9), cuts, ending, drive=1.3)
     if a.mood == "energy":
         dry, drums = energy(a.dur, cuts, intro, ending, N)
         h = hall(1.6)

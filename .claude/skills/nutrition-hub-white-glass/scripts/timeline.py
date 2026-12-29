@@ -701,8 +701,8 @@ def check(e, motion=False):
             bad("FAIL", 'music: an object, e.g. {"mood": "drama", "under": 14}')
         elif m.get("file") and not (e["_base"] / m["file"]).is_file():
             bad("FAIL", f"music file {m['file']} is missing")
-        elif not m.get("file") and m.get("mood", "drama") not in ("calm", "drama", "energy"):
-            bad("FAIL", f"music mood \"{m.get('mood')}\": calm, drama or energy (score.py)")
+        elif not m.get("file") and m.get("mood", "drama") not in ("calm", "drama", "energy", "acoustic", "acoustic-drama", "neon"):
+            bad("FAIL", f"music mood \"{m.get('mood')}\": calm, drama, energy, acoustic, acoustic-drama or neon (score.py)")
         elif not 8 <= float(m.get("under", 14)) <= 26:
             bad("WARN", f"music {m.get('under')} dB under the voice: the house range is 11 (energy), 14 (drama) to 18-22 (calm)")
         if m.get("punches") is not None and not m.get("file"):
@@ -1207,6 +1207,13 @@ def card_spans(e):
     return out
 
 
+def src_stamp(e):
+    """The take's size and date for a saved room picture's name: a take saved again under the same name gets a new room
+    (2026-12-29: the violet room stayed behind the scenes after the take went blue)."""
+    st = Path(e["_src"]).stat()
+    return f"{st.st_size}-{int(st.st_mtime)}"
+
+
 def kit_room(e, b, work, tone="light"):
     """The blurred room (the speaker taken out) for a page: (key, jpg) or ("", None). tone "dark" sits under white words, "light"
     under ink ones; its brightness follows the take, so the words read in any room."""
@@ -1214,7 +1221,7 @@ def kit_room(e, b, work, tone="light"):
     if not blur_size(e) or room in ("stage", "ink"):
         return "", None
     t = round((float(b["start"]) + float(b["end"])) / 2, 2)
-    key = f" @blur-room={room}@{t}@{tone}3"
+    key = f" @blur-room={room}@{t}@{tone}3" + (f"@{src_stamp(e)}" if room == "take" else "")
     jpg = media(work, "room", key, ".jpg")
     if not jpg.is_file():
         photo = room != "take"
@@ -1260,7 +1267,7 @@ def beat_room(e, b, work):
         return key, css
     t = round((float(b["start"]) + float(b["end"])) / 2, 2)
     m = person_matte(e, work) if room == "take" and blur_size(e) else None    # the empty room, never the speaker's smeared face
-    key = f" @glass-ui-room={room}" + (f"@{t}" if room == "take" else "") + ("@dark3" if m else "")
+    key = f" @glass-ui-room={room}" + (f"@{t}@{src_stamp(e)}" if room == "take" else "") + ("@dark3" if m else "")
     css = media(work, "room", key, ".css")
     bg = INK_ROOM
     if room == "take" or photo:

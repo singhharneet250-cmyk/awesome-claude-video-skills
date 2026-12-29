@@ -108,6 +108,10 @@ other skill, plugin or default. In short:
     - the editor's polish pass in every plan checks the colour across takes, J and L cuts, a sound on every cut and
       the reel check.
 
+    - checks first (owner, 2026-12-29: "You're my director and main editor. From now double check everything before showing me. If something
+      seems off and tell me the reason and change it"): nothing is sent before every check passes (lip sync, frame count, caption places,
+      sound, and that the file plays on a phone: H.264 Main, `+faststart`); what was off is changed and the owner gets the reason in a line.
+
     `takes.py build --match` (evening out the colour) is offered on a still first, as decision 29 asks.
 
 18. R33 colour type is the default for future reels (owner, 2026-12-20, after two real-estate reference reels: "Use same

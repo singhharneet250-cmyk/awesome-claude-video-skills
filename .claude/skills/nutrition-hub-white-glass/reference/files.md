@@ -91,6 +91,7 @@ scripts/ramp.py                speed ramp for b-roll without speech, with motion
 scripts/roomtone.py            room tone under the take, made from its own pauses (R43)
 scripts/vsample.py             small sampled frames of a video, read once and shared by the caption tools (speed, 2026-12-27)
 scripts/sfx.py                 original SFX kit (41 synthesised sounds; R31 added sub, air, pixel, xray, dclick, uiblip, crack, decode) + mixer: cue sheets, b-roll plans, levels under the voice, b-roll J/L-cut sound (R25), -14 LUFS master
+scripts/person_color.py        colour correction of the speaker only, through the cut-out (skin warmth, white collar, depth); --strength 1 natural, 1.6 rich
 scripts/score.py               original music made in code (no licence): 120 BPM pad, FM pluck arpeggio, bells, sub pulse, swells on cuts;
                                --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build);
                                --mood energy: bright and driving (four-on-the-floor kick, claps, pumping bass, pluck, risers; 2026-12-12)
@@ -105,6 +106,7 @@ scripts/timeline.py verify     the frame-by-frame reel check after every render 
 scripts/takes.py               the take picker and pause cut (2026-12-19, decision 35): pick scores every read of every beat
                                (script match, fluency, delivery, picture) and writes takes.md/.json/.jpg; build joins the
                                picks with pauses cut into body.mov + .words.json + .segments.json (--match, --speed)
+scripts/light_read.py          how a take was lit: side light (side, colour), key, face level, the glass room that agrees (reference/studio-lighting.md)
 scripts/transcribe.py          word timings for captions: IndicWhisper Punjabi (MIT, CTranslate2) with a draft Roman
                                Punjabi spelling per word; --lang hi/en for the regular Whisper (2026-12-17)
 scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cover (2026-12-17, decision 32): the
