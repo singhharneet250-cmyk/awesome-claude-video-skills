@@ -338,7 +338,9 @@ def person_layer(front, out, turban_w=0.244, head_x=0.79, head_top=0.406, fade=(
     near = cv2.distanceTransform((a > 0.5).astype(np.uint8), cv2.DIST_L2, 5) < 70
     # mid-to-bright only: a dark beard's hue is noise, and catching it painted the jaw beige (first editorial cover)
     blue = near & (a > 0.01) & (hsv[..., 0] >= 100) & (hsv[..., 0] <= 150) & (hsv[..., 1] > 35) & (hsv[..., 2] > 110)
-    if blue.any():
+    # only when the room itself is blue near the outline: a purple side light on the cheek is real light (2026-12-29)
+    beside = (a < 0.02) & (cv2.distanceTransform((a <= 0.5).astype(np.uint8), cv2.DIST_L2, 5) < 160); wall = beside & (hsv[..., 0] >= 100) & (hsv[..., 0] <= 150) & (hsv[..., 1] > 35)
+    if blue.any() and (alpha is None or wall.sum() > .08 * max(beside.sum(), 1)):
         deep = (cv2.distanceTransform((a > 0.5).astype(np.uint8), cv2.DIST_L2, 5) > 90).astype(np.float32)
         far = cv2.GaussianBlur(im[..., :3] * deep[..., None], (0, 0), 30) / np.maximum(cv2.GaussianBlur(deep, (0, 0), 30), 1e-4)[..., None]
         im[..., :3][blue] = far[blue]

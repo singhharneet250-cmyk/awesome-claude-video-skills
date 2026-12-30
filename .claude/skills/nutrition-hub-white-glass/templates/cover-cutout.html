@@ -12,7 +12,7 @@ svg{position:absolute;inset:0;width:100%;height:100%}
 <svg id="s" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
 <script>
 /* Cut-out covers from the owner's references (2026-12-27, IMG_1189-1192). scripts/cover_cutout.py makes the inputs.
-   ?style=quote   a grey room, one huge word behind the head, its last letter red, a white quote card on the chest
+   ?style=quote   a grey room, one huge word behind the head, its last letter red, a white quote card on the chest; "back" = a picture in place of the grey room
    ?style=poster  crumpled red paper, the speaker in black and white dots, a white hand-cut outline, a condensed title
    ?style=torn    torn grey paper over a deep blue, an angular blue cut-out, a word on a chip, a gradient word
    ?style=ribbed  the picture behind ribbed glass, side notes, a big title
@@ -57,19 +57,20 @@ function wrap(x,px,max,o){const L=[];let c="";for(const w of x.split(" ")){const
 
 function quote(){
   const lt=C.light;lin("bg",lt?[[0,lt[1]],[.55,lt[2]],[1,lt[3]]]:[[0,"#F6F6F7"],[.55,"#ECEDEF"],[1,"#DCDDE0"]]);el("rect",{width:1080,height:1920,fill:"url(#bg)"});
-  const w=U(D.big),g=el("text",{x:540,y:1180,"font-size":1080,"font-family":IN,"font-weight":800,"letter-spacing":"-0.06em","text-anchor":"middle",fill:"#000",opacity:.06},root,D.ghost||D.big.slice(1,4));
+  const K=D.back;if(K){el("image",{href:"file://"+K,width:1080,height:1920,preserveAspectRatio:"xMidYMid slice"});lin("kd",[[0,"#000",.12],[.5,"#000",0],[1,"#000",.35]]);el("rect",{width:1080,height:1920,fill:"url(#kd)"})}   // "back" = a picture behind the speaker (the reel's own glass): light words
+  const w=U(D.big),g=el("text",{x:540,y:1180,"font-size":1080,"font-family":IN,"font-weight":800,"letter-spacing":"-0.06em","text-anchor":"middle",fill:K?"#fff":"#000",opacity:K?0:.06},root,D.ghost||D.big.slice(1,4));
   const o=HD({"font-weight":800,"letter-spacing":"-0.055em"}),px=Math.min(fit(U(w),420,960,o),285/cap(o)),ww=wide(w,px,o),x0=540-ww/2,b=D.base||640;
-  const t=T("",x0,b,px,o);el("tspan",{fill:lt?C.plate[2]:"#63666C"},t,w.slice(0,-1));el("tspan",{fill:D.hl||C.ink},t,w.slice(-1));
-  F(D.lead,x0+4,b-(caps?cap(o):.75)*px-26,58,1016-x0,{fill:lt?C.plate[2]:"#4A4D53","font-weight":700});
-  grain(.35);
+  const t=T("",x0,b,px,o);el("tspan",{fill:K?(D.hl||C.hint):lt?C.plate[2]:"#63666C"},t,w.slice(0,-1));el("tspan",{fill:D.hl||(K?C.hint:C.ink)},t,w.slice(-1));
+  F(D.lead,x0+4,b-(caps?cap(o):.75)*px-26,D.lead_px||58,1016-x0,{fill:K?"#fff":lt?C.plate[2]:"#4A4D53","font-weight":700});
+  if(!K)grain(.35);
   person({filter:"url(#soft)",opacity:.0});
   const sh=el("g",{transform:"translate(46 26)",opacity:.34,filter:"url(#sil)"});filt("sil",'<feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/><feGaussianBlur stdDeviation="26"/>');person({},sh);
   person();
   // the card
-  const X=84,Wd=912,P=!!D.profile,tx=X+(P?196:52),up=P?0:50,Y=D.card||1190,qpx=P?49:54,L=wrap(D.quote,qpx,Wd-(P?220:104),{"font-weight":500,"letter-spacing":"-0.02em"}),H=190-up+L.length*66+(D.source?58:0)+36;
+  const X=84,Wd=912,P=!!D.profile,tx=X+(P?196:52),up=P?0:50,Y=D.card||1190,qpx=D.quote_px||(P?49:54),QW=D.quote_w||500,L=wrap(D.quote,qpx,Wd-(P?220:104),{"font-weight":QW,"letter-spacing":"-0.02em"}),H=190-up+L.length*66+(D.source?58:0)+36;
   el("rect",{x:X+30,y:Y+H-30,width:Wd-60,height:56,fill:"#000",opacity:.5,filter:"url(#csh)"});filt("csh",'<feGaussianBlur stdDeviation="26"/>',{filterUnits:"userSpaceOnUse",x:0,y:Y,width:1080,height:H+260});el("rect",{x:X,y:Y,width:Wd,height:H,rx:10,fill:"#fff"});
   if(P){badge(X+100,Y+106,76);T(D.name,tx,Y+96,45,{});T(D.sub,tx,Y+146,33,{"font-weight":500,fill:"#6A6F77","letter-spacing":"-0.01em"})}else T(D.sub,tx,Y+92,44,{fill:C.ink});
-  L.forEach((l,i)=>T(l,tx,Y+226-up+i*66,qpx,{"font-weight":500,"letter-spacing":"-0.02em"}));
+  L.forEach((l,i)=>T(l,tx,Y+226-up+i*66,qpx,{"font-weight":QW,"letter-spacing":"-0.02em"}));
   if(D.source)T(D.source,tx,Y+226-up+L.length*66+8,30,{"font-weight":500,fill:"#6A6F77","letter-spacing":"-0.005em"});
 }
 

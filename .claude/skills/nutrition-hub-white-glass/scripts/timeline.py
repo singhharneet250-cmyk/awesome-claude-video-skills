@@ -982,6 +982,7 @@ def place_cues(e, src, work):
         return src
     low = [(b["start"], b["end"]) for b in e.get("broll", []) if str(b.get("template", "paper-cut")).startswith("paper-cut")]   # and filmed clips
     head = [(o["start"], o["end"]) for o in e.get("overlays", []) if str(o.get("template", "")).startswith("glass-ui")]
+    head += [(f["start"], f["end"]) for f in e.get("effects", []) if f.get("effect") == "pro-statcard"]     # number cards too (2026-12-29)
     sec = lambda t: sum(float(x.replace(",", ".")) * m for x, m in zip(t.split(":"), (3600, 60, 1)))
     blocks = []
     for bl in re.split(r"\n\s*\n", src.read_text(encoding="utf-8-sig").strip()):
@@ -990,7 +991,7 @@ def place_cues(e, src, work):
         if i is not None and len(L) > i + 1 and not L[i + 1].lstrip().startswith("{"):
             a, b = (sec(x.strip().split()[0]) for x in L[i].split("-->"))
             m = (a + b) / 2
-            tag = "low" if any(s <= m < t for s, t in low) else "head" if any(s <= m < t for s, t in head) else ""
+            tag = "low" if any(s <= m < t for s, t in low) else "head" if any(min(b, t) - max(a, s) > .04 for s, t in head) else ""   # any touch of a card, not its middle: a word just before one landed on the turban (2026-12-29)
             if tag:
                 L[i + 1] = f"{{{tag}}}{L[i + 1]}"
         blocks.append("\n".join(L))
@@ -2536,6 +2537,9 @@ def music_mix(e, mixed, work):
 
 
 def deliver(e, mixed, out, png, preview=False):
+    if e.get("_no_export"):                                 # patch --no-export: tempo.py makes the delivery file (2026-12-29)
+        print(f"the new picture is in {mixed}; no delivery file was made")
+        return mixed
     if preview:
         pv = out.with_name(out.stem + "-preview.mp4")
         encode.preview(mixed, pv)
@@ -3004,7 +3008,7 @@ def _patch_one(e, at, recaption=False):
     (pd / "timeline_work").mkdir()
     for f in work.iterdir():                  # the film's rendered graphics, reused (named by what made them)
         if re.match(r"^[a-z]+-[0-9a-f]{10}\.", f.name) and f.is_file():
-            os.link(f, pd / "timeline_work" / f.name)
+            os.link(os.path.realpath(f), pd / "timeline_work" / f.name)   # the file itself: a shortcut breaks one folder deeper (2026-12-29)
     sp = pd / "edit.patch.json"
     sp.write_text(json.dumps(sub, indent=1, ensure_ascii=False))
     se = load(sp)
@@ -3433,6 +3437,7 @@ def main():
     ap.add_argument("action", choices=["plan", "check", "beats", "direct", "edit", "looks", "styles", "fonts", "render", "patch", "verify", "music", "export"]); ap.add_argument("edit")
     ap.add_argument("--window", help="patch: the seconds that changed, e.g. 23.4-25.6, or several: 3-5,27-29 (each grown to whole items)")
     ap.add_argument("--recaption", action="store_true", help="patch: the captions changed too: make them again for the window")
+    ap.add_argument("--no-export", action="store_true", help="patch: only the new picture, no delivery file (a reel that goes through tempo.py)")
     ap.add_argument("--fonts", help="fonts: the keys to show, comma-separated (default: all in assets/fonts/fonts.json)")
     ap.add_argument("--no-looks", action="store_true", help="plan: skip the look sheet (it renders a few frames, about a minute)")
     ap.add_argument("--stills", action="store_true", help="plan: also a fast preview render and one still per beat (minutes)")
@@ -3454,6 +3459,7 @@ def main():
     if a.action == "patch":
         if not a.window:
             die("patch needs --window, the seconds that changed, e.g. --window 23.4-25.6")
+        e["_no_export"] = a.no_export
         patch(e, a.window, a.recaption)
         return
     if a.action == "plan":

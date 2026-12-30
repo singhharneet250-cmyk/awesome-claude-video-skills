@@ -94,7 +94,8 @@ POSITIONS = {"bottom": 520,   # §6 default: text bottom at y 1400 (73%)
              "chest": 885,    # R5 chest line: caption centred about 50%
              "top": 1590,     # text bottom at y 330, just under the top safe line: for edits where big words behind
                               # the head or a frame break fill the space around it (owner's IMG_0371 hook, 2026-11-27)
-             "head": 1385,    # text bottom at y 535, just above the head of a seated speaker, while a card is up (2026-12-25)
+             "head": 1505,    # text bottom at y 415, clear above the turban of a seated speaker, while a card is up (2026-12-29, owner:
+                              # "Give more distance for captions from the turban"; it was 1385, y 535, and touched it)
              "low": 428}      # text bottom at y 1492, just above the bottom safe line: under a chest print, inside a frame
                               # break. In an .srt a cue can pick its own position: start its text with {top} or {low}
 # typeface accent (R6): one word per caption in Instrument Serif Italic, same colour as the caption

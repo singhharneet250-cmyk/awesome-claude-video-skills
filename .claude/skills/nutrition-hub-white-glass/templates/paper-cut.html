@@ -38,6 +38,9 @@
     board  Protein Board: a food lands, its protein counts up and its bar joins the ones before it (2026-12-29)
            ?rows=paneer|Paneer 100 g|18;daal|...&now=1 (0 = the whole board)&at= the number's time&extra=+ dairy fat&extra_at=&title=Protein&about=~&source=&dur=
            drawings: paneer, daal, ande, whey
+    powder Powder Question: a scoop leaves the tub and pours into a shaker while the spoken question lands word by word, the
+           "?" stamps the shaker (2026-12-29)
+           ?lines=Sanu:.31 powder:.8/kyon*:1.55/laina:1.75 (/ = new line, * = the big yellow word, :s = its time)&q_at=&dur=
     pinni  Pinni Box: sweets drop into a box one by one with their ingredients; ?one=1&tag=1 pinni&lid_at= = one, lid shut
            ?n=6&every=0.4&label=Ghyo;Aata;Mittha&label_at=&gap=&dur=
     rajai  Rajai: the quilt wins, the workout topples over  ?win=Rajai&lose=Workout&fall_at=&tag_at=&dur=
@@ -313,6 +316,30 @@ const SCENES = {
         vis(r.b, t >= born); place(r.b, t, 5 + r.i, 0, now && !r.hot ? 0 : (1 - a(born, .25)) * 160, 0, 1, 540, r.y, .6); r.f.setAttribute("width", Math.max(26, 300 * r.v / top * k)); r.w.textContent = `${ab}${Math.round(r.v * k)} g`; r.w.style.opacity = k > 0 ? 1 : 0; });
       if (xt) { const s = prog(t, xAt, .2); vis(xt, s > 0); place(xt, t, 20, 0, 0, 4, 1.3 - .3 * easeOut(s), 760, cy - 236); } },
       cues: [...(now && at < 0 ? [] : now ? [{ t: .1, sfx: "drop", what: rows[now - 1][0] }, { t: at, sfx: "tick", what: "protein" }] : rows.map((r, i) => ({ t: .3 + i * num("gap", .28), sfx: "tick", what: r[0] }))), ...(extra ? [{ t: xAt, sfx: "stamp", what: extra }] : [])].filter((c) => c.t < DUR) }; },
+
+  /* Powder Question (2026-12-29, the "food or powder" reel): tub, scoop and shaker under the question, each word on its spoken time */
+  powder() {
+    const DUR = num("dur", 2.5), qAt = num("q_at", 1.55), pAt = num("pour_at", 0.62), pDur = num("pour_dur", 1.1), cx = 650, by = 1470;
+    const tub = g(); cut(tub, "rect", { x: 118, y: 1096, width: 316, height: 74, rx: 20 }, PAPER.red); cut(tub, "rect", { x: 134, y: 1164, width: 284, height: 306, rx: 42 }, PAPER.white);
+    cut(tub, "rect", { x: 134, y: 1240, width: 284, height: 142, rx: 6 }, PAPER.ink); words(tub, "PROTEIN", 276, 1314, 54, { fill: PAPER.white, w: 800 });
+    const cup = g(); cut(cup, "path", { d: `M ${cx - 150} 1080 H ${cx + 150} L ${cx + 118} ${by - 30} Q ${cx + 114} ${by} ${cx + 84} ${by} H ${cx - 84} Q ${cx - 114} ${by} ${cx - 118} ${by - 30} Z` }, PAPER.ice);
+    const id = "pwc", cp = svg("clipPath", { id }, cup); svg("path", { d: `M ${cx - 128} 1100 H ${cx + 128} L ${cx + 100} ${by - 24} H ${cx - 100} Z` }, cp);
+    const fill = g(svg("g", { "clip-path": `url(#${id})` }, cup)); cut(fill, "path", { d: `M ${cx - 170} 1290 Q ${cx} 1200 ${cx + 170} 1290 V 1700 H ${cx - 170} Z` }, "#E9D3A6");
+    [1180, 1250, 1320, 1390].forEach((y) => svg("rect", { x: cx + 62, y, width: 44, height: 6, rx: 3, fill: PAPER.slate, opacity: .7 }, cup));
+    cut(cup, "rect", { x: cx - 166, y: 1062, width: 332, height: 40, rx: 20 }, PAPER.red);
+    const bits = Array.from({ length: 16 }, (_, i) => cut(world, "circle", { cx: 0, cy: 0, r: 8 + (i % 3) * 4 }, i % 3 ? "#E9D3A6" : PAPER.cream));
+    const sc = g(); cut(sc, "rect", { x: cx + 70, y: 872, width: 250, height: 30, rx: 15 }, PAPER.deep); const heap = cut(sc, "ellipse", { cx, cy: 866, rx: 74, ry: 30 }, "#E9D3A6"); cut(sc, "path", { d: `M ${cx - 82} 866 H ${cx + 82} V 926 Q ${cx + 82} 980 ${cx + 26} 980 H ${cx - 26} Q ${cx - 82} 980 ${cx - 82} 926 Z` }, PAPER.red);
+    const q = g(); cut(q, "circle", { cx: 860, cy: 1200, r: 88 }, PAPER.red); words(q, "?", 860, 1208, 132, { fill: PAPER.white, w: 800 });
+    let y = num("y", 262); const D = num("drop", 40), W = [];
+    str("lines", "Sanu:.31 powder:.8 form:.95 vich:1.43/kyon*:1.55/laina:1.75 chahida:1.95 hai?:2.1").split("/").forEach((ln) => { const it = ln.trim().split(/\s+/).map((x) => { const k = x.lastIndexOf(":"); return [x.slice(0, k).replace("*", ""), +x.slice(k + 1), x[k - 1] === "*"]; });
+      const big = it.some((x) => x[2]), size = big ? 230 : 88, row = svg("text", { x: 540, y: y + (big ? 176 : 66), "font-size": size, "font-weight": 800, "text-anchor": "middle", "letter-spacing": "-0.045em", fill: big ? "#FDCD01" : INKTEXT }, world);
+      it.forEach(([w, t], i) => { const e = svg("tspan", {}, row); e.textContent = (i ? "\u00a0" : "") + w; W.push({ e, t }); }); y += big ? 236 : 118; });
+    return { dur: DUR, seek(t0) { const t = step(t0), a = (s, d) => easeOut(prog(t, s, d)), k = prog(t, pAt, pDur), tilt = easeIO(prog(t, pAt - .16, .2));
+      place(tub, t, 1, (1 - a(0, .3)) * -480, D, -3, 1, 276, 1290, .7); place(cup, t, 2, 0, D + (1 - a(.05, .3)) * 900, 0, 1, cx, 1280, .7);
+      heap.setAttribute("ry", 30 - 26 * k); place(sc, t, 3, 0, D + (1 - a(.12, .32)) * -500, -34 * tilt, 1, cx + 40, 920); fill.setAttribute("transform", `translate(0 ${(1 - easeOut(k)) * 260})`);
+      bits.forEach((b, i) => { const ph = ((t - pAt) * 2.3 + i / bits.length) % 1; vis(b, t >= pAt && t <= pAt + pDur); b.setAttribute("transform", `translate(${cx - 92 + (rnd(i, 3) - .5) * 26 + ph * 54} ${D + 950 + ph * 290})`); });
+      const s = prog(t, qAt, .2); vis(q, s > 0); place(q, t, 4, 0, D, 10, 1.4 - .4 * easeOut(s), 860, 1200); W.forEach((w) => { w.e.setAttribute("fill-opacity", t0 >= w.t ? 1 : 0); });
+    }, cues: [{ t: .08, sfx: "drop", what: "tub and shaker" }, { t: pAt, sfx: "fizz", what: "powder pours" }, { t: qAt, sfx: "stamp", what: "?" }].filter((c) => c.t < DUR) }; },
 
   /* Winter plate (2026-12-25, the winter mistakes reel): saag and makki roti land, a full "Fiber" bar and a short "Protein" one,
      then the protein foods pin on and the short bar fills  ?a=Fiber&b=Protein&bar_at=0.9&fix_at=&foods=Paneer;Dahi;Daal;Ande */
