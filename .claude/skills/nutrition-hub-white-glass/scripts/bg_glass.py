@@ -15,6 +15,8 @@ Dark rooms whose light takes its colour from the clothes (2026-12-29; owner: "ac
   wave       black glass, two slanted lights, one cream
   glass:glow:contrast (default) = the colour opposite the turban, so the head stands out; glass:glow:match = the turban's own colour;
   glass:glow:#1E78FF[:#0A3FC0] = a colour by hand. On its own: bg_glass.py wave --colour "#00A0A0"
+Live light (2026-12-29; owner: "more attention grabbing and live"), dark rooms: bg_camera.py --live 1 [--live-colour #8A3CFF] [--hits 5.4,45.9] = a beam
+crosses the ribs, the colour travels to a second one, and the light swells on the big words; the picture stays sharp and never flashes.
 The plates live in the private reels repo, Backgrounds/Real-Glass/ (--plates FOLDER for another place)."""
 import argparse, json, subprocess, sys
 from pathlib import Path
@@ -71,7 +73,7 @@ def light_colours(turban, garment, mode="contrast"):
 
 
 class Glass:
-    def __init__(self, scene="daylight", size=(1080, 1920), behind=True, move=1.0, plates=PLATES, blur=None, colours=None):
+    def __init__(self, scene="daylight", size=(1080, 1920), behind=True, move=1.0, plates=PLATES, blur=None, colours=None, side=None, live=0.0, hits=(), third=None):
         blur = blur or (.6 if scene in DARK else 2.6)          # the dark rooms stay sharp (owner, 2026-12-29: "Don't blur the background")
         if scene not in SCENES:
             sys.exit(f"glass scene: one of {', '.join(SCENES)}")
@@ -80,9 +82,13 @@ class Glass:
             sys.exit(f"no glass plates in {plates}: attach the private reels repo, or make them with glass_scene.py")
         self.W, self.H = size; self.move = move; self.scene = scene; self.k = SCENES[scene]; self.p = {}
         up = self.k["up"] if behind else 0
+        own = "left" if self.k["key"][1] >= 0 else "right"; flip = side in ("left", "right") and side != own          # the room's light from the same side as the light on the speaker (light_read.py)
+        if flip:
+            self.k = {**self.k, "key": (self.k["key"][0], -self.k["key"][1])}
         r = 5; v, u = np.mgrid[-r:r + 1, -r:r + 1]; disc = np.clip((blur if behind else .6) + .5 - np.hypot(u, v), 0, 1).astype(np.float32)
         for name, top in json.loads(info.read_text())[scene].items():
             a = cv2.imread(str(plates / f"{scene}-{name}.png")); a = (a.astype(np.float32) / 255) ** 2.2 * top
+            a = a[:, ::-1].copy() if flip else a
             s = self.W / a.shape[1] * 1.06
             a = cv2.warpAffine(a, np.float32([[s, 0, -.03 * self.W], [0, s, -up]]), size, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
             self.p[name] = np.maximum(cv2.filter2D(a, -1, disc / disc.sum(), borderType=cv2.BORDER_REFLECT), 0) * (self.k["gain"] if behind else 1)
@@ -91,6 +97,10 @@ class Glass:
             if scene == "glow":
                 c[1] = c[0] * .6          # one colour only
             self.p = {n: p * (c[n == "accent"] * k[n == "accent"]) for n, p in self.p.items()}
+        self.live = live if scene in DARK else 0; self.hits = sorted(hits); self.third = None          # owner, 2026-12-29: "more attention grabbing and live"
+        if self.live and third:
+            c3 = np.float32([(x / 255) ** 2.2 for x in hexrgb(third)[::-1]]); self.third = c3 * (c[0].sum() / max(c3.sum(), 1e-3)) ** .6 / np.maximum(c[0], .02)
+        self.dir = 1 if (side or own) == "left" else -1
         self.dark = scene in DARK; self.rim = self.k.get("rim", .10)
         self.grain = np.random.default_rng(1).normal(0, .008, (self.H, self.W, 1)).astype(np.float32)          # still grain: no bands, small files
         yy, self.x = np.mgrid[0:self.H, 0:self.W].astype(np.float32); self.x = self.x[..., None] / self.W * 2 - 1
@@ -103,8 +113,33 @@ class Glass:
         return {"window": (1 - s) * sky * 1.25, "window2": s * sky * .9, "lamp": 1 + .16 * q * np.sin(.9 * t + 1.2), "low": 1 + .12 * q * np.sin(.7 * t),
                 "strip": 1 + .10 * q * np.sin(.55 * t + 2), "front": 1 + .35 * q * np.sin(.62 * t - .9)}
 
+    def pulse(self, t):
+        """a big word lands: the light swells in 3 frames and settles over 0.8 s"""
+        return max([min((t - h) / .1, 1) * np.exp(-max(0, t - h - .1) / .28) for h in self.hits if 0 <= t - h < 1.6] or [0.0])
+
+    def hush(self, t):
+        """above --live 1: the room holds its breath, 0.45 s of dimming before a big word, so the burst on it reads (dramatic; owner, 2026-12-29)"""
+        k = min(1, max(0, self.live - 1) * 2)
+        return 1 - .5 * k * max([np.sin(min(1, (t - h + .45) / .37) * np.pi / 2) ** 2 * min(1, (h - t) / .08) for h in self.hits if h > .5 and 0 < h - t < .45] or [0.0])
+
+    def alive(self, o, t):
+        """the light itself moves: a beam crosses the ribs every 4.5 s, each rib showing it the wrong way round as a real lens does,
+        a second one drifts back, the colour travels to the third one, and every hit makes it swell"""
+        if not hasattr(self, "ribx"):
+            pitch = 39.0; x = np.arange(self.W, dtype=np.float32); mid = (np.floor(x / pitch) + .5) * pitch
+            self.ribx = (mid - 2.4 * (x - mid)) / self.W          # inside a rib the picture is flipped and wider
+        x = self.ribx if self.dir > 0 else 1 - self.ribx; L, pu, w = min(self.live, 1.2), self.pulse(t), self.live; yy = np.arange(self.H, dtype=np.float32)[:, None] / self.H
+        a = (t / (4.5 / max(1, w ** .8))) % 1 * 1.9 - .45; b = 1.35 - ((t + 1.7) / 7) % 1 * 1.7
+        beam = 1.5 * np.exp(-((x + .22 * (yy - .5) - a) / .12) ** 2) + .7 * np.exp(-((x - .3 * (yy - .5) - b) / .2) ** 2)
+        o = o * ((1 + L * (.18 + beam) + 1.1 * w * pu) * self.hush(t))[..., None]
+        if self.third is not None:
+            m = np.clip(.5 + .62 * np.sin(5.2 * x - 1.15 * t + 1.2 * yy) + (.35 + .5 * max(0, w - 1)) * pu, 0, 1)[..., None]; o = o * (1 + (self.third - 1) * m)
+        return o
+
     def room(self, t, s=1.0, dx=0.0, anchor=(540, 800)):
-        w = self.weights(t); o = sum(p * np.float32(w[n]) for n, p in self.p.items())
+        w = self.weights(t); o = sum(p * np.float32(w[n]) for n, p in self.p.items() if not (self.live and n == "accent"))
+        if self.live:
+            o = self.alive(o, t) + self.p["accent"] * np.float32(w["accent"]) if "accent" in self.p else self.alive(o, t)
         if s != 1 or dx:
             cx, cy = anchor; o = cv2.warpAffine(o, np.float32([[s, 0, cx - s * cx + dx], [0, s, cy - s * cy]]), (self.W, self.H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         if self.scene in SHADE:

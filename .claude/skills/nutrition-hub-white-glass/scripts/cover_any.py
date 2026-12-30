@@ -9,7 +9,7 @@ the tool places the speaker by the size of the head, shrinks words to the room b
 brief.json: {"person": "winter", "frame": "frame.png", "lead": "Sardiyan diyan", "key": "5 galtiyan", "line": "Fitness goal ton door",
              "points": ["Paani", "Protein", ...], "scheme": "ice", "type": "bold"}
 optional: "word" (one word for behind the head), "fact" and "source" (quote card), "series" (the small top-left words), "product" (a cut-out PNG,
-frame style), "sky", "spot", and "set": {"torn": {...}} to change anything in one style only. A point can name its icon: ["Paani", "water"].
+frame style), "sky", "spot", and "set": {"torn": {...}} to change anything in one style only. Quote: "back" (a picture behind, e.g. the reel's own glass), "lead_px", "quote_px", "quote_w". A point can name its icon: ["Paani", "water"].
 A product post (3:4, 2160x2880): python3 cover_any.py cut.png --work w --name rage      # the clean cut-out, once
     then a brief with "pack": "rage", "maker": "logo.png", "slogan", "cta" and the label's own words (confirmed by the owner first); English only.
     "letters" on the ribbed style: "lockup" = the name behind the lid (also "small", "flavour", "size"); "panel" = the Colour Panel stack ("flavour", "list": ["a", "b*"], * = bold).

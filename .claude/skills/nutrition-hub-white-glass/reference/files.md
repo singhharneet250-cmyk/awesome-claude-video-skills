@@ -80,6 +80,10 @@ assets/fonts/fonts.json        the faces a video can use, with their libass and 
 scripts/caption_tone.py        captions keep their contrast over a cut (2026-12-26): white or ink, words and halo together, on the frame the shot changes; run by render
 scripts/tempo.py               a faster, more energetic version of a finished reel (2026-12-26): picture and voice 1.15x at the same pitch, a 128 BPM energy score that hits the cuts and big words, ducked by the voice; about 3 minutes, no scene rendered again
 scripts/vfx_pass.py            VFX over a finished reel from energy.json (2026-12-26): zoom blur, glitch, streak and light wipe on the cuts, zooms on the stressed words (punch, hit, push), coloured light behind the speaker on the big words; run by tempo.py --vfx, with an extra layer of sound effects
+scripts/film_look.py           Film Look (2026-12-29): the cinema finish over a finished reel ("film": 1 in energy.json) or one still; skin and brand colours held
+                               energy.json also takes "punch": [seconds], the music's hits by hand, for reels with 3D Camera Captions (2026-12-29)
+                               timeline.py patch --no-export (2026-12-29): patches the lossless picture only, no delivery encode; captions that touch a
+                               glass-ui card or a Stat Card go up to {head}, clear of the turban
 scripts/stress.py              the stressed words of a finished reel (2026-12-26): the caption pops in 1.4x bigger and in colour on its word; run by tempo.py --vfx when energy.json has "words" ("lift" raises the voice 2.5 dB on them)
 scripts/caption_colors.py      reads a video and picks caption colours to match it (used by captions.py --match)
 scripts/bottom_blur.py         R6 bottom blur band for footage: progressive blur + dark or light fade (--auto follows the person)
@@ -91,6 +95,7 @@ scripts/ramp.py                speed ramp for b-roll without speech, with motion
 scripts/roomtone.py            room tone under the take, made from its own pauses (R43)
 scripts/vsample.py             small sampled frames of a video, read once and shared by the caption tools (speed, 2026-12-27)
 scripts/sfx.py                 original SFX kit (41 synthesised sounds; R31 added sub, air, pixel, xray, dclick, uiblip, crack, decode) + mixer: cue sheets, b-roll plans, levels under the voice, b-roll J/L-cut sound (R25), -14 LUFS master
+scripts/person_color.py        colour correction of the speaker only, through the cut-out (skin warmth, white collar, depth); --strength 1 natural, 1.6 rich
 scripts/score.py               original music made in code (no licence): 120 BPM pad, FM pluck arpeggio, bells, sub pulse, swells on cuts;
                                --mood drama: dark cinematic (taiko drums, sixteenth-note ostinato, braams, hits on cuts, a build);
                                --mood energy: bright and driving (four-on-the-floor kick, claps, pumping bass, pluck, risers; 2026-12-12)
@@ -105,6 +110,7 @@ scripts/timeline.py verify     the frame-by-frame reel check after every render 
 scripts/takes.py               the take picker and pause cut (2026-12-19, decision 35): pick scores every read of every beat
                                (script match, fluency, delivery, picture) and writes takes.md/.json/.jpg; build joins the
                                picks with pauses cut into body.mov + .words.json + .segments.json (--match, --speed)
+scripts/light_read.py          how a take was lit: side light (side, colour), key, face level, the glass room that agrees (reference/studio-lighting.md)
 scripts/transcribe.py          word timings for captions: IndicWhisper Punjabi (MIT, CTranslate2) with a draft Roman
                                Punjabi spelling per word; --lang hi/en for the regular Whisper (2026-12-17)
 scripts/cover_frame.py smiles / editorial [--three] / check   the editorial cover (2026-12-17, decision 32): the

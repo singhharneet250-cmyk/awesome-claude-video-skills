@@ -918,7 +918,7 @@ const SCENES = {
      2026-12-12) ?label=Follow ?done=Following ?at=1.1 (the tap) ?y=0.7 (the pill's centre) */
   follow: { overlay: true, build() {
     const handle = str("handle", (window.NH_PRIVATE || {}).handle || ""), line = str("line", ""), LBL = str("label", "Follow"), DONE = str("done", "Following");
-    const AT = Math.max(0.7, parseFloat(str("at", "1.1")) || 1.1), cy = clamp(parseFloat(str("y", "0.7")) || 0.7, 0.3, 0.8) * H;
+    const AT = Math.max(0.7, parseFloat(str("at", "1.1")) || 1.1), y_ = parseFloat(str("y", "0.7")) || 0.7, cy = clamp(y_ > 2 ? y_ / 1920 : y_, 0.3, 0.8) * H;   // a share of the height, or pixels of 1920
     const PF = `800 ${46 * S}px/1 var(--nh-font)`, [w1] = measure(esc(LBL), PF, { whiteSpace: "nowrap" }), [w2] = measure(esc(DONE), PF, { whiteSpace: "nowrap" });
     const W1 = w1 + 110 * S, W2 = w2 + 150 * S, PH = 100 * S;
     const lEl = line ? bareLine(line, cy - PH / 2 - 130 * S, 36) : null;
@@ -931,7 +931,7 @@ const SCENES = {
       color: INK, whiteSpace: "nowrap", opacity: 0 }, `<span style="width:${34 * S}px;height:${34 * S}px;display:inline-block">${checkSvg("#D30204", 3.4)}</span>${esc(DONE)}`);
     const ptr = el(stage, "mk", { left: 0, top: 0, width: px(64 * S), height: px(64 * S) },
       `<svg viewBox="0 0 24 24" style="width:100%;height:100%;overflow:visible"><path d="M4 2.5 L4 19.5 L8.6 15.4 L11.7 22 L14.6 20.7 L11.6 14.3 L17.8 14.1 Z" fill="#FFFFFF" stroke="#202B38" stroke-width="1.4" stroke-linejoin="round"/></svg>`);
-    const tx = CX + W1 * 0.18, ty = cy + PH * 0.1;
+    const tx = CX + W1 * 0.18, ty = cy + PH * 0.1, low = Math.max(20 * S, 1500 * S - ty - 72 * S);   // the pointer stays above the card floor
     return { dur: AT + 1.5, sfx: [{ t: 0.12, sfx: "pop", what: "follow button" }, { t: AT, sfx: "tap", what: "tap" }, { t: AT + 0.12, sfx: "check", what: DONE }],
       seek(t) {
         const a = easeOut(prog(t, 0.05, 0.45));
@@ -943,7 +943,7 @@ const SCENES = {
         fill.style.opacity = 1 - sw; t1.style.opacity = 1 - clamp(sw * 2); t2.style.opacity = clamp(sw * 2 - 0.6);
         const m = easeOut(prog(t, AT - 0.75, 0.7)), gone = easeIn(prog(t, AT + 0.45, 0.4));
         ptr.style.opacity = clamp(m * 3) * (1 - gone);
-        ptr.style.transform = `translate(${tx + (1 - m) * 300 * S + gone * 120 * S}px, ${ty + (1 - m) * 340 * S + gone * 160 * S}px) scale(${t > AT - 0.05 && t < AT + 0.15 ? 0.9 : 1})`;
+        ptr.style.transform = `translate(${tx + (1 - m) * 300 * S + gone * 120 * S}px, ${ty + (1 - m) * Math.min(340 * S, low) + gone * Math.min(160 * S, low)}px) scale(${t > AT - 0.05 && t < AT + 0.15 ? 0.9 : 1})`;
       } }; } },
 
   /* Event Title (R26's "2-DAY HYBRID FILMMAKING [Workshop]" over the event footage; owner, 2026-12-10): lines stack one

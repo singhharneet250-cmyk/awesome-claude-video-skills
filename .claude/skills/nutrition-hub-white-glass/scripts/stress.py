@@ -52,7 +52,7 @@ def main():
     head = a.ass.read_text(encoding="utf-8").split("\nDialogue:")[0]
     with tempfile.TemporaryDirectory(dir=a.out.parent) as td:
         for i, (e, end, w, pop) in enumerate(words):
-            n0, n1 = math.ceil(e[0] * FPS - .01), math.ceil(end * FPS - .01); y0, y1 = max(0, e[3] - BAND), min(H, e[3] + BAND)
+            n0, n1 = math.ceil(e[0] * FPS - .01), math.ceil(end * FPS - .01); y0, y1 = max(0, e[3] - BAND) // 2 * 2, min(H, (e[3] + BAND) // 2 * 2)          # even rows: an odd crop loses one
             dark = "Ink" not in e[5]; hx = (DARK if dark else LIGHT)[w.get("color", "red")]; bgr = hx[4:] + hx[2:4] + hx[:2]
             if not w.get("keep"):          # red or orange on a brown shirt sinks: measure what is behind the word and take the scheme's yellow then (2026-12-29)
                 g = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{(n0 + n1) / 2 / FPS:.3f}", "-i", str(a.clean), "-frames:v", "1", "-vf",
@@ -74,7 +74,7 @@ def main():
             for k in range(len(b)):
                 swap[n0 + k] = (y0, y1, b[k])
             print(f"  {e[0]:.2f}-{end:.2f} s  {e[4]}  {w.get('color', 'red')}", flush=True)
-        ramp = np.clip(np.minimum(np.arange(2 * BAND) + 1, np.arange(2 * BAND)[::-1] + 1) / 20, 0, 1)[:, None, None].astype(np.float32)
+        ramp_ = lambda h: np.clip(np.minimum(np.arange(h) + 1, np.arange(h)[::-1] + 1) / 20, 0, 1)[:, None, None].astype(np.float32)
         r = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-i", str(a.film), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, bufsize=1 << 24)
         enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-nostdin", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-vf",
                                 "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-qp", "0", "-preset", "ultrafast", "-g", "60",
@@ -82,7 +82,7 @@ def main():
         n = 0
         while len(b := r.stdout.read(W * H * 3)) == W * H * 3:
             if n in swap:
-                y0, y1, s = swap[n]; f = np.frombuffer(b, np.uint8).reshape(H, W, 3).copy()
+                y0, y1, s = swap[n]; ramp = ramp_(y1 - y0); f = np.frombuffer(b, np.uint8).reshape(H, W, 3).copy()
                 f[y0:y1] = (f[y0:y1] * (1 - ramp) + s * ramp + .5).astype(np.uint8); b = f.tobytes()
             enc.stdin.write(b); n += 1
         enc.stdin.close(); enc.wait(); r.wait()

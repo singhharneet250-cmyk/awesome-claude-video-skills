@@ -97,7 +97,7 @@ def slots(face):
     cx, fw, top, chin, fh = face["cx"] * FW, face["fw"] * FW, face["top"] * FH, face["chin"] * FH, face["fh"] * FH
     fx0, fx1 = cx - fw / 2, cx + fw / 2
     side_y0, side_y1 = max(SAFE_T, top - 0.2 * fh), min(SAFE_B, chin + 0.3 * fh)
-    chest_c = chin + 1.0 * fh
+    chest_c = min(chin + 1.0 * fh, SAFE_B + 20)          # never under the safe line, whatever the face finder says (2026-12-29)
     c0, c1 = (chest_c - 0.45 * fh - 40, chest_c + 0.45 * fh + 40) if CHEST_Y is None else (CHEST_Y - 130, CHEST_Y + 130)
     bottom_y0 = max(chin + 1.5 * fh, 0.62 * FH)          # just under the chest (R6 close-up: about 66%)
     return {

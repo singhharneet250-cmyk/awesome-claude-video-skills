@@ -44,6 +44,7 @@ blue and red colour scheme for future reels", "Also the orange colour too", "Typ
             orange (the topic, the question) | yellow (money) | white (connectors) | key | #hex; size key | mid | lead |
             thin; entry smear | rise | drop | flicker | pop | fade; front = in front of the speaker under the chin
               fx_pro.py colorstack take.mp4 out.mp4 --at 0-1.25 --matte m.mp4 --lines "Ik changa|pre-workout:blue"
+              --lines "?:yellow:pop" --x 0.70 --top 0.13 --keyh 0.45 = a giant mark behind the head, one side clear (2026-12-29)
               --times 0,0.53 (when each line lands)  --anchor above (default: just above the head, its foot tucked
               behind it) | eyes (R33 exactly) | top   --drain 0.8 (Colour Drain: the frame goes black and white, the
               words keep their colour)   --colors "red=#D30204" (any role recoloured)   --font inter-display ...
@@ -1487,7 +1488,7 @@ class ColourStack:
                 items = build(kpx)
         self.kpx = kpx
         self.items = items
-        cx = face["cx"] * W if a.follow else W / 2
+        cx = a.x * W if a.x_given else face["cx"] * W if a.follow else W / 2   # --x: a giant mark beside and behind the head (2026-12-29)
         back = [o for o in items if not o["front"]] if anchor == "above" else items
         front = [o for o in items if o["front"]] if anchor == "above" else []
         ys, bh = stack(back)
@@ -1721,13 +1722,21 @@ class StatCard:
         self.fam = fam
         self.value = float(a.value)
         self.v0 = float(a.from_) if a.from_ is not None else self.value * 0.45
-        cw = int(a.w * W)
-        pad = int(0.034 * W)
-        self.npx = int(0.058 * H)
+        k = a.scale or 1.0                                # --scale: the whole card bigger (2026-12-29)
+        cw = int(a.w * k * W)
+        pad = int(0.034 * k * W)
+        self.npx = int(0.058 * k * H)
         self.num_h = text_mask("0123456789", f"{fam}@800", self.npx).shape[0]
         lab = text_mask(a.label, f"{fam}@600", int(0.42 * self.npx)) if a.label else None
-        row = [text_mask(x.strip(), f"{fam}@600", int(0.017 * H)) for x in (a.row or "").split("|") if x.strip()]
-        rh = max((r.shape[0] for r in row), default=0)
+        row = [text_mask(x.strip(), f"{fam}@600", int(0.017 * k * H)) for x in (a.row or "").split("|") if x.strip()]
+        rh, gap, lines = max((r.shape[0] for r in row), default=0), int(0.05 * W), []
+        for r in row:                                      # items that don't fit go on a new line: the source is never dropped (rule 9)
+            if r.shape[1] > cw - 2 * pad:
+                r = cv2.resize(r, (cw - 2 * pad, max(1, round(r.shape[0] * (cw - 2 * pad) / r.shape[1]))), interpolation=cv2.INTER_AREA)
+            if not lines or sum(q.shape[1] + gap for q in lines[-1]) + r.shape[1] > cw - 2 * pad:
+                lines.append([])
+            lines[-1].append(r)
+        rh = rh * len(lines) + int(0.45 * rh) * max(0, len(lines) - 1)
         ch = pad + self.num_h + (int(0.6 * pad) + 2 + int(0.6 * pad) + rh if row else 0) + pad
         self.cw, self.ch, self.pad = cw, ch, pad
         base = np.zeros((ch, cw, 4), np.float32)
@@ -1740,14 +1749,14 @@ class StatCard:
         if row:
             ry = pad + self.num_h + int(0.6 * pad)
             base[ry:ry + 2, pad:cw - pad, :3] = base[ry:ry + 2, pad:cw - pad, :3] * 0.8 + 0.2
-            x, yy = pad, ry + 2 + int(0.6 * pad)
-            for r in row:
-                hh, ww = r.shape
-                if x + ww > cw - pad:
-                    break
-                sub = base[yy:yy + hh, x:x + ww]
-                sub[..., :3] = sub[..., :3] * (1 - r[..., None] * 0.92) + hex_rgb("#DDE2E8") * r[..., None] * 0.92
-                x += ww + int(0.05 * W)
+            step = int(1.45 * max(r.shape[0] for r in row))
+            for i, ln in enumerate(lines):
+                x, yy = pad, ry + 2 + int(0.6 * pad) + i * step
+                for r in ln:
+                    hh, ww = r.shape
+                    sub = base[yy:yy + hh, x:x + ww]
+                    sub[..., :3] = sub[..., :3] * (1 - r[..., None] * 0.92) + hex_rgb("#DDE2E8") * r[..., None] * 0.92
+                    x += ww + gap
         self.base = base
         cx = face["cx"] * W
         ht = head_top(m0, face, W, H)
@@ -1762,7 +1771,7 @@ class StatCard:
         else:
             y0 = ht + 0.8 * pad - ch                       # the head covers only the card's bottom margin
         self.x0 = int(np.clip((a.x * W - cw / 2) if a.x is not None else cx - cw / 2, 0.04 * W, W - cw - 0.04 * W))
-        self.y0 = int(np.clip((a.y * H) if a.y_given else y0, 0.13 * H, 0.78 * H - ch))
+        self.y0 = int(np.clip((a.y * H) if a.y_given else y0, 0.13 * H, (0.81 if a.y_given else 0.78) * H - ch))
         self.key = role_colours(T, a, a.color or "white")[1]
 
     def number(self, v):
@@ -2237,7 +2246,7 @@ def main():
     ap.add_argument("--color", help="statcard: the number's colour role; doodle, pointer: the stroke (red); streak: the light (blue)")
     ap.add_argument("--shape", choices=["heart", "circle", "underline", "arrow"], help="doodle: the stroke (heart, as R33)")
     ap.add_argument("--stroke", type=float, default=0.012, help="doodle: the line width, a share of the width")
-    ap.add_argument("--scale", type=float, default=None, help="doodle: the size round the head; pointer: the arrow's size (1)")
+    ap.add_argument("--scale", type=float, default=None, help="doodle: the size round the head; pointer: the arrow's size (1); statcard: the whole card (1)")
     ap.add_argument("--side", choices=["left", "right", "auto"], help="pointer: which side of the speaker it sits (left)")
     ap.add_argument("--lead-in", action=argparse.BooleanOptionalAction, default=True,
                     help="doodle heart: the line comes in from the left edge first (R33); --no-lead-in for the heart alone")
@@ -2247,6 +2256,7 @@ def main():
     ap.add_argument("--x", type=float, default=None, help="statcard: centre x, a share of the width (default: the face)")
     a = ap.parse_args()
     given = {x.split("=")[0] for x in sys.argv[1:] if x.startswith("--")}
+    a.x_given = "--x" in given
     a.top_given, a.y_given, a.d_given, a.dur_given = "--top" in given, "--y" in given, "--d" in given, "--dur" in given
     if a.effect == "doodle" and "--dur" not in given:
         a.dur = 0.47                                   # R33: the heart draws on in 14 frames

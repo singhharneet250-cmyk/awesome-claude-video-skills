@@ -24,6 +24,7 @@ def main():
     ap.add_argument("edit", type=Path); ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--speed", type=float, default=1.15); ap.add_argument("--bpm", type=float, default=128)
     ap.add_argument("--under", type=float, default=4, help="music under the voice in dB, before the ducking")
+    ap.add_argument("--mood", choices=["energy", "acoustic", "acoustic-drama", "drama", "neon"], default="energy", help="the score; use --bpm 120 with a guitar, so it stays in tune")
     ap.add_argument("--audio-only", action="store_true"); ap.add_argument("--vfx", type=Path); ap.add_argument("--preview", action="store_true")
     a = ap.parse_args()
     e = tl.load(a.edit); tl.check(e)
@@ -67,11 +68,13 @@ def main():
         t = ts and float(fx["start"]) + max(ts) - min(ts)
         if t and (not punch or t - max(punch) >= 2.5 * S):
             punch.append(t)
-    e["music"] = dict(e.get("music") or {}, mood="energy"); mp = tl.music_plan(e, T * S)
+    if a.vfx and spec.get("punch"):                       # energy.json "punch": [0.98, 8.17]: the hits by hand, for 3D Camera Captions (2026-12-29)
+        punch = sorted(spec["punch"])
+    e["music"] = dict(e.get("music") or {}, mood=a.mood); mp = tl.music_plan(e, T * S)
     k = lambda ts: ",".join(f"{t / S * r:.3f}" for t in ts)
     tl.run([tl.PY, tl.HERE / "score.py", d / "m120.wav", "--dur", f"{T * r:.3f}", "--cuts", k(mp["cuts"]) or "0", "--intro", k([mp["intro"]]),
-            "--ending", k([mp["ending"]]), "--mood", "energy", *(["--punches", k(punch)] if punch else [])],
-           f"energetic score, {a.bpm:g} BPM; hits on the words at " + ", ".join(f"{t / S:.1f}" for t in punch)
+            "--ending", k([mp["ending"]]), "--mood", a.mood, *(["--punches", k(punch)] if punch else [])],
+           f"{a.mood} score, {a.bpm:g} BPM; hits on the words at " + ", ".join(f"{t / S:.1f}" for t in punch)
            + " s, on the cuts at " + ", ".join(f"{t / S:.1f}" for t in mp["cuts"]) + " s")
     tl.run([*ff, "-i", d / "m120.wav", "-af", f"asetrate={round(48000 * r)},aresample=48000,apad,atrim=0:{T}", d / "music.wav"], f"lift it to {a.bpm:g} BPM")
     G = round(tl.lufs(d / "voice.wav") - a.under - tl.lufs(d / "music.wav"), 2)
@@ -92,8 +95,16 @@ def main():
         gain += off
     if a.audio_only:
         print(d / "mix.wav"); return
-    tl.run([*ff, "-i", film, "-i", d / "mix.wav", "-map", "0:v", "-map", "1:a", "-vf", f"setpts=PTS/{S},fps=30:round=near", "-frames:v", frames,
-            "-c:v", "libx264", "-qp", "0", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", d / "film.mov"], f"picture {S:g}x")
+    pace, look = f"setpts=PTS/{S},fps=30:round=near", float(spec.get("film", 0)) if a.vfx else 0     # "film": 1 = the Film Look (film_look.py, 2026-12-29)
+    if look:
+        import film_look
+        g = film_look.graph(d, look, "p", "2:v")          # writes the corner picture first
+        pic = ["-loop", "1", "-framerate", "30", "-i", d / "corners.png", "-filter_complex", f"[0:v]{pace}[p];" + g, "-map", "[film]", "-map", "1:a",
+               "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
+    else:
+        pic = ["-map", "0:v", "-map", "1:a", "-vf", pace]
+    tl.run([*ff, "-i", film, "-i", d / "mix.wav", *pic, "-frames:v", frames,
+            "-c:v", "libx264", "-qp", "0", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", d / "film.mov"], f"picture {S:g}x" + (f", film look {look:g}" if look else ""))
     if a.preview:
         encode.preview(d / "film.mov", a.out); (d / "film.mov").unlink()
         print(f"wrote the preview {a.out} ({a.out.stat().st_size / 1e6:.0f} MB, {T:.1f} s)"); return

@@ -17,7 +17,7 @@ Alive (2026-12-25, owner: "Make background seems alive for transition as well as
 and one --crop per place on it: swaying leaves and lamps, drifting light and dust; the camera pans along the wall where the
 --rooms number changes (bg_alive.py has the details; --lamps "x,y;x,y" = the bulbs, shares of the photo).
 Glass (2026-12-28): --bg glass:daylight (behind a speaker) or glass:shelf (busier), or a dark one
-whose light follows the clothes, glass:glow, glass:spikes, glass:wave (:contrast, :match or :#RRGGBB) = a real ribbed-glass room with living light, bg_glass.py;
+whose light follows the clothes, glass:glow, glass:spikes, glass:wave (:contrast, :match or :#RRGGBB, then :left or :right = the side the light comes from, light_read.py) = a real ribbed-glass room with living light, bg_glass.py;
 its window also lights the speaker from the left. Use --look none with it: the room is already graded.
 Use a background only when the owner asks for that video (standing decision 2), and one they may use for business."""
 import argparse, subprocess, sys, tempfile
@@ -159,6 +159,8 @@ def main():
     ap.add_argument("--gain", type=float, action="append", help="the room's light, e.g. 1.05"); ap.add_argument("--shadow", type=float, default=.26)
     ap.add_argument("--look", choices=[*LOOKS, "none"], default="bright")
     ap.add_argument("--alive", type=float, nargs="?", const=1.0, default=0, help="the living room (bg_alive.py): one --bg, a --crop for each place; a number = how much (1)")
+    ap.add_argument("--live", type=float, nargs="?", const=1.0, default=0, help="a dark glass room: the light travels through the ribs; a number = how much (1); above 1 the room also dims for a breath before each hit, 1.5 = dramatic")
+    ap.add_argument("--live-colour", help="--live: a second colour the light travels to, #RRGGBB"); ap.add_argument("--hits", default="", help="--live: seconds where the light swells (the big words), e.g. 1.1,5.4")
     ap.add_argument("--lamps", default="", help="alive: the bulbs in the photo, \"x,y;x,y\" as shares of its size")
     ap.add_argument("--correct", default="", help="ffmpeg filters on the speaker before the look, for a take shot too bright or too yellow (2026-12-25), "
                     "e.g. \"curves=all='0/0 .5/.4 1/.8'\"; the room keeps its own light")
@@ -183,7 +185,9 @@ def main():
         import bg_glass
         if len(a.bg) > 1 or a.alive:
             sys.exit("--bg glass: one room, without --alive")
-        g = a.bg[0].split(":")[1:]; col = None
+        g = a.bg[0].split(":")[1:]; col = None; side = g.pop() if g[-1] in ("left", "right") else None
+        if side and g[0] not in bg_glass.DARK:
+            sys.exit(f"--bg glass: a side ({side}) goes with a dark room: {', '.join(bg_glass.DARK)}")
         if g[0] in bg_glass.DARK:
             col = g[1:3] if g[1:] and g[1].startswith("#") else None
             if col is None:
@@ -191,7 +195,9 @@ def main():
                     sys.exit("--bg glass: the light is match, contrast or #RRGGBB")
                 turban, coat = clothes_of(a); col = bg_glass.light_colours(turban, coat, g[1] if g[1:] else "contrast"); print(f"clothes: turban {turban}, garment {coat}; light {col[0]}, {col[1]}")
             col = (list(col) + ["#D8C8A0"])[:2]
-        glass = bg_glass.Glass(g[0], colours=col); a.blur = 1
+        if (a.live or a.live_colour or a.hits) and g[0] not in bg_glass.DARK:
+            sys.exit(f"--live goes with a dark glass room: {', '.join(bg_glass.DARK)}")
+        glass = bg_glass.Glass(g[0], colours=col, side=side, live=a.live, hits=[float(x) for x in a.hits.split(",") if x.strip()], third=a.live_colour); a.blur = 1
         still = tempfile.NamedTemporaryFile(suffix=".png"); cv2.imwrite(still.name, (glass.room(0) * 255).astype(np.uint8)); a.bg = [still.name]
     sets = [room(p, crops[j] if j < len(crops) else "1,.5,.5", gains[j] if j < len(gains) else 1.0, a.blur) for j, p in enumerate(a.bg * max(1, len(crops)) if a.alive else a.bg)]
     pick = [int(x) - 1 for x in a.rooms.split(",") if x.strip()] or [0] * len(shots)
@@ -207,7 +213,8 @@ def main():
     alive = alive or glass; lift = LIFT.get(a.look, 1.0)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     v = 1 - LOOKS.get(a.look, LOOKS["bright"])["vig"] * np.clip(((xx / W - .5) / .75) ** 2 + ((yy / H - .42) / .72) ** 2, 0, 1)
-    cut = ["-ss", f"{a.ss}"] + (["-t", f"{a.t}"] if a.t else [])
+    k0 = round(a.ss * fps); a.ss = k0 / fps          # on a frame, and ask a tenth of a frame early: 9.1667 gave the picture frame 275 and the cut-out 276; half a frame early rounds the other way (2026-12-29)
+    cut = (["-ss", f"{(k0 - .1) / fps:.5f}"] if k0 else []) + (["-t", f"{round(a.t * fps) / fps:.5f}"] if a.t else [])
     with tempfile.TemporaryDirectory() as td:
         td = Path(td); cube(td / "look.cube", a.look if a.look != "none" else "bright"); cv2.imwrite(str(td / "vig.png"), (np.repeat(v[..., None], 3, 2) * 65535).astype(np.uint16))
         rd = lambda p, vf, pix: subprocess.Popen(["ffmpeg", "-v", "error", *cut, "-i", p, "-vf", vf, "-f", "rawvideo", "-pix_fmt", pix, "-"],
@@ -219,7 +226,7 @@ def main():
         vf = (f"[0:v]format=gbrp12,lut3d={td}/look.cube:interp=tetrahedral[d];[2:v]format=gbrp12[v];[d][v]blend=all_mode=multiply,"
               if a.look != "none" else "[0:v]format=gbrp12,") + "noise=alls=1:allf=t,setsar=1,format=yuv420p[o]"   # a hair of grain: no bands
         raw = lambda pix: ["-f", "rawvideo", "-pix_fmt", pix, "-s", f"{W}x{H}", "-r", f"{n}/{d}", "-i", "-"]
-        tag = ["-color_range", "tv", "-color_primaries", "bt709", "-color_trc", "bt709"]
+        tag = ["-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
         o = subprocess.Popen(["ffmpeg", "-y", "-v", "error", *raw("bgr48le"), *cut, "-i", a.take, "-loop", "1", "-r", f"{n}/{d}", "-i", str(td / "vig.png"),
                               "-filter_complex", vf, "-map", "[o]", "-map", "1:a?", "-c:v", "libx264", "-preset", "fast", "-crf", "8", *tag,
                               "-c:a", "copy", "-shortest", a.out], stdin=subprocess.PIPE)
@@ -243,6 +250,7 @@ def main():
             B = B * (1 - a.shadow * cv2.resize(q, (W, H))[..., None] * np.float32([.93, .97, 1]))     # a soft shadow on the wall
             w = cv2.GaussianBlur(np.clip(e - cv2.erode(e, np.ones((13, 13))), 0, 1), (0, 0), 5)[..., None] * (glass.rim if glass else .26)
             F = glass.speaker(F, a.ss + i / fps) if glass else np.clip(F, 0, 1) ** lift * amb
+            glow = glow * (1 + .5 * glass.live * glass.pulse(a.ss + i / fps)) if glass else glow
             F = F * (1 - w) + glow * w                                                                # the room's light on the outline
             out = B * (1 - e[..., None]) + F * e[..., None]
             if alive:

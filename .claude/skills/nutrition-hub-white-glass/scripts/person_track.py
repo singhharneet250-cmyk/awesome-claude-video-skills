@@ -71,6 +71,14 @@ def track(video, max_samples=240):
         else:
             pts.append({"t": t, "cx": None})
     found = [p for p in pts if p["cx"] is not None]
+    bad = []                                   # a false face for a moment (0.9 of the frame wide, 2026-12-29) sent a caption off the screen: drop a
+    for i, p in enumerate(found):              # sample far from its neighbours' size; a real reframe keeps its size for longer than one sample
+        near = [q["fh"] for q in found[max(0, i - 3):i] + found[i + 1:i + 4]]
+        if len(near) >= 2 and not 0.55 < p["fh"] / np.median(near) < 1.8:
+            bad.append(p)
+    for p in bad:
+        p["cx"] = None
+    found = [p for p in found if p["cx"] is not None]
     result = {"video": video, "samples": len(pts), "found": len(found), "timeline": []}
     if len(found) < 0.3 * len(pts):
         result["person"] = False

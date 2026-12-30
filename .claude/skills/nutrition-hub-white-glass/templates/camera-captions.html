@@ -10,7 +10,7 @@
   #stage { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 38%; }
   #world { position: absolute; inset: 0; transform-style: preserve-3d; }
   .g { position: absolute; left: 0; top: 0; white-space: nowrap; transform-style: preserve-3d; }
-  .g .w { display: inline-block; }
+  .g .w { display: inline-block; padding: 0 .1em .14em 0; margin: 0 -.1em -.14em 0; }   /* close letters: the last one was cut at its box (2026-12-29) */
   *, *::before, *::after { font-feature-settings: normal !important; }   /* plain Montserrat letters, not Inter's sets */
   /* caption words keep their legibility shadow (SKILL.md §6); the fill is the caption gradient, white to ice */
   .fill { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 40%, #D6E3F2 100%); -webkit-background-clip: text; background-clip: text;
@@ -55,6 +55,10 @@
   }
   ?layer=back|front|both (default both, for previews)   ?step=15   ?hold=0.4
   ?font=anton (default) | inter-display | inter-tight | outfit | inter (also "font" in data)   ?case=upper (default) | asis
+  "cut": true holds the words to the last frame and leaves on the footage cut, no fade (2026-12-29).
+  a group's "outline": 6 draws its letters as a 6 px line, "opacity": 0.6 quiets it, "turn": -70 swings it round to face the lens
+  as it lands (2026-12-29, owner: "3d camera captions motions and outline", "For ? mark"): a giant "?" behind the head, solid,
+  with outline copies stepping back into the room ("bleed": true, layer back).
   x, y are the group's centre as a share of the frame at depth 0; z > 0 is nearer the lens, z < 0 further away.
 -->
 <div id="stage"><div id="world"></div></div>
@@ -106,6 +110,7 @@ function build() {
     let size = (g.size || 80) * S; e.style.font = f.font(size); e.style.letterSpacing = f.ls; e.style.textTransform = CASE === "asis" ? "none" : "uppercase";
     const ws = String(g.text).split(/\s+/).filter(Boolean);
     e.innerHTML = ws.map((w) => `<span class="w fill${g.accent === "red" ? " red" : ""}${isInk(g.accent) ? " ink" : ""} shadow"${hexFill(g.accent)}>${esc(w)}</span>`).join(" ");
+    if (g.outline) e.querySelectorAll(".w").forEach((w) => { w.className = "w"; w.style.cssText = `color:transparent;-webkit-text-fill-color:transparent;-webkit-text-stroke:${g.outline * S}px ${g.accent || "#fff"}`; });
     const maxW = (g.maxw || 0.86) * W;                     // keep inside the Reels side margins at depth 0
     if (e.offsetWidth > maxW) { size *= maxW / e.offsetWidth; e.style.font = f.font(size); }
     // stay inside the side margins (2026-12-22): a group near the lens (z > 0) or placed off centre is moved in, then
@@ -165,15 +170,15 @@ function seek(t0) {
   const ex = D.exit ? easeIn(prog(t, D.exit.at, 0.14)) : 0, exDir = D.exit && D.exit.dir === "right" ? 1 : -1;
   world.style.transform = `translate3d(${-cx * S + exDir * ex * W * 1.25}px, ${-cy * S}px, ${cz * S}px) rotateY(${pan}deg)`;
   // focus follows the newest group that has arrived
-  const live = groups.filter((x) => t >= (x.g.at || 0) && t < (x.g.end ?? 1e9));
+  const live = groups.filter((x) => !x.g.bleed && t >= (x.g.at || 0) && t < (x.g.end ?? 1e9));
   const fz = live.length ? live.reduce((a, b) => ((b.g.at || 0) >= (a.g.at || 0) ? b : a)).g.z || 0 : 0;
   groups.forEach((x) => {
     const g = x.g, at = g.at || 0, s = spring(t, at, 13), out = g.end != null ? 1 - easeIn(prog(t, g.end, 0.16)) : 1;
     const z = (g.z || 0) - (1 - s) * 260;                 // each group flies in from 260 px further back, settling on its depth
     const vis = show(x.layer) && t >= at - 0.01 ? 1 : 0;
-    x.e.style.opacity = vis * Math.min(1, s * 1.6) * out;
-    x.e.style.transform = `translate3d(${(g.x ?? 0.5) * W - x.w / 2}px, ${(g.y ?? 0.4) * H - x.h / 2}px, ${z * S}px)`;
-    x.e.style.filter = `blur(${Math.min(3, Math.abs((g.z || 0) - fz) * 0.006).toFixed(2)}px)`;
+    x.e.style.opacity = vis * Math.min(1, s * 1.6) * out * (g.opacity ?? 1);
+    x.e.style.transform = `translate3d(${(g.x ?? 0.5) * W - x.w / 2}px, ${(g.y ?? 0.4) * H - x.h / 2}px, ${z * S}px)` + (g.turn ? ` rotateY(${((1 - s) * g.turn).toFixed(2)}deg)` : "");
+    x.e.style.filter = `blur(${g.bleed ? 0 : Math.min(3, Math.abs((g.z || 0) - fz) * 0.006).toFixed(2)}px)`;
     x.words.forEach((w, i) => { const p = easeOut(prog(t, x.times[i], 0.26)); w.style.opacity = p; w.style.transform = `translateY(${(1 - p) * 0.22}em)`; });
   });
   if (ring) {
@@ -192,9 +197,9 @@ function seek(t0) {
     note.e.style.opacity = p * o; note.e.style.transform = `translateY(${(1 - p) * 16 * S}px)`; }
 }
 
-window.__duration = D.exit ? D.exit.at + 0.2 : END + 0.4;   // a whip exit leaves the frame by itself
+window.__duration = D.cut ? DUR : D.exit ? D.exit.at + 0.2 : END + 0.4;   // a whip exit leaves the frame by itself
 window.__sfx = [];
-window.__seek = (t) => { seek(Math.min(t, END)); const x = easeIn(prog(t, END, 0.4)); stage.style.opacity = 1 - x; };
+window.__seek = (t) => { if (D.cut) return seek(t); seek(Math.min(t, END)); const x = easeIn(prog(t, END, 0.4)); stage.style.opacity = 1 - x; };
 window.__logoStatus = "loading";            // render.cjs waits for this
 Promise.race([Promise.all([document.fonts.load(FACE.loud.font(120)), document.fonts.load(FACE.quiet.font(40)), document.fonts.load('600 40px "Montserrat"')]).then(() => document.fonts.ready),
               new Promise((r) => setTimeout(r, 3000))]).then(() => {

@@ -59,6 +59,7 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | Voice effects by scene: the 14 effects, `voicefx.py plan` and `samples` (decision 36) | `reference/components.md` §4 O |
 | Tested ffmpeg recipes for footage | `reference/footage-editing.md` |
 | What to film for b-roll | `reference/broll-shot-list.md` |
+| How a take was lit, a coloured side light, a lighting setup to film with | `reference/studio-lighting.md` (`scripts/light_read.py`) |
 | Blender, OpenChatCut, ghost-editor | `reference/blender-mcp.md`, `reference/openchatcut.md`, `reference/ghost-editor.md` |
 | Tools learned from prompt-motion.com and the owner's links | `reference/learned-tools.md` |
 
@@ -563,6 +564,12 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       - a sound on every cut;
       - the reel check's pre-render half (rules and the card floor); `render` runs `verify` on the film after.
     **Read `reference/footage-editing.md` §1b before picking takes.**
+    **Checks before showing** *(2026-12-29: "From now double check everything before showing me. If something seems off and tell me the
+    reason and change it")*: send nothing until every check passes, change what is off, and say why in one line. Takes joined from parts:
+    join picture only (`-an`), then add the sound; a part's longer sound made the picture one frame late. Samples: `-movflags +faststart`,
+    H.264 Main, or a phone may not play them.
+    Keep them light too (the owner's samples stalled at 3.3 Mbit/s; the preview that played was 1.8): 540x960, Baseline 3.1,
+    `-bf 0`, about 1 Mbit/s, 1-2 MB for 10 s, and play each one to its end in Chromium first.
 36. **Voice effects by scene** *(2026-12-19: "Also add voice effects according to scenes for better attention", "Add
     more voice effects skills")*. `scripts/voicefx.py` has 14 voice effects:
     - the 4 from before: Reverb Throw, Echo Throw, Reverse Swell, Radio Hook;
@@ -622,6 +629,11 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       - glass light that follows the clothes *(2026-12-29: "according to the clothing colour", "background glass reflection")*: three dark
         rooms after the owner's references, `--bg glass:glow`, `glass:wave`, `glass:spikes`. The light reads the turban: `:contrast` (default,
         the opposite colour, so the head stands out), `:match` (the same colour) or `:#RRGGBB`. Offered per video with a still; words go white.
+      - the room follows the side light *(2026-12-29, "Blue purple is the side light")*: a coloured side light on the speaker is part of
+        the look. `light_read.py` reads its side and colour, and `glass:wave:#4E47FF:left` gives the room the same; offer it beside the owner's colours below;
+        for the protein reel the owner picked blue: `glass:wave:#1E78FF:left` ("Use this glass setup for background").
+        The same day it became blue to pink and dramatic ("Use blue to pink glass", "more attention grabbing"): add
+        `--live 1.7 --live-colour "#FF2E7E" --hits <big words>`. On pink, orange type is weak: use yellow.
       - owner's glass colours *(2026-12-29, "Ok")*: teal `#00A3A3` for the next reel, blue `#1E78FF` for the one after, so two reels in a row
         never look the same (maroon turban). Green suits food topics, violet sleep and night; not amber (skin) or red (the turban sinks).
       - colours checked against the wall and the person *(2026-12-29: "check the colour combinations which suits accordingly the background as
