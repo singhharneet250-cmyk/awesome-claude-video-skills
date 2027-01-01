@@ -7,7 +7,9 @@
 <link rel="stylesheet" href="../assets/brand.css">
 <script src="../assets/vendor/lucide/icons.js"></script>
 <script src="../assets/glass-icons.js"></script>
+<script src="../assets/step-bar.js"></script>
 <style>
+  @font-face { font-family: "NHB"; src: url(../assets/fonts/NHDisplay-Bold.otf); }
   html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
   #stage { position: absolute; inset: 0; }
   .gu { position: absolute; left: 0; top: 0; box-sizing: border-box; white-space: nowrap; font-family: var(--nh-font);
@@ -636,6 +638,40 @@ const SCENES = {
       if (noteEl) noteEl.style.opacity = easeOut(prog(t, noteAt, 0.3)) * ex;
       leads.forEach((e, i) => { const u = easeOut(prog(t, LA[i], 0.22)); e.style.opacity = u * ex; e.style.transform = `translateY(${(1 - u) * 12 * S}px)`; }); },
       cues: [{ t: at, sfx: "island", what: `comment ${word}` }] };
+  },
+
+  /* Comment and DM (R44, 2027-01-01): "Comment karo", the word big, a comment bar types it and ticks, then a new-message card slides up.
+     word, lead, hint (the empty bar), from, msg, word_color=red|blue|orange|yellow|#hex, y = the top line, at, out. Only promise a DM you will send. */
+  reply() {
+    const at = num("at", 0), word = str("word", "LABEL"), y = num("y", 420) * S, out = num("out", at + 4.2), E = out + 0.35;
+    const col = { red: "#FF5A3C", blue: "#01D0FE", orange: "#FE6301", yellow: "#FDCD01", white: "#FFFFFF" }[str("word_color", "yellow")] || str("word_color", "#FDCD01");
+    const big = Math.min(250 * S, 250 * S * 900 * S / textW(word, 800, 250 * S, -0.045)), lf = 62 * S;
+    const L = el(stage, "gu", { left: 0, width: px(W), textAlign: "center", top: px(y), ...font(700, lf, "-.03em"), opacity: 0 }, esc(str("lead", "Comment karo")));
+    const B = el(stage, "gu", { left: 0, width: px(W), textAlign: "center", top: px(y + lf * 1.25), ...font(800, big, "-.045em"), color: col, opacity: 0 }, esc(word));
+    const w = 860 * S, h = 128 * S, x = CX - w / 2, by = num("bar_y", 1010) * S, q = glassPiece(stage, x, by, w, h, h / 2, { fill: "rgba(14,14,17,.42)" });
+    tile(q.inner, "user-round", "blue", 80 * S, { position: "absolute", left: px(24 * S), top: px(24 * S), borderRadius: "50%" });
+    const hint = el(q.inner, "gu", { left: px(132 * S), top: px(41 * S), ...font(500, 46 * S, "-.02em"), color: "rgba(255,255,255,.72)" }, esc(str("hint", "Comment likho...")));
+    const typed = el(q.inner, "gu", { left: px(132 * S), top: px(38 * S), ...font(700, 52 * S, "-.02em") });
+    const send = tile(q.inner, "arrow-up", "blue", 80 * S, { position: "absolute", left: px(w - 104 * S), top: px(24 * S), borderRadius: "50%" }), done = tile(q.inner, "check", "green", 80 * S, { position: "absolute", left: px(w - 104 * S), top: px(24 * S), borderRadius: "50%" });
+    const dh = 172 * S, D = glassPiece(stage, x, by + h + 30 * S, w, dh, 44 * S, { fill: "rgba(14,14,17,.42)" });
+    tile(D.inner, "send", "pink", 108 * S, { position: "absolute", left: px(32 * S), top: px(32 * S) });
+    el(D.inner, "gu", { left: px(170 * S), top: px(38 * S), ...font(600, 36 * S, "-.01em"), color: "rgba(255,255,255,.80)" }, esc(str("from", "Naya message")));
+    const mt = str("msg", "Poori checklist DM vich"), ms = Math.min(50 * S, 50 * S * (w - 210 * S) / textW(mt, 700, 50 * S, -0.025)); el(D.inner, "gu", { left: px(170 * S), top: px(90 * S), ...font(700, ms, "-.025em") }, esc(mt));
+    const t1 = at + 0.5, t2 = t1 + 0.45, per = 0.09, t3 = t2 + word.length * per + 0.25, t4 = t3 + 0.45;
+    return { dur: E, seek: (t) => { const ex = 1 - easeIO(prog(t, out, 0.28)), a = easeOut(prog(t, at, 0.25)), b = prog(t, at + 0.14, 0.32);
+      L.style.opacity = a * ex; L.style.transform = `translateY(${(1 - a) * 18 * S}px)`; B.style.opacity = easeOut(b) * ex; B.style.transform = `scale(${b > 0 ? 0.7 + 0.3 * backOut(b, 1.6) : 0.7})`;
+      q.seek(t, t1, out); D.seek(t, t4, out); const n = clamp(Math.floor((t - t2) / per) + 1, 0, word.length), ok = t >= t3;
+      hint.style.opacity = n ? 0 : 1; typed.textContent = t < t2 - 0.3 ? "" : word.slice(0, n) + (!ok && Math.floor(t * 2.6) % 2 === 0 ? "|" : ""); if (!n) typed.textContent = "";
+      const k = easeOut(prog(t, t3, 0.2)); send.style.opacity = (n ? 1 : 0.45) * (1 - k); done.style.opacity = k; done.style.transform = `scale(${0.6 + 0.4 * backOut(k, 2)})`; },
+      cues: [{ t: at + 0.14, sfx: "sub", gain: -5, what: word }, ...[...word].map((_, i) => ({ t: +(t2 + i * per).toFixed(2), sfx: "type", gain: -6, what: "typing" })), { t: t3, sfx: "check", what: "sent" }, { t: t4, sfx: "notify", what: "DM" }] };
+  },
+
+  /* Step Bar (R44, 2027-01-01): the count of steps over footage or any b-roll. steps=Title|small line;...  times=  dur=
+     A step that starts with "-" has no segment (the problem, or the payoff). y = the bar, accent. assets/step-bar.js */
+  stepbar() {
+    const s = str("steps", "Seal|dhakkan di seal band hove;Label|naam te ingredients saaf hon;Batch number|saaf chhapeya hove").split(";").map((x) => { const [a, b] = x.split("|"); return { title: a.replace(/^-/, "").trim(), sub: (b || "").trim(), bar: !a.trim().startsWith("-") }; });
+    const at = times("times", s.length, 0.1, 2.2); s.forEach((x, i) => { x.at = at[i]; }); const E = num("dur", at[at.length - 1] + 2.4);
+    return { dur: E, seek: stepBar(stage, s, E, { y: num("y", 262), accent: str("accent", "#FDCD01") }), cues: s.filter((x) => x.bar).map((x) => ({ t: x.at, sfx: "tick", gain: -3, what: x.title })) };
   },
 
   /* Sand Word: one huge warm word with small words above and below (no glass) */

@@ -696,3 +696,19 @@ Also `teal-violet`, `blue-violet`, `violet-pink`, `amber-red`, `blue-amber`, or 
 Grade: `--grade rich` (default), `natural`, `off`: one grade over speaker, leaves and glass; clothes keep their own colour, violet set light is
 turned back only where the take has it, and the skin stays as light as the camera saw it (within 1 L on four takes; check it on a new one).
 Tested on red + rose, pink + wine, orange + black and crimson + black jacket.
+
+## R44: Burn Change, Step Bar, Plain to Real, Comment and DM (2027-01-01, owner's reel link: "Add these skills")
+
+Options per video; each is offered with a still. Best together: an "Asli ya Nakli?" reel, 30-40 s with at most 5 steps, as b-roll between the speaker's parts.
+
+| Say | What it does | edit.json or page |
+|---|---|---|
+| Burn Change | At a cut the next shot burns in over the last frame, behind a ragged bright edge that starts at one point (1 s). For joins into or out of b-roll, 1-3 a reel; the old shot stands still while it burns | effect `pro-burn`: `"at": 12.4`, `"start"`, `"end"` (at + dur), `"dur"`, `"x"`, `"y"` (where it starts), `"color"` |
+| Step Bar | Thin segments count the steps at the top, the step's name big, one small line. Words only, no glass | overlay `glass-ui.html?scene=stepbar&steps=Seal\|line;-Problem line;...&times=` ("-" = no segment) |
+| Plain to Real | A toy tub turns into a complete one, one check at a time, the camera moving to each; finished tub first, then the toy, then the steps | b-roll `tub-steps.html?steps=part\|Title\|line;...&times=&dur=` Parts: `final toy plain seal label fssai batch expiry importer say` |
+| Comment and DM | "Comment karo", the word big, a comment bar types it and ticks, a new-message card arrives. Over a blurred b-roll (`blur_at=` on the tub page) | overlay `glass-ui.html?scene=reply&word=LABEL&msg=...` Only when the owner will really send the DM |
+
+- The tub is our own drawing: no brand, "SAMPLE LABEL", numbers as X. Never draw the FSSAI logo or a real-looking licence number.
+- Say what to check; no single check proves a product genuine.
+- Captions go off by themselves while the tub page is on (a words.json; with an .srt leave those seconds empty).
+- The same burn for any canvas page: `assets/burn.js`.

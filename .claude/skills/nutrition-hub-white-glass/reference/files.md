@@ -30,6 +30,8 @@ templates/camera-captions.html  3D Camera Captions: words standing in space roun
 templates/lockup-captions.html  Lockup Captions: a small lead-in line over one big punch word that fills on its word
 templates/cover-cutout.html    cut-out covers: quote card, red paper poster, torn blue paper, ribbed glass, icon tiles, tall word, outline word, glass card (scripts/cover_cutout.py prep, make, combos: colour schemes and letter styles)
 templates/cover-depth.html     the covers Topic Series and 3D Black and White (cover_any.py styles topic, bw3d): blurred products or 3D props in front of and behind the speaker
+scripts/burn.py               Burn Change at a cut over footage (run by fx_pro.py / timeline.py); assets/burn.js = the same for canvas pages
+templates/tub-steps.html      Plain to Real: the 3D sample tub, one check at a time, with the Step Bar (assets/step-bar.js)
 scripts/glass_icons.py        Icons from Behind and Icon and Word: Glass Icons with no card, moving (run by fx_pro.py / timeline.py)
 templates/glass-icon.html      one see-through glass icon or word, for glass_icons.py
 scripts/depth_scene.py        Topic Scene and 3D Black and White Scene: the two depth covers moving over the speaker in a reel (run by fx_pro.py / timeline.py)

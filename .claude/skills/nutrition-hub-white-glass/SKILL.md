@@ -527,6 +527,8 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       **Glass Icons** *(owner, 2027-01-01: "Use peeking from behind and one big icon")*: 12 two-layer glass icons in 8 colour
       combinations (`assets/glass-icons.js`), without a card: Icons from Behind (`pro-iconpeek`) for a hook, Icon and Word
       (`pro-iconword`) for a main point. Offered per video; one or two combinations a reel.
+      **R44** *(owner's reel link, 2027-01-01: "Add these skills")*: Burn Change (`pro-burn`), Step Bar (`scene=stepbar`), Plain to
+      Real (`tub-steps.html`) and Comment and DM (`scene=reply`), offered per video (`reference/effect-names.md`, R44).
       The `tall` cover takes only `tall` or `bold` letters; `mix` shows on ribbed, tiles, outline and card.
 33. **Change only the part that changed** *(2026-12-17: "ALSO MAKE IT FLEXIBLE IN RENDERING SO IF WE NEED ANYTHING
     CHANGE DONOT RENDER THE WHOLE VIDEO JUST MAKE CHANGES FOR THAT PARTS ONLY", "ALSO ADD SKILLS TO IMPROVES VIDEO
