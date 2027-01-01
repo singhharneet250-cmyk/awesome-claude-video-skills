@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sticker product post</title>
+<!-- Sticker post (owner, 2027-01-01: "Make image while using these images with stickers words"). 3:4, drawn in 1080x1440 units.
+     ?data=<json>: {pack, scoop, logo (image urls), packBox:[x,y,w], scoopBox:[x,y,w], logoBox:[x,y,w,rot], room:[light,deep], disc, stickers:[...],
+     slogan:[light,bold], cta, shop, line (hair line), dark (foot), disc2, key}. A sticker: {k:"word|burst|pill|circle|tag", x,y (centre), r (tilt), s (size), lines:[[text,px,colour?,font?]],
+     Backgrounds: rays:0 (none), grad:[[0,"#FFF"],[1,"#2463EB"]] (top to bottom), glow:["#014EEA",r] (a light behind the pack), bg:<image url> (a glass room,
+     bg_glass.py wave), foot (bottom words on a dark room), bar and barInk (contact bar), keyFoot. fill, ink, w,h (pill, tag), peel:1}. White die-cut edge, a hair line round it, no drop shadow. The pack is never covered on its own words. -->
+<style>
+@font-face{font-family:"A";src:url("../assets/fonts/Anton-Regular.ttf")} @font-face{font-family:"N";src:url("../assets/fonts/NHDisplay-Bold.otf")} @font-face{font-family:"M";src:url("../assets/fonts/NHDisplay-Medium.otf")}
+html,body{margin:0;width:100vw;height:100vh;overflow:hidden} svg{position:absolute;left:0;top:0;width:100vw;height:100vh;display:block}
+</style></head><body><script>
+window.__duration=.1; window.__seek=()=>{}; window.__logoStatus="none"; window.__issues=[];
+// colour combinations (owner, 2027-01-01: "Also use different colours combination"): "scheme" names one; in a sticker "@burst", "@key",
+// "@second", "@third", "@tint" and "@ink" are its colours by role. Order: burst, key, second, third, tint, room0, room1, line, disc2, disc, ink
+const SCHEMES={"orange-yellow":["#F0591E","#D8420B","#FFC21A","#6B3A1E","#FFE2B0","#FFF6E8","#F1D3A8","#B98A55","#FFD84A","#FFC21A","#1E1E1E"],
+  "blue-yellow":["#0A5BFF","#0A4FE0","#FFD21A","#0B2A6B","#FFE45C","#F2F8FF","#B9D8FF","#6F97CC","#FFE45C","#FFCB12","#10182B"],
+  "red-yellow":["#E8121B","#D30A14","#FFD21A","#7A0A12","#FFE45C","#FFF9E0","#FFDF7A","#C99A3A","#FF5A4A","#E8121B","#1E1414"],
+  "pink-yellow":["#F0247F","#D9136B","#FFD21A","#7B1150","#FFE45C","#FFF3F8","#FFC3DC","#CF82A4","#FFE45C","#FFCB12","#26121D"],
+  "green-lime":["#0B8A3E","#087434","#C6F432","#0A4A2A","#D9FF66","#F5FFE8","#CBEFA6","#82AD62","#D9FF66","#B4EA1E","#10211A"],
+  "purple-orange":["#6A2BE8","#5A1ED2","#FFB01F","#3A1287","#FFD37A","#F8F4FF","#D6C4FF","#9A85CC","#FF9A4A","#F0591E","#1B1430"],
+  // from the protein reel and the owner's reference images (2027-01-01: "Check colour combinations from the recent video and also background")
+  "reel-glass":["#FF2E7E","#E5186A","#FDCD01","#0B4FD6","#FFFFFF","#0A0F22","#05070F","#1A2240","#5AE0FF","#03CEFA","#10162A"],
+  "ice-blue":["#2463EB","#2463EB","#4FD521","#10214A","#FFFFFF","#FFFFFF","#A0D6FD","#7FA9DC","#FFFFFF","#E4F3FF","#10214A"],
+  "night-blue":["#1A5CF0","#1A5CF0","#4FD521","#0B2A7A","#FFFFFF","#06080F","#020308","#23305A","#3F82FF","#0E4BE0","#0B1020"],
+  "sky-orange":["#F35F2D","#E24A17","#FFC93C","#0F4FA8","#FFFFFF","#1F80E0","#0B52AE","#1B5CAB","#FFFFFF","#DCEFFF","#0E2038"]};
+const ROOM={"reel-glass":{rays:0,foot:"#FFFFFF",keyFoot:"#FDCD01",bar:"#FFFFFF",barInk:"#10162A"},"ice-blue":{rays:0,grad:[[0,"#FFFFFF"],[.34,"#CFE8FF"],[.62,"#6FAEF8"],[.82,"#2463EB"],[1,"#1B4FD0"]],foot:"#FFFFFF",keyFoot:"#FFFFFF",bar:"#FFFFFF",barInk:"#10214A"},
+  "night-blue":{rays:0,glow:["#0E4BE0",760],foot:"#FFFFFF",keyFoot:"#5BE32B",bar:"#FFFFFF",barInk:"#0B1020"},"sky-orange":{foot:"#FFFFFF",keyFoot:"#FFD84A",bar:"#FFFFFF",barInk:"#0E2038",rayO:.09}};
+let T=JSON.parse(new URLSearchParams(location.search).get("data")||"{}");
+if(T.scheme){const k=["burst","key","second","third","tint","room0","room1","line","disc2","disc","ink"],c=Object.fromEntries(k.map((n,i)=>[n,SCHEMES[T.scheme][i]]));T=JSON.parse(JSON.stringify(T).replace(/"@(\w+)"/g,(m,n)=>c[n]?`"${c[n]}"`:m));T={room:[c.room0,c.room1],line:c.line,disc2:c.disc2,disc:c.disc,dark:c.ink,key:c.key,...ROOM[T.scheme],...T}}
+const N=window.NH_PRIVATE||{}, AT=N.handle?"@"+N.handle.replace(/^@/,""):"";
+const esc=(s)=>String(s).replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]), LINE=T.line||"#B98A55", INK=T.dark||"#1C130D", [R0,R1]=T.room||["#FFF6E8","#F1D3A8"];
+const edge=(d,fill,b=15)=>`<path d="${d}" fill="${LINE}" stroke="${LINE}" stroke-width="${2*b+5}" stroke-linejoin="round"/><path d="${d}" fill="#fff" stroke="#fff" stroke-width="${2*b}" stroke-linejoin="round"/><path d="${d}" fill="${fill}"/>`;
+const rr=(w,h,r)=>`M${-w/2+r} ${-h/2}H${w/2-r}Q${w/2} ${-h/2} ${w/2} ${-h/2+r}V${h/2-r}Q${w/2} ${h/2} ${w/2-r} ${h/2}H${-w/2+r}Q${-w/2} ${h/2} ${-w/2} ${h/2-r}V${-h/2+r}Q${-w/2} ${-h/2} ${-w/2+r} ${-h/2}Z`;
+const burst=(r,n=18,d=.87)=>{let p="";for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,q=i%2?r*d:r;p+=(i?"L":"M")+(Math.cos(a)*q).toFixed(1)+" "+(Math.sin(a)*q).toFixed(1)}return p+"Z"};
+const CAP={A:.86,N:.73,M:.73};
+function lines(L,ink,gap=14){const hs=L.map((l)=>l[1]*CAP[l[3]||"N"]),H=hs.reduce((a,b)=>a+b,0)+gap*(L.length-1);let y=-H/2,o="";L.forEach((l,i)=>{y+=hs[i];o+=`<text x="0" y="${y.toFixed(1)}" text-anchor="middle" font-family="${l[3]||"N"}" font-size="${l[1]}" fill="${l[2]||ink}" letter-spacing="${(l[3]==="A"?.01:.006)*l[1]}">${esc(l[0])}</text>`;y+=gap});return o}
+function sticker(s){const g=(b)=>`<g class="st" transform="translate(${s.x} ${s.y}) rotate(${s.r||0})">${b}</g>`,ink=s.ink||"#fff",b=s.edge||15;
+ if(s.k==="word"){const t=s.lines[0],two=String(t[0]).split("|"),y=t[1]*CAP[t[3]||"A"]/2,tx=(x)=>`<text x="0" y="${y}" text-anchor="middle" font-family="${t[3]||"A"}" font-size="${t[1]}" letter-spacing="${.008*t[1]}" ${x}>${two[1]?`<tspan class="w1">${esc(two[0])}</tspan> ${esc(two[1])}`:esc(t[0])}</text>`;
+  return g(tx(`fill="${LINE}" stroke="${LINE}" stroke-width="${2*b+5}" stroke-linejoin="round"`)+tx(`fill="#fff" stroke="#fff" stroke-width="${2*b}" stroke-linejoin="round"`)+tx(`fill="${t[2]||ink}"`).replace('class="w1"',`fill="${s.ink||t[2]}"`))}
+ const d=s.k==="burst"?burst(s.s):s.k==="circle"?`M${-s.s} 0A${s.s} ${s.s} 0 1 1 ${s.s} 0A${s.s} ${s.s} 0 1 1 ${-s.s} 0Z`:rr(s.w,s.h,s.k==="pill"?s.h/2:22);
+ let o=edge(d,s.fill,b)+(s.ring?`<circle r="${s.s*.84}" fill="none" stroke="${ink}" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".75"/>`:"")+lines(s.lines,ink,s.gap);
+ if(s.peel){const q=50,x=s.w/2+b+3,y=-s.h/2-b-3,id="pk"+(s.x|0)+(s.y|0);          // the top right corner really cut off and folded over
+  o=`<clipPath id="${id}"><path d="M${-x-9} ${y-9}H${x-q}L${x} ${y+q}V${-y+9}H${-x-9}Z"/></clipPath><g clip-path="url(#${id})">${o}</g><path d="M${x-q} ${y}Q${x-q-3} ${y+q*.62} ${x-q+7} ${y+q-7}Q${x-q*.38} ${y+q+3} ${x} ${y+q}Z" fill="#E4D9C9" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"/>`}
+ return g(o)}
+const im=(u,x,y,w)=>new Promise((ok)=>{const i=new Image();i.onload=()=>ok({h:w*i.height/i.width,s:(e="")=>`<image href="${u}" x="${x}" y="${y}" width="${w}" height="${w*i.height/i.width}" ${e}/>`});i.onerror=()=>{window.__error="image "+u;ok({h:0,s:()=>""})};i.src=u});
+(async()=>{const [px,py,pw]=T.packBox,[sx,sy,sw]=T.scoopBox||[0,0,1],lb=T.logoBox;const P=await im(T.pack,px,py,pw),C=T.scoop?await im(T.scoop,sx,sy,sw):null,L=T.logo?await im(T.logo,-lb[2]/2,0,lb[2]):null;
+ await document.fonts.load('40px A');await document.fonts.load('40px N');await document.fonts.load('40px M');
+ const cx=540,cy=T.discY||760,dc=T.disc||"#FFC21A";let rays="";for(let i=0;i<20;i++){const a=i*18*Math.PI/180,b=(i*18+9)*Math.PI/180;rays+=`<path d="M${cx} ${cy}L${cx+1300*Math.cos(a)} ${cy+1300*Math.sin(a)}L${cx+1300*Math.cos(b)} ${cy+1300*Math.sin(b)}Z"/>`}
+ let o=`<defs><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="1000"><stop offset="0" stop-color="${R0}"/><stop offset="1" stop-color="${R1}"/></radialGradient><radialGradient id="di" cx=".42" cy=".34" r=".8"><stop offset="0" stop-color="${T.disc2||"#FFD84A"}"/><stop offset="1" stop-color="${dc}"/></radialGradient><filter id="sb" x="-30%" y="-200%" width="160%" height="500%"><feGaussianBlur stdDeviation="14"/></filter></defs>
+ <rect width="1080" height="1440" fill="url(#bg)"/>${T.grad?`<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1">${T.grad.map((g)=>`<stop offset="${g[0]}" stop-color="${g[1]}"/>`).join("")}</linearGradient></defs><rect width="1080" height="1440" fill="url(#gr)"/>`:""}${T.bg?`<image href="${T.bg}" x="0" y="0" width="1080" height="1440" preserveAspectRatio="xMidYMid slice"/>`:""}${T.glow?`<defs><radialGradient id="gl"><stop offset="0" stop-color="${T.glow[0]}"/><stop offset=".5" stop-color="${T.glow[0]}" stop-opacity=".62"/><stop offset="1" stop-color="${T.glow[0]}" stop-opacity="0"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="${T.glow[1]}" fill="url(#gl)"/>`:""}${T.rays===0?"":`<g fill="#fff" opacity="${T.rayO||.42}">${rays}</g>`}<circle cx="${cx}" cy="${cy}" r="${T.discR||420}" fill="url(#di)"/>`;
+ const gy=py+P.h;o+=`<ellipse cx="${px+pw*.52}" cy="${gy-12}" rx="${pw*.5}" ry="22" fill="#3A1D08" opacity=".5" filter="url(#sb)"/>`+P.s();
+ o+=T.stickers.filter((s)=>!s.front).map(sticker).join("");
+ if(C)o+=`<ellipse cx="${sx+sw*.28}" cy="${sy+C.h-6}" rx="${sw*.27}" ry="14" fill="#3A1D08" opacity=".55" filter="url(#sb)"/>`+C.s();
+ o+=T.stickers.filter((s)=>s.front).map(sticker).join("");
+ if(L){const h=L.h+26,w=lb[2]+36;o+=`<g class="st" transform="translate(${lb[0]} ${lb[1]}) rotate(${lb[3]||0})">${edge(rr(w,h,18),T.logoFill||"#202020",11)}<g transform="translate(0 ${-L.h/2})">${L.s()}</g></g>`}
+ const fy=T.footY||1262;o+=`<text x="540" y="${fy}" text-anchor="middle" font-family="M" font-size="52" fill="${T.foot||INK}" letter-spacing="0">${esc(T.slogan[0])} <tspan font-family="N" fill="${T.keyFoot||T.key||"#D8420B"}">${esc(T.slogan[1])}</tspan></text><text x="540" y="${fy+56}" text-anchor="middle" font-family="M" font-size="36" fill="${T.foot||INK}" letter-spacing=".2">${esc(T.cta)} <tspan font-family="N">${esc(T.shop||"Nutrition Hub Khanna")}</tspan></text>`;
+ const ct=[AT,N.phone].filter(Boolean).join("   |   ");if(ct)o+=`<g transform="translate(540 ${fy+112})"><path d="${rr(720,62,31)}" fill="${T.bar||INK}"/><text y="13" text-anchor="middle" font-family="N" font-size="37" fill="${T.barInk||"#fff"}" letter-spacing=".4">${esc(ct)}</text></g>`;
+ document.body.insertAdjacentHTML("afterbegin",`<svg viewBox="0 0 1080 1440" xmlns="http://www.w3.org/2000/svg">${o}</svg>`);
+ const k=innerWidth/1080;document.querySelectorAll(".st,text").forEach((e)=>{const b=e.getBoundingClientRect();if(b.left<24*k||b.right>1056*k||b.top<24*k||b.bottom>1416*k)window.__issues.push("near the edge: "+e.textContent.slice(0,30)+[b.left/k|0,b.right/k|0,b.top/k|0,b.bottom/k|0])});
+ document.title="ready";if(window.__issues.length)console.log("CHECK "+window.__issues.join(" ; "))})();
+</script></body></html>

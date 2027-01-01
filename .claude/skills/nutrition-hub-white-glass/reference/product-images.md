@@ -118,6 +118,16 @@ cards". `scripts/product_post.py` + `templates/product-post.html`, 4:5 at 2160x2
   `"combo"` adds a second and third colour to the big word, the icon tiles, the room's glows, the slogan and the shop's name.
   Tested: red + blue `{"second": "#0A6CFF"}` (recommended), red + orange + yellow `{"second": "#FE8A01", "third": "#FDCD01",
   "word": "fade", "text": "#C24300"}`, red + black `{"second": "#17191C"}`. The pack, the tablet and both logos keep their real colours.
+- **Sticker style** (owner, 2027-01-01, Exalt The Priority: "Make image while using these images with stickers words"): 3:4,
+  `templates/product-stickers.html?data=<json>` (keys in its header), rendered with `render.cjs --still 0 --size 2160x2880`. Every keyword is
+  a die-cut sticker (word, burst, circle, pill, tag; white edge, hair line, no shadow; one with a folded corner) round the real pack, on
+  a light room in the flavour's tint with a bright disc; a scoop or tablet cut-out stands in front. Stickers touch only blank parts of the
+  pack. **Colours** ("Also use different colours combination", 2027-01-01): `"scheme"`: `orange-yellow`, `blue-yellow`, `red-yellow`, `pink-yellow`, `green-lime`, `purple-orange`;
+  with backgrounds from the protein reel and the owner's reference images ("Check colour combinations from the recent video and also
+  background"): `reel-glass` (hot pink, cyan, yellow on the reel's ribbed glass), `ice-blue` (white to #2463EB, green), `night-blue` (black, a
+  blue light behind the pack, green), `sky-orange`. `reel-glass` needs `"bg"`: `bg_glass.py wave --colour "#1E78FF" --colour "#FF2E7E" --still`,
+  cropped to 3:4, blurred along the ribs only (sigma 12, removes the grain), lifted with 1-(1-x)^1.8. White bottom words need 4.5:1;
+  show them on one named sheet with a recommendation. Two lines of a label that disagree (EAAs, net weight) stay off the image. "CHECK" lines = a sticker too near the edge.
 - **The small varied-diet and source line is off every product image** (owner, 2026-12-24: "remove this from the image";
   2026-12-25: yes to all future ones). It stays in the Instagram description, always. `"note"` and `"source"` put it back; a
   number that isn't on the product's own label still needs its source on the image.
