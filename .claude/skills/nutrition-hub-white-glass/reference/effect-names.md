@@ -581,3 +581,24 @@ Smear (R12) and Pixel Sparkles (R10) (off-palette). The owner can change those r
 |---|---|---|
 | Winter Wellness | A 48 s premium 3D science reel: five nutrients (vitamin D3, vitamin C, zinc, omega-3, protein), cinematic camera moves, frost-wipe transitions, glass panels, original score, logo end card | `templates/winter-wellness.html` (`?samples=3` for motion blur and depth of field), `scripts/score.py` |
 | Original Score | Music made in code at 120 BPM, landing on every scene change: no licence needed | `python3 scripts/score.py music.wav --dur 48 --cuts 5,12,19,26,33,40`; in a reel, `"music": {"mood": "drama"}` (or `"calm"`, `"energy"`) in edit.json mixes it in during the render |
+
+## Gym Gang b-roll kit and Grade Match (2027-01-01, options per video)
+
+**Gym Gang** is the owner's paper cast for short b-roll ("you can also use these charctores for b rolls in future reels"): `jeeta`
+(curly hair, hoodie, headphones, phone), `cap`, `side`, `coach`, `dada`, plus jar, barbell, pixel shades, bed, table and a
+speech bubble. All male, and no character wears a turban (owner, 2026-12-29 and 31). `scripts/paper_cast.py make <name> out.png`;
+mood, mouth and arm are switches; `--depth` adds the Depth Paper thickness.
+
+**Grade Match** (`scripts/paper_grade.py put bg.jpg cutout.png still.jpg --x --feet --h --sink`) sets a cut-out into a picture.
+It was tuned on the owner's nine nature pictures ("Double check the colour grading from the images"). It measures the picture, then sets:
+
+| What | From the picture |
+|---|---|
+| Black and white level | its 2 % and 98 % lightness |
+| Tint of lights, shadows and feet | its brightest 8 %, darkest 8 %, and the ground under the feet |
+| Exposure | bright ground = lit from the front; nothing bright on the ground = the shaded side, darker to the feet |
+| Colour strength | its mean chroma; very strong colours are softened so nothing looks neon |
+| Joins | a thin rim on the bright side, a little light wrap, a ground shadow, grass blades in the picture's colours (`--sink .05`; 0 on rock or wood) |
+
+Skin takes half the tint and keeps its hue. The background is never changed. Use only backgrounds that are free for business use
+(own photos, Pexels, Mixkit): pictures from Pinterest or with an AI watermark are references for the grading only.

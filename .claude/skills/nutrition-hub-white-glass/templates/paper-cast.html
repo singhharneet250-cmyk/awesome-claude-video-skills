@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><!-- Gym Gang paper cast: ?who=jeeta|cap|side|coach|dada or ?prop=jar|barbell|shades|bed|table|bubble
+  &mood=happy|worried &talk=0..1 &up=0..1 &text= &color=%23D30204 &k=2 (size). See-through background; ground line y 1730. -->
+<style>@font-face{font-family:I;src:url(../../motionmaxxing/runtime/fonts/InterVariable.woff2);font-weight:100 900}body{margin:0;background:transparent}text{font-family:I}</style>
+<svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"><defs><filter id="paper" x="-12%" y="-12%" width="124%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="cut"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="9" result="fib"/>
+      <feColorMatrix in="fib" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.55 -0.55 -0.55 0 0.62" result="fibA"/>
+      <feComposite in="fibA" in2="cut" operator="in" result="fibIn"/>
+      <feComposite in="cut" in2="fibIn" operator="arithmetic" k1="0" k2="1" k3="-0.16" k4="0" result="grain"/>
+      <feGaussianBlur in="cut" stdDeviation="9" result="b1"/>
+      <feOffset in="b1" dy="10" result="o1"/>
+      <feFlood flood-color="#1A140C" flood-opacity="0.2"/><feComposite in2="o1" operator="in" result="s1"/>
+      <feGaussianBlur in="cut" stdDeviation="1.6" result="b2"/>
+      <feOffset in="b2" dy="2.5" result="o2"/>
+      <feFlood flood-color="#1A140C" flood-opacity="0.22"/><feComposite in2="o2" operator="in" result="s2"/>
+      <feMerge><feMergeNode in="s1"/><feMergeNode in="s2"/><feMergeNode in="grain"/></feMerge>
+    </filter><filter id="sheet" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" seed="2" result="fib"/>
+      <feColorMatrix in="fib" type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.15  0 0 0 0 0.1  0.35 0.35 0.35 0 -0.5" result="dark"/>
+      <feComposite in="dark" in2="SourceGraphic" operator="in" result="d"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d"/></feMerge>
+    </filter></defs></svg>
+<script src="paper-cast.js"></script><script>
+const q=new URLSearchParams(location.search),ROOT=document.getElementById("s"),num=(k,d)=>q.has(k)?+q.get(k):d;
+window.draw=()=>{ROOT.querySelectorAll(":scope > g").forEach(e=>e.remove());S=g(ROOT);globalThis.TK=q.has("talk")?num("talk",0):null;globalThis.MOOD=q.get("mood")=="worried"?1:null;
+ const o={up:num("up",.4),text:q.get("text"),color:q.get("color")},w=q.get("who"),p=q.get("prop");
+ if(p){if(!PROPS[p])throw Error("no prop "+p);PROPS[p](o)}else{if(!CAST[w||"jeeta"])throw Error("no character "+w);at(S,f=>CAST[w||"jeeta"][0](f,o),540,1730,num("k",1.5))}
+ globalThis.TK=globalThis.MOOD=null};draw();
+</script>
