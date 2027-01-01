@@ -699,7 +699,8 @@ Tested on red + rose, pink + wine, orange + black and crimson + black jacket.
 
 ## R44: Burn Change, Step Bar, Plain to Real, Comment and DM (2027-01-01, owner's reel link: "Add these skills")
 
-Options per video; each is offered with a still. Best together: an "Asli ya Nakli?" reel, 30-40 s with at most 5 steps, as b-roll between the speaker's parts.
+The owner's standing OK (2027-01-01: "Whenever video demands use it"): put them in the plan whenever the words call for them (a list of
+checks or steps, before and after, a join into b-roll, a comment call), no separate question; a still in the plan, and the plan OK stays. Best together: an "Asli ya Nakli?" reel, 30-40 s with at most 5 steps, as b-roll between the speaker's parts.
 
 | Say | What it does | edit.json or page |
 |---|---|---|

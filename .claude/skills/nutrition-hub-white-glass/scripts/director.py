@@ -119,6 +119,7 @@ WORLDS = {
  "night-grid": ("Night Grid", "black scenes on a faint grid, number steps, an idea chain with dotted arrows, a light box", "inter-tight", "drama", ("chain", "3d"), ("mv:flash", "fx:pro-zoomcut")),
  "white-studio": ("White Studio", "the speaker as a card on a clean light wall, one drawn object for each idea, small-big words", "inter-tight", "calm", ("metaphor", "r33"), ("mv:whip", "mv:flash")),
  "ui-flow": ("UI Flow", "a light wall where chips, wires, 3D screens and bar cards build each idea, words climb in like stairs", "inter-display", "energy", ("uimotion", "glass"), ("fx:pro-streak", "mv:flash")),
+ "check-steps": ("Check by Check", "a plain 3D tub becomes real one check at a time, burn changes, a step bar, a comment and DM ending", "inter-tight", "energy", ("3d", "r33"), ("fx:pro-burn", "mv:flash")),
  "clean-cards": ("Clean Cards", "calm kit cards beside the speaker, frame escape, depth scatter", "poppins", "drama", ("motion", "speaker"), ("mv:whip",)),
 }
 

@@ -50,6 +50,7 @@ or "decision 16" means the file in this table. Read only the file the task needs
 | The publishing pack: cover and text (carousel or thumbnail only when asked) | `reference/publishing-pack.md` (decision 16 in full) |
 | A product image or post | `reference/product-images.md` (decision 21 in full) |
 | A sport or Swiss poster (R31 design images) | `reference/effect-names.md` (Posters) and `templates/poster.html` |
+| A ready reel brief to start from ("Asli ya Nakli?") | `reference/reel-recipes.md` |
 | Directing a reel: the slate, the Director's brief, the Director's cut, the review after posting; hook, retention, the Director's report | `reference/direction.md` (§0 for the director's role) |
 | A style from the owner's reference reels | `reference/style-references.md` |
 | Colour of a take: scopes, skin tone, one colour, light on the face, the same look again (R43) | `scripts/grade.py --help`; all 50 editing skills and where they live: `reference/editing-skills-50.md` |
@@ -528,7 +529,9 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       combinations (`assets/glass-icons.js`), without a card: Icons from Behind (`pro-iconpeek`) for a hook, Icon and Word
       (`pro-iconword`) for a main point. Offered per video; one or two combinations a reel.
       **R44** *(owner's reel link, 2027-01-01: "Add these skills")*: Burn Change (`pro-burn`), Step Bar (`scene=stepbar`), Plain to
-      Real (`tub-steps.html`) and Comment and DM (`scene=reply`), offered per video (`reference/effect-names.md`, R44).
+      Real (`tub-steps.html`) and Comment and DM (`scene=reply`), `reference/effect-names.md` R44. **Use them whenever the video
+      demands it** *(owner, 2027-01-01: "Whenever video demands use it")*: the Director puts them in the plan where the words call for them,
+      without asking about each one first; the plan OK before the render stays.
       The `tall` cover takes only `tall` or `bold` letters; `mix` shows on ribbed, tiles, outline and card.
 33. **Change only the part that changed** *(2026-12-17: "ALSO MAKE IT FLEXIBLE IN RENDERING SO IF WE NEED ANYTHING
     CHANGE DONOT RENDER THE WHOLE VIDEO JUST MAKE CHANGES FOR THAT PARTS ONLY", "ALSO ADD SKILLS TO IMPROVES VIDEO
