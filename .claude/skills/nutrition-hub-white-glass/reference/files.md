@@ -28,7 +28,9 @@ templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): ti
 templates/camera-captions.html  3D Camera Captions: words standing in space round the speaker, a slow camera move (layer=back or front, data=)
 templates/lockup-captions.html  Lockup Captions: a small lead-in line over one big punch word that fills on its word
 templates/cover-cutout.html    cut-out covers: quote card, red paper poster, torn blue paper, ribbed glass, icon tiles, tall word, outline word, glass card (scripts/cover_cutout.py prep, make, combos: colour schemes and letter styles)
-scripts/cover_any.py           one brief (words, face, colours, letters) in any of the 15 named cover styles, or a product pack in nine 3:4 post styles; checks touching words, grid crop and face
+templates/cover-depth.html     the covers Topic Series and 3D Black and White (cover_any.py styles topic, bw3d): blurred products or 3D props in front of and behind the speaker
+assets/props3d/               our own Blender renders for covers, see-through PNG: capsule, scoop, dumbbell
+scripts/cover_any.py           one brief (words, face, colours, letters) in any of the 17 named cover styles, or a product pack in nine 3:4 post styles; checks touching words, grid crop and face
 templates/type-list.html       Typed List (R43): a fixed title, a short numbered list typing in under it per spoken group (data=, ?tone=ink, ?role=)
 templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene=): stack, hook, fill, label, connect, cta, word, float,
                                notify; white words, coloured icon tiles, Island Pop entries. A "+" in a ?param= is written %2B
@@ -39,6 +41,10 @@ scripts/paper_cast.py          Gym Gang cast (2027-01-01): see-through PNGs of t
                                (`make jeeta out.png --mood worried`, `sheet dir`, `--depth PY` = real paper depth)
 templates/paper-cast.html, .js the characters' drawing code: jeeta, cap, side, coach, dada (all male, no turbans), jar, barbell …
 scripts/paper_grade.py         Grade Match (2027-01-01): a cut-out takes the light, colour and contrast of the picture behind it
+scripts/bg_plant.py            Plant Room (2027-01-01): a dark ribbed wall and a 3D plant lit from the side, built in Blender (--no-plant = the wall)
+scripts/plant_room.py          Plant Room from a picture: cuts a plant out of a plain backdrop, lights it and sets it before any wall
+scripts/leaf_depth.py          Leaf Depth (2027-01-01): a living plant room behind and in front of a cut-out speaker; the focus moves between the leaves
+scripts/headroom.py            Headroom (2027-01-01): slides the picture down for a Step Ladder; stretches the clean wall above the head
 scripts/paper3d.py             Depth Paper (2027-01-01): flat SVG paper pieces (scripts/paper3d_extract.cjs) → real cut paper with depth and shadows
 templates/paper-cut.html       Paper Cut kit (2026-12-12): full-screen cut-paper cutaways at 12 fps (?scene=tub, scale, chain; 2026-12-25: plate, pinni, rajai, phone; 2026-12-26: paani, scroll)
 templates/pro-kit.html         Pro editor pack UI (R31, 2026-12-17) by name (?scene=): counter (Money Card), tags (Selection Tags),

@@ -602,3 +602,66 @@ It was tuned on the owner's nine nature pictures ("Double check the colour gradi
 
 Skin takes half the tint and keeps its hue. The background is never changed. Use only backgrounds that are free for business use
 (own photos, Pexels, Mixkit): pictures from Pinterest or with an AI watermark are references for the grading only.
+
+## Step Ladder and Headroom (2027-01-01, options per video)
+
+From the owner's Pinterest reference (a 43 s talk whose five steps stay on screen and light up as they are said).
+
+| Name | What it does | How |
+|---|---|---|
+| Step Ladder | Numbered steps climb from red to green above the head, all there from the start. The spoken step fills with its colour, done steps get a tick, and a pack beside them fills in one part per step | `glass-ui.html?scene=ladder&title=&items=a;b;c&times=1.2,4.8,…&pack=PROTEIN&parts=seal,fssai,batch,sticker,code` (3-6 steps, `times` = when each is said; `top` 215) |
+| Headroom | The whole picture slides down and the clean wall above the head stretches to fill the top, so the ladder has room and nothing is patched. Plain, blurred or vertically ribbed walls only | `scripts/headroom.py take.mp4 out.mp4 --at 12-30 --down 240 --wall 430` before the other tracks |
+
+Keep each step to 3 words, give every step 1.5 s or more, and leave the captions at the chest. The pack is a drawn example, never a real
+brand. The five checks help a buyer; they don't prove a product is genuine, so the script must not promise that. The importer sticker is
+for imported products only.
+
+## Plant Room (2027-01-01, background option per video)
+
+The background style of the same reference: a dark ribbed wall, one big plant lit from the side, dark corners. The owner asked for it with
+our ribbed glass as the wall ("make background wall with same glass background effect that you recently used").
+
+1. Wall: `bg_glass.py wave --colour "#00B8C4" --colour "#1E78FF" --still wall.png` (teal), or `#1E78FF` and `#FF2E7E` (blue to pink);
+   a plain ribbed wall from `bg_plant.py wall.png --no-plant` (Blender's python).
+2. Plant: `plant_room.py wall.png plant.jpg room.png --flip --dim .55 --blur 9 --x .00 --h .82 --bottom 1.06 --bright .62 --px .02` for a photo on a plain grey or white backdrop, or a whole room
+   with our own 3D plant from `bg_plant.py room.png`. **Place** (owner, 2027-01-01: "double check the
+   positions of the plants behind me"): at the frame's edge, each leaf smaller than the head, a clear gap to the turban, no leaf pointing at
+   the face or showing on the far side of the neck, leaves going behind the shoulder, the brightest light away from the face.
+3. Speaker: cut out with `person_cutout.py`; warm key on the plant's side, the far side a little darker. In a reel, a picture of unknown rights
+   stays a reference: use a free plant photo, the owner's own, or the 3D plant.
+
+### Leaf Depth: the plant room alive (2027-01-01, option per video)
+
+Owner: "use depth scatter, sometimes leaves visible and sometimes they blur", "background should look real and alive".
+**The living glass alone is the default** (owner, 2027-01-01, on the sample: "With leaves it seems artificial"). Leaves only when the owner asks:
+`--leaves far` (one dark, blurred plant behind) or `--leaves full`.
+
+`leaf_depth.py person.mov matte.mp4 plant.jpg out.mp4 --leaves full --near near.jpg --focus "0:soft,1.5:sharp,3.6:soft,5.2:sharp"`
+
+- **Depth**: the glass wall, the plant's shadow on it, the plant, the speaker, then a few dark leaves near the camera in two corners.
+- **Focus pull**: the plant comes up sharp while the near leaves go soft, then the other way round, 0.7 s each. The speaker stays sharp.
+  Pull on a new thought, every 2 s or slower; "soft" while a card or a big word is up, so nothing competes with it.
+- **Alive**: light crosses the glass, leaves sway from the stem, the shadow moves with them, fine dust in the light.
+- Near leaves stay dark and off the face; drop the top one (`--near` off) when captions or a card need the top of the frame.
+- A scrap of the old room at an elbow: `--clean`. One frame first: `--still 2.5`.
+
+**Colours** (owner, 2027-01-01: "colours grade the whole things", "make them flexible according to different attires", "add these colours
+combination and colour tones", "for background too"). `--colours auto` (default) reads the turban and the clothes and picks the room
+furthest from both; it prints the next best. Or by name:
+
+| Room | `--colours` | Glass | Words on it: main, key, second |
+|---|---|---|---|
+| Teal Blue | `teal-blue` | #00B8C4 #1E78FF | R33 colours |
+| Blue to Pink | `blue-pink` | #1E78FF #FF2E7E | R33 colours; not with rose, pink or wine clothes |
+| Night Blue | `night` | #014EEA #175CD8 | #FFFFFF #4FD521 #4290F5; black clothes, with a thin rim of light |
+| Ice Blue (light) | `ice` | white to #A0D6FD, #2463EB rising from the bottom | #2463EB #2B8A0E #10214A |
+| Steel + Cyan | `steel` | #7F97A6 #04A7ED | #FFFFFF #04A7ED |
+| Slate | `slate` | #637A82 #8FA9B2 | #FFFFFF #04A7ED |
+| Ember Orange | `ember` | #D9561A #F08A3C | #FFFFFF #FFD9A8; white or dark clothes |
+| Warm Gold | `gold` | #D08A2A #EDBF73 | #FFFFFF #EDBF73 |
+| Sky + Orange | `sky-orange` | #2580E0 #F35F2D | #FFFFFF #FF8A5C |
+
+Also `teal-violet`, `blue-violet`, `violet-pink`, `amber-red`, `blue-amber`, or two colours of your own.
+Grade: `--grade rich` (default), `natural`, `off`: one grade over speaker, leaves and glass; clothes keep their own colour, violet set light is
+turned back only where the take has it, and the skin stays as light as the camera saw it (within 1 L on four takes; check it on a new one).
+Tested on red + rose, pink + wine, orange + black and crimson + black jacket.

@@ -1494,7 +1494,7 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "inaction": "In Action", "tracks": "Timeline Card", "logos": "Logo Montage", "event": "Event Title", "name": "Name Title"}
 
 
-GUI_NAMES = {"stack": "Glass Stack", "hook": "Hook Pill", "fill": "Fill Card", "connect": "Connect Card", "cta": "Comment Pill",
+GUI_NAMES = {"ladder": "Step Ladder", "stack": "Glass Stack", "hook": "Hook Pill", "fill": "Fill Card", "connect": "Connect Card", "cta": "Comment Pill",
              "word": "Sand Word", "float": "Icon Float", "notify": "Notify Stack"}
 
 

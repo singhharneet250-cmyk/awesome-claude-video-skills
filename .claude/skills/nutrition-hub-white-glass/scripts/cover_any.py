@@ -15,7 +15,10 @@ A product post (3:4, 2160x2880): python3 cover_any.py cut.png --work w --name ra
     "letters" on the ribbed style: "lockup" = the name behind the lid (also "small", "flavour", "size"); "panel" = the Colour Panel stack ("flavour", "list": ["a", "b*"], * = bold).
     It has nine styles: ribbed torn quote poster tiles tall card behind frame. The product is never altered or covered.
 
-Styles: ribbed torn outline quote poster tiles tall card panel editorial frame product behind scatter lockup.
+Styles: ribbed torn outline quote poster tiles tall card panel editorial frame product behind scatter lockup topic bw3d.
+topic (Topic Series) and bw3d (3D Black and White; owner, 2027-01-01) put blurred things in front of and behind the speaker: "objects": [cut-out PNG or
+a 3D prop's name, ...] (capsule, scoop, dumbbell in assets/props3d/; "product" counts as the first one; topic needs the real product of its topic), "bar": "blue", "red",
+"orange", "green" or a hex. bw3d: "Asli ya nakli?" splits into the sticker word and the chip; or "set": {"bw3d": {"big": ..., "chip": ...}}.
 """
 import argparse
 import json
@@ -32,10 +35,11 @@ from PIL import Image, ImageDraw, ImageFont
 import cover_cutout as cc
 
 NAMES = dict(ribbed="Ribbed Glass", torn="Torn Paper", outline="Outline Word", quote="Quote Card", poster="Red Paper", tiles="Floating Icons", tall="Tall Word", card="Glass Card",
-             panel="Colour Panel", editorial="Editorial", frame="Frame Escape", product="Frame + Product", behind="Word Behind Head", scatter="Depth Scatter", lockup="Lockup")
+             panel="Colour Panel", editorial="Editorial", frame="Frame Escape", product="Frame + Product", behind="Word Behind Head", scatter="Depth Scatter", lockup="Lockup", topic="Topic Series", bw3d="3D Black and White")
 #        head width, centre x, top y, on 1080x1920
 PLACE = dict(ribbed=(464, 524, 330), torn=(452, 542, 925), outline=(492, 575, 425), quote=(441, 540, 545), poster=(500, 560, 548), tiles=(520, 545, 415), tall=(530, 560, 768),
-             card=(500, 560, 330), frame=(430, 540, 545), product=(400, 380, 600), behind=(470, 540, 530), scatter=(420, 540, 545), lockup=(430, 540, 545))
+             card=(500, 560, 330), frame=(430, 540, 545), product=(400, 380, 600), behind=(470, 540, 530), scatter=(420, 540, 545), lockup=(430, 540, 545), topic=(440, 540, 330), bw3d=(520, 580, 392))
+BARS = dict(blue=("#18B4F7", "#0593DD"), red=("#FF3B2F", "#E01408"), orange=("#FF8A2B", "#F2600A"), green=("#2FBF5B", "#158A3C"))
 #        product posts: widest, top, foot, centre x, on the same 1080x1920 page (words stay in the 3:4 crop)
 PACK = dict(ribbed=(640, 380, 1205, 540), torn=(520, 930, 1555, 540), quote=(600, 540, 1222, 540), poster=(660, 380, 1195, 540), tiles=(470, 480, 1200, 540), tall=(600, 700, 1420, 540), card=(560, 370, 1045, 540),
             frame=(620, 590, 1310, 540), behind=(640, 560, 1310, 540))
@@ -95,7 +99,8 @@ def params(b, st, m):
     elif st == "poster":
         q.update(tr1=(lead or key).upper(), tr2="" if len(lead) > 12 else line.upper(), title=key, script=line, bl=series, br=", ".join(lab[:4]), foot="SAVE KARO  •  SHARE KARO", logo="none", spot=b.get("spot", False))
     elif st == "tiles":
-        xy = [(182, 560, -20), (902, 508, 17), (182, 930, -13), (898, 915, 21)]; q.update(top=(line or lead).split()[:5], t1=[[lead or line, "#fff"]], t2=two, tiles=[[i, t, *xy[j]] for j, (t, i) in enumerate(pts[:4])])
+        up = min(55, max(0, R - 795)); xy = [(182, 560, -20), (902, round(508 - up), 17), (182, 930, -13), (min(914, round(898 + up / 3)), 915, 21)]          # a head on the right never hides a label
+        q.update(top=(line or lead).split()[:5], t1=[[lead or line, "#fff"]], t2=two, tiles=[[i, t, *xy[j]] for j, (t, i) in enumerate(pts[:4])])
     elif st == "tall":
         one = len(key) <= 11; q.update(lead=(lead if one else f"{lead} {num}").strip().upper(), word=(key if one else noun).upper(), wy=362, h=420, side=split(line, 2), sy=1262)
     elif st == "card":
@@ -103,11 +108,21 @@ def params(b, st, m):
     elif st in ("frame", "product", "behind"):
         q.update(lead="", word=b.get("word") or (lead if 0 < len(lead) < 15 else (lead.split() or [word])[0]), line=line, big=key, wy=round(hy + 62))
     elif st == "scatter":
-        q.update(lead=line, w1=lead or word, word=key, wy=round(hy + 48))
+        long = len(lead) > 16; q.update(lead=lead if long else line, w1=word if long else lead or word, sub=line if long else "", word=key, wy=round(hy + 48))          # a long line would vanish behind the head
     elif st == "lockup":
         q.update(lead=lead, word=key, line=line, wy=round(hy + 62))
+    elif st in ("topic", "bw3d"):
+        c = b.get("bar", "blue" if st == "topic" else "red"); ob = [x for x in [b.get("product")] if x] + list(b.get("objects", [])) or ([] if st == "topic" else ["capsule", "scoop", "dumbbell"])
+        q.update(bar=BARS.get(c, (c, c)), objects=[str(f if (f := cc.HERE.parent / f"assets/props3d/{x}.png").exists() else Path(x).resolve()) for x in ob])
+        for x in q["objects"]:
+            if not Path(x).exists():
+                sys.exit(f"no picture or 3D prop at {x}")
+        if st == "topic":
+            q.update(lead=lead or line, key="\n".join(split(key, 2)) if len(key) > 17 else key)
+        else:
+            a, _, z = key.partition(" ya "); q.update(lead=lead or line, big="\n".join(split(a, 2)) if len(a) > 11 else a, chip=f"ya {z}" if z else (line if lead else ""), series=series or "Nutrition Hub Khanna")
     if st == "product":
-        q["product"] = str(Path(b["product"]).resolve())
+        q["product"] = str(Path(b["product"]).resolve()); q["px0"] = 70 if hx > 590 else 690          # on the empty side, never over the face
     elif st == "panel":
         h = len(lab) // 2; q.update(l1=lead or line, chip=num, big=noun.capitalize(), l3=line, list=";".join(t + "*" * (i == h) for i, t in enumerate(lab)), card=series or "Check karo", rows=";".join(lab), val="box", icon=b.get("icon", "lens"))
     elif st == "editorial":
@@ -158,6 +173,9 @@ def cutpack(cut, w, name):
 
 
 def draw(b, st, w, out, size):
+    shown = [b.get("product")] + [x for x in b.get("objects", []) if not (cc.HERE.parent / f"assets/props3d/{x}.png").exists()]
+    if st in ("product", "topic", "bw3d") and any(shown) and re.search(r"nakli|fake|duplicate", " ".join(str(b.get(k, "")) for k in ("lead", "key", "line", "word")).lower()):
+        sys.exit("a real brand on a fake-supplement cover reads as calling that brand fake: use 3D props, or a style without the product")
     m = json.load(open(w / f"{b['person']}.json")); q = params(b, st, m); per = w / f"any-{st}"; per.mkdir(exist_ok=True)
     for f in w.glob(f"{b['person']}*"):          # every style works on its own copy, so they can be drawn side by side
         if not (per / f.name).exists():
@@ -170,6 +188,9 @@ def draw(b, st, w, out, size):
         if st == "editorial":
             auto_boxes(v, lay)
         v = {k: str(x) for k, x in v.items() if k != "x" or x}; url = f"{cc.HERE.parent / f'templates/cover-{st}.html'}?"; shoot = lambda o, s, e: run(url + urlencode({**v, **e}), o, s)
+    elif st in ("topic", "bw3d"):
+        plate(b["frame"], w / f"{b['person']}.png", per / "plate.jpg"); d = dict(q, hx=m["hx"], top=m["top"], room=str(per / "plate.jpg"), person=str(w / f"{b['person']}.png"))
+        url = f"{cc.HERE.parent / 'templates/cover-depth.html'}?"; shoot = lambda o, s, e: run(url + urlencode({"data": json.dumps(d), **e}), o, s)
     else:
         for x in (f"{b['person']}_room.png", f"{b['person']}_studio.png", f"{b['person']}_spot.png", f"{b['person']}_bwspot.png"):
             (per / x).unlink(missing_ok=True)
@@ -190,6 +211,18 @@ def draw(b, st, w, out, size):
             if bad:
                 msg.append(t)
     print(f"{NAMES[st]:17s}", "; ".join(msg) or "ok", flush=True); return not msg
+
+
+def plate(frame, cut, out):
+    """The speaker's own room without the speaker: the wall grows softly into the gap, so no edge of the person is left behind."""
+    cv2 = cc.cv2
+    if not Path(frame).is_file():
+        sys.exit(f"no camera frame at {frame}: these styles use the speaker's own room")
+    im = cv2.resize(cv2.imread(str(frame)), (540, 960), interpolation=cv2.INTER_AREA).astype(np.float32); al = cv2.resize(cv2.imread(str(cut), -1)[..., 3], (540, 960), interpolation=cv2.INTER_AREA)
+    m = (cv2.dilate(al, np.ones((9, 9))) < 128).astype(np.float32)[..., None]; o, ow = im * 0, m * 0
+    for s in (5, 14, 40, 120):
+        k, kw = cv2.GaussianBlur(im * m, (0, 0), s), cv2.GaussianBlur(m[..., 0], (0, 0), s)[..., None]; c = np.clip(kw * 3, 0, 1) * (1 - ow); o += c * k / np.maximum(kw, 1e-4); ow += c
+    cv2.imwrite(str(out), np.clip(o / np.maximum(ow, 1e-4), 0, 255), [cv2.IMWRITE_JPEG_QUALITY, 95])
 
 
 def b_pack(a):
