@@ -138,6 +138,8 @@ class Planner:
             xc, yc = (x0 + x1) / 2, (y0 + y1) / 2
             if name == "chest":
                 xc = min(max(face["cx"] * FW, SAFE_L + f["bw"] / 2), SAFE_R - f["bw"] / 2)
+            if name == "top":                         # clear of the turban, as the fixed "head" place (owner: "Give more distance for captions from the turban")
+                yc = min(yc, max(y0 + f["bh"] / 2, 365))
             if name == "bottom":
                 yc = y0 + f["bh"] / 2 + 20               # sit at the top of the band, near the person
             if any(s < t1 and e > t0 and xc - f["bw"] / 2 < ax1 + 24 and xc + f["bw"] / 2 > ax0 - 24

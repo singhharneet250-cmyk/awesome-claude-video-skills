@@ -98,6 +98,8 @@ P = {
  "flow-kit:giant": ("Giant Word Pass", "hook question", "uimotion"), "flow-kit:fan": ("Tile Fan", "list label", "uimotion"),
  "flow-kit:read": ("Small Print Zoom", "label product warning", "metaphor"), "flow-kit:panels": ("Panel Stack", "list label", "glass"),
  "flow-kit:field": ("Word Depth Field", "product cta answer", "uimotion"), "fx:pro-rise": ("Rise from the White Page", "hook answer", "speaker"),
+ "fx:pro-iconpeek": ("Icons from Behind", "hook product list", "speaker"), "fx:pro-iconword": ("Icon and Word", "answer product cta", "speaker"),
+ "fx:pro-topicscene": ("Topic Scene", "hook question product", "speaker"), "fx:pro-bwscene": ("3D Black and White Scene", "warning compare hook", "speaker"),
  "canvas:iris": ("Oval Close", "ending", "collage"),
  # cuts
  "fx:pro-sweep": ("Pixel Sweep", "cut", "pro"), "fx:pro-xray": ("X-ray Flash", "cut", "pro"),

@@ -72,10 +72,16 @@ def problems(e):
             out.append(("FAIL", f"captions style \"{cap['style']}\": footage, strong, ink or glass (or leave it out)"))
         if not cs:
             out.append(("FAIL", "captions are on but there is no caption in the words file"))
-        rep = []
+        rep = []          # a depth scene takes its own captions out of a words.json (timeline.py cap_words); an .srt is the editor's
+        own = [] if str(e.get("_words")).lower().endswith(".srt") else [(f["start"] + float(str(f.get("times", "0")).split(",")[0]) - .05, f["end"]) for f in e.get("effects", []) if f.get("effect") in ("pro-topicscene", "pro-bwscene")]
+        icw = [] if str(e.get("_words")).lower().endswith(".srt") else [(f["start"], f["end"], str(f.get("text"))) for f in e.get("effects", []) if f.get("effect") == "pro-iconword"]
         for a, b, t in cs:
+            if any(x <= a < y for x, y in own):
+                continue
             for x, y, big in sc:
                 hit = [w for w in norm(t) if w not in SMALL and w in norm(big)]
+                if hit and icw and any(x0 - .05 <= a < y0 and hit[0] in norm(tx) for x0, y0, tx in icw):
+                    continue                          # Icon and Word takes its own word out of the captions
                 if hit and a < y - .05 and b > x + .05:
                     rep.append(f"{hit[0]} {a:.1f} s"); break
         if rep:

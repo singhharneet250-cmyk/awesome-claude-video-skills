@@ -521,7 +521,12 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       question in a colour bar (`"bar"`: blue, red, orange, green), the real products of that topic blurred close to the
       camera (a weekly series); `bw3d` = a grey room, the speaker in colour, 3D props near and far, the key word as a
       sticker (for a warning or a check). Both need the camera frame (`"frame"`); `"objects"` names props or product cut-outs,
-      always ones that fit the topic. They are covers (stills): a moving version for a reel is not built.
+      always ones that fit the topic.
+      **In reels** *(owner, 2027-01-01: "I want to use newly added styles in reels")*: the same two, moving over the speaker:
+      Topic Scene (`pro-topicscene`) and 3D Black and White Scene (`pro-bwscene`), `reference/effect-names.md`.
+      **Glass Icons** *(owner, 2027-01-01: "Use peeking from behind and one big icon")*: 12 two-layer glass icons in 8 colour
+      combinations (`assets/glass-icons.js`), without a card: Icons from Behind (`pro-iconpeek`) for a hook, Icon and Word
+      (`pro-iconword`) for a main point. Offered per video; one or two combinations a reel.
       The `tall` cover takes only `tall` or `bold` letters; `mix` shows on ribbed, tiles, outline and card.
 33. **Change only the part that changed** *(2026-12-17: "ALSO MAKE IT FLEXIBLE IN RENDERING SO IF WE NEED ANYTHING
     CHANGE DONOT RENDER THE WHOLE VIDEO JUST MAKE CHANGES FOR THAT PARTS ONLY", "ALSO ADD SKILLS TO IMPROVES VIDEO

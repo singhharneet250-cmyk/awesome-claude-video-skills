@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><title>One glass icon, or one word</title>
+<!-- One see-through piece for scripts/glass_icons.py: ?icon=tub&combo=redblue (assets/glass-icons.js) or ?text=Genuine ("|" = a second line) -->
+<style>@font-face{font-family:"NHB";src:url(../assets/fonts/NHDisplay-Bold.otf)}
+*{margin:0}html,body{width:1080px;height:1080px;background:none!important;overflow:hidden}#s{position:absolute;inset:0;display:grid;place-items:center;font-family:"NHB";color:#fff;font-size:160px;line-height:.98;letter-spacing:-.045em;white-space:pre}</style>
+<script src="../assets/glass-icons.js"></script></head><body><div id="s"></div><script>
+const P=new URLSearchParams(location.search),S=document.getElementById("s");window.__duration=.1;
+if(P.get("icon"))S.innerHTML=glassIcon(P.get("icon"),P.get("combo")||"blue",640);else S.textContent=(P.get("text")||"").replace(/\|/g,"\n");
+document.fonts.load('10px NHB').then(()=>window.__seek=()=>{})</script></body></html>

@@ -7,6 +7,7 @@ SKILL.md                       this guide
 reference/*.md                 §1-§7, §9, §10, this list and decisions 16 and 21 in full (the router in SKILL.md)
 assets/logo/nutrition-hub-logo.png   ORIGINAL logo (never modify)
 assets/brand.css               tokens, components and motion primitives
+assets/glass-icons.js         Glass Icons: 12 two-layer glass icons in 8 colour combinations (glassIcon(name, combo, size))
 assets/gradients.js            brand gradients on type, fills and icons, added to every page by render.cjs; ?type=sky = Sky Type (R26)
 templates/reel-9x16.html       full branded reel (edit the SCENE object); as an end card ("from": 8.15): ?cta= ?contact= ?note=,
                                ?duration=12.5 holds it longer so a long note (disclaimers) can be read (2026-12-14)
@@ -29,6 +30,9 @@ templates/camera-captions.html  3D Camera Captions: words standing in space roun
 templates/lockup-captions.html  Lockup Captions: a small lead-in line over one big punch word that fills on its word
 templates/cover-cutout.html    cut-out covers: quote card, red paper poster, torn blue paper, ribbed glass, icon tiles, tall word, outline word, glass card (scripts/cover_cutout.py prep, make, combos: colour schemes and letter styles)
 templates/cover-depth.html     the covers Topic Series and 3D Black and White (cover_any.py styles topic, bw3d): blurred products or 3D props in front of and behind the speaker
+scripts/glass_icons.py        Icons from Behind and Icon and Word: Glass Icons with no card, moving (run by fx_pro.py / timeline.py)
+templates/glass-icon.html      one see-through glass icon or word, for glass_icons.py
+scripts/depth_scene.py        Topic Scene and 3D Black and White Scene: the two depth covers moving over the speaker in a reel (run by fx_pro.py / timeline.py)
 assets/props3d/               our own Blender renders for covers, see-through PNG: capsule, scoop, dumbbell
 scripts/cover_any.py           one brief (words, face, colours, letters) in any of the 17 named cover styles, or a product pack in nine 3:4 post styles; checks touching words, grid crop and face
 templates/type-list.html       Typed List (R43): a fixed title, a short numbered list typing in under it per spoken group (data=, ?tone=ink, ?role=)

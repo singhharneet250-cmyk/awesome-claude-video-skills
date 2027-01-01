@@ -603,6 +603,37 @@ It was tuned on the owner's nine nature pictures ("Double check the colour gradi
 Skin takes half the tint and keeps its hue. The background is never changed. Use only backgrounds that are free for business use
 (own photos, Pexels, Mixkit): pictures from Pinterest or with an AI watermark are references for the grading only.
 
+## Glass Icons (2027-01-01, owner: "check these icons style in glass style and also colour combinations")
+
+A bright solid shape behind, frosted glass in front that blurs it, a thin light rim. Our own drawings (`assets/glass-icons.js`), sharp at any
+size; the references' shadow and glow are left out (rule 3). An option beside the flat icon tiles, offered per video.
+
+- Use: in any `glass-ui.html` piece with icon tiles write the icon as `g-name` and the colour as a combination: `scene=stack&items=g-tub:redblue:Protein,g-water:blue:Paani`. Elsewhere: `glassIcon(name, combo, size)`.
+- Icons: `tub scoop capsule dumbbell water genuine label report winter timing diet question`.
+- Combinations: `sunrise` orange + ice blue, `blue` blue + white, `sky` sky + sky glass, `deep` sky + deep blue (these four measured from the references), `redblue` red + ice blue, `bluered` blue + red, `lime` yellow + green, `berry` pink + violet.
+- Without a card (2027-01-01, owner: "Use peeking from behind and one big icon"): the two picks below, moving (`scripts/glass_icons.py`). `scene=float&icons=g-tub:redblue,g-water:blue&pos=0.15:0.33,0.88:0.33` floats small ones beside the head. Keep icons and words off the turban and the clip-on mic.
+
+| Say | What it does | edit.json |
+|---|---|---|
+| Icons from Behind | 1-3 big icons slide out from behind the head (left, right, above), sway and slip back: the hook (needs the matte; 1.5-3 s) | effect `pro-iconpeek`: `"icons": "tub:redblue\|dumbbell:deep"`, `"times": "0.05,0.2"` |
+| Icon and Word | One icon pops on the chest, its word slides out beside it: a main point; the word leaves the captions while it shows (1.5-2.5 s) | effect `pro-iconword`: `"icons": "genuine:lime"`, `"text": "Genuine"`, `"times": "0,0.12"`, `"y"` (the middle, a share of the height) |
+
+- Over footage keep to 1-2 rows, so each icon is 110 px or more: smaller, the glass layer is lost.
+
+## Topic Scene and 3D Black and White Scene (2027-01-01, owner: "I want to use newly added styles in reels")
+
+The two depth covers, moving, over the speaker (needs the matte). The room stays sharp and only changes colour; the speaker keeps their own
+colour and brightness; 3D props fly in behind the head, beside the words and close to the lens. The scene's words land on the spoken words
+and are the caption: captions step aside by themselves with a words.json; with an .srt take those cues out. Once or twice a reel, 2-6 s each:
+Topic Scene for the hook or the main question, 3D Black and White for a warning or a this-or-that.
+
+| Say | What it does | edit.json |
+|---|---|---|
+| Topic Scene | The room goes dark and calm, the first line in white, the question in a colour bar | effect `pro-topicscene`: `"lead"`, `"text"`, `"times": "1.0,1.8"` (seconds after the start: lead, text), `"bar"`: blue, red, orange, green or a hex, `"objects": "scoop|dumbbell"` |
+| 3D Black and White Scene | The room goes grey, a dark strip, the key word stamps in as a white-edged sticker, a colour strip under it | effect `pro-bwscene`: `"lead"`, `"text"` (1-2 words; `|` = a second line), `"chip"`, `"times"` (lead, text, chip), `"objects": "capsule|scoop|dumbbell"` |
+
+Objects: `capsule`, `scoop`, `dumbbell` or see-through PNGs of the topic's own products; never a real brand beside "nakli" (the check stops it).
+
 ## Step Ladder and Headroom (2027-01-01, options per video)
 
 From the owner's Pinterest reference (a 43 s talk whose five steps stay on screen and light up as they are said).

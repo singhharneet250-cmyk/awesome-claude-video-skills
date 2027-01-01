@@ -15,6 +15,8 @@ AROUND THE SPEAKER (need --matte FILE, a matte or cut-out video of the take)
               --outline 2 (line 2 as an outline echo), --dim 0.3 (darken the room behind the type; default auto)
   bgsplit   Split Background: the room behind the speaker becomes two plates split by a slanted white line, a big
             label on each (R31 YES | NO)        --labels "YES|NO" --left room|FILE --right room|FILE --slant 10
+  topicscene, bwscene  Topic Scene and 3D Black and White Scene: the depth covers, moving (depth_scene.py has the options)
+  iconpeek, iconword  Glass Icons with no card: big ones from behind the head, or one icon and its word (glass_icons.py)
   rise      Rise from the White Page (R42): a white page, the speaker rises into it, the room paints in behind  --dur 0.8
   bgcard    Card Behind: the room blurs and dims, a b-roll plays in a rounded card behind the head    --clip FILE
 OVER THE SPEAKER
@@ -2023,11 +2025,12 @@ SOUNDS = {   # effect -> [(offset from start, sfx, gain dB)]; the new R31 sounds
     # R33 (2026-12-20): colorstack also gets one cue per line from its entry (LINE_SOUNDS)
     "colorstack": [(0.0, "sub", -3)], "statcard": [(0.0, "glitch", -6), (0.79, "count", -3)],
     "doodle": [(0.0, "swish", -9)], "pointer": [(0.0, "pop", -6)],
+    "topicscene": [], "bwscene": [], "iconpeek": [], "iconword": [],                   # depth_scene.py gives its own, one per word
     "zoomcut": [(-0.1, "whoosh", -3), (0.0, "sub", -4)], "streak": [(-0.13, "whoosh", -2), (0.0, "sub", -5)],
 }
 LINE_SOUNDS = {"smear": ("swish", -4), "rise": ("air", -8), "drop": ("thud", -5), "flicker": ("tick", -8),
                "pop": ("pop", -6)}
-NEEDS_MATTE = ("stack", "bgsplit", "bgcard", "colorstack", "rise")
+NEEDS_MATTE = ("stack", "bgsplit", "bgcard", "colorstack", "rise", "topicscene", "bwscene", "iconpeek")
 
 
 # ---------------------------------------------------------------- auto colour (owner, 2026-12-17: "Auto adjust the
@@ -2254,6 +2257,11 @@ def main():
     ap.add_argument("--from-pt", help="doodle arrow: start point, \"x,y\" shares of the frame")
     ap.add_argument("--to", help="doodle arrow: end point, \"x,y\" (default: beside the chin)")
     ap.add_argument("--x", type=float, default=None, help="statcard: centre x, a share of the width (default: the face)")
+    # depth_scene.py (2027-01-01): topicscene, bwscene
+    ap.add_argument("--lead", help="topicscene, bwscene: the small line first")
+    ap.add_argument("--chip", help="bwscene: the strip under the sticker word")
+    ap.add_argument("--objects", help="topicscene, bwscene: capsule|scoop|dumbbell or see-through PNGs, only ones that fit the topic")
+    ap.add_argument("--bar", help="topicscene, bwscene: blue, red, orange, green or a hex")
     a = ap.parse_args()
     given = {x.split("=")[0] for x in sys.argv[1:] if x.startswith("--")}
     a.x_given = "--x" in given
@@ -2311,9 +2319,9 @@ def main():
     fm = pm.FileMatte(a.matte, W, H, info["frames"]) if a.matte else None
     k0 = int(round(win[0] * fps))
     face = (steady_face(a.video, *win) if a.effect in ("stack", "inset", "circle", "bgsplit", "colorstack", "statcard",
-                                                       "doodle", "pointer") else None)
+                                                       "doodle", "pointer", "topicscene", "bwscene", "iconpeek", "iconword") else None)
     f0 = grab(a.video, info, k0) if a.effect in ("stack", "inset", "colorstack") else None
-    m0 = fm(k0) if (fm is not None and a.effect in ("inset", "pointer", "colorstack", "statcard")) else None
+    m0 = fm(k0) if (fm is not None and a.effect in ("inset", "pointer", "colorstack", "statcard", "iconpeek")) else None
     if a.effect == "doodle" and a.behind and fm is None:
         sys.exit("doodle --behind needs --matte FILE")
     if a.effect == "inset" and a.behind and fm is None:
@@ -2326,6 +2334,8 @@ def main():
            "headline": lambda: Headline(a, T, W, H, fps),
            "colorstack": lambda: ColourStack(a, T, W, H, face, fps, m0, f0), "statcard": lambda: StatCard(a, T, W, H, face, fps, m0),
            "doodle": lambda: Doodle(a, T, W, H, face, fps), "pointer": lambda: Pointer(a, T, W, H, face, fps, m0),
+           **{n: lambda: __import__("depth_scene").DepthScene(a, W, H, face, m0) for n in ("topicscene", "bwscene")},
+           **{n: lambda: __import__("glass_icons").GlassIconScene(a, W, H, face, m0) for n in ("iconpeek", "iconword")},
            "zoomcut": lambda: ZoomCut(a, T, W, H, fps), "streak": lambda: Streak(a, T, W, H, fps)}[a.effect]()
     for w_ in getattr(eff, "warnings", []):
         print("WARN colour:", w_)
@@ -2340,7 +2350,7 @@ def main():
             m = fm(k) if fm is not None else None
             res = eff(fr.astype(np.float32) / 255, t, k, m)
             wr.write(np.clip(res * 255 + 0.5, 0, 255).astype(np.uint8))
-    cues = [{"t": round(max(0.0, a.s + dt), 3), "sfx": s, "gain": g, "what": f"{a.effect}"} for dt, s, g in SOUNDS[a.effect]]
+    cues = [{"t": round(max(0.0, a.s + dt), 3), "sfx": s, "gain": g, "what": f"{a.effect}"} for dt, s, g in (eff.cues() if hasattr(eff, "cues") else SOUNDS[a.effect])]
     if a.effect == "colorstack":                       # one sound per line, from its entry
         cues += [{"t": round(o["t0"], 3), "sfx": LINE_SOUNDS[o["entry"]][0], "gain": LINE_SOUNDS[o["entry"]][1],
                   "what": f"colorstack: {o['text']}"} for o in eff.items if o["entry"] in LINE_SOUNDS]
@@ -2353,6 +2363,8 @@ def main():
                           int(min(W, o["x"] + o["m"].shape[1] + pad)), int(min(H, o["y"] + o["m"].shape[0] + pad))]}
                  for o in eff.items]
         Path(str(Path(a.out).with_suffix("")) + ".boxes.json").write_text(json.dumps(boxes, indent=2))
+    if a.effect in ("topicscene", "bwscene", "iconpeek", "iconword"):          # the words' place, so the captions stay off it
+        Path(str(Path(a.out).with_suffix("")) + ".boxes.json").write_text(json.dumps([{"t0": round(a.s + eff.tm[0], 3), "t1": round(a.e, 3), "text": a.text or "", "front": True, "box": eff.box}]))
     extra = f", placed {eff.place}" if a.effect in ("inset", "statcard") else ""
     print(f"wrote {a.out} ({a.effect}, theme {a.theme}{extra}); SFX cues -> {Path(a.out).with_suffix('')}.sfx.json")
 

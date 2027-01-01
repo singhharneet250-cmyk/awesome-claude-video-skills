@@ -6,6 +6,7 @@
 <title>Nutrition Hub glass UI</title>
 <link rel="stylesheet" href="../assets/brand.css">
 <script src="../assets/vendor/lucide/icons.js"></script>
+<script src="../assets/glass-icons.js"></script>
 <style>
   html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
   #stage { position: absolute; inset: 0; }
@@ -66,6 +67,7 @@
   (?d3_turn= degrees, default 16; ?d3_dir=left (default, owner 2026-12-12) | right | head), drifts gently and turns away
   as it leaves. The turned card keeps its top on the chest line and stays above ?floor= and inside the safe width.
   Tile colours: green blue purple sky red orange teal indigo pink logo (Logo Red) dark. Icon names: lucide.dev/icons.
+  Glass Icons: write the icon as g-name and the colour as a combination (g-tub:redblue:Words); names in assets/glass-icons.js.
   Copy is EXAMPLE copy. Every number needs a unit and a source (?source=). A "+" in a parameter is written %2B
   (a bare "+" in a URL reads as a space: "Train + eat right" → label=Train %2B eat right).
 -->
@@ -128,6 +130,11 @@ function icon(name, size, color = "#FFFFFF", sw = 2, grad = null) {
 }
 // an app-style icon tile: rounded square (iOS-like 22.5 % corners), vertical gradient, a white icon; no drop shadow
 function tile(parent, name, color, size, style = {}) {
+  if (name.startsWith("g-")) {          // Glass Icons (2027-01-01): "g-tub:redblue:Words"; no tile, the icon itself is the glass
+    const k = (window.GLASS_COMBOS || {})[color] ? color : "blue";
+    return el(parent, "gu-gicon", { position: "absolute", width: px(size), height: px(size), ...style },
+      `<div style="transform:scale(1.32)">${glassIcon(name.slice(2), k, size)}</div>`);   // no tile round it, so it can be bigger
+  }
   const [a, b] = tc(color);
   const dark = color === "dark";
   const t = el(parent, "gu-tile", { width: px(size), height: px(size), borderRadius: px(size * 0.235),
@@ -656,7 +663,8 @@ const SCENES = {
     const icons = list("icons", "dumbbell,calendar-check,salad"), pos = list("pos", "0.11:0.30,0.80:0.17,0.83:0.44");
     const TS = 135 * S * SC, at = num("at", 0.15);
     const tiles = icons.map((nm, i) => { const [fx, fy] = (pos[i] || `${0.15 + 0.3 * i}:0.25`).split(":").map(Number);
-      return { e: tile(stage, nm, "dark", TS, { left: px(fx * W - TS / 2), top: px(fy * H - TS / 2), opacity: 0 }), i }; });
+      const [ic, k] = nm.split(":");          // "g-tub:redblue" = a Glass Icon in its colours
+      return { e: tile(stage, ic, k || "dark", TS, { left: px(fx * W - TS / 2), top: px(fy * H - TS / 2), opacity: 0 }), i }; });
     const OUT = num("out", at + 3), END = OUT + 0.3;
     return { dur: END, seek: (t) => tiles.forEach(({ e, i }) => {
       const q = prog(t, at + i * 0.12, 0.34), ex = easeIO(prog(t, OUT, 0.25));
