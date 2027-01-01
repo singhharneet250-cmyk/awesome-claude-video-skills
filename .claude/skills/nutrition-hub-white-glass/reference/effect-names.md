@@ -343,6 +343,14 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 - **Connectors:** WhisperAI (transcripts); Clipzi and OpusClip (long video to shorts); Epidemic Sound (music, needs a
   commercial plan); ManyMotions, Runway and Picsart (AI media, credits: only with the owner's OK).
 
+## Depth Paper (2027-01-01, an option per video)
+
+Paper-cut characters with a little 3D depth (owner: "Little feel of 3d", "For extra depth", "Not the whole 3d model"). Each
+flat SVG piece becomes real cut paper in the same place on screen: thickness, soft cut edge, fibre, and a true shadow on the
+piece under it. `scripts/paper3d_extract.cjs` writes the outlines, `scripts/paper3d.py` renders them (free `bpy`, set-up in its
+header). Text stays in the page, on top. 5-25 s a still at 1080; for video render at 12 fps, as the Paper Cut kit does.
+Full 3D models looked good but took 80-100 s a still: not used. Change the face with the line (worried, sleepy), not only smiles.
+
 ## Paper Cut kit (2026-12-12, an option per video)
 
 On the owner's ask for the protein-label reel ("Use graphics animation if suitable / Paper cutouts"): full-screen
@@ -573,3 +581,118 @@ Smear (R12) and Pixel Sparkles (R10) (off-palette). The owner can change those r
 |---|---|---|
 | Winter Wellness | A 48 s premium 3D science reel: five nutrients (vitamin D3, vitamin C, zinc, omega-3, protein), cinematic camera moves, frost-wipe transitions, glass panels, original score, logo end card | `templates/winter-wellness.html` (`?samples=3` for motion blur and depth of field), `scripts/score.py` |
 | Original Score | Music made in code at 120 BPM, landing on every scene change: no licence needed | `python3 scripts/score.py music.wav --dur 48 --cuts 5,12,19,26,33,40`; in a reel, `"music": {"mood": "drama"}` (or `"calm"`, `"energy"`) in edit.json mixes it in during the render |
+
+## Gym Gang b-roll kit and Grade Match (2027-01-01, options per video)
+
+**Gym Gang** is the owner's paper cast for short b-roll ("you can also use these charctores for b rolls in future reels"): `jeeta`
+(curly hair, hoodie, headphones, phone), `cap`, `side`, `coach`, `dada`, plus jar, barbell, pixel shades, bed, table and a
+speech bubble. All male, and no character wears a turban (owner, 2026-12-29 and 31). `scripts/paper_cast.py make <name> out.png`;
+mood, mouth and arm are switches; `--depth` adds the Depth Paper thickness.
+
+**Grade Match** (`scripts/paper_grade.py put bg.jpg cutout.png still.jpg --x --feet --h --sink`) sets a cut-out into a picture.
+It was tuned on the owner's nine nature pictures ("Double check the colour grading from the images"). It measures the picture, then sets:
+
+| What | From the picture |
+|---|---|
+| Black and white level | its 2 % and 98 % lightness |
+| Tint of lights, shadows and feet | its brightest 8 %, darkest 8 %, and the ground under the feet |
+| Exposure | bright ground = lit from the front; nothing bright on the ground = the shaded side, darker to the feet |
+| Colour strength | its mean chroma; very strong colours are softened so nothing looks neon |
+| Joins | a thin rim on the bright side, a little light wrap, a ground shadow, grass blades in the picture's colours (`--sink .05`; 0 on rock or wood) |
+
+Skin takes half the tint and keeps its hue. The background is never changed. Use only backgrounds that are free for business use
+(own photos, Pexels, Mixkit): pictures from Pinterest or with an AI watermark are references for the grading only.
+
+## Glass Icons (2027-01-01, owner: "check these icons style in glass style and also colour combinations")
+
+A bright solid shape behind, frosted glass in front that blurs it, a thin light rim. Our own drawings (`assets/glass-icons.js`), sharp at any
+size; the references' shadow and glow are left out (rule 3). An option beside the flat icon tiles, offered per video.
+
+- Use: in any `glass-ui.html` piece with icon tiles write the icon as `g-name` and the colour as a combination: `scene=stack&items=g-tub:redblue:Protein,g-water:blue:Paani`. Elsewhere: `glassIcon(name, combo, size)`.
+- Icons: `tub scoop capsule dumbbell water genuine label report winter timing diet question`.
+- Combinations: `sunrise` orange + ice blue, `blue` blue + white, `sky` sky + sky glass, `deep` sky + deep blue (these four measured from the references), `redblue` red + ice blue, `bluered` blue + red, `lime` yellow + green, `berry` pink + violet.
+- Without a card (2027-01-01, owner: "Use peeking from behind and one big icon"): the two picks below, moving (`scripts/glass_icons.py`). `scene=float&icons=g-tub:redblue,g-water:blue&pos=0.15:0.33,0.88:0.33` floats small ones beside the head. Keep icons and words off the turban and the clip-on mic.
+
+| Say | What it does | edit.json |
+|---|---|---|
+| Icons from Behind | 1-3 big icons slide out from behind the head (left, right, above), sway and slip back: the hook (needs the matte; 1.5-3 s) | effect `pro-iconpeek`: `"icons": "tub:redblue\|dumbbell:deep"`, `"times": "0.05,0.2"` |
+| Icon and Word | One icon pops on the chest, its word slides out beside it: a main point; the word leaves the captions while it shows (1.5-2.5 s) | effect `pro-iconword`: `"icons": "genuine:lime"`, `"text": "Genuine"`, `"times": "0,0.12"`, `"y"` (the middle, a share of the height) |
+
+- Over footage keep to 1-2 rows, so each icon is 110 px or more: smaller, the glass layer is lost.
+
+## Topic Scene and 3D Black and White Scene (2027-01-01, owner: "I want to use newly added styles in reels")
+
+The two depth covers, moving, over the speaker (needs the matte). The room stays sharp and only changes colour; the speaker keeps their own
+colour and brightness; 3D props fly in behind the head, beside the words and close to the lens. The scene's words land on the spoken words
+and are the caption: captions step aside by themselves with a words.json; with an .srt take those cues out. Once or twice a reel, 2-6 s each:
+Topic Scene for the hook or the main question, 3D Black and White for a warning or a this-or-that.
+
+| Say | What it does | edit.json |
+|---|---|---|
+| Topic Scene | The room goes dark and calm, the first line in white, the question in a colour bar | effect `pro-topicscene`: `"lead"`, `"text"`, `"times": "1.0,1.8"` (seconds after the start: lead, text), `"bar"`: blue, red, orange, green or a hex, `"objects": "scoop|dumbbell"` |
+| 3D Black and White Scene | The room goes grey, a dark strip, the key word stamps in as a white-edged sticker, a colour strip under it | effect `pro-bwscene`: `"lead"`, `"text"` (1-2 words; `|` = a second line), `"chip"`, `"times"` (lead, text, chip), `"objects": "capsule|scoop|dumbbell"` |
+
+Objects: `capsule`, `scoop`, `dumbbell` or see-through PNGs of the topic's own products; never a real brand beside "nakli" (the check stops it).
+
+## Step Ladder and Headroom (2027-01-01, options per video)
+
+From the owner's Pinterest reference (a 43 s talk whose five steps stay on screen and light up as they are said).
+
+| Name | What it does | How |
+|---|---|---|
+| Step Ladder | Numbered steps climb from red to green above the head, all there from the start. The spoken step fills with its colour, done steps get a tick, and a pack beside them fills in one part per step | `glass-ui.html?scene=ladder&title=&items=a;b;c&times=1.2,4.8,…&pack=PROTEIN&parts=seal,fssai,batch,sticker,code` (3-6 steps, `times` = when each is said; `top` 215) |
+| Headroom | The whole picture slides down and the clean wall above the head stretches to fill the top, so the ladder has room and nothing is patched. Plain, blurred or vertically ribbed walls only | `scripts/headroom.py take.mp4 out.mp4 --at 12-30 --down 240 --wall 430` before the other tracks |
+
+Keep each step to 3 words, give every step 1.5 s or more, and leave the captions at the chest. The pack is a drawn example, never a real
+brand. The five checks help a buyer; they don't prove a product is genuine, so the script must not promise that. The importer sticker is
+for imported products only.
+
+## Plant Room (2027-01-01, background option per video)
+
+The background style of the same reference: a dark ribbed wall, one big plant lit from the side, dark corners. The owner asked for it with
+our ribbed glass as the wall ("make background wall with same glass background effect that you recently used").
+
+1. Wall: `bg_glass.py wave --colour "#00B8C4" --colour "#1E78FF" --still wall.png` (teal), or `#1E78FF` and `#FF2E7E` (blue to pink);
+   a plain ribbed wall from `bg_plant.py wall.png --no-plant` (Blender's python).
+2. Plant: `plant_room.py wall.png plant.jpg room.png --flip --dim .55 --blur 9 --x .00 --h .82 --bottom 1.06 --bright .62 --px .02` for a photo on a plain grey or white backdrop, or a whole room
+   with our own 3D plant from `bg_plant.py room.png`. **Place** (owner, 2027-01-01: "double check the
+   positions of the plants behind me"): at the frame's edge, each leaf smaller than the head, a clear gap to the turban, no leaf pointing at
+   the face or showing on the far side of the neck, leaves going behind the shoulder, the brightest light away from the face.
+3. Speaker: cut out with `person_cutout.py`; warm key on the plant's side, the far side a little darker. In a reel, a picture of unknown rights
+   stays a reference: use a free plant photo, the owner's own, or the 3D plant.
+
+### Leaf Depth: the plant room alive (2027-01-01, option per video)
+
+Owner: "use depth scatter, sometimes leaves visible and sometimes they blur", "background should look real and alive".
+**The living glass alone is the default** (owner, 2027-01-01, on the sample: "With leaves it seems artificial"). Leaves only when the owner asks:
+`--leaves far` (one dark, blurred plant behind) or `--leaves full`.
+
+`leaf_depth.py person.mov matte.mp4 plant.jpg out.mp4 --leaves full --near near.jpg --focus "0:soft,1.5:sharp,3.6:soft,5.2:sharp"`
+
+- **Depth**: the glass wall, the plant's shadow on it, the plant, the speaker, then a few dark leaves near the camera in two corners.
+- **Focus pull**: the plant comes up sharp while the near leaves go soft, then the other way round, 0.7 s each. The speaker stays sharp.
+  Pull on a new thought, every 2 s or slower; "soft" while a card or a big word is up, so nothing competes with it.
+- **Alive**: light crosses the glass, leaves sway from the stem, the shadow moves with them, fine dust in the light.
+- Near leaves stay dark and off the face; drop the top one (`--near` off) when captions or a card need the top of the frame.
+- A scrap of the old room at an elbow: `--clean`. One frame first: `--still 2.5`.
+
+**Colours** (owner, 2027-01-01: "colours grade the whole things", "make them flexible according to different attires", "add these colours
+combination and colour tones", "for background too"). `--colours auto` (default) reads the turban and the clothes and picks the room
+furthest from both; it prints the next best. Or by name:
+
+| Room | `--colours` | Glass | Words on it: main, key, second |
+|---|---|---|---|
+| Teal Blue | `teal-blue` | #00B8C4 #1E78FF | R33 colours |
+| Blue to Pink | `blue-pink` | #1E78FF #FF2E7E | R33 colours; not with rose, pink or wine clothes |
+| Night Blue | `night` | #014EEA #175CD8 | #FFFFFF #4FD521 #4290F5; black clothes, with a thin rim of light |
+| Ice Blue (light) | `ice` | white to #A0D6FD, #2463EB rising from the bottom | #2463EB #2B8A0E #10214A |
+| Steel + Cyan | `steel` | #7F97A6 #04A7ED | #FFFFFF #04A7ED |
+| Slate | `slate` | #637A82 #8FA9B2 | #FFFFFF #04A7ED |
+| Ember Orange | `ember` | #D9561A #F08A3C | #FFFFFF #FFD9A8; white or dark clothes |
+| Warm Gold | `gold` | #D08A2A #EDBF73 | #FFFFFF #EDBF73 |
+| Sky + Orange | `sky-orange` | #2580E0 #F35F2D | #FFFFFF #FF8A5C |
+
+Also `teal-violet`, `blue-violet`, `violet-pink`, `amber-red`, `blue-amber`, or two colours of your own.
+Grade: `--grade rich` (default), `natural`, `off`: one grade over speaker, leaves and glass; clothes keep their own colour, violet set light is
+turned back only where the take has it, and the skin stays as light as the camera saw it (within 1 L on four takes; check it on a new one).
+Tested on red + rose, pink + wine, orange + black and crimson + black jacket.

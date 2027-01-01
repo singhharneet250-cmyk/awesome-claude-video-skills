@@ -6,6 +6,7 @@
 <title>Nutrition Hub glass UI</title>
 <link rel="stylesheet" href="../assets/brand.css">
 <script src="../assets/vendor/lucide/icons.js"></script>
+<script src="../assets/glass-icons.js"></script>
 <style>
   html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
   #stage { position: absolute; inset: 0; }
@@ -40,6 +41,8 @@
     fill     Fill Card: a glass card where a picture fills left to right while a percentage counts; the rest can turn red
     label    Label Card: a back label rebuilt in clear glass (title, serving line, value columns), the spoken row swept
              light red, a formula line whose result counts up; text= makes it the ingredient list (mark=, flag=, tag=)
+    ladder   Step Ladder: numbered steps climb from red to green above the head, the spoken one fills with colour, done ones get a
+             tick; a pack beside them fills in one part per step (?items=a;b;c&times=&title=&pack=&parts=seal,fssai,batch,sticker,code)
     connect  Connect Card: dark smoky glass, two icon tiles joined by pulsing dots, a label (?label2=&label2_at= crossfades it to a second line)
     cta      Comment Pill: one or two small lead lines, then the comment word in a glass pill with a chat tile;
              ?note= a bare small line under it (the varied-diet line, 2026-12-19); ?smoke=0.8 dark glass over a busy print
@@ -64,6 +67,7 @@
   (?d3_turn= degrees, default 16; ?d3_dir=left (default, owner 2026-12-12) | right | head), drifts gently and turns away
   as it leaves. The turned card keeps its top on the chest line and stays above ?floor= and inside the safe width.
   Tile colours: green blue purple sky red orange teal indigo pink logo (Logo Red) dark. Icon names: lucide.dev/icons.
+  Glass Icons: write the icon as g-name and the colour as a combination (g-tub:redblue:Words); names in assets/glass-icons.js.
   Copy is EXAMPLE copy. Every number needs a unit and a source (?source=). A "+" in a parameter is written %2B
   (a bare "+" in a URL reads as a space: "Train + eat right" → label=Train %2B eat right).
 -->
@@ -126,6 +130,11 @@ function icon(name, size, color = "#FFFFFF", sw = 2, grad = null) {
 }
 // an app-style icon tile: rounded square (iOS-like 22.5 % corners), vertical gradient, a white icon; no drop shadow
 function tile(parent, name, color, size, style = {}) {
+  if (name.startsWith("g-")) {          // Glass Icons (2027-01-01): "g-tub:redblue:Words"; no tile, the icon itself is the glass
+    const k = (window.GLASS_COMBOS || {})[color] ? color : "blue";
+    return el(parent, "gu-gicon", { position: "absolute", width: px(size), height: px(size), ...style },
+      `<div style="transform:scale(1.32)">${glassIcon(name.slice(2), k, size)}</div>`);   // no tile round it, so it can be bigger
+  }
   const [a, b] = tc(color);
   const dark = color === "dark";
   const t = el(parent, "gu-tile", { width: px(size), height: px(size), borderRadius: px(size * 0.235),
@@ -507,6 +516,69 @@ const SCENES = {
         ...(resEl ? [{ t: cAt + cDur, sfx: "count", what: "result lands" }] : []), ...(tag ? [{ t: tagAt, sfx: "pop", what: tag }] : [])] };
   },
 
+  /* Step Ladder (the owner's Pinterest reference, 2027-01-01): a ladder of steps on the right, bottom to top, all on screen
+     from the start; the spoken step fills with its own colour, done steps keep a tick. On the left a pack whose label fills
+     in one part per step (?parts=seal,fssai,batch,sticker,code), so the result is built while you watch. */
+  ladder() {
+    const items = str("items", "Seal check karo;FSSAI number;Batch te expiry;Importer sticker;Code scan karo").split(";").map((x) => x.trim()).filter(Boolean).slice(0, 6);
+    const n = items.length, parts = list("parts", "seal,fssai,batch,sticker,code"), pack = str("pack", "PROTEIN"), at = num("at", 0.1);
+    const col = str("colors", n === 5 ? "#F91C00,#FE6301,#FDCD01,#01D0FE,#3DDC84" : "#F91C00,#FE6301,#FDCD01,#01D0FE,#3DDC84,#3DDC84").split(",");
+    const T = times("times", n, at + 1.2, 1.6), OUT = num("out", T[n - 1] + 2.4), END = OUT + 0.35;
+    const inkOn = (c) => { const v = parseInt(c.slice(1), 16), L = (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)); return L > 120 ? "#14181F" : "#FFFFFF"; };
+    const k = S * SC, top = num("top", 215) * S, title = str("title", "Asli ya nakli? 5 steps"), x0 = (W - 960 * k) / 2, smoke = num("smoke", TRANSPARENT ? 0.1 : 0.5);   // over footage glass.py adds the reel's own smoke
+    const head = title ? el(stage, "gu", { left: px(x0 + 6 * k), top: px(top), ...font(800, 50 * k, "-.03em"), textShadow: "0 2px 10px rgba(0,0,0,.45)" }, esc(title)) : null;
+    const y0 = top + (title ? 74 * k : 0), pitch = (n < 5 ? Math.min(130, 344 / Math.max(1, n - 1)) : 86) * k, ph = 70 * k, CH = pitch * (n - 1) + ph, CW = 372 * k, lx = x0 + 424 * k, pw = 960 * k - 424 * k - 78 * k;
+    const card = glassPiece(stage, x0, y0, CW, CH, 34 * k, { fill: `rgba(14,14,17,${smoke})` });
+    // the pack: one group per part, a dashed empty place first, then the filled part
+    const at5 = { seal: 0, fssai: 1, batch: 2, sticker: 3, code: 4 }, cOf = (q) => col[Math.max(0, parts.indexOf(q))] || col[0];
+    const has = (q) => parts.includes(q), R = (x, y, w, h, r, a) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${a}/>`;
+    const empty = 'fill="none" stroke="#9AA5B1" stroke-width="2.5" stroke-dasharray="7 6"', tx = (s, x, y, z, f, w = 800, a = "start") => `<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${f}" text-anchor="${a}" letter-spacing="-.5">${esc(s)}</text>`;
+    const qr = (c) => { let o = ""; const on = "111010111 101011101 111000111 010110100 101101011 001011010 111010101 101001110 111011001".split(" ");
+      on.forEach((r, j) => [...r].forEach((v, i) => { if (v === "1") o += R(197 + i * 8.2, 259 + j * 8.2, 8.4, 8.4, 0, `fill="${c}"`); })); return o; };
+    const P5 = {
+      seal: [R(66, 62, 188, 22, 6, empty), R(62, 58, 196, 28, 7, `fill="${cOf("seal")}"`) + [0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M ${82 + i * 26} 60 l -10 24" stroke="#fff" stroke-opacity=".55" stroke-width="4"/>`).join("")],
+      fssai: [R(48, 166, 224, 36, 8, empty), R(48, 166, 224, 36, 8, `fill="${cOf("fssai")}"`) + tx("FSSAI Lic. No.", 160, 194, 28, inkOn(cOf("fssai")), 800, "middle")],
+      batch: [R(48, 210, 224, 36, 8, empty), R(48, 210, 224, 36, 8, `fill="${cOf("batch")}"`) + tx("Batch · Expiry", 160, 238, 28, inkOn(cOf("batch")), 800, "middle")],
+      sticker: [R(48, 255, 132, 80, 8, empty), R(48, 255, 132, 80, 8, `fill="${cOf("sticker")}"`) + tx("Importer", 114, 290, 28, inkOn(cOf("sticker")), 800, "middle") + `<path d="M 68 308 h 92 M 68 322 h 60" stroke="${inkOn(cOf("sticker"))}" stroke-width="5" stroke-linecap="round" opacity=".6"/>`],
+      code: [R(190, 255, 82, 80, 8, empty), R(190, 252, 88, 88, 8, 'fill="#fff"') + qr("#14181F") + `<rect x="188" y="250" width="92" height="92" rx="10" fill="none" stroke="${cOf("code")}" stroke-width="7"/>`],
+    };
+    const jh = CH - 34 * k, jw = jh * 320 / 366;
+    card.inner.innerHTML = `<svg style="position:absolute;left:${(CW - jw) / 2}px;top:${17 * k}px" width="${jw}" height="${jh}" viewBox="0 0 320 366" font-family="var(--nh-font)"><defs><linearGradient id="ljar" x1="0" x2="1"><stop offset="0" stop-color="#66727F"/><stop offset=".2" stop-color="#AEB9C4"/><stop offset=".55" stop-color="#6E7A87"/><stop offset="1" stop-color="#3C4550"/></linearGradient></defs>
+      ${R(58, 2, 204, 58, 14, 'fill="url(#ljar)"')}${Array.from({ length: 13 }, (_, i) => `<path d="M ${72 + i * 14.6} 12 v 38" stroke="#fff" stroke-opacity=".13" stroke-width="3"/>`).join("")}
+      <path d="M 66 84 h 188 q 40 4 40 42 v 196 q 0 42 -42 42 H 68 q -42 0 -42 -42 V 126 q 0 -38 40 -42 Z" fill="url(#ljar)"/>${R(36, 112, 248, 234, 12, 'fill="#FFFFFF"')}
+      ${tx(pack, 160, 154, Math.min(44, 44 * 7 / Math.max(7, pack.length)), "#14181F", 900, "middle")}
+      ${Object.keys(P5).filter(has).map((q) => `<g data-e="${q}">${P5[q][0]}</g><g data-f="${q}" style="transform-box:fill-box;transform-origin:center">${P5[q][1]}</g>`).join("")}</svg>`;
+    const E5 = {}; parts.forEach((q) => { E5[q] = [card.inner.querySelector(`[data-e="${q}"]`), card.inner.querySelector(`[data-f="${q}"]`)]; });
+    const rail = el(stage, "gu", { left: px(lx + 26 * k), top: px(y0 + ph / 2), width: px(6 * k), height: px(pitch * (n - 1)), background: "rgba(255,255,255,.55)", borderRadius: px(3 * k), transformOrigin: "50% 100%" });
+    const prg = el(stage, "gu", { left: px(lx + 26 * k), top: px(y0 + ph / 2), width: px(6 * k), height: px(pitch * (n - 1)), background: `linear-gradient(0deg, ${col.slice(0, n).join(",")})`, borderRadius: px(3 * k) });
+    const rows = items.map((w, i) => { const y = y0 + pitch * (n - 1 - i), c = col[i] || col[col.length - 1], ic = inkOn(c);
+      const g = glassPiece(stage, lx + 78 * k, y, pw, ph, ph / 2, { fill: `rgba(14,14,17,${smoke})` });
+      const f = el(g.inner, "gu", { left: 0, top: 0, width: px(pw), height: px(ph), borderRadius: px(ph / 2), background: c, transformOrigin: "0 50%" });
+      let z = 41 * k; const tw = textW(w, 700, z); if (tw > pw - 50 * k) z *= (pw - 50 * k) / tw;
+      const t = el(g.inner, "gu", { left: px(26 * k), top: 0, lineHeight: px(ph), ...font(700, z) }, esc(w)); t.style.lineHeight = px(ph);
+      const D = 58 * k, d = el(stage, "gu", { left: px(lx + 29 * k - D / 2), top: px(y + ph / 2 - D / 2), width: px(D), height: px(D), borderRadius: "50%", background: c, display: "grid", placeItems: "center" });
+      const nu = el(d, "gu", { position: "absolute", width: "100%", textAlign: "center", ...font(800, 32 * k, "0"), color: ic }, String(i + 1)); nu.style.lineHeight = px(D);
+      const ck = el(d, "gu", { position: "absolute", left: px(D * 0.19), top: px(D * 0.19) }, icon("check", D * 0.62, ic, 3.4));
+      const ring = el(stage, "gu", { left: d.style.left, top: d.style.top, width: px(D), height: px(D), borderRadius: "50%", boxShadow: `0 0 0 ${4 * k}px ${c}` });
+      return { g, f, t, d, nu, ck, ring, c, ic, a: at + 0.08 * (n - 1 - i) }; });
+    return { dur: END, seek: (t) => {
+      const ex = easeIO(prog(t, OUT, 0.28));
+      if (head) { const u = easeOut(prog(t, at, 0.24)); head.style.opacity = u * (1 - ex); head.style.transform = `translateY(${(1 - u) * 14 * S}px)`; }
+      card.seek(t, at, OUT); const cur = T.filter((a) => t >= a).length - 1;
+      rail.style.opacity = easeOut(prog(t, at + 0.2, 0.3)) * (1 - ex);
+      const reach = cur < 0 ? 0 : (cur - 1 + easeIO(prog(t, T[cur], 0.3))) / (n - 1);
+      prg.style.clipPath = `inset(${(1 - clamp(reach, 0, 1)) * 100}% 0 0 0)`; prg.style.opacity = 1 - ex;
+      rows.forEach((r, i) => { r.g.seek(t, r.a, OUT); const on = prog(t, T[i], 0.22), off = i < n - 1 ? prog(t, T[i + 1], 0.22) : 0, lit = easeOut4(on) * (1 - off);
+        r.f.style.clipPath = `inset(0 ${(1 - easeOut4(on)) * 100}% 0 0 round ${ph / 2}px)`; r.f.style.opacity = 1 - off;
+        r.t.style.color = lit > 0.5 ? r.ic : "#FFFFFF"; r.t.style.opacity = t < T[i] ? 0.92 : 1;
+        const b = prog(t, r.a, 0.24), pp = t >= T[i] ? 1 + 0.16 * Math.exp(-(t - T[i]) / 0.14) * Math.cos((t - T[i]) * 22) : 1;
+        r.d.style.opacity = Math.min(1, b * 3) * (1 - ex); r.d.style.transform = `scale(${(b > 0 ? backOut(b) : 0) * pp})`;
+        const tk = prog(t, i < n - 1 ? T[i + 1] : T[i] + 0.5, 0.2); r.nu.style.opacity = 1 - tk; r.ck.style.opacity = tk;
+        const q = lit > 0 ? ((t - T[i]) / 1.0) % 1 : 1; r.ring.style.opacity = (1 - q) * 0.8 * (lit > 0 ? 1 : 0) * (1 - ex); r.ring.style.transform = `scale(${1 + 0.42 * q})`; });
+      parts.forEach((q, i) => { const e = E5[q]; if (!e || !e[0]) return; const v = prog(t, T[i] + 0.1, 0.26); e[0].style.opacity = 1 - v; e[1].style.opacity = Math.min(1, v * 3); e[1].style.transform = `scale(${v > 0 ? backOut(v, 2) : 0.5})`; }); },
+      cues: [{ t: at, sfx: "island", what: "step ladder" }, ...T.map((a, i) => ({ t: a, sfx: i === n - 1 ? "count" : "tick", what: items[i] }))] };
+  },
+
   /* Connect Card: dark smoky glass that opens from a line, two icon tiles, pulsing dots between them, a label */
   connect() {
     const at = num("at", 0.2), CW = 465 * S * SC, CH = 240 * S * SC, R = 33 * S * SC, TS = 120 * S * SC;
@@ -591,7 +663,8 @@ const SCENES = {
     const icons = list("icons", "dumbbell,calendar-check,salad"), pos = list("pos", "0.11:0.30,0.80:0.17,0.83:0.44");
     const TS = 135 * S * SC, at = num("at", 0.15);
     const tiles = icons.map((nm, i) => { const [fx, fy] = (pos[i] || `${0.15 + 0.3 * i}:0.25`).split(":").map(Number);
-      return { e: tile(stage, nm, "dark", TS, { left: px(fx * W - TS / 2), top: px(fy * H - TS / 2), opacity: 0 }), i }; });
+      const [ic, k] = nm.split(":");          // "g-tub:redblue" = a Glass Icon in its colours
+      return { e: tile(stage, ic, k || "dark", TS, { left: px(fx * W - TS / 2), top: px(fy * H - TS / 2), opacity: 0 }), i }; });
     const OUT = num("out", at + 3), END = OUT + 0.3;
     return { dur: END, seek: (t) => tiles.forEach(({ e, i }) => {
       const q = prog(t, at + i * 0.12, 0.34), ex = easeIO(prog(t, OUT, 0.25));

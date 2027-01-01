@@ -186,19 +186,22 @@ NEEDS_MATTE = ("escape", "bgswap", "behind", "frames", "outline", "textbody", "c
 # default ("theme"), the key colour from "accent" (a hex, or "auto" in edit.json: picked from the take, fresh per video)
 PRO = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-inset", "pro-circle", "pro-neon", "pro-headline", "pro-sweep", "pro-xray",
        # R33 (2026-12-20): Colour Stack, Stat Card, Line Doodle, Pointer Arrow, Zoom Blur Cut, Streak Whip
-       "pro-colorstack", "pro-statcard", "pro-doodle", "pro-pointer", "pro-zoomcut", "pro-streak", "pro-cardstage", "pro-rise")
-PRO_MATTE = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-colorstack", "pro-rise")
+       "pro-colorstack", "pro-statcard", "pro-doodle", "pro-pointer", "pro-zoomcut", "pro-streak", "pro-cardstage", "pro-rise",
+       "pro-iconpeek", "pro-iconword",                          # Glass Icons with no card (glass_icons.py, 2027-01-01)
+       "pro-topicscene", "pro-bwscene")                          # the depth covers, moving (depth_scene.py, 2027-01-01)
+PRO_MATTE = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-colorstack", "pro-rise", "pro-topicscene", "pro-bwscene", "pro-iconpeek")
+DEPTH = ("pro-topicscene", "pro-bwscene")
 PRO_ON_BROLL = ("pro-headline", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak")   # on a cutaway, or on the join into one
 PRO_SHORT = ("pro-neon", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak", "pro-rise")         # a few frames: not held to FX_MIN
 PRO_AT = ("sweep", "xray", "zoomcut", "streak")                # these take "at": the cut's time
-PRO_TYPE = ("pro-colorstack", "pro-statcard", "pro-pointer")     # type and callouts on a phrase: short, and used often
+PRO_TYPE = ("pro-colorstack", "pro-statcard", "pro-pointer", "pro-iconword")     # type and callouts on a phrase: short, and used often
 PRO_KEYS = ("lines", "kicker", "key", "outline", "width", "top", "bottom", "opacity", "dim", "enter", "pull", "text", "y",
             "frames", "glow", "dir", "dur", "block", "after", "clip", "clip_in", "split", "labels", "tag", "place", "w",
             "card_y", "card_aspect", "tags", "d", "left", "right", "slant", "font", "theme", "accent", "icons", "label_at", "label_y", "front", "front_top", "front_h", "blend",
             # R33 (2026-12-20)
             "times", "anchor", "tuck", "overlap", "keyh", "texture", "shadow", "drift", "exit", "drain", "colors", "white_opacity", "finish", "value",
             "from", "unit", "label", "row", "source", "decimals", "card_colour", "color", "shape", "stroke", "scale", "side",
-            "span", "from_pt", "to", "x", "fan", "wall")
+            "span", "from_pt", "to", "x", "fan", "wall", "lead", "chip", "objects", "bar")
 PRO_FLAGS = ("light", "follow", "behind", "small")
 # Blend Behind (blend.py behind, 2026-12-19, owner: "Also use blend behind"): big words one at a time in a blend mode,
 # just above the head with their foot tucked behind it, the person in front; a few words, so not held to FX_MIN
@@ -553,7 +556,21 @@ def check(e, motion=False):
             bad("FAIL", f"{tag}: Colour Stack needs \"lines\": \"lead|key:red|...\" (text:colour:size:entry[:front])")
         if f.get("effect") == "pro-statcard" and (f.get("value") is None or not f.get("source")):
             bad("FAIL", f"{tag}: a Stat Card needs \"value\" and \"source\" (every number has a unit and a source, rule 9)")
-        if f.get("effect") in ("pro-neon", "pro-headline") and not f.get("text"):
+        if f.get("effect") in ("pro-iconpeek", "pro-iconword"):
+            lib = (HERE.parent / "assets/glass-icons.js").read_text(); ic = [x.split(":") for x in str(f.get("icons") or "").split("|") if x]
+            if not 1 <= len(ic) <= (3 if f["effect"] == "pro-iconpeek" else 1) or any(not re.search(rf"^\s+{re.escape(w)}:\s+\{{", lib, re.M) for x in ic for w in x):
+                bad("FAIL", f"{tag}: \"icons\" is name:colour from assets/glass-icons.js, such as tub:redblue (1 to 3 split by | from behind, one with a word)")
+            if f["effect"] == "pro-iconword" and not f.get("text"):
+                bad("FAIL", f"{tag}: needs \"text\" (the word beside the icon)")
+        if f.get("effect") in DEPTH:
+            first = f["start"] + float(str(f.get("times", "0")).split(",")[0])
+            for c in caption_cues(e):             # its words are the caption
+                if c[0] < f["end"] - 0.05 and first + 0.05 < c[1]:
+                    bad("WARN", f"{tag}: caption {c[2]!r} ({c[0]:.2f}-{c[1]:.2f}) shows with the scene's own words; take it out")
+            said = " ".join(str(f.get(k, "")) for k in ("lead", "text", "chip")).lower()
+            if re.search(r"nakli|fake|duplicate", said) and any(not (HERE.parent / f"assets/props3d/{q}.png").is_file() for q in str(f.get("objects") or "scoop").split("|")):
+                bad("FAIL", f"{tag}: a real brand beside \"nakli\" reads as calling that brand fake: use capsule, scoop or dumbbell")
+        if f.get("effect") in ("pro-neon", "pro-headline", *DEPTH) and not f.get("text"):
             bad("FAIL", f"{tag}: needs \"text\"")
         if f.get("effect") in ("pro-inset", "pro-bgcard") and not f.get("clip"):
             bad("FAIL", f"{tag}: needs \"clip\" (the b-roll inside it)")
@@ -982,7 +999,7 @@ def place_cues(e, src, work):
         return src
     low = [(b["start"], b["end"]) for b in e.get("broll", []) if str(b.get("template", "paper-cut")).startswith("paper-cut")]   # and filmed clips
     head = [(o["start"], o["end"]) for o in e.get("overlays", []) if str(o.get("template", "")).startswith("glass-ui")]
-    head += [(f["start"], f["end"]) for f in e.get("effects", []) if f.get("effect") == "pro-statcard"]     # number cards too (2026-12-29)
+    head += [(f["start"], f["end"]) for f in e.get("effects", []) if f.get("effect") in ("pro-statcard", "pro-iconword")]     # number cards too (2026-12-29)
     sec = lambda t: sum(float(x.replace(",", ".")) * m for x, m in zip(t.split(":"), (3600, 60, 1)))
     blocks = []
     for bl in re.split(r"\n\s*\n", src.read_text(encoding="utf-8-sig").strip()):
@@ -1007,7 +1024,9 @@ def cap_words(e, work):
     if src.suffix.lower() == ".srt":
         return place_cues(e, src, work)
     stacks = [f for f in e.get("effects", []) if f.get("effect") == "pro-colorstack" and f.get("lines")]
-    if not stacks or src.suffix.lower() != ".json":
+    stacks += [{**f, "lines": str(f["text"])} for f in e.get("effects", []) if f.get("effect") == "pro-iconword" and f.get("text")]
+    scenes = [(f["start"] + float(str(f.get("times", "0")).split(",")[0]) - 0.05, float(f["end"])) for f in e.get("effects", []) if f.get("effect") in DEPTH]
+    if not (stacks or scenes) or src.suffix.lower() != ".json":
         return src
     norm = lambda t: re.sub(r"[^\w'-]", "", str(t).lower()).strip("-'")
     data = json.loads(src.read_text(encoding="utf-8-sig"))
@@ -1015,7 +1034,7 @@ def cap_words(e, work):
               {norm(w) for ln in f["lines"].split("|") for w in ln.split(":")[0].split()} - {""}) for f in stacks]
     def keep(w):
         t, st = norm(w.get("word") or w.get("text") or ""), w.get("start", w.get("startMs", 0) / 1000)
-        return not any(a <= float(st) < b and t in toks for a, b, toks in shown)
+        return not any(a <= float(st) < b and t in toks for a, b, toks in shown) and not any(a <= float(st) < b for a, b in scenes)
     if isinstance(data, dict) and "segments" in data:
         for seg in data["segments"]:
             seg["words"] = [w for w in seg.get("words", []) if keep(w)]
@@ -1047,6 +1066,13 @@ def caption_cmd(e, cur, ass, work, look=None):
             avoid.append(f"{float(f['start']):.2f}-{float(f['end']):.2f}:0,0,1080,{y1}")
         if f.get("source"):                     # and its bare source line (y 1463-1489 on the 25–40 Big Number)
             avoid.append(f"{float(f['start']):.2f}-{float(f['end']):.2f}:0,1420,1080,1530")
+        if f.get("effect") in ("pro-iconpeek", "pro-iconword"):
+            bx = [b for b in e.get("_boxes", []) if abs(f["start"] + float((str(f.get("times") or "0.05" if f["effect"] == "pro-iconpeek" else f.get("times") or "0")).split(",")[0]) - b["t0"]) < .02]
+            x = ",".join(map(str, bx[0]["box"])) if bx else "0,300,1080,780" if f["effect"] == "pro-iconpeek" else "0,1220,1080,1510"
+            avoid.append(f"{float(f['start']):.2f}-{float(f['end']):.2f}:{x}")
+        if f.get("effect") in DEPTH:              # a depth scene's words: the band under the chin
+            on = float(f["start"]) + float((str(f.get("times", "0,0.5")).split(",") + ["0"])[:2][-1])      # from its key words: the last caption before them keeps its place
+            avoid.append(f"{on:.2f}-{float(f['end']):.2f}:0,1060,1080,1560")
         if f.get("effect") == "pro-colorstack":   # and a Colour Stack's lines: their boxes from fx_pro.py once rendered,
             bx = [b for b in e.get("_boxes", []) if f["start"] - 1e-3 <= b["t0"] <= f["end"]]   # else the band above the head
             avoid += [f"{b['t0']:.2f}-{b['t1']:.2f}:{','.join(map(str, b['box']))}" for b in bx] or \
@@ -1494,7 +1520,7 @@ NAMES = {"wheel": "Word Wheel", "menu": "Menu Switch", "count": "Count-up Bars",
          "inaction": "In Action", "tracks": "Timeline Card", "logos": "Logo Montage", "event": "Event Title", "name": "Name Title"}
 
 
-GUI_NAMES = {"stack": "Glass Stack", "hook": "Hook Pill", "fill": "Fill Card", "connect": "Connect Card", "cta": "Comment Pill",
+GUI_NAMES = {"ladder": "Step Ladder", "stack": "Glass Stack", "hook": "Hook Pill", "fill": "Fill Card", "connect": "Connect Card", "cta": "Comment Pill",
              "word": "Sand Word", "float": "Icon Float", "notify": "Notify Stack"}
 
 
@@ -1518,7 +1544,7 @@ PRO_NAMES = {"pro-stack": "Tall Stack", "pro-bgsplit": "Split Background", "pro-
              "pro-inset": "Viewfinder Inset", "pro-circle": "Shrink to Circle", "pro-cardstage": "Speaker Card", "pro-neon": "Neon Echo Pass",
              "pro-headline": "Decode Headline", "pro-sweep": "Pixel Sweep", "pro-xray": "X-ray Flash",
              "pro-colorstack": "Colour Stack", "pro-statcard": "Stat Card", "pro-doodle": "Line Doodle",
-             "pro-pointer": "Pointer Arrow", "pro-zoomcut": "Zoom Blur Cut", "pro-streak": "Streak Whip", "pro-rise": "Rise from the White Page",
+             "pro-pointer": "Pointer Arrow", "pro-zoomcut": "Zoom Blur Cut", "pro-streak": "Streak Whip", "pro-rise": "Rise from the White Page", "pro-topicscene": "Topic Scene", "pro-iconpeek": "Icons from Behind", "pro-iconword": "Icon and Word", "pro-bwscene": "3D Black and White Scene",
              "blend-behind": "Blend Behind"}
 
 
@@ -1667,6 +1693,8 @@ def beats(e):
                  or (Path(f["clip"]).stem if f.get("clip") else "") or " / ".join(w for w, _, _ in seq_)).replace(",", " / ").replace("|", " / ")
         if f["effect"] == "pro-colorstack" and f.get("lines"):     # lines split on "|" only: a comma is part of a line
             words = " / ".join(ln.split(":")[0] for ln in str(f["lines"]).split("|"))
+        if f["effect"] in DEPTH:
+            words = " / ".join(str(f[k]) for k in ("lead", "text", "chip") if f.get(k))
         if f["effect"] == "pro-stack" and f.get("kicker"):
             words = f"{f['kicker']} / {words}"
         nm = PRO_NAMES.get(f["effect"]) or ("Typed Word Behind" if f["effect"] == "behind" and f.get("reveal") == "type" else
@@ -2226,6 +2254,8 @@ def render(e, preview=False, plate_only=False):
                     continue
                 if k == "clip":
                     v = str((base / v).resolve())
+                if k == "objects":                               # prop names stay names; pictures become full paths
+                    v = "|".join(q if (HERE.parent / f"assets/props3d/{q}.png").is_file() else str((base / q).resolve()) for q in str(v).split("|"))
                 if k == "fan":
                     v = "|".join(str((base / q).resolve()) for q in str(v).split("|"))
                 cmd += [f"--{k.replace('_', '-')}", str(v)]
@@ -2234,7 +2264,7 @@ def render(e, preview=False, plate_only=False):
                 cmd += ["--no-lead-in"]
             if e.get("scheme", "r33") == "house" and "theme" not in f:
                 cmd += ["--theme", "reference"]            # the R31 look these pieces had before the R33 scheme
-            if eff in ("stack", "bgsplit", "bgcard", "inset", "colorstack", "statcard", "pointer", "doodle", "rise"):
+            if eff in ("stack", "bgsplit", "bgcard", "inset", "colorstack", "statcard", "pointer", "doodle", "rise", "topicscene", "bwscene", "iconpeek", "iconword"):
                 m = f.get("matte")                               # (cut to the effect's seconds below)
                 if m in (None, "auto"):                          # reuse the edit's own matte before making one (2026-12-20)
                     m = e.get("matte") or next((g["matte"] for g in e["effects"]

@@ -249,10 +249,10 @@ function scene(){
   else if(st=="scatter"){small(D.lead,yb-190,54,"#2B3340");bw(D.w1||D.line,yb,170,960,130,"url(#ik)");inner()}
   else{if(D.lead&&fr)small(D.lead,yb-218,46,"#2B3340");bw(D.word,yb,D.prod?420:300,970,D.prod?225:170,dark?"url(#lt)":"url(#bk)");if(dark)lin("lt",[[0,C.plate[0]],[1,C.plate[1]]]);inner()}
   const drk=()=>{lin("dk",[[0,(C.base||"#0A0C10"),0],[.45,(C.base||"#0A0C10"),.55],[1,(C.base||"#0A0C10"),.92]]);el("rect",{x:0,y:D.prod?1290:1120,width:1080,height:800,fill:"url(#dk)"})};
-  if(D.product)el("image",{href:"file://"+D.product,x:D.px0||690,y:D.py0||800,width:D.pw||320,height:D.ph||560,preserveAspectRatio:"xMidYMax meet"});
+  if(D.product)el("image",{href:"file://"+D.product,x:D.px0||690,y:D.py0||815,width:D.pw||320,height:D.ph||500,preserveAspectRatio:"xMidYMax meet"});
   if(!D.prod)drk();
   if(st=="lockup"){const o={"font-weight":700,"letter-spacing":"-0.03em",...an,fill:"#fff"};F(D.line,540,1560,70,940,o)}
-  else if(st=="scatter"){bw(D.word,1560,300,960,180,C.bad)}
+  else if(st=="scatter"){if(D.sub)small(D.sub,1372,50,"#fff");bw(D.word,D.sub?1572:1560,300,960,D.sub?168:180,C.bad)}
   else{small(D.line,D.prod?1392:1372,50,D.prod?"#2B3340":"#fff");bw(D.big,D.prod?1550:1572,300,960,D.prod?128:168,D.prod?"url(#ik)":"url(#wt)")}
 }
 // a product post: the maker's logo and the shop's original logo on top, the slogan and the contact lines at the bottom (3:4 crop, y 240 to 1680)

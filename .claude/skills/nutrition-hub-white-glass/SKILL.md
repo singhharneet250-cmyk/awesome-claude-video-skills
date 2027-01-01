@@ -511,12 +511,22 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       from the left with the room's colour in its blacks and a shadow to the right; label words stay as printed;
       the glass never shifts the room's own colour ("Use original background colour"); `"letters": "lockup"` = the name behind the lid, blended.
       **One brief, any style** *(2026-12-27: "Make them flexible")*: `cover_any.py brief.json` puts the same words, face, colours
-      and letters into any of the 15 named styles, on one named sheet or as finals (`--styles ribbed,torn --final`). It places
+      and letters into any of the 17 named styles, on one named sheet or as finals (`--styles ribbed,torn --final`). It places
       the head by its size, shrinks long words, and stops when words touch, leave the grid crop or cover the face; still look
       at the sheet. **Product posts too** *(2026-12-27: "Also u can make products image too with these styles?", "For
       Instagram post ?")*: `"pack"` in the brief gives nine of the styles at 3:4 (2160x2880) with the maker's logo, slogan
       and contact lines; decision 21's rules hold (keywords confirmed first, English only, the label never altered or covered).
       The owner's picks *(2026-12-27: "A, c, f, i, b")*: `quote`, `torn`, `ribbed`, `outline` and `poster`: offer these five first.
+      **Two more styles** *(owner, 2027-01-01: "add Topic Series and 3D Black and White")*: `topic` = the topic in white, the
+      question in a colour bar (`"bar"`: blue, red, orange, green), the real products of that topic blurred close to the
+      camera (a weekly series); `bw3d` = a grey room, the speaker in colour, 3D props near and far, the key word as a
+      sticker (for a warning or a check). Both need the camera frame (`"frame"`); `"objects"` names props or product cut-outs,
+      always ones that fit the topic.
+      **In reels** *(owner, 2027-01-01: "I want to use newly added styles in reels")*: the same two, moving over the speaker:
+      Topic Scene (`pro-topicscene`) and 3D Black and White Scene (`pro-bwscene`), `reference/effect-names.md`.
+      **Glass Icons** *(owner, 2027-01-01: "Use peeking from behind and one big icon")*: 12 two-layer glass icons in 8 colour
+      combinations (`assets/glass-icons.js`), without a card: Icons from Behind (`pro-iconpeek`) for a hook, Icon and Word
+      (`pro-iconword`) for a main point. Offered per video; one or two combinations a reel.
       The `tall` cover takes only `tall` or `bold` letters; `mix` shows on ribbed, tiles, outline and card.
 33. **Change only the part that changed** *(2026-12-17: "ALSO MAKE IT FLEXIBLE IN RENDERING SO IF WE NEED ANYTHING
     CHANGE DONOT RENDER THE WHOLE VIDEO JUST MAKE CHANGES FOR THAT PARTS ONLY", "ALSO ADD SKILLS TO IMPROVES VIDEO

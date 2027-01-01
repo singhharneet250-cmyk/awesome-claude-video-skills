@@ -7,6 +7,7 @@ SKILL.md                       this guide
 reference/*.md                 §1-§7, §9, §10, this list and decisions 16 and 21 in full (the router in SKILL.md)
 assets/logo/nutrition-hub-logo.png   ORIGINAL logo (never modify)
 assets/brand.css               tokens, components and motion primitives
+assets/glass-icons.js         Glass Icons: 12 two-layer glass icons in 8 colour combinations (glassIcon(name, combo, size))
 assets/gradients.js            brand gradients on type, fills and icons, added to every page by render.cjs; ?type=sky = Sky Type (R26)
 templates/reel-9x16.html       full branded reel (edit the SCENE object); as an end card ("from": 8.15): ?cta= ?contact= ?note=,
                                ?duration=12.5 holds it longer so a long note (disclaimers) can be read (2026-12-14)
@@ -28,13 +29,27 @@ templates/ui-3d.html           8 Liquid Glass 3D UI scenes by name (?scene=): ti
 templates/camera-captions.html  3D Camera Captions: words standing in space round the speaker, a slow camera move (layer=back or front, data=)
 templates/lockup-captions.html  Lockup Captions: a small lead-in line over one big punch word that fills on its word
 templates/cover-cutout.html    cut-out covers: quote card, red paper poster, torn blue paper, ribbed glass, icon tiles, tall word, outline word, glass card (scripts/cover_cutout.py prep, make, combos: colour schemes and letter styles)
-scripts/cover_any.py           one brief (words, face, colours, letters) in any of the 15 named cover styles, or a product pack in nine 3:4 post styles; checks touching words, grid crop and face
+templates/cover-depth.html     the covers Topic Series and 3D Black and White (cover_any.py styles topic, bw3d): blurred products or 3D props in front of and behind the speaker
+scripts/glass_icons.py        Icons from Behind and Icon and Word: Glass Icons with no card, moving (run by fx_pro.py / timeline.py)
+templates/glass-icon.html      one see-through glass icon or word, for glass_icons.py
+scripts/depth_scene.py        Topic Scene and 3D Black and White Scene: the two depth covers moving over the speaker in a reel (run by fx_pro.py / timeline.py)
+assets/props3d/               our own Blender renders for covers, see-through PNG: capsule, scoop, dumbbell
+scripts/cover_any.py           one brief (words, face, colours, letters) in any of the 17 named cover styles, or a product pack in nine 3:4 post styles; checks touching words, grid crop and face
 templates/type-list.html       Typed List (R43): a fixed title, a short numbered list typing in under it per spoken group (data=, ?tone=ink, ?role=)
 templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene=): stack, hook, fill, label, connect, cta, word, float,
                                notify; white words, coloured icon tiles, Island Pop entries. A "+" in a ?param= is written %2B
 templates/studio-3d.html       realistic 3D b-roll beats in a PBR studio (three.js, wg3d.js; 2026-12-14): ?scene=scoop (Scoop Drop),
                                cell (Water In); in the Glass UI style it draws the speaker's blurred room inside the scene so
                                the glass and water refract it; words go on top as Glass UI overlays
+scripts/paper_cast.py          Gym Gang cast (2027-01-01): see-through PNGs of the five paper characters and the props for b-roll
+                               (`make jeeta out.png --mood worried`, `sheet dir`, `--depth PY` = real paper depth)
+templates/paper-cast.html, .js the characters' drawing code: jeeta, cap, side, coach, dada (all male, no turbans), jar, barbell …
+scripts/paper_grade.py         Grade Match (2027-01-01): a cut-out takes the light, colour and contrast of the picture behind it
+scripts/bg_plant.py            Plant Room (2027-01-01): a dark ribbed wall and a 3D plant lit from the side, built in Blender (--no-plant = the wall)
+scripts/plant_room.py          Plant Room from a picture: cuts a plant out of a plain backdrop, lights it and sets it before any wall
+scripts/leaf_depth.py          Leaf Depth (2027-01-01): a living plant room behind and in front of a cut-out speaker; the focus moves between the leaves
+scripts/headroom.py            Headroom (2027-01-01): slides the picture down for a Step Ladder; stretches the clean wall above the head
+scripts/paper3d.py             Depth Paper (2027-01-01): flat SVG paper pieces (scripts/paper3d_extract.cjs) → real cut paper with depth and shadows
 templates/paper-cut.html       Paper Cut kit (2026-12-12): full-screen cut-paper cutaways at 12 fps (?scene=tub, scale, chain; 2026-12-25: plate, pinni, rajai, phone; 2026-12-26: paani, scroll)
 templates/pro-kit.html         Pro editor pack UI (R31, 2026-12-17) by name (?scene=): counter (Money Card), tags (Selection Tags),
                                chips (Emoji Chips), question (Question Card), chat (Chat Bubbles), tiles (Mosaic Tiles), price
