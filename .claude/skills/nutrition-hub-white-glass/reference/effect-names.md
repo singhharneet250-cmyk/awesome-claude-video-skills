@@ -343,6 +343,14 @@ The colours of R8–R16 (warm off-white, peach and mint, lavender, forest green,
 - **Connectors:** WhisperAI (transcripts); Clipzi and OpusClip (long video to shorts); Epidemic Sound (music, needs a
   commercial plan); ManyMotions, Runway and Picsart (AI media, credits: only with the owner's OK).
 
+## Depth Paper (2027-01-01, an option per video)
+
+Paper-cut characters with a little 3D depth (owner: "Little feel of 3d", "For extra depth", "Not the whole 3d model"). Each
+flat SVG piece becomes real cut paper in the same place on screen: thickness, soft cut edge, fibre, and a true shadow on the
+piece under it. `scripts/paper3d_extract.cjs` writes the outlines, `scripts/paper3d.py` renders them (free `bpy`, set-up in its
+header). Text stays in the page, on top. 5-25 s a still at 1080; for video render at 12 fps, as the Paper Cut kit does.
+Full 3D models looked good but took 80-100 s a still: not used. Change the face with the line (worried, sleepy), not only smiles.
+
 ## Paper Cut kit (2026-12-12, an option per video)
 
 On the owner's ask for the protein-label reel ("Use graphics animation if suitable / Paper cutouts"): full-screen

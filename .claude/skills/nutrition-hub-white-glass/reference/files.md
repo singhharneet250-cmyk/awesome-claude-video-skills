@@ -35,6 +35,7 @@ templates/glass-ui.html        Glass UI style (R30, decision 25) by name (?scene
 templates/studio-3d.html       realistic 3D b-roll beats in a PBR studio (three.js, wg3d.js; 2026-12-14): ?scene=scoop (Scoop Drop),
                                cell (Water In); in the Glass UI style it draws the speaker's blurred room inside the scene so
                                the glass and water refract it; words go on top as Glass UI overlays
+scripts/paper3d.py             Depth Paper (2027-01-01): flat SVG paper pieces (scripts/paper3d_extract.cjs) → real cut paper with depth and shadows
 templates/paper-cut.html       Paper Cut kit (2026-12-12): full-screen cut-paper cutaways at 12 fps (?scene=tub, scale, chain; 2026-12-25: plate, pinni, rajai, phone; 2026-12-26: paani, scroll)
 templates/pro-kit.html         Pro editor pack UI (R31, 2026-12-17) by name (?scene=): counter (Money Card), tags (Selection Tags),
                                chips (Emoji Chips), question (Question Card), chat (Chat Bubbles), tiles (Mosaic Tiles), price
