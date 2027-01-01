@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tub Steps: a plain 3D tub turns into a complete one, one check at a time</title>
+<!-- Plain to Real (R44, owner's reel link, 2027-01-01: "Add these skills"). A full-frame 3D b-roll beat: our own unbranded
+     tub starts as a toy and each step burns one real detail in, while the camera moves to it. Every frame is a pure function of time.
+       ?steps=part|Title|small line;...   ?times=0,1.6,...   ?dur=   ?burn=1.1 (s)   ?px=1 (1.5 = sharper, slower)
+       ?name=PROTEIN ?kind=Whey (the tub's words; "SAMPLE" stays on it)   ?bar=0 (no Step Bar)   ?blur_at= (the picture goes soft, for an ending over it)
+     Parts: final (everything, glass room), toy (the cartoon), plain (a real but bare tub), seal, label, fssai, batch, expiry, importer,
+     say (the same tub, only the words change). Each part keeps the ones before it. Say what to check, never that one check proves a product genuine. -->
+<link rel="stylesheet" href="../assets/brand.css">
+<style>@font-face{font-family:"NHB";src:url(../assets/fonts/NHDisplay-Bold.otf)}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0B0E16}
+#view{position:absolute;inset:0;width:1080px;height:1920px}#ui{position:absolute;inset:0}</style>
+<script src="../assets/burn.js"></script><script src="../assets/step-bar.js"></script>
+<script type="importmap">{"imports":{"three":"../assets/vendor/three/three.module.min.js","three/addons/":"../assets/vendor/three/addons/"}}</script></head>
+<body><canvas id="view"></canvas><div id="ui"></div>
+<script type="module">
+import { createStage, THREE } from "../assets/wg3d.js";
+const P = new URLSearchParams(location.search), num = (k, d) => (P.get(k) ? +P.get(k) : d), lerp = (a, b, u) => a + (b - a) * u;
+const io = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (6 * x - 15) + 10); };
+try {
+  await Promise.all([document.fonts.load("10px NHB"), document.fonts.load("600 10px Inter")]);
+  const raw = (P.get("steps") || "final|Poora label kida da hunda?|;toy|Pehlan ikk aam dabba|;seal|Seal|dhakkan di seal band hove;label|Label|naam te ingredients saaf hon;batch|Batch number|label te chhapeya hove;say|Hun poora hai|")
+    .split(";").map((s) => { const [part, title, sub] = s.split("|").map((x) => x.trim()); return { part, title, sub }; });
+  const KNOWN = ["final", "toy", "plain", "seal", "label", "fssai", "batch", "expiry", "importer", "say"];
+  raw.forEach((s) => { if (!KNOWN.includes(s.part)) throw new Error(`unknown part "${s.part}": ${KNOWN.join(", ")}`); });
+  const tm = (P.get("times") || "").split(",").filter(Boolean).map(Number), D = num("dur", tm.length ? tm[tm.length - 1] + 2.4 : raw.length * 2.3);
+  if (tm.length && tm.length !== raw.length) throw new Error(`times: ${tm.length} for ${raw.length} steps`);
+  raw.forEach((s, i) => { s.at = tm.length ? tm[i] : i * 2.3; s.bar = !["final", "toy", "plain", "say"].includes(s.part); });
+  const PX = num("px", 1), W = 1080 * PX, H = 1920 * PX, BURN = num("burn", 1.2), NAME = P.get("name") || "PROTEIN", KIND = P.get("kind") || "WHEY POWDER";
+
+  const hid = document.createElement("canvas"), stage = createStage({ out: hid, width: W, height: H, fov: 26, shadowOpacity: .34, envIntensity: .9, keyIntensity: 2.3, fillIntensity: .35 });
+  const { scene, camera } = stage, R = 1.12, TH = 2.7, LID = .62;
+  const M = (o) => new THREE.MeshPhysicalMaterial(o), add = (geo, mat, y = 0, sh = true) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = sh; m.receiveShadow = sh; scene.add(m); return m; };
+  // the real tub: a rounded body, a ribbed screw lid with a bevel
+  const prof = (r, h, b) => { const a = [[.001, 0], [r - b, 0]]; for (let i = 1; i <= 8; i++) { const q = i / 8 * Math.PI / 2; a.push([r - b + b * Math.sin(q), b - b * Math.cos(q)]); }
+    for (let i = 0; i <= 8; i++) { const q = i / 8 * Math.PI / 2; a.push([r - b + b * Math.cos(q), h - b + b * Math.sin(q)]); } a.push([.001, h]); return a.map(([x, y]) => new THREE.Vector2(x, y)); };
+  const body = add(new THREE.LatheGeometry(prof(R, TH, .13), 160), M({ color: "#14171D", roughness: .36, clearcoat: .7, clearcoatRoughness: .2 }), .22);
+  const lidG = new THREE.LatheGeometry(prof(R + .06, LID, .07), 360), lp = lidG.attributes.position;
+  for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), z = lp.getZ(i), r = Math.hypot(x, z), y = lp.getY(i); if (r > R && y > .06 && y < LID - .07) { const k = 1 - .018 * (.5 + .5 * Math.sin(Math.atan2(z, x) * 90)); lp.setX(i, x * k); lp.setZ(i, z * k); } }
+  lidG.computeVertexNormals();
+  const lid = add(lidG, M({ color: "#1B1F27", roughness: .42, clearcoat: .45, clearcoatRoughness: .3 }), .22 + TH + .03);
+  const plinth = add(new THREE.LatheGeometry(prof(1.95, .22, .05), 160), M({ color: "#C9CCD1", roughness: .3, clearcoat: .8, clearcoatRoughness: .15 }), 0);
+  // the seal: a clear shrink band over the join, with a red tear strip and its words
+  const tex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const T = (g, s, x, y, px, col = "#FFF", f = "NHB", ls = "-.03em", al = "center") => { g.font = `${f === "NHB" ? "" : f + " "}${px}px ${f === "NHB" ? "NHB" : "Inter"}`; g.letterSpacing = parseFloat(ls) * px + "px"; g.textAlign = al; g.fillStyle = col; g.fillText(s, x, y); };
+  const sealT = tex(4096, 340, (g, w, h) => { g.fillStyle = "rgba(255,255,255,.20)"; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${.05 + .10 * Math.abs(Math.sin(i * 7.3))})`; g.fillRect(i * w / 90, 0, 10 + 12 * Math.abs(Math.sin(i * 3.1)), h); }
+    g.fillStyle = "#D30204"; g.fillRect(0, 108, w, 124); for (let i = 0; i < 8; i++) T(g, "SEALED", (i + .5) * w / 8, 205, 96, "#FFF", "NHB", ".06em"); g.fillStyle = "rgba(255,255,255,.75)"; for (let x = 0; x < w; x += 34) { g.fillRect(x, 92, 20, 6); g.fillRect(x, 242, 20, 6); } });
+  const sealG = new THREE.CylinderGeometry(R + .078, R + .07, .66, 160, 1, true), seal = add(sealG, M({ map: sealT, transparent: true, roughness: .12, clearcoat: 1, clearcoatRoughness: .05, side: THREE.DoubleSide }), .22 + TH + .07, false);
+  // the label: one wrap texture per set of parts. u grows to the right as the viewer sees it
+  const LH = 1.98, LW = 4096, LX = Math.round(LW * LH / (2 * Math.PI * (R + .008)));
+  const label = (has) => tex(LW, LX, (g, w, h) => {
+    const full = has("label"), c = w / 2; let gr = g.createLinearGradient(0, 0, 0, h);
+    if (!full) { g.fillStyle = "#E9EAEC"; g.fillRect(0, 0, w, h); T(g, "?", c, h * .68, 560, "#B9BDC4"); }
+    else { gr.addColorStop(0, "#1467E8"); gr.addColorStop(1, "#0A2C86"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#FDCD01"; g.fillRect(0, h - 120, w, 120); g.fillRect(0, 0, w, 26);
+      g.font = "220px NHB"; g.letterSpacing = "3px"; const s = Math.min(1, 900 / g.measureText(NAME).width); T(g, NAME, c, h * .47, 220 * s, "#FFF", "NHB", ".014em"); T(g, KIND, c, h * .47 + 110, 76, "#FDCD01", "NHB", ".06em");
+      T(g, "SAMPLE LABEL", c, h - 36, 72, "#0A1D52", "NHB", ".05em"); T(g, "Dietary supplement", c, h * .47 + 205, 54, "#DDE8FF", "600");
+      g.fillStyle = "#FFF"; g.fillRect(c + 800, 90, 560, h - 270); T(g, "INGREDIENTS", c + 1080, 185, 62, "#101725"); for (let i = 0; i < 8; i++) { g.fillStyle = "#AEB6C4"; g.fillRect(c + 850, 250 + i * 66, 460 - 130 * Math.abs(Math.sin(i * 2.3)), 22); } }
+    const box = (x, y, bw, bh, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, bw, bh, 22); g.fill(); };
+    const L = c - 1330;          // the left panel: the printed facts
+    if (has("fssai")) { box(L, 90, 620, 250, "#FFF"); T(g, "FSSAI LIC. NO.", L + 310, 190, 74, "#101725"); T(g, "XXXXXXXXXXXXXX", L + 310, 285, 60, "#D30204", "NHB", ".02em"); }
+    if (has("batch")) { box(L, 370, 620, 200, "#FFF"); T(g, "BATCH NO.", L + 310, 455, 64, "#101725"); T(g, "XX-0000", L + 310, 540, 78, "#1B2433", "700", ".08em"); }
+    if (has("expiry")) { box(L, 600, 620, 270, "#FFF"); T(g, "EXPIRY DATE", L + 310, 690, 64, "#101725"); T(g, "DD / MM / YYYY", L + 310, 785, 66, "#D30204", "700", ".03em"); T(g, "MFG  DD / MM / YYYY", L + 310, 845, 38, "#4B566A", "600"); }
+    if (has("importer")) { g.save(); g.translate(c + 1080, h * .44); g.rotate(-.045); box(-330, -200, 660, 400, "#FFF7D6"); T(g, "IMPORTED BY", 0, -105, 74, "#101725"); T(g, "Company name", 0, -15, 58, "#1B2433", "700"); T(g, "Full address, city", 0, 60, 48, "#4B566A", "600"); T(g, "Customer care no.", 0, 130, 48, "#4B566A", "600"); g.restore(); }
+  });
+  const wrap = new THREE.CylinderGeometry(R + .008, R + .008, LH, 160, 1, true); wrap.rotateY(Math.PI);          // the texture's middle faces +z
+  const lab = add(wrap, M({ roughness: .34, clearcoat: .65, clearcoatRoughness: .18 }), .22 + TH / 2 - .06, false); lab.receiveShadow = true;
+  // the toy: flat colours, few sides
+  const flat = (c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .38, flatShading: true }), toy = new THREE.Group();
+  [[new THREE.CylinderGeometry(R, R, TH, 12), "#3C86FF", .22 + TH / 2], [new THREE.CylinderGeometry(R + .1, R + .1, LID, 12), "#FF4A3D", .22 + TH + LID / 2], [new THREE.CylinderGeometry(R + .03, R + .03, 1.25, 12, 1, true, -.79, 1.58), "#FFE14D", .22 + TH / 2]].forEach(([g, c, y]) => { const m = new THREE.Mesh(g, flat(c)); m.position.y = y; m.castShadow = true; toy.add(m); }); scene.add(toy);
+
+  const ALL = ["seal", "label", "fssai", "batch", "expiry", "importer"], VIEW = {          // orbit (rad, + = from the viewer's right), camera height, distance, looked-at height
+    final: [-.30, 3.6, 15.4, 1.72], toy: [.30, 4.1, 15.8, 1.72], plain: [-.2, 3.8, 15.0, 1.72], seal: [.28, 5.4, 9.8, 2.52], label: [.20, 3.3, 12.6, 1.95], fssai: [-1.60, 3.4, 9.8, 2.34], batch: [-1.66, 3.1, 9.9, 2.30], expiry: [-1.58, 2.9, 10.6, 2.18], importer: [1.62, 3.2, 10.4, 2.2] };
+  const used = raw.filter((s) => ALL.includes(s.part)).map((s) => s.part); let got = [];
+  raw.forEach((s, i) => { s.kind = s.part === "toy" ? 1 : s.part === "final" ? 3 : 2;
+    if (s.part === "say") { s.kind = i && i < raw.length - 1 ? raw[i - 1].kind : 3; s.view = i < raw.length - 1 ? raw[i - 1].view : "final"; s.has = s.kind === 3 ? used : [...got]; return; }
+    s.view = s.part; if (s.part === "final") s.has = used; else if (s.part === "toy") { s.has = []; got = []; } else { if (s.part !== "plain") got = [...got, s.part]; s.has = [...got]; } });
+  const cache = {}; raw.forEach((s) => { const k = s.has.filter((p) => p !== "seal").join(); s.map = cache[k] ||= label((p) => s.has.includes(p)); });
+  const dress = (s) => { const real = s.kind > 1, dark = s.kind === 3; toy.visible = !real; for (const m of [body, lid, lab, plinth]) m.visible = real; seal.visible = real && s.has.includes("seal");
+    if (lab.material.map !== s.map) { const was = lab.material.map; lab.material.map = s.map; if (!was) lab.material.needsUpdate = true; }
+    plinth.material.color.set(dark ? "#10131B" : "#C9CCD1"); scene.environmentIntensity = dark ? .62 : .95; stage.key.intensity = dark ? 2.7 : 2.2; stage.fill.intensity = dark ? .12 : .4;
+    rimL.intensity = dark ? 5.5 : 0; rimR.intensity = dark ? 5 : 0; stage.floor.visible = !dark; };
+  const rimL = new THREE.DirectionalLight("#3D86FF", 0), rimR = new THREE.DirectionalLight("#FF3F93", 0); rimL.position.set(-7, 3, -4); rimR.position.set(7, 3.5, -3.5); scene.add(rimL, rimR);
+  const cam = (t) => { let i = 0; raw.forEach((s, k) => { if (t >= s.at) i = k; });
+    const b = VIEW[raw[i].view], a = i ? VIEW[raw[i - 1].view] : b, u = io((t - raw[i].at) / 1.05), v = b.map((x, k) => lerp(a[k], x, u));
+    const az = v[0] + .05 * Math.sin(t * .8), d = v[2] * (1 - .012 * Math.sin(t * .6)); camera.position.set(Math.sin(az) * d, v[1], Math.cos(az) * d); camera.lookAt(0, v[3], 0); stage.shift(-132 * PX);
+    stage.key.position.set(Math.sin(az - .55) * 7, 8.5, Math.cos(az - .55) * 7); return i; };
+  const view = document.getElementById("view"), burn = burner(view, W, H), two = [0, 1].map(() => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; });
+  const shot = (s, t, c) => { dress(s); stage.frame(t, () => cam(t)); const g = c.getContext("2d"); g.globalCompositeOperation = "copy"; g.drawImage(hid, 0, 0); return c; };
+  const ui = document.getElementById("ui"), bar = P.get("bar") === "0" ? () => {} : stepBar(ui, raw, D + 9), BA = num("blur_at", 1e9);
+  window.__duration = D; const moves = raw.filter((s, i) => i && !(s.part === "say" && s.kind === raw[i - 1].kind));
+  window.__sfx = moves.flatMap((s) => [{ t: s.at, sfx: "whoosh", gain: -5, what: "burn change" }, { t: +(s.at + .62).toFixed(2), sfx: s.part === "toy" ? "pop" : s.part === "seal" ? "lid" : s.bar ? "check" : "sub", gain: -4, what: s.title }]);
+  window.__seek = (t) => { const i = cam(t), s = raw[i], pr = i ? (t - s.at) / BURN : 2, same = i && s.kind === raw[i - 1].kind && s.has.join() === raw[i - 1].has.join();
+    if (pr < 1 && !same) burn.draw(shot(raw[i - 1], t, two[0]), shot(s, t, two[1]), pr, { x: .5, y: .6, t, bgA: raw[i - 1].kind, bgB: s.kind }); else burn.draw(shot(s, t, two[0]), null, 0, { t, bgA: s.kind });
+    const q = io((t - BA) / .5); view.style.filter = q ? `blur(${22 * q}px) brightness(${1 - .28 * q})` : ""; view.style.transform = q ? `scale(${1 + .05 * q})` : ""; bar(t); ui.style.opacity = 1 - io((t - BA) / .25); };
+  window.__seek(0);
+} catch (e) { window.__error = String((e && e.stack) || e); }
+</script></body></html>

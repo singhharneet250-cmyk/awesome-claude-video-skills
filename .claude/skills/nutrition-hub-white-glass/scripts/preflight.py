@@ -74,6 +74,7 @@ def problems(e):
             out.append(("FAIL", "captions are on but there is no caption in the words file"))
         rep = []          # a depth scene takes its own captions out of a words.json (timeline.py cap_words); an .srt is the editor's
         own = [] if str(e.get("_words")).lower().endswith(".srt") else [(f["start"] + float(str(f.get("times", "0")).split(",")[0]) - .05, f["end"]) for f in e.get("effects", []) if f.get("effect") in ("pro-topicscene", "pro-bwscene")]
+        own += [] if str(e.get("_words")).lower().endswith(".srt") else [(float(b["start"]) - .05, float(b["end"])) for b in e.get("broll", []) if "tub-steps.html" in str(b.get("template"))]
         icw = [] if str(e.get("_words")).lower().endswith(".srt") else [(f["start"], f["end"], str(f.get("text"))) for f in e.get("effects", []) if f.get("effect") == "pro-iconword"]
         for a, b, t in cs:
             if any(x <= a < y for x, y in own):

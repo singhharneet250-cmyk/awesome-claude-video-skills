@@ -16,6 +16,7 @@ AROUND THE SPEAKER (need --matte FILE, a matte or cut-out video of the take)
   bgsplit   Split Background: the room behind the speaker becomes two plates split by a slanted white line, a big
             label on each (R31 YES | NO)        --labels "YES|NO" --left room|FILE --right room|FILE --slant 10
   topicscene, bwscene  Topic Scene and 3D Black and White Scene: the depth covers, moving (depth_scene.py has the options)
+  burn      Burn Change: the next shot burns in over the last frame, from one point (burn.py)  --at T [--dur 1]
   iconpeek, iconword  Glass Icons with no card: big ones from behind the head, or one icon and its word (glass_icons.py)
   rise      Rise from the White Page (R42): a white page, the speaker rises into it, the room paints in behind  --dur 0.8
   bgcard    Card Behind: the room blurs and dims, a b-roll plays in a rounded card behind the head    --clip FILE
@@ -2025,7 +2026,7 @@ SOUNDS = {   # effect -> [(offset from start, sfx, gain dB)]; the new R31 sounds
     # R33 (2026-12-20): colorstack also gets one cue per line from its entry (LINE_SOUNDS)
     "colorstack": [(0.0, "sub", -3)], "statcard": [(0.0, "glitch", -6), (0.79, "count", -3)],
     "doodle": [(0.0, "swish", -9)], "pointer": [(0.0, "pop", -6)],
-    "topicscene": [], "bwscene": [], "iconpeek": [], "iconword": [],                   # depth_scene.py gives its own, one per word
+    "topicscene": [], "bwscene": [], "iconpeek": [], "iconword": [], "burn": [],                   # depth_scene.py gives its own, one per word
     "zoomcut": [(-0.1, "whoosh", -3), (0.0, "sub", -4)], "streak": [(-0.13, "whoosh", -2), (0.0, "sub", -5)],
 }
 LINE_SOUNDS = {"smear": ("swish", -4), "rise": ("air", -8), "drop": ("thud", -5), "flicker": ("tick", -8),
@@ -2271,10 +2272,12 @@ def main():
     info = fx.probe(a.video)
     W, H, fps = info["w"], info["h"], info["fps"]
     T = theme(a.theme, a.accent)
-    if a.effect in ("sweep", "xray", "zoomcut", "streak"):
+    if a.effect == "burn" and not a.dur_given:
+        a.dur = 1.0
+    if a.effect in ("sweep", "xray", "zoomcut", "streak", "burn"):
         a.s = float(a.at.split("-")[0])
-        lo = a.s - {"sweep": 0.48 * a.dur, "xray": 6 / fps, "zoomcut": 3.5 / fps, "streak": 5 / fps}[a.effect]
-        hi = a.s + {"sweep": 0.55 * a.dur, "xray": (a.after + 1) / fps, "zoomcut": 4.5 / fps, "streak": 5 / fps}[a.effect]
+        lo = a.s - {"sweep": 0.48 * a.dur, "xray": 6 / fps, "zoomcut": 3.5 / fps, "streak": 5 / fps, "burn": 0}[a.effect]
+        hi = a.s + {"sweep": 0.55 * a.dur, "xray": (a.after + 1) / fps, "zoomcut": 4.5 / fps, "streak": 5 / fps, "burn": a.dur}[a.effect]
         lo, hi = max(0.0, lo), min(info["dur"], hi)
         a.e = hi
         win = (lo, hi)
@@ -2336,6 +2339,7 @@ def main():
            "doodle": lambda: Doodle(a, T, W, H, face, fps), "pointer": lambda: Pointer(a, T, W, H, face, fps, m0),
            **{n: lambda: __import__("depth_scene").DepthScene(a, W, H, face, m0) for n in ("topicscene", "bwscene")},
            **{n: lambda: __import__("glass_icons").GlassIconScene(a, W, H, face, m0) for n in ("iconpeek", "iconword")},
+           "burn": lambda: __import__("burn").Burn(a, W, H, fps, grab(a.video, info, max(0, int(round(a.s * fps)) - 1)), role_colours(T, a, a.color)[1] if a.color else None),
            "zoomcut": lambda: ZoomCut(a, T, W, H, fps), "streak": lambda: Streak(a, T, W, H, fps)}[a.effect]()
     for w_ in getattr(eff, "warnings", []):
         print("WARN colour:", w_)

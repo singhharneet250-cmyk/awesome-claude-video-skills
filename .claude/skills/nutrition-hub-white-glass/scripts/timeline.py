@@ -186,14 +186,14 @@ NEEDS_MATTE = ("escape", "bgswap", "behind", "frames", "outline", "textbody", "c
 # default ("theme"), the key colour from "accent" (a hex, or "auto" in edit.json: picked from the take, fresh per video)
 PRO = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-inset", "pro-circle", "pro-neon", "pro-headline", "pro-sweep", "pro-xray",
        # R33 (2026-12-20): Colour Stack, Stat Card, Line Doodle, Pointer Arrow, Zoom Blur Cut, Streak Whip
-       "pro-colorstack", "pro-statcard", "pro-doodle", "pro-pointer", "pro-zoomcut", "pro-streak", "pro-cardstage", "pro-rise",
+       "pro-colorstack", "pro-statcard", "pro-doodle", "pro-pointer", "pro-zoomcut", "pro-streak", "pro-burn", "pro-cardstage", "pro-rise",
        "pro-iconpeek", "pro-iconword",                          # Glass Icons with no card (glass_icons.py, 2027-01-01)
        "pro-topicscene", "pro-bwscene")                          # the depth covers, moving (depth_scene.py, 2027-01-01)
 PRO_MATTE = ("pro-stack", "pro-bgsplit", "pro-bgcard", "pro-colorstack", "pro-rise", "pro-topicscene", "pro-bwscene", "pro-iconpeek")
 DEPTH = ("pro-topicscene", "pro-bwscene")
-PRO_ON_BROLL = ("pro-headline", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak")   # on a cutaway, or on the join into one
-PRO_SHORT = ("pro-neon", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak", "pro-rise")         # a few frames: not held to FX_MIN
-PRO_AT = ("sweep", "xray", "zoomcut", "streak")                # these take "at": the cut's time
+PRO_ON_BROLL = ("pro-headline", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak", "pro-burn")   # on a cutaway, or on the join into one
+PRO_SHORT = ("pro-neon", "pro-sweep", "pro-xray", "pro-zoomcut", "pro-streak", "pro-burn", "pro-rise")         # a few frames: not held to FX_MIN
+PRO_AT = ("sweep", "xray", "zoomcut", "streak", "burn")                # these take "at": the cut's time
 PRO_TYPE = ("pro-colorstack", "pro-statcard", "pro-pointer", "pro-iconword")     # type and callouts on a phrase: short, and used often
 PRO_KEYS = ("lines", "kicker", "key", "outline", "width", "top", "bottom", "opacity", "dim", "enter", "pull", "text", "y",
             "frames", "glow", "dir", "dur", "block", "after", "clip", "clip_in", "split", "labels", "tag", "place", "w",
@@ -608,7 +608,7 @@ def check(e, motion=False):
                 bad("FAIL", f"{tag}: {key} file not found: {v}")
         seen[f.get("effect")] = seen.get(f.get("effect"), 0) + 1
     for k, n in seen.items():
-        if n > 1 and k not in BLEND + PRO_TYPE:   # Blend Behind and the Colour Stack are type styles: they may carry
+        if n > 1 and k not in BLEND + PRO_TYPE and not (k == "pro-burn" and n <= 3):   # Blend Behind and the Colour Stack are type styles: they may carry
                                                   # every phrase (2026-12-19, 2026-12-20); the Stat Card one per number
             bad("WARN", f"{k} is used {n} times; use each effect at most once per reel")
     ov = []
@@ -1026,6 +1026,7 @@ def cap_words(e, work):
     stacks = [f for f in e.get("effects", []) if f.get("effect") == "pro-colorstack" and f.get("lines")]
     stacks += [{**f, "lines": str(f["text"])} for f in e.get("effects", []) if f.get("effect") == "pro-iconword" and f.get("text")]
     scenes = [(f["start"] + float(str(f.get("times", "0")).split(",")[0]) - 0.05, float(f["end"])) for f in e.get("effects", []) if f.get("effect") in DEPTH]
+    scenes += [(float(b["start"]) - 0.05, float(b["end"])) for b in e.get("broll", []) if "tub-steps.html" in str(b.get("template"))]   # the steps are the words (2027-01-01)
     if not (stacks or scenes) or src.suffix.lower() != ".json":
         return src
     norm = lambda t: re.sub(r"[^\w'-]", "", str(t).lower()).strip("-'")
@@ -1544,7 +1545,7 @@ PRO_NAMES = {"pro-stack": "Tall Stack", "pro-bgsplit": "Split Background", "pro-
              "pro-inset": "Viewfinder Inset", "pro-circle": "Shrink to Circle", "pro-cardstage": "Speaker Card", "pro-neon": "Neon Echo Pass",
              "pro-headline": "Decode Headline", "pro-sweep": "Pixel Sweep", "pro-xray": "X-ray Flash",
              "pro-colorstack": "Colour Stack", "pro-statcard": "Stat Card", "pro-doodle": "Line Doodle",
-             "pro-pointer": "Pointer Arrow", "pro-zoomcut": "Zoom Blur Cut", "pro-streak": "Streak Whip", "pro-rise": "Rise from the White Page", "pro-topicscene": "Topic Scene", "pro-iconpeek": "Icons from Behind", "pro-iconword": "Icon and Word", "pro-bwscene": "3D Black and White Scene",
+             "pro-pointer": "Pointer Arrow", "pro-zoomcut": "Zoom Blur Cut", "pro-streak": "Streak Whip", "pro-burn": "Burn Change", "pro-rise": "Rise from the White Page", "pro-topicscene": "Topic Scene", "pro-iconpeek": "Icons from Behind", "pro-iconword": "Icon and Word", "pro-bwscene": "3D Black and White Scene",
              "blend-behind": "Blend Behind"}
 
 

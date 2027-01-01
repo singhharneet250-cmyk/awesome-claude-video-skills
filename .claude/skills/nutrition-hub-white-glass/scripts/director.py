@@ -71,6 +71,7 @@ P = {
  "blend-kit:doc": ("Doc Scroll", "label", "blend"), "blend-kit:comment": ("Comment page", "cta", "blend"),
  "paper-cut:tub": ("Tub Flip", "product label", "paper"), "paper-cut:scale": ("Scoop and Scale", "number", "paper"),
  "paper-cut:chain": ("Chain Cut", "answer", "paper"),
+ "tub-steps": ("Plain to Real", "product list label", "3d"), "glass-ui:stepbar": ("Step Bar", "list", "glass"), "glass-ui:reply": ("Comment and DM", "cta", "glass"),
  "studio-3d:cell": ("Water In", "answer", "3d"), "studio-3d:scoop": ("Scoop Drop", "product", "3d"), "molecule-3d": ("3D Molecule", "product answer", "3d"),
  # Canvas Story (R34, R35, R36)
  "canvas:box": ("Select Box", "answer label", "canvas"), "canvas:ring": ("Orbit Words", "list", "canvas"),
@@ -104,7 +105,7 @@ P = {
  # cuts
  "fx:pro-sweep": ("Pixel Sweep", "cut", "pro"), "fx:pro-xray": ("X-ray Flash", "cut", "pro"),
  "mv:whip": ("Whip Slide", "cut", "speaker"), "mv:aside": ("Slide Aside and Back", "answer", "speaker"), "mv:glitch": ("Glitch Cut", "cut", "glass"),
- "mv:flash": ("Light Wipe", "cut", "glass"), "fx:pro-streak": ("Streak Whip", "cut", "r33"), "fx:pro-zoomcut": ("Zoom Blur Cut", "cut", "r33"),
+ "mv:flash": ("Light Wipe", "cut", "glass"), "fx:pro-streak": ("Streak Whip", "cut", "r33"), "fx:pro-zoomcut": ("Zoom Blur Cut", "cut", "r33"), "fx:pro-burn": ("Burn Change", "cut", "3d"),
 }
 
 # A world is the reel's own look: how it is dressed. One per reel, never the last three.
