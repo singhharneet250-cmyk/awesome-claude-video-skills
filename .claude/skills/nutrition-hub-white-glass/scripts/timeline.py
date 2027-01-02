@@ -102,6 +102,7 @@ edit.json (paths are relative to the file; every track is optional):
                                            true = the look before that (2026-12-24): soft behind the speaker while a UI card is up (the
                                            speaker stays sharp; needs the matte, made once), and behind every b-roll page.
                                            false = off, a number = blur size (20); "room_blur": false on one card, "room": "stage" on one beat
+  "glass_border": 1                        the glass's edge lines (rim line, far edge, edge glow): 0 = glass without a border (2027-01-02)
   "glass_smoke": 0.55                      Glass UI's smoked glass (2026-12-22): 0 clear, 0.35 light, 0.55 medium (default);
                                            one card can take its own "glass_smoke", and "glass_wisps" for drifting smoke
   "room_tone": "light"                     Paper Cut beats on the light blurred room, for a reel with a light wall (2026-12-25);
@@ -404,6 +405,7 @@ def load(path):
         rec, done = base / "timeline_work" / "smoke.txt", base / "timeline_work" / "09_music.mov"     # stays clear on a patch
         e["glass_smoke"] = float(rec.read_text()) if rec.is_file() else 0.0 if done.is_file() else 0.55
     GLASS_UI["smoke"] = float(e["glass_smoke"])
+    GLASS_UI["border"] = float(e.get("glass_border", 1.0))   # 0 = real glass without its edge lines (2027-01-02)
     if "room_blur" not in e:                    # on by default from 2026-12-24; a reel rendered before keeps its sharp room on a patch
         rec, done = base / "timeline_work" / "room_blur.txt", base / "timeline_work" / "09_music.mov"
         e["room_blur"] = json.loads(rec.read_text()) if rec.is_file() else False if done.is_file() else "broll"
@@ -980,7 +982,7 @@ def look_css(look, style=None, template=""):
     return None
 
 
-GLASS_UI = {"strength": 0.9, "tint": 0, "lens": 0.12, "smoke": 0.55}   # Glass UI (R30): the clear glass the owner picked
+GLASS_UI = {"strength": 0.9, "tint": 0, "lens": 0.12, "smoke": 0.55, "border": 1.0}   # Glass UI (R30): the clear glass the owner picked
 # (2026-12-11), smoked since 2026-12-22 ("Also make glass ui smoke", "Medium smoke"); load() takes a project's own "glass_smoke"
 
 
@@ -990,7 +992,8 @@ def glass_args(o, look, style=None):
     clear glass: strength 0.9, no tint, no warm-to-cool gradient, the house lens 0.12 (owner, 2026-12-11, "I like top
     portion glass setting" on the 0.9 / 0.7 sheet; it replaced the 70 % glass, strength 0.7 with a 30 % white tint, set
     earlier the same day). Per overlay: "glass_strength", "glass_tint" (0.3 = the 70 % look), "glass_lens" (0.2 bends
-    more), "glass_smoke" (0 = clear, 0.35 light, 0.55 medium, the default), "glass_wisps" (smoke drifting inside, 0-1)
+    more), "glass_smoke" (0 = clear, 0.35 light, 0.55 medium, the default), "glass_wisps" (smoke drifting inside, 0-1),
+    "glass_border" (1 = the rim line and edge glow, the default; 0 = no border; the reel's own "glass_border" sets every card)
     and "glass_white_words": true (a dark dimming layer behind white words over light footage)."""
     gui = Path(str(o.get("template", "")).split("?")[0]).name == "glass-ui.html" or (style == "glass-ui" and not look_css(look))
     strength = o.get("glass_strength", GLASS_UI["strength"] if gui else None)
@@ -1000,7 +1003,8 @@ def glass_args(o, look, style=None):
             *(["--lens", str(o.get("glass_lens", GLASS_UI["lens"]))] if "glass_lens" in o or gui else []),
             *(["--tint", str(tint), "--grad", "0"] if tint is not None else ["--grad", "0", "--tint", "0"] if look_css(look) else []),
             *(["--smoke", str(smoke)] if smoke else []), *(["--wisps", str(o["glass_wisps"])] if smoke and o.get("glass_wisps") else []),
-            *(["--white-words"] if o.get("glass_white_words") else [])]
+            *(["--white-words"] if o.get("glass_white_words") else []),
+            *(["--border", str(bd)] if (bd := float(o.get("glass_border", GLASS_UI["border"]))) != 1 else [])]
 
 
 def place_cues(e, src, work):

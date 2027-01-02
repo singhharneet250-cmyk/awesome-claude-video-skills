@@ -139,6 +139,7 @@ class Glass:
         self.white_words = False                               # white words on the glass: dim instead of whiten on light footage
         self.dim = {}
         self.smoke, self.wisps, self.time = 0.0, 0.0, 0.0      # smoked glass: how dark; drifting smoke inside; the overlay's clock
+        self.border = 1.0                                      # the edge lines (rim line, far edge, edge glow and shade); 0 = none
         self.W = None
 
     # gradient glass (owner, 2026-11-26): the tint runs from a warm peach at the lit corner, through white, to a cool
@@ -281,10 +282,13 @@ class Glass:
         #  sheen    the polished face reflects a broad soft light: brighter toward the light, falling off across the
         #           panel with a soft edge; it moves as the panel moves, so it never looks painted on
         G = self.gloss * self.light * k
-        key = (lit ** 2 * band ** 2.2 * 1.0 + line * (0.45 + 0.55 * lit)) * self.light * k
+        # border (owner, 2027-01-02: "glass style without border"): the rim line, the far-edge line, the edge glow and the
+        # edge shade fade with it; the bending, frost, smoke and the broad sheen stay, so it still reads as glass
+        B = self.border
+        key = (lit ** 2 * band ** 2.2 * 1.0 + line * (0.45 + 0.55 * lit)) * self.light * k * B
         bloom = cv2.GaussianBlur(key, (0, 0), 5.0 * self.s) * 0.6 * self.gloss
-        back = (far ** 2 * np.exp(-d / (1.8 * self.s)) * 0.6 + far ** 3 * band ** 4 * 0.25) * G
-        fres = band ** 2 * 0.18 * G
+        back = (far ** 2 * np.exp(-d / (1.8 * self.s)) * 0.6 + far ** 3 * band ** 4 * 0.25) * G * B
+        fres = band ** 2 * 0.18 * G * B
         ys_, xs_ = np.nonzero(inside)
         if len(ys_):
             pcx, pcy = (xs_.min() + xs_.max()) / 2, (ys_.min() + ys_.max()) / 2
@@ -297,7 +301,7 @@ class Glass:
             sheen = (0.10 * ss_(-0.6, 1.0, pr) + 0.24 * ss_(0.22, 0.46, pr)) * face * G
         else:
             sheen = 0.0
-        shade = far * band ** 2 * 0.14 * self.light * k * (1 - np.exp(-d / (2.5 * self.s)))
+        shade = far * band ** 2 * 0.14 * self.light * k * (1 - np.exp(-d / (2.5 * self.s))) * B
         out = out * (1 - shade[..., None])
         out = out + (255 - out) * np.clip(sheen + fres, 0, 1)[..., None]
         out = out + (255 - out) * np.clip(key + bloom + back, 0, 1)[..., None]
@@ -332,6 +336,7 @@ def main():
     ap.add_argument("--white-words", action="store_true", help="white words on the glass (Glass UI): the tint dims instead of whitening over light footage")
     ap.add_argument("--smoke", type=float, default=0.0, help="smoked glass: 0 = clear, 0.35 = light, 0.55 = medium (the Glass UI default since 2026-12-22); white words")
     ap.add_argument("--wisps", type=float, default=0.0, help="soft smoke drifting inside the smoked pane, 0-1")
+    ap.add_argument("--border", type=float, default=1.0, help="the edge lines: 1 = rim line, far edge, edge glow (default); 0 = glass without a border (2027-01-02)")
     ap.add_argument("--compare", metavar="FLAT.mov", help="write a side-by-side: this flat-glass overlay left, real glass right")
     a = ap.parse_args()
     if a.tint != "auto":
@@ -346,6 +351,7 @@ def main():
     glass = Glass(W / 1080, a.frost, a.tint, a.rim, a.ior, a.dispersion, a.light, strength, a.gloss, a.liquid, a.grad, a.lens)
     glass.white_words = a.white_words
     glass.smoke, glass.wisps = float(np.clip(a.smoke, 0, 0.95)), float(np.clip(a.wisps, 0, 1))
+    glass.border = float(np.clip(a.border, 0, 1))
     start = int(round(a.at * bi["fps"]))
     content = frames(a.content, W, H, "rgba", bi["rate"])
     mask = frames(a.mask, W, H, "rgba", bi["rate"])

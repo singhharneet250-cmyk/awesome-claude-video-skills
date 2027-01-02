@@ -733,7 +733,7 @@ The reel names five skills for editing with Claude; its own files go out by DM o
 | Camera Frame | Corner marks, a running time code and a zoom dial that turns with the shot's real zoom. For a hook, 3-6 s, once a reel | overlay `camera-kit.html?scene=finder&zooms=0:1,1.2:1.3&dur=` (the same numbers as the real zoom) |
 | Bend Words | Caption words on a curve over the head or across the chest; the key word gets a select box in its role colour | overlay `camera-kit.html?scene=bend&data={"lines":[...],"end":}`; captions off meanwhile |
 | Quality Slider | A pointer climbs a scale as the words say it | overlay `camera-kit.html?scene=quality&labels=Kamzor,Theek,Vadhiya&stops=0.2:0,1:1,1.8:2`. Words, never made-up scores |
-| Tick List | A glass title and up to 5 rows, each turns to a green tick as it is said | overlay `glass-ui.html?scene=ticklist&items=icon\|words;...&times=`; full size over a blurred b-roll, `size=.66&w=720&y=1075` under the chest |
+| Tick List | A glass title and up to 5 rows, each turns to a green tick as it is said | overlay `glass-ui.html?scene=ticklist&items=icon\|words;...&times=`; full size over a blurred b-roll, `size=.66&w=720&y=1075` under the chest (`size=.6&w=720&y=1058` keeps it above y 1500); `"glass_border": 0` on the overlay = the glass without its rim line and edge glow (owner, 2027-01-02) |
 
 - Keep the words off the face and the mic: when the shot zooms, the mic moves too, so check a still at the closest zoom.
 - On an orange wall use `color=yellow`; on a pale wall `tone=ink`.
