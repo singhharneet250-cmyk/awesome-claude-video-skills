@@ -656,6 +656,42 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       (`grade.py`; it never changes how light a person's skin is), the Speed Ramp, room tone and the Typed List. The
       Director's report now checks the spread of shot lengths and names the slowest 10 % of the reel.
 
+39. **The signature set, frozen for 10 reels** *(2027-01-02: the owner asked "What's your opinions on everything skills,
+    effects, motions graphics, vfx everything"; the Director's answer was that the foundations are strong but the toolbox
+    (372 named effects, 34 reference kits) has outgrown the brand, the look changed direction often (28 decisions replaced
+    an earlier one; the font four times in a month), attention tricks cheapen a health message when overused, the plan asks
+    too many questions and a replaced room behind a talking head is where edge artefacts show; it proposed one fixed recipe
+    for the next 10 reels; the owner answered "Fix everything")*.
+    - **The recipe** (`assets/signature.json`, read by `timeline.py` and `director.py`):
+      1. Hook: the Colour Stack behind the head, with one sound hit.
+      2. Main point: one smoked Glass UI card below the chest, with its source line.
+      3. Proof: a Stat Card, or the Headline Wall with real headlines.
+      4. Joins: a Whip Slide, at most 2.
+      5. Captions: one word at a time at the chest.
+      6. B-roll: real footage on the speaker's blurred room.
+      7. End: the Comment Pill call to action; no end card or logo unless the owner asks (decision 1 holds).
+      Glass UI with medium smoke 0.55, Inter Display tight (`inter-tight`), the `liquid` look, the blurred room behind
+      b-roll only, voice A clean (B reverb throws or C scene voice FX on request).
+    - **How it runs:** every new edit.json gets `"preset": "signature"` and its settings; anything set by hand wins. The
+      Director's picks give each spoken job its signature piece (each at most twice a reel; the face carries the rest) and
+      1-2 fresh pieces for the other jobs, each on a still first (decision 29). The report shows the signature share
+      (target about 70 %) and the reel's number in the run ("Signature reel 3 of 10"); `reel-history.json` logs the preset.
+    - **Caps:** at most 2 attention tricks a reel in all: Glitch Cut, Light Wipe, Streak Whip, Zoom Blur Cut, Burn Change,
+      Pixel Sweep, X-ray Flash and Colour Drain (a FAIL on signature reels, a WARN on others); more than 2 Whip Slides
+      warns. Glass rooms (`bg_camera.py --bg glass:...`) go behind hooks, b-roll and products, about 2-6 s; over 8 s behind
+      the speaker `bg_camera.py` warns.
+    - **The ask:** the plan's card is one tap for the recipe, plus only what is new: studio quality, b-roll to upload
+      (decision 23), the fresh pieces, and voice C when the plan finds 3 or more moments. The style, look and font sheets
+      are skipped (a plan on a 10 s test take: 8 s).
+    - **Sets aside, for the signature reels:** the style asked every video (25), the look asked before each render (13),
+      the font question (26), the Director's 35 % rule and "every reel its own world" (34, `reference/direction.md` §0.5),
+      2-3 whips (14) and 2 Glitch Cuts plus 1 Light Wipe (25), now 2 tricks in all.
+    - **The rest of the toolbox** stays: it is the special-occasion shelf for launches, product films, experiments and
+      anything the owner asks for (decision 22: the ask overrides). `"preset": "none"` gives one reel its own mix.
+    - **After reel 10:** the plan says the run is over; review saves, watch time and shares with the owner's numbers
+      (`reference/direction.md`, the review), then keep, change or replace the recipe. Upgrades wait for that review.
+    - **Reels before it:** a reel rendered before 2027-01-02 keeps its own look on a patch (`"preset": "none"` by itself).
+
 
 
 ## Appendix: CLAUDE.md as it stood on 2027-01-02, word for word

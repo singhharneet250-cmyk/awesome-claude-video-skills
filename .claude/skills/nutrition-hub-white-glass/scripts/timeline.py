@@ -211,6 +211,7 @@ RHYTHM_GAP = 6.0     # measured: the references change the picture every 1-2.5 s
 MOVES = {"whip": "Whip Slide", "aside": "Slide Aside and Back",    # slide.py (owner's OK, 2026-12-03)
          "glitch": "Glitch Cut", "flash": "Light Wipe"}             # R30 Glass UI style (owner, 2026-12-11)
 CUT_MOVES = {"whip": (6, -0.1, "swish"), "glitch": (8, 0.0, "glitch"), "flash": (5, -0.12, "swish")}   # frames, sound offset, sound
+SIG = json.loads((Path(__file__).resolve().parent.parent / "assets" / "signature.json").read_text(encoding="utf-8"))   # the signature set, decision 39
 
 
 def move_info(m):
@@ -391,6 +392,11 @@ def load(path):
     base = path.parent
     e["_base"], e["_path"] = base, path
     e["_src"] = (base / e["source"]).resolve()
+    if "preset" not in e:                       # the signature set for new reels from 2027-01-02 (decision 39); a reel rendered before
+        e["preset"] = "none" if (base / "timeline_work" / "09_music.mov").is_file() else "signature"      # keeps its own look on a patch
+    if e["preset"] == "signature":              # its recipe fills what edit.json leaves out; anything set by hand wins
+        for k, v in SIG["edit"].items():
+            e.setdefault(k, v)
     if "scheme" not in e:                       # R33 is the default from 2026-12-20 (decision 37), but a reel rendered
         rec, done = base / "timeline_work" / "scheme.txt", base / "timeline_work" / "09_music.mov"   # before keeps its look
         e["scheme"] = rec.read_text().strip() if rec.is_file() else "house" if done.is_file() else "r33"   # on a patch
@@ -636,6 +642,13 @@ def check(e, motion=False):
         bad("FAIL", f"\"style\": \"{style}\" is not a style: use \"glass-ui\" or \"house\"")
     elif style == "house" and ("glass-ui.html" in pages or any(m.get("move") in ("glitch", "flash") for m in e.get("moves", []))):
         bad("WARN", "House style picked: no glass-ui.html scenes, and no Glitch Cut or Light Wipe (§5) unless the owner asks")
+    tricks = [m["move"] for m in e.get("moves", []) if "mv:" + str(m.get("move")) in SIG["tricks"]] + \
+             [f["effect"] for f in e.get("effects", []) if "fx:" + str(f.get("effect")) in SIG["tricks"] or f.get("drain") is not None]
+    if len(tricks) > SIG["trick_limit"]:          # attention tricks tire the viewer and cheapen a health message (decision 39)
+        bad("FAIL" if e.get("preset") == "signature" else "WARN", f"{len(tricks)} attention tricks ({', '.join(tricks)}): at most "
+            f"{SIG['trick_limit']} a reel (Glitch Cut, Light Wipe, Streak Whip, Zoom Blur Cut, Burn Change, Pixel Sweep, X-ray Flash, Colour Drain)")
+    if e.get("preset") == "signature" and sum(1 for m in e.get("moves", []) if m.get("move") == "whip") > SIG["most"]["mv:whip"]:
+        bad("WARN", f"more than {SIG['most']['mv:whip']} Whip Slides: the signature set keeps them for the 2 biggest topic changes")
     for kind, most in (("glitch", 2), ("flash", 1)):                # R30 used 2 Glitch Cuts and 1 Light Wipe in 56 s
         if sum(1 for m in e.get("moves", []) if m.get("move") == kind) > most:
             bad("WARN", f"more than {most} {MOVES[kind]}{'s' if most > 1 else ''} in one reel (Glass UI style, decision 25)")
@@ -3295,10 +3308,17 @@ def direct(e):
     fails = [m for l, m in issues if l == "FAIL"]
     item(not fails, "Rule check (timeline.py check)", "no FAIL" if not fails else f"{len(fails)} FAIL", "fix the FAIL lines first", 5)
     import director                                             # a mix of its own (owner, 2026-12-22)
-    share, reel, both = director.overlap(e)
-    item(share <= 0.35, "Unique: pieces shared with the last reel (target 35 % or less)",
-         f"{share:.0%} with {reel}" if reel else "no earlier reel noted",
-         "swap for the Director's picks below: " + ", ".join(director.P[k][0] if k in director.P else k for k in both[:6]), 0)
+    if e.get("preset") == "signature":          # the signature run: repeats are the point; count the fresh pieces (decision 39)
+        sigp = {v for r in SIG["roles"].values() for v in r} | director.SIGNATURE
+        fresh = sorted(director.used(e) - sigp)
+        item(len(fresh) <= SIG["fresh"], f"Signature set: fresh pieces (at most {SIG['fresh']}, decision 39)",
+             f"{len(fresh)} fresh" + (": " + ", ".join(director.piece_name(k) for k in fresh[:6]) if fresh else ""),
+             "keep the 1-2 that serve the words best; the signature pieces or the face carry the rest", 0)
+    else:
+        share, reel, both = director.overlap(e)
+        item(share <= 0.35, "Unique: pieces shared with the last reel (target 35 % or less)",
+             f"{share:.0%} with {reel}" if reel else "no earlier reel noted",
+             "swap for the Director's picks below: " + ", ".join(director.P[k][0] if k in director.P else k for k in both[:6]), 0)
     for ok, what, detail, fix in polish(e, D, sounds):          # the editor's polish pass (decision 35, 2026-12-19)
         item(ok, what, detail, fix, 0)
     md = [f"# Director's report: {e.get('out', e['_path'].stem)} ({D:.1f} s) · score {score}/100", "",
@@ -3386,6 +3406,8 @@ def plan(e, motion=False, with_looks=True, stills=False):
     process smoother", fewer tokens): the rule check and timeline drawing, the beat chart, the Director's report, the
     look sheet and, with --stills, a fast preview with one still per beat. Writes edit.plan.md: a short summary, the
     files to show, and every question for the owner, to ask in one go."""
+    if e.get("preset") == "signature":          # the recipe fixes the style, look and font (decision 39): no sheets to make,
+        with_looks = False                      # about 2-3 minutes saved per plan
     D, info, issues, png = check(e, motion)
     issues = issues + card_floor(e)             # decision 18 on the cards' own stills, before the render (2026-12-19)
     bpng, bmd, n = beats(e)
@@ -3448,6 +3470,21 @@ def plan(e, motion=False, with_looks=True, stills=False):
           "**End card and logo**: none planned. Add one? (decision 1: ask, never assume)"),
          "**Upgrades**: at least one Upgrade (recommended) next to Current on the same still, one line why; "
          "the OK takes the recommended one unless Current is picked (decisions 15, 22)"]
+    if e.get("preset") == "signature":          # one tap approves the recipe; only what is new is asked (decision 39)
+        import director
+        k, of = director.freeze(e)
+        q = [f"**Signature reel {k} of {of}** (recommended, decision 39): approve the recipe and the Director's picks in one go: "
+             + "; ".join(SIG["recipe"]) + f". Glass UI with medium smoke, Inter Display tight, look {look}, voice {SIG['voice']}. "
+             "Or change any item for this reel"] + \
+            (["**For studio quality** (send if you can): " + "; ".join(needs)] if needs else []) + \
+            (["**Upload b-roll** (decision 23): " + "; ".join(f"{b['start']:.1f}-{b['end']:.1f} s {b['need']}" for b in e["_needs"])
+              + ". Original camera files, vertical, 6-8 s each, people only with consent"] if e.get("_needs") else []) + \
+            ["**Fresh pieces** (1-2 this reel, decision 39): the Director's picks marked fresh, each on a still; keep or swap"] + \
+            ([f"**Voice C**, optional: {len(vmoments)} scene voice FX moments found (" + ", ".join(dict.fromkeys(it['name'] for it in vfx))
+              + "); the signature voice is A clean"] if len(vmoments) >= 3 else [])
+        if k > of:
+            q.insert(0, "**The signature run is over** (10 reels): review saves, watch time and shares with the owner's numbers, then keep, "
+                        "change or replace the recipe (decision 39)")
     md = [f"# Plan: {e.get('out', e['_path'].stem)}", "",
           f"{D:.1f} s · {n} beats · look: {look} · {'end card' if e.get('endcard') else 'no end card'} · "
           f"rules: {nf} FAIL, {nw} WARN · Director: {score}/100", "",

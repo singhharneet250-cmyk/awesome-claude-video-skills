@@ -8,6 +8,7 @@ reference/*.md                 §1-§7, §9, §10, this list and decisions 16 an
 assets/logo/nutrition-hub-logo.png   ORIGINAL logo (never modify)
 assets/brand.css               tokens, components and motion primitives
 assets/glass-icons.js         Glass Icons: 12 two-layer glass icons in 8 colour combinations (glassIcon(name, combo, size))
+assets/signature.json         the signature set (decision 39, 2027-01-02): the recipe, caps and 10-reel run that timeline.py and director.py read
 assets/gradients.js            brand gradients on type, fills and icons, added to every page by render.cjs; ?type=sky = Sky Type (R26)
 templates/reel-9x16.html       full branded reel (edit the SCENE object); as an end card ("from": 8.15): ?cta= ?contact= ?note=,
                                ?duration=12.5 holds it longer so a long note (disclaimers) can be read (2026-12-14)

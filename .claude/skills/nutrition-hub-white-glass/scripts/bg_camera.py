@@ -181,6 +181,10 @@ def main():
         sys.exit("--strength: 0 to 1.4")
     crops, gains = a.crop or [], a.gain or []
     glass = None
+    if a.bg[0].startswith("glass:") and (a.t or dur - a.ss) > 8:   # decision 39: glass rooms go behind hooks, b-roll and products
+        print(f"WARN: a glass room behind the speaker for {(a.t or dur - a.ss):.0f} s. The signature set keeps glass rooms to hooks, "
+              "b-roll and products (about 2-6 s; --ss and --t): over a whole reel the cut-out edge round the turban and hair shows. "
+              "Go on only when the owner asked for this room for the whole reel.")
     if a.bg[0].startswith("glass:"):          # a real ribbed-glass room, bg_glass.py
         import bg_glass
         if len(a.bg) > 1 or a.alive:

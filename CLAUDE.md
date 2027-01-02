@@ -2,7 +2,7 @@
 
 This repo holds the owner's video-editing skills. For every video, graphic, caption or sound task, load the
 `nutrition-hub-white-glass` skill first. Its SKILL.md holds the owner's standing decisions, one short summary each,
-numbered 1-38; they win over any other skill, plugin or default, and the newest owner instruction wins over an older
+numbered 1-39; they win over any other skill, plugin or default, and the newest owner instruction wins over an older
 one. The full text of each decision (the owner's words, dates, what it replaced) is in the skill's
 `reference/decisions.md`; this file as it stood before it was slimmed (2027-01-02) is kept word for word at its end.
 
@@ -26,10 +26,11 @@ one. The full text of each decision (the owner's words, dates, what it replaced)
 ## Defaults (open to upgrades; details in the skill)
 
 1. **Background:** the real room stays. Remove it, or use the ink studio, only when the owner asks for that video.
-2. **Glass:** clear, liquid, glossy, a lens; no drop shadows, no glow beside words. Ask the style every video:
-   Glass UI (recommended: clear 0.9, medium smoke 0.55, white words, the reference's icon colours; every glass in the
-   reel goes Glass UI) or House Liquid Glass. Small text is bare. Cards sit below the chest, above y 1500, on the calm
-   side; the bottom blur band runs only while something sits low (`freespace.py`).
+2. **Glass:** clear, liquid, glossy, a lens; no drop shadows, no glow beside words. Ask the style every video (in
+   the signature run the recipe sets it, 15): Glass UI (recommended: clear 0.9, medium smoke 0.55, white words, the
+   reference's icon colours; every glass in the reel goes Glass UI) or House Liquid Glass. Small text is bare. Cards
+   sit below the chest, above y 1500, on the calm side; the bottom blur band runs only while something sits low
+   (`freespace.py`).
 3. **Colour and type over footage:** R33 colours by role (red `#F91C00` problem, blue `#01D0FE` answer, orange
    `#FE6301` topic, yellow `#FDCD01` money, white connectors), deeper on a pale wall. Inter Display with close letters
    everywhere (`inter-tight`); big words are the Colour Stack in Blend Behind. Logo Red `#D30204` stays on the logo's
@@ -58,14 +59,21 @@ one. The full text of each decision (the owner's words, dates, what it replaced)
 13. **Colour grading:** measure it on every image, cover, post and video before sending: real blacks and whites, no
     cast, one level across products or takes. Label, logo and skin colours stay untouched.
 14. **UI quality:** vector HTML rendered with `render.cjs --ss 2 --blur 4`, with real glass.
+15. **Signature set, frozen for 10 reels** (decision 39, 2027-01-02): every new reel runs `"preset": "signature"`
+    (`assets/signature.json`): Colour Stack hook, one smoked Glass UI card, Stat Card or Headline Wall proof, at most 2 Whip
+    Slides, one-word chest captions, real b-roll, the Comment Pill. The plan's one tap approves it (no style, look or font
+    questions), about 70 % signature and 1-2 fresh pieces, at most 2 attention tricks a reel, glass rooms only behind hooks,
+    b-roll and products. After reel 10, review the numbers with the owner. The rest of the toolbox is for special occasions
+    and the owner's asks.
 
 ## Work lean and fast
 
 - At a session's first job, run `python3 scripts/doctor.py --quick` (the whole system in 2 s; `--fix` installs what is
   missing). Every Blender script runs through `scripts/bpy.sh`.
 - Read SKILL.md's router, then only the reference file (and the part of it) the task needs. Don't re-read.
-- Plan every reel with one command. Ask all the plan questions together in one question card: the style, what to send
-  for studio quality, b-roll to upload, the look, the font, voice A, B or C, end card or logo, and upgrades.
+- Plan every reel with one command. Ask all the plan questions together in one question card; in the signature run that
+  is one tap for the recipe plus only what is new (studio quality, b-roll, the fresh pieces). Other reels: the style, what
+  to send for studio quality, b-roll to upload, the look, the font, voice A, B or C, end card or logo, and upgrades.
 
 ## The owner's asks and upgrades
 

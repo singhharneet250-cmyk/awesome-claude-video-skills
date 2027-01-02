@@ -1,0 +1,32 @@
+{
+ "about": "The signature set (decision 39; owner, 2027-01-02: \"Fix everything\", after the Director's review). One fixed recipe for the next 10 reels, so the feed reads as one brand: the plan's OK approves it with no extra style, look or font questions. Read by timeline.py (defaults, plan questions, the rule check) and director.py (picks, the freeze count).",
+ "since": "2027-01-02",
+ "reels": 10,
+ "edit": {"style": "glass-ui", "glass_smoke": 0.55, "font": "inter-tight", "look": "liquid", "room_blur": "broll"},
+ "roles": {
+  "hook": ["fx:pro-colorstack"],
+  "warning": ["fx:pro-colorstack"],
+  "answer": ["glass-ui:fill"],
+  "label": ["glass-ui:label"],
+  "list": ["glass-ui:stack"],
+  "number": ["fx:pro-statcard"],
+  "people": ["headline-wall"],
+  "cta": ["glass-ui:cta"],
+  "cut": ["mv:whip"]
+ },
+ "recipe": [
+  "Hook: the Colour Stack behind the head, with one sound hit",
+  "Main point: one smoked Glass UI card below the chest, with its source line",
+  "Proof: a Stat Card, or the Headline Wall with real headlines",
+  "Joins: a Whip Slide, at most 2",
+  "Captions: one word at a time at the chest",
+  "B-roll: real footage on the speaker's blurred room",
+  "End: the Comment Pill call to action; no end card or logo unless asked"
+ ],
+ "fresh": 2,
+ "most": {"mv:whip": 2},
+ "tricks": ["mv:glitch", "mv:flash", "fx:pro-streak", "fx:pro-zoomcut", "fx:pro-burn", "fx:pro-sweep", "fx:pro-xray", "drain"],
+ "trick_limit": 2,
+ "voice": "A clean; B reverb throws or C scene voice FX only on request",
+ "glass_rooms": "the ray-traced glass rooms go behind hooks, b-roll and products, never behind the speaker for a whole reel"
+}

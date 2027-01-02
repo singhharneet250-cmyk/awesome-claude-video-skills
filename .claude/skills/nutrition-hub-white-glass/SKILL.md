@@ -36,6 +36,7 @@ or "decision 16" means the file in this table. Read only the file the task needs
 |---|---|
 | The full text of a decision (the owner's words, dates, what it replaced) | `reference/decisions.md` (same numbers) |
 | Check the whole system (tools, scripts, doc paths) before a job, or when something fails | `python3 scripts/doctor.py` (`--fix` installs what is missing) |
+| The signature set: the fixed recipe of the next 10 reels, its caps and the review after them (decision 39) | `assets/signature.json`; `reference/decisions.md` 39 |
 | Plan or edit a reel from footage (the usual job) | the standard workflow below, then `reference/workflow.md` (§9: edit.json, render commands, QA) |
 | Open a reel in Adobe Premiere Pro (or DaVinci Resolve) to finish or re-cut it | `reference/workflow.md`, the export lines: `timeline.py export edit.json --to premiere` (2026-12-14) |
 | Edit a reel on the phone in Premiere on iPhone (it can't open the Premiere XML) | `reference/workflow.md`, the export lines: `timeline.py export edit.json --to iphone` (2026-12-15) |
@@ -133,7 +134,7 @@ says which rules are fixed and which are defaults open to upgrades.
     `check cover.png`. The same entry lists Glass Icons and the R44-R46 kits (R44 used whenever the words call for it).
 33. **Patch, never re-render**: `timeline.py patch edit.json --window a-b` for a change to part of a rendered reel.
 34. **Claude directs the reels**: the slate, the Director's brief before the shoot, the Director's cut at the plan, a review
-    after posting; every reel its own mix (`director.py`). Read `reference/direction.md` §0 first.
+    after posting; every reel its own mix (`director.py`), except in the signature run (39). Read `reference/direction.md` §0 first.
 35. **Claude edits the reels**: `takes.py pick` and `build`, the polish pass; nothing is shown until every check passes
     (lip sync, frames, captions, sound, phone playback), and what was changed is said in a line. Read
     `reference/footage-editing.md` §1b before picking takes.
@@ -147,6 +148,15 @@ says which rules are fixed and which are defaults open to upgrades.
     50 editing skills (`reference/editing-skills-50.md`).
 38. **Colour grading measured** on every image, cover, post and video before it is sent: real blacks and whites, no cast,
     one level across products or takes; label, logo and skin colours untouched.
+39. **The signature set, frozen for 10 reels** (2027-01-02, "Fix everything"): every new reel gets `"preset": "signature"`
+    (`assets/signature.json`): Colour Stack hook, one smoked Glass UI card below the chest with its source, Stat Card or
+    Headline Wall proof, Whip Slide joins (at most 2), one-word chest captions, real b-roll on the blurred room, the Comment
+    Pill to end. The plan's one tap approves it: no style, look or font questions for those reels (25, 13, 26 set aside).
+    About 70 % signature and 1-2 fresh pieces a reel (34's 35 % target set aside); at most 2 attention tricks a reel
+    (Glitch Cut, Light Wipe, Streak Whip, Zoom Blur Cut, Burn Change, Pixel Sweep, X-ray Flash, Colour Drain); glass rooms
+    only behind hooks, b-roll and products. After reel 10, the review with the owner's numbers decides the recipe.
+    The rest of the toolbox is the special-occasion shelf (launches, product films, the owner's asks). `"preset": "none"`
+    gives one reel its own mix; a reel rendered before 2027-01-02 keeps its look on a patch.
 
 ## Current defaults (one row per default)
 
@@ -159,19 +169,20 @@ here and add the dated line under decision 15; "only this video" changes neither
 | Background | the real one; removed only on the owner's ask (the ink studio, `--bg ink`, only when the owner says so; 2026-12-12) | 2026-11-25 | 2 |
 | Blurred room | behind b-roll graphics only; the room behind the speaker stays sharp (`"room_blur": "broll"`) | 2026-12-29 | 37 |
 | Glass | clear Liquid Glass 0.9, lens 0.12 (about 1.14×), rose to ice tint, ink text, no shadows or glow; Glass UI: clear 0.9, no tint, medium smoke 0.55 (`"glass_smoke"`), white words; every moving part glass (glass fills, `.nh-lens`); in Glass UI every b-roll beat, transition and cut-out on the blurred room | 2026-12-13 | 3, 25, 27, 28, §4 A |
-| Style over a talking head | asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
+| Signature set | every new reel: the recipe in `assets/signature.json`, approved with the plan's one tap; 10 reels, then the review | 2027-01-02 | 39 |
+| Style over a talking head | signature reels: Glass UI, medium smoke, by the recipe (39); otherwise asked before every video, with the style sheet: Glass UI (recommended; `glass-ui.html`, icon tiles, Glitch Cut, Light Wipe; every other card, the 3D UI and the motion kit in the Glass UI skin, b-roll beats in the speaker's blurred room) or House Liquid Glass; the render waits for it | 2026-12-11 | 25 |
 | Accent | R33 colours by role on type and graphics over footage: red `#F91C00` problem, blue `#01D0FE` answer or place, orange `#FE6301` topic or question, yellow `#FDCD01` money, white connectors; Logo Red `#D30204` stays on the logo's own parts; `"scheme": "house"` = Logo Red key | 2026-12-20 | 37, 4, §2 |
 | Gradients | brand ramps on type, fills, icons, glass and captions | 2026-11-26 | 5, §2 |
 | Type | Inter Display, letters close, in every effect, card and caption (`inter-tight`: key Bold, small words Medium; Outfit before 2026-12-24); another free face per video (`"font"`, asked in the plan) | 2026-12-20 | 37, §3, 26 |
 | Big type, ribbons, beams | the Colour Stack (`pro-colorstack`): just above the head, foot tucked behind it, in Blend Behind (auto mode that keeps each colour's hue; `"blend": "normal"` = solid); under `"scheme": "house"` the white scheme at 70 % with red from the logo's H | 2026-12-20 | 37, 15 |
 | Cover | the panel cover with a smile (`cover_frame.py smiles`, `frame --no-escape`, then `panel --three`): white side, stacked headline, cracked red panel; the editorial cover on request | 2026-12-26 | 32 |
 | Captions | R33: Inter Display Bold (Outfit before 2026-12-24), white, one word at a time on hard cuts, at the chest, 1.6x, bare, Roman script, never repeating a big word on screen; under `"scheme": "house"`: Inter Display Bold 63, about 3 words beside the head (Glass UI: typed in, light red key word) | 2026-12-20 | 37, 6, 25, §6 |
-| Look | asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13 |
+| Look | signature reels: `liquid` by the recipe (39); otherwise asked before each final render: `liquid`, `aura-rose` or `aura-red` | 2026-11-28 | 13, 39 |
 | Cards | below the chest, above y 1500, glass on the calm side (`freespace.py`) | 2026-12-03 | 18, 19 |
 | Big numbers and words | room made on a tight shot: Frame Down (`--frame down`) or Frame Escape | 2026-12-10 | 24 |
 | Small text | bare, no glass; sources 28 px or more, labels and notes 30 px or more | 2026-12-03 | 17 |
 | Bottom blur | only while something sits low on a busy band | 2026-12-03 | 19, §4 E |
-| Moves | Whip Slide on 2-3 topic joins, one Slide Aside and Back; in the Glass UI style up to 2 Glitch Cuts and 1 Light Wipe on joins; no zooms | 2026-12-11 | 14, 25, §5 |
+| Moves | Whip Slide on 2-3 topic joins (signature reels: at most 2), one Slide Aside and Back; at most 2 attention tricks a reel in all (39; Glitch Cut, Light Wipe and the rest); no zooms | 2027-01-02 | 14, 25, 39, §5 |
 | Voice | `voice.py` on every take; ask A clean, B reverb throws or C scene voice FX (`voicefx.py plan`), with a sound check | 2026-12-19 | 7, 20, 36 |
 | Music and SFX | original `score.py` (`"music": {"mood": "drama", "under": 14}`) and the SFX kit | 2026-12-03 | 10, §9 |
 | Export | 1080x1920 30 fps, one file at CRF 14, preset slow (the one sent, as a download link; no CRF 2), AAC 320k, -14 LUFS | 2026-12-12 | 8, §7 |
@@ -207,6 +218,8 @@ here and add the dated line under decision 15; "only this video" changes neither
    font sheet) and ask all of its questions in one question card: the style (Glass UI or House, decision 25), what to
    send for studio quality, b-roll to upload (decision 23), the look, the font (decision 26), voice A or B (send the
    A/B sound check), end card or logo, and any **Upgrade** beside **Current**. Say how long the render will take.
+   Signature reels (decision 39): the card is one tap for the recipe, plus only what is new (studio quality,
+   b-roll, the 1-2 fresh pieces); the style, look and font sheets are skipped.
 7. **Render on the OK only:** `python3 scripts/timeline.py render edit.json` writes the one delivery file (CRF 14)
    and runs `qa.py` (with the reel's key colour, `--accent`) and the reel check (`timeline.py verify edit.json`,
    2026-12-17): captions on a card or the face (each card's own pixels at that moment, from the card files the render

@@ -59,7 +59,8 @@ Every piece in every kit is in one catalogue, sorted by the job it does, and eac
 2. **Then a piece per line, by its job.** It reads the spoken lines (hook, warning, label, number, question, compare, time,
    answer, people, product, list, call to action) and proposes a different piece for each, new ones first, with a second
    choice beside it. Take 5-8 of them; the speaker's face carries the rest.
-3. **The 35 % rule.** At most 35 % of a reel's pieces may be in the reel before it. The Director's report shows the share as a
+3. **The 35 % rule** (set aside during the signature run, decision 39, 2027-01-02: there about 70 % of the picks are
+   the signature pieces and 1-2 are fresh). At most 35 % of a reel's pieces may be in the reel before it. The Director's report shows the share as a
    tip and names what to swap. Captions, the smooth zoom and other signature parts don't count. Measured when it was built: v2
    of the pre-workout reel shared 92 % of its pieces with v1, v3 58 % with v2.
 4. **It remembers.** Every final render is logged in `reel-history.json` in the private reels repo; a patch only updates its row.
@@ -129,7 +130,7 @@ Scores the plan out of 100 and lists fixes with timestamps:
 | Rule check | `timeline.py check` has no FAIL |
 | Varied shot length (tip) | the spread of shot lengths is 35 % of their average or more (R43, 2026-12-27) |
 | The slowest 10 % (tip) | names the seconds with the fewest new pictures, words and sounds, to watch and cut first (R43) |
-| Unique (tip) | 35 % or less of the pieces shared with the last reel (§0.5, 2026-12-22) |
+| Unique (tip) | 35 % or less of the pieces shared with the last reel (§0.5, 2026-12-22); in the signature run, about 70 % signature and 1-2 fresh (decision 39) |
 | Polish: colour across the takes (tip) | the colour jump at every take join under 4 ΔE (decision 35, 2026-12-19) |
 | Polish: J and L cuts (tip) | a cutaway with its own sound has `"nat"`, `"j"` and `"l"` |
 | Polish: a sound on every cut (tip) | every b-roll cut has a transition sound or an sfx cue (R25 97 %, R26 84 %) |

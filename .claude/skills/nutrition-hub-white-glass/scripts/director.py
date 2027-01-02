@@ -20,6 +20,17 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 HISTORY = Path(os.environ.get("NH_REEL_HISTORY", "/home/user/nutrition-hub-reels/reel-history.json"))
+# The signature set (decision 39; owner, 2027-01-02: "Fix everything"): one fixed recipe for 10 reels, 1-2 fresh pieces each.
+SIG = json.loads((HERE.parent / "assets" / "signature.json").read_text(encoding="utf-8"))
+
+
+def signature(e):
+    return e.get("preset") == "signature"
+
+
+def piece_name(k):
+    """A piece's name; the Colour Stack is in SIGNATURE, not in P, so it is named here."""
+    return P[k][0] if k in P else {"fx:pro-colorstack": "Colour Stack"}.get(k, k)
 
 # The parts that make a reel ours: the same in every reel, so they never count as a repeat.
 SIGNATURE = {"camera-captions", "fx:pro-colorstack", "canvas:words", "canvas:lockup", "canvas:grid", "canvas:floor", "canvas:img",
@@ -122,6 +133,7 @@ WORLDS = {
  "ui-flow": ("UI Flow", "a light wall where chips, wires, 3D screens and bar cards build each idea, words climb in like stairs", "inter-display", "energy", ("uimotion", "glass"), ("fx:pro-streak", "mv:flash")),
  "check-steps": ("Check by Check", "a plain 3D tub becomes real one check at a time, burn changes, a step bar, a comment and DM ending", "inter-tight", "energy", ("3d", "r33"), ("fx:pro-burn", "mv:flash")),
  "clean-cards": ("Clean Cards", "calm kit cards beside the speaker, frame escape, depth scatter", "poppins", "drama", ("motion", "speaker"), ("mv:whip",)),
+ "signature": ("Signature", "the real room, a Colour Stack hook, smoked Glass UI cards below the chest, stat card proof, whip joins, a comment pill to end (decision 39)", "inter-tight", "energy", ("glass", "r33"), ("mv:whip",)),
 }
 
 # What a spoken line does, from its words (Roman Punjabi, Hindi and English). The first match wins; the first line is the hook.
@@ -181,7 +193,7 @@ def log(e, path=None, date=None):
         return None
     h, name = history(p), stem(e)
     row = {"date": date or datetime.date.today().isoformat(), "reel": name, "world": e.get("world", ""), "font": e.get("font", ""),
-           "music": (e["music"].get("mood", "") if isinstance(e.get("music"), dict) else ""), "pieces": sorted(used(e))}
+           "music": (e["music"].get("mood", "") if isinstance(e.get("music"), dict) else ""), "preset": e.get("preset", ""), "pieces": sorted(used(e))}
     i = next((i for i, x in enumerate(h) if x["reel"] == name), None)
     if i is None:
         h.append(row)
@@ -216,9 +228,16 @@ def world(e, h=None):
     """The reel's world: its own "world", else the one unused for longest (the reel's name breaks a tie)."""
     if e.get("world") in WORLDS:
         return e["world"]
+    if signature(e):
+        return "signature"
     seen = [x.get("world") for x in before(e, h)]
     age = lambda k: seen.index(k) if k in seen else 99
-    return max(WORLDS, key=lambda k: (age(k), spin(stem(e), k)))
+    return max((k for k in WORLDS if k != "signature"), key=lambda k: (age(k), spin(stem(e), k)))
+
+
+def freeze(e, h=None):
+    """(this reel's number in the signature run, the run's length): the finished signature reels before it, plus one."""
+    return sum(1 for x in before(e, h) if x.get("preset") == "signature") + 1, SIG["reels"]
 
 
 def spoken(e):
@@ -263,15 +282,24 @@ def picks(e, words, h=None, gap=2.5):
         ago = next((i for i, x in enumerate(prev) if k in x["pieces"]), 99)
         return ({0: 6, 1: 3, 2: 1.5}.get(ago, 0) - (2 if P[k][2] in kits else 0) + (0 if P[k][1].split()[0] == j else 0.6)
                 + spin(stem(e), k) * 0.9)
-    ln = lines(words)
+    ln, sig, fresh = lines(words), signature(e), 0
     for i, (a, b, text) in enumerate(ln):
         j = job(text, i == 0)
         if not j or (a - last < gap and j != "cta"):
             continue
+        if sig and j in SIG["roles"]:          # the signature piece for this job (decision 39), at most twice a reel: past that
+            k = SIG["roles"][j][0]                              # the face carries the line
+            if sum(1 for x in out if x[4] == k) >= SIG["most"].get(k, 2):
+                continue
+            last = a
+            out.append((a, b, text, j, k, ""))
+            continue
+        if sig and (fresh >= SIG["fresh"] or j == "hook"):          # 1-2 fresh pieces a reel; the rest stays on the face
+            continue
         c = sorted((k for k in P if j in P[k][1].split() and k not in taken), key=lambda k: cost(k, j))
         if not c:
             continue
-        taken.add(c[0]); last = a
+        taken.add(c[0]); last = a; fresh += sig
         out.append((a, b, text, j, c[0], c[1] if len(c) > 1 else ""))
     return w, out
 
@@ -290,7 +318,15 @@ def table(e, words, h=None):
           "| Time | Line | Job | Piece | Or |", "|---|---|---|---|---|"]
     for a, b, text, j, k, k2 in ps:
         need = " (unit and source on screen)" if j == "number" else ""
-        md.append(f"| {a:.1f}-{b:.1f} | {text.replace('|', '/')} | {j} | {P[k][0]}{need} | {P[k2][0] if k2 else ''} |")
+        md.append(f"| {a:.1f}-{b:.1f} | {text.replace('|', '/')} | {j} | {piece_name(k)}{need} | {piece_name(k2) if k2 else ''} |")
+    if signature(e):          # the signature run: repeats are the point; count the fresh ones instead (decision 39)
+        k, of = freeze(e, h); sp = sum(1 for x in ps if x[4] in {v for r in SIG["roles"].values() for v in r})
+        md.insert(2, f"**Signature reel {k} of {of}** (decision 39, since {SIG['since']}): the recipe approves with the plan's OK. "
+                     + ("The run is over: review saves, watch time and shares with the owner's numbers before the next reel (direction.md, the review)." if k > of else "Upgrades wait for the review after reel 10."))
+        md.insert(3, "")
+        md += ["", f"Signature pieces: {sp} of {len(ps)} picks ({sp / max(1, len(ps)):.0%}; target about 70 %). Fresh: {len(ps) - sp} (at most {SIG['fresh']}), each shown on a still first.",
+               "The face carries every other line."]
+        return md
     md += ["", (f"Shared with {reel}: {share:.0%} of this plan's pieces" + (f" ({', '.join(P[k][0] if k in P else k for k in both)})" if both else "")
                 + ". Target: 35 % or less." if reel else "No earlier reel to compare with yet."),
            "Picks are proposals: 5-8 of them make a reel, the face carries the rest, and each new piece is shown on a still first."]
