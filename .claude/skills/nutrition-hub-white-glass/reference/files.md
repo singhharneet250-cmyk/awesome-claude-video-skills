@@ -35,6 +35,7 @@ templates/product-stickers.html  the sticker product post, 3:4 (reference/produc
 scripts/falling_post.py       Falling Tubs product post (templates/falling-tubs.html): falling packs, or floating before real ribbed glass ("glass"); each pack graded; three lines, logo and contact
 templates/camera-kit.html     Camera Frame, Bend Words, Quality Slider (R45), bare lines and words over footage
 scripts/media_pick.py         Media Picker (R45): per spoken line our scene, a free PNG, the shot to film
+scripts/light_rig.py          Named Lights (R46): 14 real lights on a product cut-out, ray traced (Blender as a module), graded
 templates/tub-steps.html      Plain to Real: the 3D sample tub, one check at a time, with the Step Bar (assets/step-bar.js)
 scripts/glass_icons.py        Icons from Behind and Icon and Word: Glass Icons with no card, moving (run by fx_pro.py / timeline.py)
 templates/glass-icon.html      one see-through glass icon or word, for glass_icons.py

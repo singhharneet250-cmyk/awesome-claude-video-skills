@@ -736,3 +736,16 @@ The reel names five skills for editing with Claude; its own files go out by DM o
 - Keep the words off the face and the mic: when the shot zooms, the mic moves too, so check a still at the closest zoom.
 - On an orange wall use `color=yellow`; on a pale wall `tone=ink`.
 - New: a still first, then the owner's OK (rule 14).
+
+## R46: Named Lights (2027-01-02, owner's reel link: "Just adopt the skills of camera lighting")
+
+Measured on the link (50.9 s, 24 fps, 16:9): 14 lights, 2.0 s each, the same seat and lens; the picture cuts hard.
+Only the lighting was adopted (the owner's words); its big numbers and names were not.
+
+| Name | What it does | How |
+|---|---|---|
+| **Named Lights** | 14 real lights on one product: high key, low key, top, rim, neon, under, silhouette, golden hour, blinds, candlelight, moonlight, passing, red, volumetric | `bl/bin/python scripts/light_rig.py cut.png OUT --lights "rim light,red" --w 1080 --h 1920 --spp 48`; what each is for: `reference/studio-lighting.md` |
+| **Light Switch** | the same product cuts from light to light on the beat (a click on each cut) | 2-4 rig pictures, hard cuts, 0.5-2 s each; same `--w --h` so nothing moves |
+| **Passing Light** | the lamp travels across the product | `--lights "passing light" --at 0` ... `1`, one picture a frame |
+
+Ours differs: 9:16 or 3:4, a real pack instead of an AI person, no film names. Product b-roll only; a still first (decision 29).

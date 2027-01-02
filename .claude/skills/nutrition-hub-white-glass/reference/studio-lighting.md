@@ -55,3 +55,30 @@ Before every shoot:
 - Keep the coloured light off the nose and the far cheek, or the skin turns muddy. Move it further behind.
 - Stand 1.5-2 m from the wall, so the wall can go darker than the face.
 - Watch the collar: a white collar shows the true colour of every light, and clips first.
+
+## The 14 named lights (R46, 2027-01-02, owner's reel link)
+
+One subject, one room, one camera; only the light changes. Say the name and you get that light:
+`scripts/light_rig.py cut.png OUT --lights "red,blinds"` ray traces it on a real product (the label stays the product's own photo).
+For a person, film it: the last column is the setup for a phone. Never repaint a light on a face in software.
+
+| # | Light | Feels | Use it for | How to film it with a phone |
+|---|---|---|---|---|
+| 01 | High key | bright, clean | offers, new stock, how-to | two big soft lights or a window in front, a white wall lit too |
+| 02 | Low key | serious, strong | warnings, myths | one small light from the side, everything else off, a dark wall |
+| 03 | Top light | quiet, important | the big question | one lamp straight above and slightly in front; lift the chin or the eyes go black |
+| 04 | Rim light | premium edge | product reveal | two lamps behind, left and right, out of frame; a white card in front |
+| 05 | Neon | night gym | pre-workout, energy | a pink tube on one side, a cyan one on the other, room dark |
+| 06 | Under light | strange, tense | fake products, scams | a phone torch below the product through a tissue; on a face only as a joke |
+| 07 | Silhouette | mystery | "guess what it is" | one strong light on the wall behind, nothing in front |
+| 08 | Golden hour | warm, hopeful | morning, diet, success | film in the last hour before sunset, sun from the side |
+| 09 | Blinds | detective | "asli ya nakli?" | sun or a bare lamp through a window blind or a cut cardboard sheet |
+| 10 | Candlelight | close, warm | Diwali, home remedies | two or three small warm lamps low in front; candles away from cloth and hair |
+| 11 | Moonlight | calm, night | sleep, casein | one blue-white lamp high at the side, room dark |
+| 12 | Passing light | moving, restless | a hook, fast cuts | walk a torch across in front, left to right, in 1 second |
+| 13 | Red | danger, heat | side effects, mistakes | one red tube or gel; keep a weak white light on the label |
+| 14 | Volumetric | beams in the air | hero shot, launch | one hard lamp behind and above, a little incense smoke away from the smoke alarm |
+
+- One light for one feeling; 2-3 in a reel, never all 14 unless the lights are the topic.
+- In 04, 05, 06, 07, 11 and 13 the label loses its own colours or its words: show the pack once in 01 or 08 too.
+- `light_rig.py` grades by itself: haze lifts the blacks, so each picture is put back to true black; the hue is not touched.
