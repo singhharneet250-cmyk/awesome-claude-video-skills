@@ -154,3 +154,21 @@ cards". `scripts/product_post.py` + `templates/product-post.html`, 4:5 at 2160x2
   product image, zoom into the label and send the owner a short table: each keyword for the image, the label's exact words, and
   what is left out and why (a claim, unreadable print, words only in the maker's advert). Offer the recommended set, let the
   owner add or drop words, and render after the OK. A new colour or layout with the same confirmed words needs no new check.
+- **Falling Tubs** (owner, 2027-01-02, from a Redcon1 Total War ad: "Use the same theme style", "adopt that idea for future use", "blend
+  it professional way"): packs fall at their own angles through one strong colour with a soft light in the middle, some cut by the
+  frame; three short thick white lines on the left (label words only); a white foot with the original Nutrition Hub logo, the slogan, the
+  product's contact line, the phone and the handle. `scripts/falling_post.py make post.json --out post.png` (3:4, 2160x2880 + JPG).
+  - Best blend: a photo of the packs already falling (`"scene"`): it keeps its own light and shadows; only an ad's words are taken off the
+    plain background (`"erase"` boxes: cover the letters and their shadow, never a pack).
+  - Or our cut-outs (`"packs"`): 3 or more flavours, one photo each; far ones first and slightly blurred; the room in the pack's bright colour.
+  - Cut-outs get a soft rim in the room's colour so they sit in the room (`"rim"`, on by default). A prop glued in front of a pack (candy)
+    is left out with `"keep"`, its cut side behind the foot or another pack (Total War, two flavours, 2027-01-02).
+  - AI sharpening (Real-ESRGAN) was tested and turned "SERVINGS" into "SORVINGS": labels are enlarged plainly. Ask for a bigger photo.
+  - Check at 100 %: nothing left of the old words, no white corners at the foot, no word on a pack.
+- **Floating Glass** (owner, 2027-01-02: "Use the similar floating style with glass background with colour room style theme", "blend it in
+  professional"): Falling Tubs in a colour room behind real ribbed glass (`"glass"`, `"base"` in `falling_post.py`; the plate is `bg_glass.py`'s ray-traced
+  wave, from the private reels repo). One or two packs float behind the pane (`"behind": true`), soft and bent by the ribs; two stand in front, sharp.
+  - Pairs tested: red + orange (`#FF2A30`, `#FFB020`; base `#A80D16`, `#E0222A`) and blue + pink (`#1E78FF`, `#FF2E7E`; base `#0B46C8`, `#B4259A`).
+  - Graded by itself, every pack measured and matched (Total War: blacks 12 to 4, both tubs to one level), each edge lit by the glass's colour on its side.
+  - The foot is frosted white glass: the logo's KHANNA is black and sinks on a dark panel.
+  - Keep one side free of back packs so the light shows, no broken label words beside the headline, and the flavour name above the foot.

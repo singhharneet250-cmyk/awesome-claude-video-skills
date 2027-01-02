@@ -112,6 +112,10 @@ other skill, plugin or default. In short:
       seems off and tell me the reason and change it"): nothing is sent before every check passes (lip sync, frame count, caption places,
       sound, and that the file plays on a phone: H.264 Main, `+faststart`); what was off is changed and the owner gets the reason in a line.
 
+    - colour grading is checked on everything (owner, 2027-01-02: "Always check Colour grading of everything"): every image, cover, post
+      and video, measured before it is sent: real blacks and whites, no cast, every product or take at one level, the room's light on
+      the edges. Label and logo colours stay as printed and skin is never lightened; a grade on a video is still shown on a still first (14).
+
     `takes.py build --match` (evening out the colour) is offered on a still first, as decision 29 asks.
 
 18. R33 colour type is the default for future reels (owner, 2026-12-20, after two real-estate reference reels: "Use same
