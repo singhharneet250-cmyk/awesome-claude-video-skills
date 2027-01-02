@@ -377,6 +377,7 @@ vanish (2026-12-21): the scale body turns slate with an ice plate, the tag pin s
 | Paper Cut Paani | `paani` | *(2026-12-26)* A red jug fills a glass; the tag lands on the word | `tag`, `tag_at`, `fill_at`, `fill_dur` |
 | Protein Board | `board` | *(2026-12-29)* One food at a time lands (paneer, daal, eggs, a tub and scoop drawn in paper), its protein counts up on the spoken number, and its bar joins a board that stays from beat to beat, all on one scale | `rows=paneer\|Paneer 100 g\|18;…`, `now` (0 = the whole board), `at` (-1 = already there), `extra`, `extra_at`, `title`, `about=~`, `source` |
 | Paper Cut Raat Scroll | `scroll` | *(2026-12-26)* A thumb flicks reel after reel under the moon, then the sun comes up (use `"room_tone": "dark"`) | `every`, `sun_at` |
+| Cardboard Checklist | `checklist` | *(2027-01-02, owner: "Cardboard style", for the Tick List of "Asli ya Nakli?")* An overlay below the chest, not a cutaway: a kraft board with its flutes showing, a 7 px cut edge and a torn strip of liner, the title on masking tape, up to 5 rows; a blue marker tick lands in each box as it is said. It slides in from the left and out to the right, so it never crosses the captions or the y 1500 floor. The sheet is off unless `bg=` is given. Rows 37-38 px drawn | `items` (`a;b;c`, `icon\|words` read too), `title`, `at`, `times`, `out`, `y` (1058, the board's top), `w` (640), `size`, `tick` (`blue`, `red` or a colour) |
 
 ## Pro editor pack (R31, 2026-12-17, options per video)
 

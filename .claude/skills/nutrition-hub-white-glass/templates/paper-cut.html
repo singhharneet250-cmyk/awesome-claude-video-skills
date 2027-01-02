@@ -47,6 +47,8 @@
     phone  Phone Away: the phone slides aside, the moon stays  ?tag=30 mint pehlan&tag_at=&move_at=&dur=
     paani  Paani: a red jug fills a glass, the tag lands on the word  ?tag=Paani&tag_at=&fill_at=&fill_dur=&dur=  (2026-12-26)
     scroll Raat Scroll: a thumb flicks reel after reel at night, then the sun comes up  ?every=&sun_at=&dur=
+    checklist Cardboard Checklist: a kraft board, title on masking tape, a marker tick per row as it is said; an overlay
+           below the chest (?bg=room)  ?items=a;b;c&title=&at=&times=&out=&y=1058&w=640&size=&tick=blue|red  (2027-01-02)
   With ?bg=room: &tone=light = ink words and pieces for a light room (2026-12-25)
   Common: ?bg=paper (warm white sheet, default) | ink | rose | room (no sheet: the page background shows); ?kicker= a small tag top left ("Example" when the numbers
   are an example); ?fps=12 the step rate. Copy is EXAMPLE copy: every number needs a unit and a source.
@@ -78,6 +80,35 @@
       <feColorMatrix in="fib" type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.15  0 0 0 0 0.1  0.35 0.35 0.35 0 -0.5" result="dark"/>
       <feComposite in="dark" in2="SourceGraphic" operator="in" result="d"/>
       <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d"/></feMerge>
+    </filter>
+    <!-- cardboard (2027-01-02): a kraft liner over flutes, a clean knife cut, mottled fibre and dark specks, the same
+         contact + lift shadow as the paper pieces -->
+    <filter id="board" x="-8%" y="-10%" width="116%" height="132%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="11" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="2" xChannelSelector="R" yChannelSelector="G" result="cut"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="3" result="mottle"/>
+      <feColorMatrix in="mottle" type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.22  0 0 0 0 0.1  0.55 0 0 0 -0.2" result="mot"/>
+      <feComposite in="mot" in2="cut" operator="in" result="motIn"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="fib"/>
+      <feColorMatrix in="fib" type="matrix" values="0 0 0 0 0.24  0 0 0 0 0.15  0 0 0 0 0.07  -9 0 0 0 2.55" result="speck"/>
+      <feComposite in="speck" in2="cut" operator="in" result="speckIn"/>
+      <feGaussianBlur in="cut" stdDeviation="9" result="b1"/>
+      <feOffset in="b1" dy="10" result="o1"/>
+      <feFlood flood-color="#1A140C" flood-opacity="0.22"/><feComposite in2="o1" operator="in" result="s1"/>
+      <feGaussianBlur in="cut" stdDeviation="1.6" result="b2"/>
+      <feOffset in="b2" dy="2.5" result="o2"/>
+      <feFlood flood-color="#1A140C" flood-opacity="0.25"/><feComposite in2="o2" operator="in" result="s2"/>
+      <feMerge><feMergeNode in="s1"/><feMergeNode in="s2"/><feMergeNode in="cut"/><feMergeNode in="motIn"/><feMergeNode in="speckIn"/></feMerge>
+    </filter>
+    <!-- the flutes under the liner: soft bands, light on the crest, dark in the trough -->
+    <linearGradient id="fluteG" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#3A2410" stop-opacity="0.085"/><stop offset="0.5" stop-color="#FFF1D6" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#3A2410" stop-opacity="0.085"/>
+    </linearGradient>
+    <pattern id="flute" width="15" height="20" patternUnits="userSpaceOnUse"><rect width="15" height="20" fill="url(#fluteG)"/></pattern>
+    <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="1" seed="8" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <radialGradient id="vig" cx="50%" cy="42%" r="75%">
       <stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3A2A10" stop-opacity="0.10"/>
@@ -484,6 +515,58 @@ const SCENES = {
        roll.setAttribute("transform", `translate(0 ${-r * CH})`);
       place(th, t, 4, up * .5, (w < .6 ? 90 - 190 * easeOut(w / .6) : -100 + 190 * (w - .6) / .4), 0, 1, 900, y + 300);
     }, cues: [{ t: .08, sfx: "drop", what: "phone" }, ...Array.from({ length: n }, (_, i) => ({ t: .34 + i * ev, sfx: "tick", what: "next reel" })).filter((c) => c.t < num("dur", 2) - .1), ...(sA < num("dur", 2) ? [{ t: sA, sfx: "swish", what: "sunrise" }] : [])] }; },
+  /* Cardboard Checklist (owner, 2027-01-02: "Cardboard style", for the Tick List of "Asli ya Nakli?"): a kraft board cut
+     from a box, its top liner torn to show the flutes, the title on masking tape, up to 5 rows; each box takes a marker tick
+     as it is said. An overlay below the chest (with ?bg=room the page stays clear), with the Glass UI Tick List's params:
+     ?items=words;... (icon|words is read too)&title=&at=&times=&out=&y=1058 (the board's top)&w=640&size=1&tick=blue|red
+     Without ?bg the sheet is off (it is an overlay). It sets aside "no drop shadows" as the paper pieces do: board needs its shadow. */
+  checklist() {
+    const it = str("items", "Seal band;Label saaf;FSSAI number;Batch number;Expiry date").split(";").map((s) => s.split("|").pop().trim()).filter(Boolean);
+    if (it.length > 5) throw new Error(`checklist: ${it.length} rows, 5 at most`);
+    const at = num("at", 0.1), TT = str("times", "") ? str("times", "").split(",").map(Number) : it.map((_, i) => at + 1 + i * 0.5);
+    const out = num("out", TT[TT.length - 1] + 1.3), E = out + 0.45;
+    const K = num("size", 1), w = num("w", 640), x0 = 540 - w / 2, y0 = num("y", 1058);
+    if (!P.has("bg")) ["bg", "vig-r"].forEach((id) => { document.getElementById(id).style.display = "none"; });   // an overlay: no sheet
+    const ttl = str("title", "Khareedan ton pehlan"), RH = 58, top = ttl ? 98 : 34, H = top + it.length * RH + 16;
+    const INK = "#2A2118", TICK = { blue: "#0050B8", red: "#B80204" }[str("tick", "blue")] || str("tick", "blue");
+    const root = g(), B = g(root);
+    root.setAttribute("transform", `translate(540 ${y0}) scale(${K}) translate(-540 ${-y0})`);
+    // the cut edge: the board's 7 px thickness under the face, the flutes' waves showing in it
+    svg("rect", { x: x0 + 3, y: y0 + 10, width: w - 6, height: H, rx: 7, fill: "#8A6238", filter: "url(#board)" }, B);
+    let fl = `M${x0 + 10} ${y0 + H + 3.5}`; for (let x = x0 + 10; x < x0 + w - 18; x += 9) fl += ` q4.5 -6 9 0`;
+    svg("path", { d: fl, fill: "none", stroke: "#D9B584", "stroke-width": 1.8, "stroke-opacity": 0.75 }, B);
+    svg("rect", { x: x0, y: y0, width: w, height: H, rx: 7, fill: "#C9A173", filter: "url(#board)" }, B);
+    svg("rect", { x: x0 + 2, y: y0 + 2, width: w - 4, height: H - 4, rx: 6, fill: "url(#flute)" }, B);
+    // the torn top: a strip of liner peeled away, the corrugation shows
+    const ta = x0 + w * 0.08, tb = x0 + w * 0.5, ty = y0 + 4;
+    svg("path", { d: `M${ta} ${ty} L${tb} ${ty} L${tb - 10} ${ty + 17} L${ta + 14} ${ty + 15} Z`, fill: "#6E4C2B", filter: "url(#rough)" }, B);
+    let d = `M${ta + 8} ${ty + 13}`; for (let x = ta + 8; x < tb - 16; x += 11) d += ` q5.5 -12 11 0`;
+    svg("path", { d, fill: "none", stroke: "#DDBD92", "stroke-width": 2.6, "stroke-linecap": "round" }, B);
+    // the title on masking tape
+    if (ttl) {
+      const fs = fit(ttl, 38, w - 190), tw = ttl.length * fs * 0.56 + 70, th = 58, cy = y0 + 56, l = 540 - tw / 2, r = 540 + tw / 2;
+      const T = g(B); T.setAttribute("transform", `rotate(-1.8 540 ${cy})`);
+      let pts = []; for (let i = 0; i <= 6; i++) pts.push(`${l + (i % 2 ? 6 : 0)},${cy - th / 2 + i * th / 6}`);
+      for (let i = 6; i >= 0; i--) pts.push(`${r - (i % 2 ? 6 : 0)},${cy - th / 2 + i * th / 6}`);
+      svg("polygon", { points: pts.join(" "), fill: "#EFE6CD", opacity: 0.94, filter: "url(#rough)" }, T);
+      words(T, ttl, 540, cy + 1, fs, { fill: INK, w: 700 });
+    }
+    const ticks = it.map((txt, i) => {
+      const yy = y0 + top + i * RH + RH / 2, bx = x0 + 50;
+      svg("rect", { x: bx, y: yy - 19, width: 38, height: 38, rx: 4, fill: "none", stroke: INK, "stroke-width": 3.4, filter: "url(#rough)" }, B);
+      words(B, txt, x0 + 116, yy + 1, fit(txt, 34, w - 160), { fill: INK, w: 700, anchor: "start" });
+      if (i < it.length - 1) svg("path", { d: `M${x0 + 40} ${yy + RH / 2} L${x0 + w - 40} ${yy + RH / 2}`, stroke: "#46301A", "stroke-opacity": 0.22, "stroke-width": 2, filter: "url(#rough)" }, B);
+      const p = svg("path", { d: `M${bx + 5} ${yy + 1} L${bx + 17} ${yy + 15} L${bx + 48} ${yy - 27}`, fill: "none", stroke: TICK, "stroke-width": 7.5,
+        "stroke-linecap": "round", "stroke-linejoin": "round" }, B);
+      const L = p.getTotalLength(); p.setAttribute("stroke-dasharray", `${L}`); p.setAttribute("stroke-dashoffset", `${L}`);
+      return { p, L, t0: TT[i] };
+    });
+    return { dur: E, seek(t0) { const t = step(t0), u = easeOut(prog(t, at, .34)), x = easeIO(prog(t, out, .4));
+      // sideways, in from the left and out to the right, so it never crosses the captions or the floor below it
+      place(B, t, 1, -(1 - u) * 1120 + x * 1120, 0, (1 - u) * -7 + x * 6 - 1.2, 1, 540, y0 + H / 2, .8);
+      ticks.forEach(({ p, L, t0: a }) => p.setAttribute("stroke-dashoffset", `${L * (1 - easeOut(prog(t, a, .25)))}`)); },
+      cues: [{ t: at, sfx: "drop", what: ttl || "checklist" }, ...TT.map((q, i) => ({ t: q, sfx: "check", gain: -2, what: it[i] }))] };
+  },
 };
 
 const make = SCENES[NAME];
