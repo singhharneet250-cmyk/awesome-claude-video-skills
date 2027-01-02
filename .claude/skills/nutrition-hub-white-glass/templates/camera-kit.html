@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Camera Kit: Camera Frame, Bend Words, Quality Slider</title>
+<style>
+  @font-face { font-family: "NHB"; src: url(../assets/fonts/NHDisplay-Bold.otf); font-weight: 700; }
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
+  svg { position: absolute; inset: 0; width: 100vw; height: 100vh; overflow: visible; }
+  text { font-family: "NHB", "Inter", sans-serif; font-weight: 700; }
+</style>
+</head>
+<body>
+<!--
+  Camera Kit (R45, 2027-01-02; owner's reel link: "Add these skills"). Bare lines and words over footage, no glass, no glow.
+  Every frame is a pure function of time. Measured on the reference at 30 fps: a word arrives in about 0.25 s, blurred and
+  sliding along its arc; the dial turns in 0.35 s with each zoom; the select box draws in 0.3 s after its word lands.
+
+  ?scene=finder   Camera Frame: four corner marks, a running time code, a zoom dial that turns with the picture
+       zooms=0:1,1.2:2,2.4:1.4   (time:zoom; use the same numbers as the real zoom of the shot, or the dial lies)
+       label=60 fps   y=1390 (the dial)   top=150 bottom=1580 (the corners)   dial=0   dur=   color=#FE6301   hot=3.1 (the corners light up at this second)
+  ?scene=bend     Bend Words: caption words on a curve, over the head or across the chest; the key word gets a select box
+       data={"lines":[{"text":"je tuhanu","times":[0.1,0.35],"y":300,"size":84,"bend":70},
+                      {"text":"asli chahida","times":[0.8,1.1],"y":1290,"size":150,"bend":-60,"key":"asli","role":"orange"}],"end":3}
+       a line may have its own "end".   y = the middle of the line, x = its centre (540), bend = how far the middle rises above the ends (+ arch, - smile)
+       ?tone=ink on a pale wall. Never over the face. No caption repeats these words: they are the caption.
+  ?scene=quality  Quality Slider: a pointer climbs a scale as the words say it
+       labels=Kamzor,Theek,Vadhiya   stops=0.2:0,1:1,1.8:2   y=1400   color=   dur=
+-->
+<svg id="s"></svg>
+<script>
+const P = new URLSearchParams(location.search), num = (k, d) => (P.get(k) ? +P.get(k) : d), str = (k, d) => P.get(k) ?? d;
+const svg = document.getElementById("s"), NS = "http://www.w3.org/2000/svg"; svg.setAttribute("viewBox", "0 0 1080 1920");
+const mk = (n, a = {}, p = svg, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; p.appendChild(e); return e; };
+const cl = (x) => Math.max(0, Math.min(1, x)), out = (x) => 1 - (1 - cl(x)) ** 3, io = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
+const ink = str("tone", "") === "ink", FG = ink ? "#16202B" : "#FFFFFF", R33 = ink ? { red: "#DC2211", blue: "#0077B0", orange: "#C94A00", yellow: "#8A6A00", white: FG } : { red: "#FC472D", blue: "#01D0FE", orange: "#FE6301", yellow: "#FDCD01", white: FG };
+const colr = (c, d) => R33[c || d] || c, pairs = (s) => s.split(",").map((x) => x.split(":").map(Number));
+const SH = ink ? "" : "drop-shadow(0 2px 7px rgba(8,12,20,.55))";          // the caption's own legibility shadow
+const track = (K, t, D = .35) => { let v = K[0][1]; for (let i = 1; i < K.length; i++) v += (K[i][1] - K[i - 1][1]) * io((t - K[i][0]) / D); return v; };
+window.__issues = [];
+const SC = {
+  finder() {
+    const Z = pairs(str("zooms", "0:1,1.2:2,2.6:1.4")), D = num("dur", 4), y = num("y", 1390), C = colr(str("color", ""), "orange"), hot = num("hot", 1e9), g = mk("g", { style: `filter:${SH}` });
+    const M = 56, L = 62, T = num("top", 150), B = num("bottom", 1580), cs = [[M, T, 1, 1], [1080 - M, T, -1, 1], [M, B, 1, -1], [1080 - M, B, -1, -1]].map(([x, yy, a, b]) => ({ e: mk("path", { d: `M${x + a * L} ${yy}H${x}V${yy + b * L}`, fill: "none", stroke: FG, "stroke-width": 4 }, g), a, b }));
+    const tc = mk("text", { x: M + 34, y: T + 52, "font-size": 32, fill: FG, style: "font-variant-numeric:tabular-nums;letter-spacing:.03em" }, g, ""); mk("text", { x: 1080 - M - 34, y: T + 52, "font-size": 32, fill: FG, "text-anchor": "end", opacity: .85 }, g, str("label", "30 fps"));
+    const dial = mk("g", {}, g), R = 620, cy = y + R, ticks = [], val = mk("text", { x: 540, y: y - 52, "font-size": 50, fill: C, "text-anchor": "middle", style: "letter-spacing:-.02em" }, dial, ""); mk("path", { d: `M527 ${y - 34}h26l-13 18z`, fill: C }, dial);
+    const A = (z) => Math.log2(z) * 17;                                        // degrees per doubling: a lens dial is logarithmic
+    if (str("dial", "1") !== "0") for (let i = -10; i <= 40; i++) { const z = 2 ** (i / 10), big = [1, 2, 4, 8].some((q) => Math.abs(z - q) < .01); ticks.push({ z, big, l: mk("line", { stroke: FG, "stroke-width": big ? 4 : 2.5 }, dial), n: big ? mk("text", { "font-size": 30, fill: FG, "text-anchor": "middle" }, dial, String(Math.round(z))) : null }); } else dial.style.display = "none";
+    return { D, cues: Z.slice(1).map(([t]) => ({ t, sfx: "scroll", gain: -6, what: "zoom dial" })), seek(t) {
+      const a = out(t / .3) * (1 - io((t - D + .25) / .25)), z = track(Z, t), f = Math.round(t * 30), h = io((t - hot) / .15); g.style.opacity = a;
+      cs.forEach((c) => { c.e.setAttribute("transform", `translate(${c.a * 26 * (1 - out(t / .35))} ${c.b * 26 * (1 - out(t / .35))})`); c.e.setAttribute("stroke", h > .5 ? C : FG); });
+      tc.textContent = `00:00:${String(Math.floor(f / 30)).padStart(2, "0")}:${String(f % 30).padStart(2, "0")}`; val.textContent = z.toFixed(1) + "×";
+      for (const k of ticks) { const d = A(k.z) - A(z), r = d * Math.PI / 180, s = Math.sin(r), c = Math.cos(r), v = cl((26 - Math.abs(d)) / 9), l = k.big ? 34 : 20; k.l.setAttribute("x1", 540 + s * R); k.l.setAttribute("y1", cy - c * R); k.l.setAttribute("x2", 540 + s * (R - l)); k.l.setAttribute("y2", cy - c * (R - l)); k.l.setAttribute("opacity", v * (k.big ? 1 : .6));
+        if (k.n) { const q = R - 74; k.n.setAttribute("x", 540 + s * q); k.n.setAttribute("y", cy - c * q + 10); k.n.setAttribute("opacity", v); } } } };
+  },
+  bend() {
+    const D = JSON.parse(str("data", '{"lines":[{"text":"je tuhanu","times":[0.1,0.35],"y":300,"size":84,"bend":70},{"text":"asli chahida","times":[0.8,1.1],"y":1290,"size":150,"bend":-60,"key":"asli","role":"orange"}],"end":3}'));
+    const defs = mk("defs"), W = [], cues = []; let id = 0; const E = D.end ?? 3;
+    for (const L of D.lines) { if (L.times && L.times.length !== L.text.split(" ").length) throw new Error(`"${L.text}": ${L.times.length} times for ${L.text.split(" ").length} words`);
+      const g = mk("g", { style: `filter:${SH}` }), ws = L.text.split(" "), cx = L.x ?? 540; let size = L.size || 110, m, tot, sp;
+      const meas = () => { const t = mk("text", { "font-size": size, style: "letter-spacing:-.035em" }, g, "n"); const len = (s) => { t.textContent = s; return t.getComputedTextLength(); }; m = ws.map(len); sp = size * .22; tot = m.reduce((a, b) => a + b, 0) + sp * (ws.length - 1); t.remove(); };
+      meas(); const max = L.max || 900; if (tot > max) { size *= max / tot; meas(); if (size < 56) window.__issues.push(`"${L.text}" shrinks to ${size.toFixed(0)} px: fewer words`); }
+      const b = L.bend ?? 60, half = tot / 2, R = Math.abs(b) < 2 ? 1e5 : (half * half + b * b) / (2 * Math.abs(b)), up = b >= 0 ? 1 : -1, cy = L.y + up * (R - Math.abs(b) / 2);          // a circle through the two ends and the raised middle
+      const pt = (d, h = 0) => { const a = d / R, r = R + up * h; return [cx + Math.sin(a) * r, cy - up * Math.cos(a) * r]; };     // d along the line from its middle, h above the baseline
+      const arc = (d0, d1, h = 0) => { const [x0, y0] = pt(d0, h), [x1, y1] = pt(d1, h); return { x0, y0, x1, y1, r: R + up * h, sw: up > 0 ? 1 : 0 }; };
+      let d = -half; ws.forEach((w, i) => { const at = (L.times || [])[i] ?? .1 + i * .25, d0 = d; d += m[i] + sp; const key = (L.key || "").split(" ").includes(w), pid = "p" + id++, ex = Math.min(size * 1.1, R * 1.2), q = arc(d0 - ex, d0 + m[i] + ex), big = (m[i] + 2 * ex) / R > Math.PI ? 1 : 0;
+        mk("path", { id: pid, d: `M${q.x0} ${q.y0}A${q.r} ${q.r} 0 ${big} ${q.sw} ${q.x1} ${q.y1}` }, defs);
+        const o = { at, end: L.end ?? E, size, key, e: null, box: null };
+        if (key && L.box !== 0) { const px = size * .13, t = arc(d0 - px, d0 + m[i] + px, size * .88), u = arc(d0 - px, d0 + m[i] + px, -size * .26), C = colr(L.role, "orange");
+          const path = `M${t.x0} ${t.y0}A${t.r} ${t.r} 0 0 ${t.sw} ${t.x1} ${t.y1}L${u.x1} ${u.y1}A${u.r} ${u.r} 0 0 ${1 - u.sw} ${u.x0} ${u.y0}Z`; o.box = mk("g", {}, g); o.fill = mk("path", { d: path, fill: C, "fill-opacity": .92 }, o.box); mk("path", { d: path, fill: "none", stroke: FG, "stroke-width": 3, "stroke-dasharray": "10 8" }, o.box); [[t.x0, t.y0], [t.x1, t.y1], [u.x1, u.y1], [u.x0, u.y0]].forEach(([x, y]) => mk("rect", { x: x - 8, y: y - 8, width: 16, height: 16, fill: FG }, o.box)); o.mid = pt(d0 + m[i] / 2, size * .3); }
+        const fill = key && L.box === 0 ? colr(L.role, "orange") : FG; o.e = mk("text", { "font-size": size, fill, style: "letter-spacing:-.035em" }, g); o.tp = mk("textPath", { href: "#" + pid, startOffset: ex }, o.e, w); o.off = ex; W.push(o); cues.push({ t: at, sfx: key ? "pop" : "air", gain: -5, what: w }); }); }
+    return { D: E, cues, seek(t) { for (const o of W) { const ex = 1 - io((t - o.end + .14) / .14), u = out((t - o.at + .04) / .26), a = io((t - o.at + .04) / .12) * ex; o.e.setAttribute("opacity", a); o.tp.setAttribute("startOffset", o.off + (1 - u) * o.size * .8); o.e.style.filter = u < .98 ? `blur(${(1 - u) * 9}px)` : "";
+        if (o.box) { const b = out((t - o.at - .10) / .26), k = .86 + .14 * b; o.box.setAttribute("opacity", io((t - o.at - .10) / .12) * ex); o.box.setAttribute("transform", `translate(${o.mid[0] * (1 - k)} ${o.mid[1] * (1 - k)}) scale(${k})`); } } } };
+  },
+  quality() {
+    const N = str("labels", "Kamzor,Theek,Vadhiya").split(","), K = pairs(str("stops", N.map((_, i) => `${.2 + i * .8}:${i}`).join())), y = num("y", 1400), C = colr(str("color", ""), "orange"), D = num("dur", K[K.length - 1][0] + 1.6), g = mk("g", { style: `filter:${SH}` }), X0 = 150, X1 = 930, n = (N.length - 1) * 8, X = (v) => X0 + (X1 - X0) * v / (N.length - 1);
+    const tk = Array.from({ length: n + 1 }, (_, i) => { const big = i % 8 === 0, x = X(i / 8); return { v: i / 8, e: mk("line", { x1: x, x2: x, y1: y - (big ? 40 : 24), y2: y, "stroke-width": big ? 5 : 3.5, "stroke-linecap": "round" }, g) }; });
+    const lb = N.map((s, i) => mk("text", { x: X(i), y: y + 56, "font-size": 42, "text-anchor": "middle", style: "letter-spacing:-.02em" }, g, s.trim())), p = mk("path", { d: `M-20 ${y - 84}h40l-20 28z`, fill: C }, g);
+    return { D, cues: K.map(([t]) => ({ t, sfx: "tick", gain: -3, what: "slider" })), seek(t) { const v = track(K, t, .4); g.style.opacity = out(t / .25) * (1 - io((t - D + .25) / .25)); p.setAttribute("transform", `translate(${X(v)} 0)`); tk.forEach((k) => { const on = k.v <= v + .02; k.e.setAttribute("stroke", on ? C : FG); k.e.setAttribute("opacity", on ? 1 : .6); }); lb.forEach((e, i) => { const on = Math.abs(v - i) < .3; e.setAttribute("fill", on ? C : FG); e.setAttribute("opacity", on ? 1 : .8); }); } };
+  },
+};
+(async () => { await document.fonts.load("700 40px NHB"); const sc = str("scene", "bend"); if (!SC[sc]) throw new Error(`unknown scene "${sc}": ${Object.keys(SC).join(", ")}`);
+  const r = SC[sc](); window.__duration = r.D; window.__sfx = r.cues; window.__seek = (t) => r.seek(t); window.__seek(num("t", r.D * .6)); window.__ready = true; })();
+</script>
+</body>
+</html>

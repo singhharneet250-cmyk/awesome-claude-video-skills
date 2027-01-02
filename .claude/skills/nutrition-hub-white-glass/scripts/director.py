@@ -72,6 +72,7 @@ P = {
  "paper-cut:tub": ("Tub Flip", "product label", "paper"), "paper-cut:scale": ("Scoop and Scale", "number", "paper"),
  "paper-cut:chain": ("Chain Cut", "answer", "paper"),
  "tub-steps": ("Plain to Real", "product list label", "3d"), "glass-ui:stepbar": ("Step Bar", "list", "glass"), "glass-ui:reply": ("Comment and DM", "cta", "glass"),
+ "camera-kit:finder": ("Camera Frame", "hook", "canvas"), "camera-kit:bend": ("Bend Words", "hook question", "canvas"), "camera-kit:quality": ("Quality Slider", "compare", "canvas"), "glass-ui:ticklist": ("Tick List", "list label", "glass"),
  "studio-3d:cell": ("Water In", "answer", "3d"), "studio-3d:scoop": ("Scoop Drop", "product", "3d"), "molecule-3d": ("3D Molecule", "product answer", "3d"),
  # Canvas Story (R34, R35, R36)
  "canvas:box": ("Select Box", "answer label", "canvas"), "canvas:ring": ("Orbit Words", "list", "canvas"),

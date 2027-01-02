@@ -713,3 +713,26 @@ checks or steps, before and after, a join into b-roll, a comment call), no separ
 - Say what to check; no single check proves a product genuine.
 - Captions go off by themselves while the tub page is on (a words.json; with an .srt leave those seconds empty).
 - The same burn for any canvas page: `assets/burn.js`.
+
+## R45: Camera Frame, Bend Words, Quality Slider, Tick List, Media Picker (2027-01-02, owner's reel link: "Add these skills")
+
+The reel names five skills for editing with Claude; its own files go out by DM only and are not public. What each one does, and ours:
+
+| The reel's skill | Ours |
+|---|---|
+| Animation (smooth, not jerky) | eased moves with motion blur in every template (`render.cjs --blur 4`) and the four pieces below |
+| Media Picker | **new:** `scripts/media_pick.py edit.json --out picks.md --sheet icons.png`: per spoken line our own scene, a free PNG and the shot to film |
+| Sound Design | `sfx.py`, `score.py`, `voicefx.py` |
+| Taste | `director.py` and `layout_plan.py` in every plan |
+| Editable Export | `timeline.py export edit.json --to premiere` |
+
+| Say | What it does | edit.json or page |
+|---|---|---|
+| Camera Frame | Corner marks, a running time code and a zoom dial that turns with the shot's real zoom. For a hook, 3-6 s, once a reel | overlay `camera-kit.html?scene=finder&zooms=0:1,1.2:1.3&dur=` (the same numbers as the real zoom) |
+| Bend Words | Caption words on a curve over the head or across the chest; the key word gets a select box in its role colour | overlay `camera-kit.html?scene=bend&data={"lines":[...],"end":}`; captions off meanwhile |
+| Quality Slider | A pointer climbs a scale as the words say it | overlay `camera-kit.html?scene=quality&labels=Kamzor,Theek,Vadhiya&stops=0.2:0,1:1,1.8:2`. Words, never made-up scores |
+| Tick List | A glass title and up to 5 rows, each turns to a green tick as it is said | overlay `glass-ui.html?scene=ticklist&items=icon\|words;...&times=`; full size over a blurred b-roll, `size=.66&w=720&y=1075` under the chest |
+
+- Keep the words off the face and the mic: when the shot zooms, the mic moves too, so check a still at the closest zoom.
+- On an orange wall use `color=yellow`; on a pale wall `tone=ink`.
+- New: a still first, then the owner's OK (rule 14).
