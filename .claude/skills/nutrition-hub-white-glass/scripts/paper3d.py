@@ -1,6 +1,5 @@
 """Depth Paper, step 2 (owner, 2027-01-01): flat SVG pieces become real cut paper, in the same place on screen.
-Setup once: uv venv --python 3.13 v && uv pip install --python v/bin/python bpy==5.3.1 shapely (free; about 400 MB)
-v/bin/python paper3d.py pieces.json out.png width samples [lx,ly,lz]
+scripts/bpy.sh paper3d.py pieces.json out.png width samples [lx,ly,lz]
 Each piece gets thickness, a soft cut edge, paper fibre and a true shadow on the piece under it. 1080 wide, 20 samples: 5-25 s."""
 import bpy, json, math, sys, time, random, re
 from mathutils import Vector as V

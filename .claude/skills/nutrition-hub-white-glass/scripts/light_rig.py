@@ -1,7 +1,6 @@
 """light_rig.py: 14 named lights on a real product, ray traced (R46, owner's reel link, 2027-01-02).
 
-  python3 -m venv bl && bl/bin/pip install bpy pillow          (Blender as a Python module, free, 400 MB)
-  bl/bin/python light_rig.py cut.png OUT_DIR [--lights red,blinds] [--w 720 --h 900] [--spp 48] [--keep x0,y0,x1,y1] [--at 0.5]
+  scripts/bpy.sh light_rig.py cut.png OUT_DIR [--lights red,blinds] [--w 720 --h 900] [--spp 48] [--keep x0,y0,x1,y1] [--at 0.5]
 
 cut.png: a product_post.py cut-out of a round tub, bottle or jar, seen from the front. Its outline becomes a 3D body and its own photo the
 label, so nothing on the label is redrawn. The same tub, room and camera stay; only the lamps change: one picture per light.

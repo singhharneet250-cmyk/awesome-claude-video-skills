@@ -269,6 +269,7 @@ Glass UI").
 | High Quality | Full HD in one compact file: CRF 4 steps, CRF 14 delivery (visually the same as the old CRF 2 master at a quarter of the size; 2026-12-17), AAC 320k, -14 LUFS (the default) | `encode.py deliver` (automatic in `timeline.py render`) |
 | Handle Check | Where the owner's handle and look-alikes exist (Sherlock); sends the names to those sites, so only on the owner's ask | `bash scripts/handle_check.sh --online` (without it, a dry run) |
 | Live Glass | The light behind the dark ribbed glass moves: a beam crosses the ribs, blue travels to a second colour, a swell on the big words (owner, 2026-12-29). `bg_camera.py --bg glass:wave:#1E78FF:left --live 1 --live-colour #FF2E7E --hits 5.4`; `--live 1.7` = dramatic: the room dims for a breath, then bursts on the word (the owner's pick, blue to pink) | `scripts/bg_glass.py`, `scripts/bg_camera.py` |
+| Reeded Glass, Hammered Glass, Fade Glass | Three ray-traced glass rooms from the owner's glass pictures (2027-01-02). **Reeded Glass**: fine uneven reeds (4-13 px at 1080) smear a warm room into vertical streaks: a window top left, a row of small lamps and a lower copper row. **Hammered Glass**: black hammered glass, grey light from the top left, the texture about 4.5 px. **Fade Glass**: 29 wide round flutes, white above fading to black below, the light line curving up on the right. Behind the speaker `bg_camera.py --bg glass:reed` (or `:hammered`, `:fade`; `:#RRGGBB` for the key light, a second for the other); alone `bg_glass.py reed --still wall.png`. Offered per video with a still (decision 29) | `scripts/bg_glass.py`, `scripts/glass_scene.py` |
 | Person Colour | Colour correction of the speaker only, the background untouched: gives back the skin warmth a background change washes out, a whiter collar, a little depth; never lighter skin (owner, 2026-12-29: "Also colour correction of the person"). Run it after `bg_camera.py`, before the plan; `--still 2` shows it first | `scripts/person_color.py` |
 
 ## Sound
@@ -744,7 +745,7 @@ Only the lighting was adopted (the owner's words); its big numbers and names wer
 
 | Name | What it does | How |
 |---|---|---|
-| **Named Lights** | 14 real lights on one product: high key, low key, top, rim, neon, under, silhouette, golden hour, blinds, candlelight, moonlight, passing, red, volumetric | `bl/bin/python scripts/light_rig.py cut.png OUT --lights "rim light,red" --w 1080 --h 1920 --spp 48`; what each is for: `reference/studio-lighting.md` |
+| **Named Lights** | 14 real lights on one product: high key, low key, top, rim, neon, under, silhouette, golden hour, blinds, candlelight, moonlight, passing, red, volumetric | `scripts/bpy.sh light_rig.py cut.png OUT --lights "rim light,red" --w 1080 --h 1920 --spp 48`; what each is for: `reference/studio-lighting.md` |
 | **Light Switch** | the same product cuts from light to light on the beat (a click on each cut) | 2-4 rig pictures, hard cuts, 0.5-2 s each; same `--w --h` so nothing moves |
 | **Passing Light** | the lamp travels across the product | `--lights "passing light" --at 0` ... `1`, one picture a frame |
 

@@ -1,7 +1,7 @@
 """glass_scene.py: the 3D scenes behind bg_glass.py: a real ribbed pane with a scene behind it, ray traced in Blender (2026-12-28).
 
-  python3 -m venv bl && bl/bin/pip install bpy          (Blender as a Python module, free; not in the setup script, 400 MB)
-  bl/bin/python glass_scene.py OUT.exr SAMPLES SCALE LIGHT SCENE      e.g. window.exr 56 75 window light
+  scripts/bpy.sh glass_scene.py OUT.exr SAMPLES SCALE LIGHT SCENE      e.g. window.exr 56 75 window light
+  (bpy.sh sets up Blender as a Python module once, free; 2027-01-02)
 
 SCENE: light (daylight), shelf, or the dark ones: glow, spikes, wave (2026-12-28). LIGHT: one light alone = one plate: window, window2, lamp, low, strip,
 front for light and shelf; main, main2, accent for the dark ones (white, tinted later by bg_glass.py). "" = all together.
@@ -24,7 +24,17 @@ def tub(x, y, z, r, h, body, lid):
 # the pane: ribs on the front, flat behind; 1.08 x 1.92 = the frame, x right, z up, camera looks along +y
 n, w, seg, dep, W2 = 40, .036, 20, .0085, .72; V = sys.argv[5] if len(sys.argv) > 5 else "light"
 if V == "spikes": n, w, dep = 48, .030, .0062          # finer, wavy ribs: each one shows the light twice, mirrored, so it ends in points
+if V == "fade": n, w, dep = 29, 2 * W2 / 29, .011          # wide round flutes, 37 px at 1080, as the owner's white-to-black reference (2027-01-02)
 xs = np.linspace(-W2, W2, n*seg+1); p = (xs + W2) / w % 1; prof = dep * np.sqrt(np.clip(1 - (2*p - 1)**2, 0, 1)) if V != "spikes" else dep * (.5 - .5*np.cos(2*math.pi*p))
+if V == "reed":          # fine reeds of uneven width, 4-13 px at 1080, each its own small lens: the room behind smears into streaks (owner's reference, 2027-01-02)
+    rng = np.random.default_rng(7); e = [-W2]
+    while e[-1] < W2: e.append(min(W2, e[-1] + rng.uniform(.006, .018)))
+    xs, prof = [], []
+    for a_, b_ in zip(e[:-1], e[1:]):
+        q = np.linspace(0, 1, 9)[:-1]; d = (b_ - a_) * rng.uniform(.20, .32); xs += list(a_ + q * (b_ - a_)); prof += list(d * np.sqrt(np.clip(1 - (2*q - 1)**2, 0, 1)))
+    xs = np.array(xs + [W2]); prof = np.array(prof + [0.])
+if V == "hammered":          # a flat pane: the dimples are in its surface (the bump below), as the owner's black hammered-glass reference (2027-01-02)
+    xs = np.linspace(-W2, W2, 9); prof = np.zeros_like(xs)
 v = []; f = []
 for x, d in zip(xs, prof): v += [(x, -d, -1.2), (x, -d, 1.2)]
 k = len(v); v += [(-W2, .02, -1.2), (-W2, .02, 1.2), (W2, .02, -1.2), (W2, .02, 1.2)]
@@ -38,18 +48,36 @@ for a_, b_ in ((tc.outputs["Object"], mp.inputs[0]), (mp.outputs[0], nz.inputs["
 ob.data.materials.append(g)
 # the room behind it: wall, two shelves, plain tubs (no labels, no brands)
 wall = mat("wall", "#4A4642", .8); wood = mat("wood", "#3A2618", .45); red = mat("red", "#B00C0C", .3, coat=.5); amber = mat("amber", "#C8762A", .3, coat=.5); white = mat("white", "#E6E4DF", .35, coat=.5); black = mat("black", "#111214", .3, coat=.6)
-b.inputs["Roughness"].default_value = {"light": .17, "shelf": .15, "spikes": .07}.get(V, .12)
+b.inputs["Roughness"].default_value = {"light": .17, "shelf": .15, "spikes": .07, "reed": .05, "hammered": .04, "fade": .08}.get(V, .12)
+if V == "reed": mp.inputs["Scale"].default_value = (160, 160, 1.5); bp.inputs["Strength"].default_value = .06          # finer streaks inside each reed
+if V == "hammered":          # beaten dimples about 6 mm across (4-9 px at 1080): Voronoi cells as shallow bowls, a little noise so no two match
+    vo = nt.nodes.new("ShaderNodeTexVoronoi"); vo.feature = "SMOOTH_F1"; vo.inputs["Scale"].default_value = 150; vo.inputs["Smoothness"].default_value = .8
+    mx = nt.nodes.new("ShaderNodeMath"); mx.operation = "MULTIPLY_ADD"; mx.inputs[1].default_value = .25; mp.inputs["Scale"].default_value = (1, 1, 1); nz.inputs["Scale"].default_value = 40
+    for a_, b_ in ((tc.outputs["Object"], vo.inputs["Vector"]), (nz.outputs[0], mx.inputs[0]), (vo.outputs["Distance"], mx.inputs[2]), (mx.outputs[0], bp.inputs["Height"])): nt.links.new(a_, b_)
+    bp.inputs["Strength"].default_value = .9; bp.inputs["Distance"].default_value = .003
 def bar(x, y, z, l, r, tilt, m):
     bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=l, location=(x, y, z), rotation=(0, math.radians(tilt), 0), vertices=96); q = bpy.context.object; q.data.materials.append(m); bpy.ops.object.shade_smooth()
 DARK = {"glow": {"main": [(0, -1.0, .62, .52, 0, 1)], "main2": [(.32, -.90, .60, .52, 0, 1)], "accent": [(-.5, -1.25, .45, .36, 0, 1)]},          # x, z, width, height, tilt, strength
         "spikes": {"main": [(.80, -.45, .26, .80, -12, 1), (.05, -.62, .95, .10, 14, .8)], "main2": [(.62, -.30, .24, .75, -20, 1), (.05, -.50, .95, .10, 20, .8)], "accent": [(-.35, .02, .80, .10, -32, .5), (.1, .75, .8, .25, 10, .25)]},
-        "wave": {"main": [(.42, .22, .80, .34, 48, 1)], "main2": [(.30, .36, .80, .34, 40, 1)], "accent": [(-.50, -.16, .62, .24, 52, 1)]}}
+        "wave": {"main": [(.42, .22, .80, .34, 48, 1)], "main2": [(.30, .36, .80, .34, 40, 1)], "accent": [(-.50, -.16, .62, .24, 52, 1)]},
+        # the owner's three glass references (2027-01-02), measured: blobs placed where the reference has its lights
+        "reed": {"window": [(-.45, .75, .38, .62, 10, 3.0), (-.14, 1.18, .62, .20, 0, 2.2), (-.42, -.78, .34, .30, 0, .3)],          # a bright window top left, a dim floor
+                 "lamps": [(x, z, .045, .09, 0, k) for x, z, k in ((.07, .20, 1.8), (.21, .30, 1.8), (.39, .42, 1.8), (.56, .45, 1.6), (.70, .38, 1.4))],          # a row of warm lamps, top right
+                 "lamps2": [(x + .07, z + .04, .045, .09, 0, k) for x, z, k in ((.07, .20, 1.8), (.21, .30, 1.8), (.39, .42, 1.8), (.56, .45, 1.6), (.70, .38, 1.4))],
+                 "glow": [(x, z, .10, .20, 0, k) for x, z, k in ((-.42, -.18, 1.0), (-.26, -.26, 1.2), (-.10, -.30, 1.1), (.08, -.34, 1.0), (.26, -.37, .9), (.45, -.35, .8), (.63, -.30, .7))]},          # a lower row of copper lamps
+        "hammered": {"main": [(-.52, .45, .42, .50, 25, 1), (-.08, .80, .45, .28, 0, .55)], "main2": [(-.40, .35, .42, .50, 25, 1), (.04, .72, .45, .28, 0, .55)],
+                     "accent": [(-.42, -.50, .28, .28, 0, .5), (.06, -.90, .30, .20, 0, .3)]},
+        "fade": {"main": [], "main2": []}}          # white above, black below: the gradient is drawn below, its edge moves between main and main2
+SHEET_Y = {"reed": .55, "hammered": .6, "fade": .7}          # how far the room stands behind the glass: further = more smear
 if V in DARK:          # a dark room and soft lights: drawn on a sheet that shines behind the glass. White, so any colour can be mixed in later
     N = 512; X, Z = np.meshgrid(np.linspace(-2.2, 2.2, N), np.linspace(-2.2, 2.2, N)); t = np.zeros((N, N), np.float32)
     for x0, z0, sx, sz, tilt, k0 in DARK[V].get(only, []):
-        c0, s0 = math.cos(math.radians(tilt)), math.sin(math.radians(tilt)); a0 = (X - x0)*c0 + (Z - z0)*s0; b0 = -(X - x0)*s0 + (Z - z0)*c0; t += k0 * np.exp(-(a0/sx)**2 - (b0/sz)**2)
+        c0, s0 = math.cos(math.radians(tilt)), math.sin(math.radians(tilt)); a0 = (X - x0)*c0 + (Z - z0)*s0; b0 = -(X - x0)*s0 + (Z - z0)*c0; t += k0 * np.exp(-((a0/sx)**2 + (b0/sz)**2) ** (3 if V == "reed" else 1))          # reed: crisp-edged lights, as the reference's
+    if V == "fade" and only in ("main", "main2"):          # the light line at 70 % down (main) or a little lower (main2), rising in a soft curve on the right,
+        edge = {"main": -.45, "main2": -.60}[only] + .16 * np.exp(-((X - .45) / .22) ** 2)          # which the flutes bend into S shapes, as in the reference
+        t += ((.78 + .12 * Z / 1.2 - .06 * X) / (1 + np.exp(-(Z - edge) / .16))).astype(np.float32)          # a gentle fall across the white too, so every flute shows
     im = bpy.data.images.new("t", N, N, float_buffer=True); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(np.dstack([t, t, t, np.ones_like(t)]).astype(np.float32).ravel())
-    bpy.ops.mesh.primitive_plane_add(size=4.4, location=(0, .9, 0), rotation=(math.pi/2, 0, 0)); m = bpy.data.materials.new("sheet"); m.use_nodes = True; q = m.node_tree; q.nodes.clear()
+    bpy.ops.mesh.primitive_plane_add(size=4.4, location=(0, SHEET_Y.get(V, .9), 0), rotation=(math.pi/2, 0, 0)); m = bpy.data.materials.new("sheet"); m.use_nodes = True; q = m.node_tree; q.nodes.clear()
     ti = q.nodes.new("ShaderNodeTexImage"); ti.image = im; em = q.nodes.new("ShaderNodeEmission"); ou = q.nodes.new("ShaderNodeOutputMaterial"); q.links.new(ti.outputs[0], em.inputs[0]); q.links.new(em.outputs[0], ou.inputs[0]); bpy.context.object.data.materials.append(m)
 elif V == "light":          # a pale wall, a dark form leaning in from the right, a red and an amber form, a dark floor: slanted, so each rib bends them into a curve
     pale = mat("pale", "#C9CDCD", .85); ink = mat("ink", "#0B0C0D", .5); box(0, 2.0, 0, 6, .05, 6, pale); bar(1.13, 1.15, .55, 3.6, .42, -27, ink)

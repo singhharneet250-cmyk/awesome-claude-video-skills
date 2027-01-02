@@ -149,6 +149,10 @@ other skill, plugin or default. In short:
 - The skill's SKILL.md is a short core: the standing decisions, the current defaults, the standard workflow and a
   router table. The rest is in its `reference/` files, word for word. Read only the file the task needs, and in a big
   file only the part you need (`grep -n`, then those lines). Don't re-read what is already in the conversation.
+- Since 2027-01-02 (owner: "Double check the whole system", "make yourself as smooth and fast as much possible"): SKILL.md
+  keeps a one-paragraph summary of each decision and `reference/decisions.md` keeps the full text, same numbers (read it before
+  changing a decision); `python3 scripts/doctor.py --quick` checks the whole system in 2 s at a session's first job (`--fix`
+  installs what is missing); every Blender script runs through `scripts/bpy.sh`, which sets Blender up once.
 - Plan every reel with one command, `timeline.py plan edit.json --stills`. It runs the rule check and timeline
   drawing, the beat chart, the Director's report, the style sheet, the look sheet, the font sheet and a still per
   beat, then writes `edit.plan.md`.

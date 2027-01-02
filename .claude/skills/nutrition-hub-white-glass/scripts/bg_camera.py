@@ -17,7 +17,7 @@ Alive (2026-12-25, owner: "Make background seems alive for transition as well as
 and one --crop per place on it: swaying leaves and lamps, drifting light and dust; the camera pans along the wall where the
 --rooms number changes (bg_alive.py has the details; --lamps "x,y;x,y" = the bulbs, shares of the photo).
 Glass (2026-12-28): --bg glass:daylight (behind a speaker) or glass:shelf (busier), or a dark one
-whose light follows the clothes, glass:glow, glass:spikes, glass:wave (:contrast, :match or :#RRGGBB, then :left or :right = the side the light comes from, light_read.py) = a real ribbed-glass room with living light, bg_glass.py;
+whose light follows the clothes, glass:glow, glass:spikes, glass:wave; the reference rooms glass:reed, glass:hammered, glass:fade (2027-01-02, :#RRGGBB for the key light) (:contrast, :match or :#RRGGBB, then :left or :right = the side the light comes from, light_read.py) = a real ribbed-glass room with living light, bg_glass.py;
 its window also lights the speaker from the left. Use --look none with it: the room is already graded.
 Use a background only when the owner asks for that video (standing decision 2), and one they may use for business."""
 import argparse, subprocess, sys, tempfile
@@ -195,6 +195,8 @@ def main():
                     sys.exit("--bg glass: the light is match, contrast or #RRGGBB")
                 turban, coat = clothes_of(a); col = bg_glass.light_colours(turban, coat, g[1] if g[1:] else "contrast"); print(f"clothes: turban {turban}, garment {coat}; light {col[0]}, {col[1]}")
             col = (list(col) + ["#D8C8A0"])[:2]
+        elif g[0] in getattr(bg_glass, "TINT", {}):          # the reference rooms (2027-01-02): glass:reed, glass:reed:#RRGGBB[:#RRGGBB]
+            col = [x for x in g[1:3] if x.startswith("#")] or None
         if (a.live or a.live_colour or a.hits) and g[0] not in bg_glass.DARK:
             sys.exit(f"--live goes with a dark glass room: {', '.join(bg_glass.DARK)}")
         glass = bg_glass.Glass(g[0], colours=col, side=side, live=a.live, hits=[float(x) for x in a.hits.split(",") if x.strip()], third=a.live_colour); a.blur = 1

@@ -2,7 +2,7 @@
 """Plant Room (2027-01-01): a dark ribbed wall, one big green plant lit from the side, dark corners. Built in Blender from
 nothing, so it is ours to use. After the background of the owner's Pinterest reference (only the style, no copy).
 
-    <python with bpy> bg_plant.py room.png [--wall 0.010,0.085,0.15] [--side left|right] [--samples 96] [--sway 0.0] [--no-plant]
+    scripts/bpy.sh bg_plant.py room.png [--wall 0.010,0.085,0.15] [--side left|right] [--samples 96] [--sway 0.0] [--no-plant]
 
 --wall = the wall's colour (linear RGB: dark teal by default). --sway moves the leaves a little (degrees): render a few phases for
 a living background.

@@ -17,16 +17,26 @@ Dark rooms whose light takes its colour from the clothes (2026-12-29; owner: "ac
   glass:glow:#1E78FF[:#0A3FC0] = a colour by hand. On its own: bg_glass.py wave --colour "#00A0A0"
 Live light (2026-12-29; owner: "more attention grabbing and live"), dark rooms: bg_camera.py --live 1 [--live-colour #8A3CFF] [--hits 5.4,45.9] = a beam
 crosses the ribs, the colour travels to a second one, and the light swells on the big words; the picture stays sharp and never flashes.
+Three rooms from the owner's glass references (2027-01-02; their light is white, coloured here; --colour sets the key light, twice for the other):
+  reed       fine uneven reeds smear a warm room into streaks: a window top left, two rows of lamps (copper by default)
+  hammered   black hammered glass, soft grey light from the top left
+  fade       wide round flutes, white above fading to black below, the light line curving on the right
+New plates: scripts/bpy.sh glass_scene.py SCENE-LIGHT.exr 48 100 LIGHT SCENE for each light, then bg_glass.py pack EXR_DIR PLATES_DIR.
 The plates live in the private reels repo, Backgrounds/Real-Glass/ (--plates FOLDER for another place)."""
-import argparse, json, subprocess, sys
+import argparse, json, os, subprocess, sys
+os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")          # pack reads the EXR plates
 from pathlib import Path
 import cv2
 import numpy as np
 
-PLATES = Path("/home/user/nutrition-hub-reels/Backgrounds/Real-Glass")
+PLATES = Path(os.environ.get("NH_GLASS_PLATES", "/home/user/nutrition-hub-reels/Backgrounds/Real-Glass"))          # NH_GLASS_PLATES: another folder
 # up: how far the plate moves up behind a speaker, so the colour band sits at the shoulders; key: the speaker's exposure, left-to-right light
 SCENES = {"daylight": dict(up=300, gain=1.04, key=(.90, .24)), "shelf": dict(up=150, gain=1.2, key=(.72, .30)),
-          "glow": dict(up=330, gain=1.0, key=(.90, .08), rim=.34), "spikes": dict(up=170, gain=1.0, key=(.88, -.12), rim=.34), "wave": dict(up=0, gain=1.0, key=(.90, -.10), rim=.34)}
+          "glow": dict(up=330, gain=1.0, key=(.90, .08), rim=.34), "spikes": dict(up=170, gain=1.0, key=(.88, -.12), rim=.34), "wave": dict(up=0, gain=1.0, key=(.90, -.10), rim=.34),
+          "reed": dict(up=0, gain=1.0, key=(.86, .16), rim=.20, curve=1.25), "hammered": dict(up=0, gain=.8, key=(.88, .10), rim=.30, curve=2.0),
+          "fade": dict(up=0, gain=1.35, key=(.92, .14), rim=.12, curve=1.6)}          # gain and curve matched to the owner's pictures (Lab L 1 %, 50 %, 99 %; 2027-01-02)
+TINT = {"reed": {"window": "#F3F5F7", "lamps": "#E8914A", "lamps2": "#E8914A", "glow": "#B4512C"},          # measured on the owner's references (2027-01-02)
+        "hammered": {"main": "#E2E2E2", "main2": "#E2E2E2", "accent": "#E2E2E2"}, "fade": {"main": "#F4F4F4", "main2": "#F4F4F4"}}
 DARK = ("glow", "spikes", "wave")
 SKIN = "#B07850"          # a brown face under the key light
 SHADE = {"wave": .36}          # the light falls off behind the big words over the head: red and orange need a darker wall (2026-12-29: 1.6:1 before)
@@ -74,7 +84,7 @@ def light_colours(turban, garment, mode="contrast"):
 
 class Glass:
     def __init__(self, scene="daylight", size=(1080, 1920), behind=True, move=1.0, plates=PLATES, blur=None, colours=None, side=None, live=0.0, hits=(), third=None):
-        blur = blur or (.6 if scene in DARK else 2.6)          # the dark rooms stay sharp (owner, 2026-12-29: "Don't blur the background")
+        blur = blur or (.6 if scene in DARK or scene in TINT else 2.6)          # the dark rooms stay sharp (owner, 2026-12-29: "Don't blur the background")
         if scene not in SCENES:
             sys.exit(f"glass scene: one of {', '.join(SCENES)}")
         plates = Path(plates); info = plates / "plates.json"
@@ -91,12 +101,19 @@ class Glass:
             a = a[:, ::-1].copy() if flip else a
             s = self.W / a.shape[1] * 1.06
             a = cv2.warpAffine(a, np.float32([[s, 0, -.03 * self.W], [0, s, -up]]), size, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-            self.p[name] = np.maximum(cv2.filter2D(a, -1, disc / disc.sum(), borderType=cv2.BORDER_REFLECT), 0) * (self.k["gain"] if behind else 1)
+            self.p[name] = np.maximum(cv2.filter2D(a, -1, disc / disc.sum(), borderType=cv2.BORDER_REFLECT), 0) * (self.k["gain"] if behind or scene in TINT else 1)          # the reference rooms: matched levels on their own too
         if scene in DARK:          # the plates are white light: give each its colour
             c = [np.float32([(x / 255) ** 2.2 for x in hexrgb(h)[::-1]]) for h in (colours or ("#1E78FF", "#D8C8A0"))]; k = {"glow": (1.25, .5), "spikes": (1.3, .2), "wave": (1.1, .9)}[scene]
             if scene == "glow":
                 c[1] = c[0] * .6          # one colour only
             self.p = {n: p * (c[n == "accent"] * k[n == "accent"]) for n, p in self.p.items()}
+        if scene in TINT:          # white-light plates: the reference's colours, or --colour for the key light (lamps / main) and a second for the other
+            tint = dict(TINT[scene]); groups = (("lamps", "lamps2"), ("glow",)) if scene == "reed" else (("main", "main2"), ("accent",))
+            for i, names in enumerate(groups):
+                if colours and len(colours) > i and colours[i]:
+                    tint.update({n: colours[i] for n in names})
+            neutral = np.float32([1, .955, 1])          # the rendered glass greens white light a little (Lab a -3.3 on fade): taken out, decision 38
+            self.p = {n: p * neutral * np.float32([(x / 255) ** 2.2 for x in hexrgb(tint.get(n, "#FFFFFF"))[::-1]]) for n, p in self.p.items()}
         self.live = live if scene in DARK else 0; self.hits = sorted(hits); self.third = None          # owner, 2026-12-29: "more attention grabbing and live"
         if self.live and third:
             c3 = np.float32([(x / 255) ** 2.2 for x in hexrgb(third)[::-1]]); self.third = c3 * (c[0].sum() / max(c3.sum(), 1e-3)) ** .6 / np.maximum(c[0], .02)
@@ -108,8 +125,10 @@ class Glass:
     def weights(self, t):
         """each light's strength at t: the window slides across, the lamp breathes, a cloud passes now and then"""
         q = self.move; s = .5 + .5 * np.sin(.62 * t - .9); s = .5 + (s - .5) * min(1, .55 * q); sky = 1 + .05 * q * np.sin(.47 * t + .6)
-        if self.dark:
-            return {"main": (1 - s) * sky, "main2": s * sky, "accent": 1 + .18 * q * np.sin(.7 * t + 1)}
+        if self.scene == "reed":          # the lamps drift, the copper row breathes
+            return {"window": .32 * sky, "lamps": (1 - s) * 1.1, "lamps2": s * 1.1, "glow": 1 + .15 * q * np.sin(.7 * t + 1), "front": .6}
+        if self.dark or self.scene in TINT:
+            return {"main": (1 - s) * sky, "main2": s * sky, "accent": 1 + .18 * q * np.sin(.7 * t + 1), "front": .5}
         return {"window": (1 - s) * sky * 1.25, "window2": s * sky * .9, "lamp": 1 + .16 * q * np.sin(.9 * t + 1.2), "low": 1 + .12 * q * np.sin(.7 * t),
                 "strip": 1 + .10 * q * np.sin(.55 * t + 2), "front": 1 + .35 * q * np.sin(.62 * t - .9)}
 
@@ -144,12 +163,14 @@ class Glass:
             cx, cy = anchor; o = cv2.warpAffine(o, np.float32([[s, 0, cx - s * cx + dx], [0, s, cy - s * cy]]), (self.W, self.H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         if self.scene in SHADE:
             k = np.clip((np.arange(self.H, dtype=np.float32) / self.H - .33) / .24, 0, 1); o = o * (SHADE[self.scene] + (1 - SHADE[self.scene]) * k * k * (3 - 2 * k))[:, None, None]
+        if self.scene in TINT:          # the reference rooms keep a real black (about Lab L 3, the owner's pictures: 2), never crushed to 0 (decision 38)
+            return np.clip(.03 + .97 * np.clip(tone(o), 0, 1) ** self.k.get("curve", 1) + self.grain, 0, 1)
         return np.clip(tone(o) + self.grain, 0, 1)
 
     def speaker(self, F, t):
         """the same window on the speaker: from the left, a little cool; its strength follows the room"""
         e, side = self.k["key"]
-        if self.dark:          # a dark room: a little less light, a touch more on the side the glow comes from
+        if self.dark or self.scene in TINT:          # a dark room (or one of the reference rooms): a little less light, a touch more on the side the glow comes from
             return np.clip(np.clip(F, 0, 1) ** 2.2 * e * (1 - side * self.x), 0, 1) ** (1 / 2.2)
         w = self.weights(t); left = w["window"] / (w["window"] + w["window2"])
         f = np.clip(F, 0, 1) ** 2.2 * e * (1 + side * (.7 + .6 * left) * np.clip(.1 - self.x, -1, 1))
@@ -159,12 +180,25 @@ class Glass:
         return out
 
 
+def pack(src, dst):
+    """glass_scene.py's EXR plates (SCENE-LIGHT.exr) -> 8-bit PNG plates + plates.json, which keeps each plate's brightest value so light adds up right"""
+    src, dst = Path(src), Path(dst); dst.mkdir(parents=True, exist_ok=True); info = dst / "plates.json"; meta = json.loads(info.read_text()) if info.exists() else {}
+    files = sorted(src.glob("*.exr"))
+    for f in files:
+        scene, name = f.stem.split("-", 1); a = cv2.imread(str(f), cv2.IMREAD_UNCHANGED)[..., :3].astype(np.float32)
+        top = float(max(np.percentile(a, 99.95), 1e-4)); meta.setdefault(scene, {})[name] = round(top, 5)
+        cv2.imwrite(str(dst / f"{scene}-{name}.png"), (np.clip(a / top, 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8))
+    info.write_text(json.dumps(meta, indent=1)); print("packed", len(files), "plates into", dst)
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "pack":
+        return pack(*sys.argv[2:4])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("scene", choices=SCENES); ap.add_argument("--plates", default=PLATES); ap.add_argument("--move", type=float, default=1.6, help="how far the light travels (behind a speaker it is 1)")
     ap.add_argument("--colour", action="append", help="dark scenes: the light as #RRGGBB; twice for the second light")
     ap.add_argument("--push", type=float, default=.05, help="how much the camera moves in over the clip"); ap.add_argument("--out"); ap.add_argument("--t", type=float, default=6)
-    ap.add_argument("--still"); ap.add_argument("--at", type=float, default=2); a = ap.parse_args(); g = Glass(a.scene, behind=False, move=a.move, plates=a.plates, colours=((a.colour + ["#D8C8A0"])[:2] if a.colour else None))
+    ap.add_argument("--still"); ap.add_argument("--at", type=float, default=2); a = ap.parse_args(); g = Glass(a.scene, behind=False, move=a.move, plates=a.plates, colours=((a.colour + ["#D8C8A0"])[:2] if a.colour and a.scene in DARK else a.colour))
     if a.still:
         cv2.imwrite(a.still, (g.room(a.at) * 255 + .5).astype(np.uint8)); print("wrote", a.still)
     if a.out:

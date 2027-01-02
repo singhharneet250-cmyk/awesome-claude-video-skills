@@ -154,6 +154,11 @@ scripts/bg_camera.py           the speaker in a light photo room with a 3D camer
 scripts/bg_glass.py            real ribbed-glass rooms with living light (2026-12-28): daylight behind the speaker through
                                bg_camera.py --bg glass:daylight, shelf alone as a clip for b-roll; glow, wave and
                                spikes = dark rooms whose light follows the clothes (2026-12-29); plates: private repo, Backgrounds/Real-Glass/
+                               reed, hammered and fade = the owner's glass pictures (2027-01-02); `bg_glass.py pack EXR_DIR PLATES_DIR` makes
+                               the PNG plates and plates.json from glass_scene.py's renders; NH_GLASS_PLATES = another plates folder
+scripts/doctor.py              checks the whole system in one run (tools, Python modules, fonts, logo, doc paths, Blender, the reels repo,
+                               disk; --fix installs what is missing, --quick in 2 s) (2027-01-02)
+scripts/bpy.sh                 runs every Blender script (glass_scene, light_rig, paper3d, bg_plant) from one venv it sets up once (2027-01-02)
 scripts/glass_scene.py         the 3D scenes behind those plates (Blender as a Python module): for a new glass scene
 scripts/bg_alive.py            the living room behind --alive (2026-12-25): one wide photo, swaying leaves and lamps, drifting light
                                and dust, a pan along the wall with a warm light sweep where --rooms changes

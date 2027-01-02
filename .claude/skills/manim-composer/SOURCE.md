@@ -1,8 +1,8 @@
 # Source
 
 Vendored on 2026-11-27 at the owner's request (from agentskillshub.top/best/claude-video-skills: "Install the best ones",
-Manim skill chosen). This note covers all three folders: `manim-composer`, `manimce-best-practices`,
-`manimgl-best-practices`.
+Manim skill chosen). This note covers `manim-composer` and `manimce-best-practices`; `manimgl-best-practices` was
+removed on 2027-01-02 at the owner's ask (the house uses ManimCE).
 
 - Upstream: https://github.com/adithya-s-k/manim_skill @ `cef0450` (2026-01-24), folder `skills/`
 - Licence: MIT (`LICENSE`, copied unchanged into each folder; the two best-practice folders also had their own
