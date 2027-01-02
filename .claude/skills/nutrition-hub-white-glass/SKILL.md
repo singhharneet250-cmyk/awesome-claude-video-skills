@@ -534,6 +534,8 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       without asking about each one first; the plan OK before the render stays.
       **R45** *(owner's reel link, 2027-01-02: "Add these skills")*: Camera Frame, Bend Words, Quality Slider (`camera-kit.html`), Tick List
       (`scene=ticklist`) and the Media Picker (`scripts/media_pick.py`), `reference/effect-names.md` R45; a still first (decision 29).
+      **R46** *(owner's reel link, 2027-01-02)*: 14 Named Lights on a real product (`scripts/light_rig.py`), Light Switch and Passing
+      Light, `reference/effect-names.md` R46; which light for which feeling, and how to film it: `reference/studio-lighting.md`.
       The `tall` cover takes only `tall` or `bold` letters; `mix` shows on ribbed, tiles, outline and card.
 33. **Change only the part that changed** *(2026-12-17: "ALSO MAKE IT FLEXIBLE IN RENDERING SO IF WE NEED ANYTHING
     CHANGE DONOT RENDER THE WHOLE VIDEO JUST MAKE CHANGES FOR THAT PARTS ONLY", "ALSO ADD SKILLS TO IMPROVES VIDEO
