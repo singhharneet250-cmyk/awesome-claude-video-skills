@@ -605,6 +605,10 @@ decision wins over an older one. Decision 15 says which rules are fixed and whic
       `voicefx.py samples` (each effect dry, then with it) the first time an effect is offered (decision 29).
 
     **Read `reference/components.md` §4 O before using them.**
+38. **Colour grading checked on everything** *(2027-01-02: "Always check Colour grading of everything")*. Measure before sending, never only
+    by eye: blacks (Lab L about 4), whites, a cast on the neutrals, and that every product or take in the picture sits at one level; then
+    the room's own light on the edges. `product_post.py` and `falling_post.py` do it by themselves and print what they found; reels use
+    `takes.py build --match` and the grade in `bg_camera.py`. Label and logo colours keep their hue, skin is never lightened.
 37. **R33 colour type, the default for future reels** *(2026-12-20, after the two real-estate reference reels: "Use
     same blue and red colour scheme for future reels", "Also the orange colour too", "Typography style with same
     style", "Make them flexible to use according to our editing style", "Use blend behind with them")*.

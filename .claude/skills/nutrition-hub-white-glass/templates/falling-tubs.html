@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8">
+<!-- Falling Tubs (owner, 2027-01-02: "Use the same theme style", "adopt that idea for future use"): a product post, 3:4, drawn at
+     1080x1440. Packs fall at their own angles through one strong colour with a soft light in the middle, three short thick lines on
+     the left, and a white foot with the original logo and the contact. scripts/falling_post.py fills window.D. -->
+<style>
+@font-face{font-family:A;src:url(../assets/fonts/Anton-Regular.ttf)}
+@font-face{font-family:B;src:url(../assets/fonts/NHDisplay-Bold.otf)}
+@font-face{font-family:M;src:url(../assets/fonts/NHDisplay-Medium.otf)}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1440px;overflow:hidden;position:relative;background:#fff}
+#room{position:absolute;left:0;top:0;width:1080px;height:1136px;overflow:hidden}
+#room img{position:absolute;display:block}
+#words{position:absolute;left:44px;font:400 100px/1.07 A;color:#fff;text-transform:uppercase;white-space:nowrap;letter-spacing:-.005em}
+#words div{transform-origin:0 50%}
+#foot{position:absolute;left:0;right:0;top:1078px;bottom:0;background:#fff;border-radius:52px 52px 0 0;display:flex;align-items:center;padding:0 48px 0 36px;gap:40px}
+#foot:before{content:"";position:absolute;left:0;right:0;top:0;height:120px;border-radius:52px 52px 0 0;background:linear-gradient(var(--hue),transparent);opacity:.16}
+#logo{width:400px;position:relative;flex:none}
+#t{position:relative;flex:1;min-width:0;color:#14161a;letter-spacing:-.025em}
+.s{font:44px/1.12 B;margin-bottom:16px}.s b{display:inline-block;font-weight:400;color:var(--deep)}
+.c{font:32px/1.25 M;white-space:pre-line;letter-spacing:-.015em;color:#30343b;margin-bottom:20px}
+.p{font:50px/1.1 B;letter-spacing:-.005em;word-spacing:.06em;font-variant-numeric:tabular-nums}.h{font:32px/1.3 B;color:var(--deep);margin-top:4px}
+.glass #room{height:1440px}.glass #room .f{filter:drop-shadow(-14px 26px 22px rgba(0,0,0,.34))}
+.glass #foot{left:32px;right:32px;top:1092px;bottom:32px;border-radius:46px;padding:0 36px 0 28px;gap:34px;background:linear-gradient(165deg,rgba(255,255,255,.74),rgba(255,255,255,.90) 55%);backdrop-filter:blur(22px) saturate(1.5);
+ box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),inset 0 4px 3px rgba(255,255,255,.95),inset 0 -2px 2px rgba(255,255,255,.22)}
+.glass #foot:before{display:none}.glass #logo{width:366px}.glass .c{color:#22262c}
+</style><body><div id="room"></div><div id="words"></div>
+<div id="foot"><img id="logo" src="../assets/logo/nutrition-hub-logo.png"><div id="t"></div></div>
+<script>
+const D=window.D||{},N=window.NH_PRIVATE||{},r=document.documentElement.style,R=document.getElementById('room');
+r.setProperty('--hue',D.key||'#E3262B');r.setProperty('--deep',D.deep||'#C40205');
+if(D.room){document.body.className='glass';D.scene=null}
+const E=(t,c)=>{const e=document.createElement('div');e.className=c;e.textContent=t;return e};
+if(D.scene){const i=new Image();i.src=D.scene;i.style.cssText='left:-30px;top:0;width:1140px';R.append(i)}
+else{R.style.background=D.room?`url(${D.room}) 0 0/1080px 1440px`:`radial-gradient(70% 52% at 40% 62%,${D.light||'#FFC9C4'},${D.key||'#E3262B'} 62%,${D.dark||'#C4141B'})`;
+ for(const p of D.packs||[]){const i=new Image();i.src=p.cut;i.className='f';i.style.cssText=`left:${p.x}px;top:${p.y}px;height:${p.h}px;transform:translate(-50%,-50%) rotate(${p.rot||0}deg);${p.blur?`filter:blur(${p.blur}px)`:''}`;R.append(i)}}
+const W=document.getElementById('words');W.style.top=(D.top||300)+'px';
+for(const l of D.lines||[]){const e=E(l,'');W.append(e)}
+document.fonts.load('100px A').then(()=>document.fonts.ready).then(()=>{const k=[...W.children],w=D.width||440;
+ let z=100;k.forEach(e=>{e.style.display='table'});const m=Math.max(...k.map(e=>e.getBoundingClientRect().width));
+ W.style.fontSize=z*w/m+'px';document.body.dataset.ready=1});
+const T=document.getElementById('t');const s=E('','s');s.append((D.slogan||['',''])[0]+' ');const b=document.createElement('b');b.textContent=(D.slogan||['',''])[1];s.append(b);T.append(s);
+if(D.cta)T.append(E(D.cta,'c'));if(N.phone)T.append(E(N.phone,'p'));if(N.handle)T.append(E(N.handle,'h'));
+</script>

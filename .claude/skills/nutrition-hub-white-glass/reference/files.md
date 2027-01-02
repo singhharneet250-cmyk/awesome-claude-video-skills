@@ -32,6 +32,7 @@ templates/cover-cutout.html    cut-out covers: quote card, red paper poster, tor
 templates/cover-depth.html     the covers Topic Series and 3D Black and White (cover_any.py styles topic, bw3d): blurred products or 3D props in front of and behind the speaker
 scripts/burn.py               Burn Change at a cut over footage (run by fx_pro.py / timeline.py); assets/burn.js = the same for canvas pages
 templates/product-stickers.html  the sticker product post, 3:4 (reference/product-images.md, Sticker style)
+scripts/falling_post.py       Falling Tubs product post (templates/falling-tubs.html): falling packs, or floating before real ribbed glass ("glass"); each pack graded; three lines, logo and contact
 templates/camera-kit.html     Camera Frame, Bend Words, Quality Slider (R45), bare lines and words over footage
 scripts/media_pick.py         Media Picker (R45): per spoken line our scene, a free PNG, the shot to film
 templates/tub-steps.html      Plain to Real: the 3D sample tub, one check at a time, with the Step Bar (assets/step-bar.js)
