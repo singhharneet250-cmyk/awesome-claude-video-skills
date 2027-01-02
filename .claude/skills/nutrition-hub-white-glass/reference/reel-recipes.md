@@ -29,8 +29,11 @@ way of speaking, show it, and wait for the plan OK as always. Every reel still g
 - **Cover:** ask first (decision 16); words "ASLI ya NAKLI?", a serious face.
 - **Honesty:** these are things to check; passing all five does not prove a product genuine, so never say "100 % asli". Name or show no
   other brand as fake. The DM ending only when the owner will really send the checklist; otherwise end on "Save karo".
-  The 14-digit number and the free lookup (foscos.fssai.gov.in, FBO Search) were checked
-  on 2027-01-01 from several guides, not from FSSAI itself: open the site before the render. A fake can copy a real number, so the name and
+  The 14-digit number and the free lookup (foscos.fssai.gov.in, FBO Search) were checked on FSSAI's own site on
+  2027-01-02: the licence box takes up to 14 digits, numbers only, and a search (by number or company name, with a
+  captcha) shows the company name, premises address, licence type and whether it is valid or expired.
+  The signature version of this brief (decision 39) is reel 1 of the run: 7 beats, Colour Stack hook, the Glass Stack
+  building the 5 checks over real close-ups, a Stat Card for "14 ank", a Tick List recap, the Comment Pill. A fake can copy a real number, so the name and
   address must match too. Varied-diet line in the caption.
 - **Also works for:** creatine, mass gainer, pre-workout, multivitamin (change `&name=` and `&kind=` on `tub-steps.html`; imported
   products add the `importer` step).
