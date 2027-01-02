@@ -33,7 +33,23 @@ way of speaking, show it, and wait for the plan OK as always. Every reel still g
   2027-01-02: the licence box takes up to 14 digits, numbers only, and a search (by number or company name, with a
   captcha) shows the company name, premises address, licence type and whether it is valid or expired.
   The signature version of this brief (decision 39) is reel 1 of the run: 7 beats, Colour Stack hook, the Glass Stack
-  building the 5 checks over real close-ups, a Stat Card for "14 ank", a Tick List recap, the Comment Pill. A fake can copy a real number, so the name and
+  building the 5 checks over real close-ups, a Stat Card for "14 ank", a Tick List recap, the Comment Pill.
+- **Signature version, approved for the shoot** *(owner, 2027-01-02: "Yes")*; reel 1 of the signature run (decision 39), about 40 s:
+
+| # | Says | Screen |
+|---|---|---|
+| 1 | "Dabba lain ton pehlan, 5 cheezan check karo." | Colour Stack: ASLI (blue) ya NAKLI (red)? One hit |
+| 2 | "Pehla, seal: dhakkan di seal band hove, tutti na hove. Dooja, label: naam te ingredients saaf likhe hon." | real close-ups of the seal and the label; the Glass Stack adds 1 Seal, 2 Label |
+| 3 | "Teeja, FSSAI licence number: 14 ank da hunda hai. FSSAI di site te check karo." | close-up of the number; Stat Card "14 ank", "Source: FSSAI (FoSCoS)"; the stack adds 3 FSSAI |
+| 4 | "Chautha, batch number saaf chhapeya hove. Panjva, expiry date langhi na hove." | close-ups of batch and expiry; the stack adds 4 and 5; Whip Slide into beat 5 |
+| 5 | "Par dhyan rakho: nakli dabba asli number vi copy kar sakda hai. Naam te pata vi milao." | Colour Stack: NAAM (orange) te PATA (blue) |
+| 6 | "Kuch galat lagge taan dukandar ton puchho, bill lavo. Shakk hove taan na khareedo." | fresh: Tick List recap, `glass-ui.html?scene=ticklist&title=Khareedan ton pehlan&items=shield-check\|Seal band;tag\|Label saaf;hash\|FSSAI number;scan-barcode\|Batch number;calendar-check\|Expiry date&size=.6&w=720&y=1058` (tested on a real frame: it ends above y 1500; at size .66 it ran to 1558) |
+| 7 | "Eh video save karo. Koi sawaal hove taan comment karo." | Comment Pill; a real smile |
+
+  Voice A clean; original music, `drama`, low; a tick on each stack line, a lid sound on the seal. Delivery calm and serious,
+  a pause before "14 ank". The A-roll is each beat its own take with a second try, plus 6-8 s close-ups of a tub the shop sells:
+  seal, front label, FSSAI number, batch, expiry, and the tub held to the lens. The cover is asked first (decision 32).
+ A fake can copy a real number, so the name and
   address must match too. Varied-diet line in the caption.
 - **Also works for:** creatine, mass gainer, pre-workout, multivitamin (change `&name=` and `&kind=` on `tub-steps.html`; imported
   products add the `importer` step).
